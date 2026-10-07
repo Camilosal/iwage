@@ -54,10 +54,24 @@ function isRetryableError(err: any): boolean {
   return /429|402|50[0-4]|quota|rate.?limit|insufficient.?credits|RESOURCE_EXHAUSTED|overload|server_error|temporarily/i.test(msg);
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** How many tries a single provider gets before we move on to the next in the chain. */
+const ATTEMPTS_PER_PROVIDER = 3;
+
+/** Exponential backoff with a touch of jitter, capped so a retry stays snappy. */
+function backoffMs(attempt: number): number {
+  const base = 700 * 2 ** (attempt - 1); // 700ms, 1400ms
+  return Math.min(base + Math.random() * 250, 4000);
+}
+
 /**
  * Call the configured LLM provider with a list of messages.
- * Implements automatic fallback: tries primary provider first, then falls back
- * to remaining providers if the error is retryable (429/402/5xx/quota/overload).
+ * Fallback + resilience: each provider gets a few in-place retries with backoff
+ * when it fails transiently (rate-limit, quota, 5xx, Meta overload) — this keeps
+ * load on the primary provider through brief overload instead of dumping straight
+ * onto exhausted fallbacks. Once a provider's retries are spent we move to the
+ * next. A hard error (bad request / auth, 4xx) is not retried and stops the chain.
  */
 export async function callLLM(messages: LLMMessage[], opts: LLMOptions = {}): Promise<LLMResult> {
   const { temperature = 0.7, maxTokens = 500, timeout = 30_000, jsonMode = false } = opts;
@@ -65,19 +79,23 @@ export async function callLLM(messages: LLMMessage[], opts: LLMOptions = {}): Pr
   const errors: string[] = [];
 
   for (const provider of chain) {
-    try {
-      if (provider === 'gemini') {
-        return await callGemini(messages, { temperature, maxTokens, timeout });
-      }
-      return await callOpenAICompatible(messages, { temperature, maxTokens, timeout, provider, jsonMode });
-    } catch (err: any) {
-      const errMsg = err?.message || 'Unknown error';
-      errors.push(`[${provider}] ${errMsg}`);
-      console.warn(`[ai-provider] ${provider} failed: ${errMsg.slice(0, 120)}`);
+    for (let attempt = 1; attempt <= ATTEMPTS_PER_PROVIDER; attempt++) {
+      try {
+        if (provider === 'gemini') {
+          return await callGemini(messages, { temperature, maxTokens, timeout });
+        }
+        return await callOpenAICompatible(messages, { temperature, maxTokens, timeout, provider, jsonMode });
+      } catch (err: any) {
+        const errMsg = err?.message || 'Unknown error';
+        errors.push(`[${provider}#${attempt}] ${errMsg}`);
+        console.warn(`[ai-provider] ${provider} ${attempt}/${ATTEMPTS_PER_PROVIDER} failed: ${errMsg.slice(0, 120)}`);
 
-      // Only fallback on retryable errors; hard errors (bad request, auth) stop the chain
-      if (!isRetryableError(err)) {
-        throw err;
+        // Hard error (bad request / auth): stop the whole chain — no provider will
+        // accept the same request, and it isn't a transient blip worth retrying.
+        if (!isRetryableError(err)) throw err;
+        // Transient: back off and retry the same provider; when retries are spent,
+        // the outer loop falls through to the next provider.
+        if (attempt < ATTEMPTS_PER_PROVIDER) await sleep(backoffMs(attempt));
       }
     }
   }
