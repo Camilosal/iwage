@@ -192,7 +192,7 @@ async function callGemini(
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY not configured — quota/rate-limit');
 
-  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 
   // Gemini uses contents[] + systemInstruction
   const systemMsg = messages.find((m) => m.role === 'system');
