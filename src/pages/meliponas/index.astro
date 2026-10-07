@@ -65,15 +65,15 @@ const features = [
     image: portadaCultivos,
   },
   {
-    // `image: null` a propósito. La única lámina que retrata el frente es `12` (el panal silvestre
-    // de la ruta de la miel) o `1` (INPA vs AF), y ninguna de las dos muestra investigación: poner
-    // una de adorno sería el defecto que acabamos de documentar en café — la imagen negando lo que
-    // dice la tarjeta. La tarjeta conserva su icono hasta que exista una foto propia.
+    // Retrato FIEL al frente: refractómetro sobre una muestra de miel, cuaderno de campo y un
+    // data-logger instalado en una caja — el trabajo de I+D en sí, no un panal de adorno. La
+    // tarjeta estuvo `image: null` a propósito (una foto que niega el texto era el defecto ya
+    // documentado en café); se rellena solo con una imagen que representa lo que dice.
     icon: 'microscope',
     title: 'Investigación y Desarrollo',
     description: 'Estándares de registro, sensores en la caja, diseño de cajas desde la biología de la colonia, cadena de frío y perfilación de la miel.',
     href: '/meliponas/investigacion',
-    image: null,
+    image: '/images/frente-investigacion.webp',
   },
 ];
 
@@ -139,7 +139,10 @@ const meliponarioLocation = {
 ---
 
 <BrandLayout brand="meliponas" title={SEO.home.title} description={SEO.home.description}>
-  <!-- Hero -->
+  <!-- Hero. `color_overlay` se pasa SOLO acá: la foto del meliponario tiene los laterales de
+       la banda de texto muy luminosos (heliconias, cajas) y con la escala por defecto
+       (`ESCALA_CON_MEDIO`, 0.50/0.40/0.70) el subtítulo blanco/80 quedaba a 3.96:1 < AA. El
+       overlay de Strapi (0.60/0.50/0.70) lo sube a 5.05:1 sin tocar los otros 38 héroes. -->
   {hero ? (
     <Hero
       titulo={hero.titulo}
@@ -149,6 +152,7 @@ const meliponarioLocation = {
       cta_primario_url={hero.cta_primario_url}
       cta_secundario_texto={hero.cta_secundario_texto}
       cta_secundario_url={hero.cta_secundario_url}
+      color_overlay={hero.color_overlay}
       label="Meliponario · Ibagué, Tolima"
     />
   ) : (

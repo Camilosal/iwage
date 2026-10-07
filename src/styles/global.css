@@ -184,7 +184,7 @@ body {
    la propia superficie (--color-surface-raised), así el texto conserva su contraste también en
    modo oscuro. Va como background-image y no como <img> absoluto: la pintura cae debajo del
    flujo normal y la tarjeta no necesita capas ni z-index. La ruta entra por --card-photo y la
-   valida cardPhotoStyle() en src/lib/media.ts, que solo admite /uploads/... */
+   valida cardPhotoStyle() en src/lib/media.ts, que solo admite /uploads/... y /images/... */
 .card-photo {
   background-image:
     linear-gradient(135deg,

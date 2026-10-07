@@ -6,6 +6,7 @@ import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
+import { cardPhotoStyle } from '@/lib/media';
 
 // Mapa del sistema autosustentable (basado en el artículo ancla N-035:
 // "Sistema autosustentable Iwagé: mapa de un proyecto en construcción").
@@ -84,6 +85,18 @@ const estadoConfig: Record<string, { label: string; class: string }> = {
   operando: { label: 'Operando', class: 'bg-emerald-100 text-emerald-700' },
 };
 
+// Retrato documental por subsistema, pintado con el patrón `.card-photo` (foto de fondo
+// velada + icono conservado, como las tarjetas de navegación de los hubs). Assets del repo
+// en public/images/, no Strapi: son contenido atado al código, no editorial.
+const IMAGEN_SUBSISTEMA: Record<string, string> = {
+  'gestion-hidrica': '/images/subs-gestion-hidrica.webp',
+  'energia': '/images/subs-energia.webp',
+  'biorefineria-domestica': '/images/subs-biorefineria.webp',
+  'agroecosistema-productivo': '/images/subs-agroecosistema.webp',
+  'gemelo-digital': '/images/subs-gemelo-digital.webp',
+  'bioarquitectura': '/images/subs-bioarquitectura.webp',
+};
+
 const hero = await getHeroBySlug('/granja/sistema');
 ---
 
@@ -127,7 +140,13 @@ const hero = await getHeroBySlug('/granja/sistema');
     <div class="grid md:grid-cols-2 gap-6">
       {subsistemas.map((s, i) => (
         <ScrollReveal delay={i * 60}>
-          <div class="bg-surface-raised rounded-2xl border border-border p-6 md:p-7 shadow-sm hover:shadow-md hover:border-brand/30 transition-all h-full flex flex-col">
+          <div
+            style={cardPhotoStyle(IMAGEN_SUBSISTEMA[s.slug])}
+            class:list={[
+              'bg-surface-raised rounded-2xl border border-border p-6 md:p-7 shadow-sm hover:shadow-md hover:border-brand/30 transition-all h-full flex flex-col',
+              IMAGEN_SUBSISTEMA[s.slug] && 'card-photo',
+            ]}
+          >
             <div class="flex items-start gap-4 mb-4">
               <div class="w-12 h-12 rounded-xl bg-brand-muted flex items-center justify-center text-brand shrink-0">
                 <Icon name={s.icon} class="w-6 h-6" />

@@ -258,10 +258,11 @@ export function embedSrc(url: string): string {
 
 /**
  * Valor de `style` para la clase `.card-photo` (global.css): la foto de fondo de una tarjeta
- * de navegación. Solo se acepta un medio del sitio servido en /uploads — la ruta se mete dentro
- * de `url('…')` en un atributo style, así que cualquier otro carácter (comillas, paréntesis)
- * sería inyección de CSS, no una imagen perdida. null → la tarjeta queda con su diseño de Icon.
+ * de navegación. Se aceptan solo medios del propio sitio — `/uploads` (Strapi) y `/images`
+ * (assets del repo, p. ej. los retratos de subsistema y del frente I+D) — porque la ruta entra
+ * dentro de `url('…')` en un atributo style: cualquier otro carácter (comillas, paréntesis,
+ * esquema, host) sería inyección de CSS, no una imagen perdida. null → la tarjeta conserva su Icon.
  */
 export function cardPhotoStyle(url: string | null | undefined): string | undefined {
-  return url && /^\/uploads\/[\w.\-/]+$/.test(url) ? `--card-photo: url('${url}')` : undefined;
+  return url && /^\/(uploads|images)\/[\w.\-/]+$/.test(url) ? `--card-photo: url('${url}')` : undefined;
 }
