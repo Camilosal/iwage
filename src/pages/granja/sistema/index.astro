@@ -7,6 +7,7 @@ import Icon from '@/components/shared/Icon.astro';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 import { cardPhotoStyle } from '@/lib/media';
+import { IMAGEN_SUBSISTEMA } from '@/lib/subsistemas';
 
 // Mapa del sistema autosustentable (basado en el artículo ancla N-035:
 // "Sistema autosustentable Iwagé: mapa de un proyecto en construcción").
@@ -85,17 +86,8 @@ const estadoConfig: Record<string, { label: string; class: string }> = {
   operando: { label: 'Operando', class: 'bg-emerald-100 text-emerald-700' },
 };
 
-// Retrato documental por subsistema, pintado con el patrón `.card-photo` (foto de fondo
-// velada + icono conservado, como las tarjetas de navegación de los hubs). Assets del repo
-// en public/images/, no Strapi: son contenido atado al código, no editorial.
-const IMAGEN_SUBSISTEMA: Record<string, string> = {
-  'gestion-hidrica': '/images/subs-gestion-hidrica.webp',
-  'energia': '/images/subs-energia.webp',
-  'biorefineria-domestica': '/images/subs-biorefineria.webp',
-  'agroecosistema-productivo': '/images/subs-agroecosistema.webp',
-  'gemelo-digital': '/images/subs-gemelo-digital.webp',
-  'bioarquitectura': '/images/subs-bioarquitectura.webp',
-};
+// El retrato de cada subsistema (patrón `.card-photo`: foto velada + icono conservado) sale de
+// IMAGEN_SUBSISTEMA (@/lib/subsistemas), la misma fuente que usa el home /granja.
 
 const hero = await getHeroBySlug('/granja/sistema');
 ---
