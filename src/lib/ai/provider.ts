@@ -1,9 +1,13 @@
 /**
- * Shared LLM provider — unified interface for OpenAI, OpenRouter, and Gemini.
- * Implements automatic multi-provider fallback: if the primary provider fails
- * (rate-limit, quota, network), the system tries the remaining providers in
- * sequence before giving up. This ensures maximum uptime when free-tier quotas
- * are exhausted on one platform but available on another.
+ * Shared LLM provider — unified interface for Meta (Muse Spark), OpenAI,
+ * OpenRouter, and Gemini. Implements automatic multi-provider fallback: if the
+ * primary provider fails (rate-limit, quota, overload, network), the system
+ * tries the remaining providers in sequence before giving up. This keeps the
+ * chatbot and every AI feature answering even when Meta is briefly overloaded.
+ *
+ * Meta's Muse Spark models are text/chat and speak the OpenAI-compatible
+ * messages protocol on /chat/completions (drop-in with the OpenAI SDK), so they
+ * share the `callOpenAICompatible` path with OpenAI and OpenRouter.
  */
 
 export interface LLMMessage {
@@ -28,32 +32,32 @@ export interface LLMResult {
   model: string;
 }
 
-type Provider = 'openai' | 'openrouter' | 'gemini';
+type Provider = 'meta' | 'openai' | 'openrouter' | 'gemini';
 
-/** Returns the preferred provider (first to try) */
+/** Returns the preferred provider (first to try). Meta is the intended primary. */
 function getProvider(): Provider {
-  const p = process.env.AI_PROVIDER || 'openai';
-  if (p === 'gemini' || p === 'openrouter') return p;
-  return 'openai';
+  const p = (process.env.AI_PROVIDER || 'meta').trim().toLowerCase();
+  if (p === 'openai' || p === 'openrouter' || p === 'gemini') return p;
+  return 'meta';
 }
 
 /** Returns the ordered fallback chain starting with the preferred provider */
 function getFallbackChain(): Provider[] {
   const primary = getProvider();
-  const all: Provider[] = ['openai', 'openrouter', 'gemini'];
+  const all: Provider[] = ['meta', 'openai', 'openrouter', 'gemini'];
   return [primary, ...all.filter((p) => p !== primary)];
 }
 
-/** Check if an error is retryable (rate-limit / quota / transient) */
+/** Check if an error is retryable (rate-limit / quota / transient server / overload) */
 function isRetryableError(err: any): boolean {
   const msg = String(err?.message || '');
-  return /429|402|quota|rate.?limit|insufficient.?credits|RESOURCE_EXHAUSTED/i.test(msg);
+  return /429|402|50[0-4]|quota|rate.?limit|insufficient.?credits|RESOURCE_EXHAUSTED|overload|server_error|temporarily/i.test(msg);
 }
 
 /**
  * Call the configured LLM provider with a list of messages.
  * Implements automatic fallback: tries primary provider first, then falls back
- * to remaining providers if the error is retryable (429/402/quota).
+ * to remaining providers if the error is retryable (429/402/5xx/quota/overload).
  */
 export async function callLLM(messages: LLMMessage[], opts: LLMOptions = {}): Promise<LLMResult> {
   const { temperature = 0.7, maxTokens = 500, timeout = 30_000, jsonMode = false } = opts;
@@ -99,47 +103,66 @@ export async function callLLMJson<T = any>(messages: LLMMessage[], opts: LLMOpti
 
 async function callOpenAICompatible(
   messages: LLMMessage[],
-  opts: { temperature: number; maxTokens: number; timeout: number; provider: 'openai' | 'openrouter'; jsonMode: boolean }
+  opts: { temperature: number; maxTokens: number; timeout: number; provider: 'meta' | 'openai' | 'openrouter'; jsonMode: boolean }
 ): Promise<LLMResult> {
   const { temperature, maxTokens, timeout, provider, jsonMode } = opts;
 
-  const apiKey = provider === 'openrouter'
-    ? process.env.OPENROUTER_API_KEY
-    : process.env.OPENAI_API_KEY;
+  // Meta (Muse Spark), OpenAI and OpenRouter all speak the OpenAI-compatible
+  // messages protocol on /chat/completions; only the key, base URL and default
+  // model differ. Meta is the intended primary (see getProvider).
+  const cfg = {
+    meta: {
+      apiKey: process.env.META_API_KEY,
+      baseUrl: process.env.META_BASE_URL || 'https://api.meta.ai/v1',
+      model: process.env.META_MODEL || 'muse-spark-1.3-contributor',
+    },
+    openrouter: {
+      apiKey: process.env.OPENROUTER_API_KEY,
+      baseUrl: 'https://openrouter.ai/api/v1',
+      model: process.env.OPENROUTER_MODEL || 'google/gemma-4-26b-a4b-it:free',
+    },
+    openai: {
+      apiKey: process.env.OPENAI_API_KEY,
+      baseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
+      model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+    },
+  }[provider];
 
-  if (!apiKey) throw new Error(`${provider.toUpperCase()}_API_KEY not configured — quota/rate-limit`);
+  if (!cfg.apiKey) throw new Error(`${provider.toUpperCase()}_API_KEY not configured — quota/rate-limit`);
 
-  const baseUrl = provider === 'openrouter'
-    ? 'https://openrouter.ai/api/v1'
-    : (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1');
-
-  const model = provider === 'openrouter'
-    ? (process.env.OPENROUTER_MODEL || 'google/gemma-4-26b-a4b-it:free')
-    : (process.env.OPENAI_MODEL || 'gpt-4o-mini');
-
-  const body: Record<string, unknown> = { model, messages, max_tokens: maxTokens, temperature };
+  const body: Record<string, unknown> = { model: cfg.model, messages, max_tokens: maxTokens, temperature };
   if (jsonMode) body.response_format = { type: 'json_object' };
 
-  const res = await fetch(`${baseUrl}/chat/completions`, {
+  const post = () => fetch(`${cfg.baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${cfg.apiKey}`,
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeout),
   });
 
+  let res = await post();
+  // Some OpenAI-compatible backends reject `response_format` with a 400. If the
+  // only reason we differ from a plain call is the JSON request, drop it and try
+  // once more — callLLMJson still extracts JSON from the text reply, so behavior
+  // holds even if a provider doesn't implement enforced JSON mode.
+  if (res.status === 400 && jsonMode && 'response_format' in body) {
+    delete body.response_format;
+    res = await post();
+  }
+
   if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`AI provider error (${provider}): ${res.status} — ${body.slice(0, 300)}`);
+    const text = await res.text().catch(() => '');
+    throw new Error(`AI provider error (${provider}): ${res.status} — ${text.slice(0, 300)}`);
   }
 
   const data = await res.json();
   const rawContent = data.choices?.[0]?.message?.content || '';
   const content = rawContent.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 
-  return { content, provider, model };
+  return { content, provider, model: cfg.model };
 }
 
 async function callGemini(
