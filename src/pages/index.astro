@@ -11,6 +11,11 @@ import { getHeroBySlug } from '@/lib/heroes';
 import { getResumenBitacora, conteoDe } from '@/lib/bitacora';
 import BitacoraEcosistema from '@/components/brand/BitacoraEcosistema.astro';
 import BannerApoyo from '@/components/granja/BannerApoyo.astro';
+import { TALLER, precioFormateado, tallerVigente } from '@/lib/taller-meliponicultura';
+
+// Tarjeta de eventos: el taller vigente (si lo hay) + portadas de la bitácora.
+const hayTaller = tallerVigente();
+const portadas = resumen.recientes.filter((e) => e.imagen?.url).slice(0, 4);
 import { founderPersona, organizacionMadre, webSiteSchema } from '@/lib/schema-bitacora';
 
 const hero = await getHeroBySlug('/');
@@ -170,51 +175,95 @@ const founderJsonLd = founderPersona();
       <h2 class="text-center text-sm font-mono uppercase tracking-widest text-accent mb-10">
         Nuestras líneas de acción
       </h2>
-      <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {brandList.map((brand) => (
           <a
             href={`/${brand.slug}/`}
-            class="group relative overflow-hidden rounded-2xl border border-border bg-surface-raised p-8 transition-all hover:border-brand/40 hover:scale-[1.02] hover:shadow-xl hover:shadow-brand/5"
+            class="group relative overflow-hidden rounded-2xl border border-border bg-surface-raised p-5 transition-all hover:border-brand/40 hover:shadow-lg hover:shadow-brand/5 flex flex-col"
           >
             <div class="absolute top-0 left-0 h-1 w-full opacity-0 group-hover:opacity-100 transition-opacity"
               style={`background: linear-gradient(90deg, ${brand.colors.brand}, ${brand.colors.accent})`}></div>
-            <div class="-mx-8 -mt-8 mb-6 overflow-hidden">
+            <div class="-mx-5 -mt-5 mb-4 overflow-hidden">
               <img
                 src={`/images/linea-${brand.slug}.webp`}
                 alt={brand.name}
                 loading="lazy"
-                class="h-40 w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                class="h-24 w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </div>
-            <Icon name={brand.icon} class="w-10 h-10 block mb-4 mx-auto text-brand" />
-            <h3 class="text-xl font-bold text-text-primary group-hover:text-brand transition-colors">
+            <Icon name={brand.icon} class="w-7 h-7 block mb-3 text-brand" />
+            <h3 class="text-base font-bold text-text-primary group-hover:text-brand transition-colors">
               {brand.name}
             </h3>
             <p class="mt-1 font-mono text-[10px] uppercase tracking-widest text-accent">
               {brand.tagline}
             </p>
-            <p class="mt-4 text-sm text-text-secondary leading-relaxed line-clamp-3">
-              {brand.seo.defaultDescription}
-            </p>
-            <span class="mt-6 inline-flex items-center gap-2 text-sm font-medium text-brand group-hover:gap-3 transition-all">
+            <span class="inline-flex items-center gap-2 text-sm font-medium text-brand group-hover:gap-3 transition-all mt-auto pt-3">
               Explorar <Icon name="arrow-right" class="w-4 h-4" />
             </span>
             {conteoDe(resumen, brand.slug) > 0 && (
-              <p class="mt-3 font-mono text-[10px] uppercase tracking-widest text-text-muted">
-                Bitácora · {conteoDe(resumen, brand.slug)} publicaciones
+              <p class="mt-2 font-mono text-[10px] uppercase tracking-widest text-text-muted">
+                Bitácora · {conteoDe(resumen, brand.slug)}
               </p>
             )}
           </a>
         ))}
 
-        <!-- Ecosystem card -->
-        <div class="relative overflow-hidden rounded-2xl border border-dashed border-border p-8 flex flex-col items-center justify-center text-center">
-          <Icon name="sprout" class="w-10 h-10 mb-4 mx-auto text-accent" />
-          <h3 class="text-lg font-bold text-text-primary/80">Tierra de labranza</h3>
-          <p class="mt-2 text-sm text-text-muted leading-relaxed">
-            Todo lo que hacemos nace del mismo territorio.
-            Cada línea de acción alimenta a las demás.
+        <!-- Tierra de labranza: el territorio que sostiene las seis líneas -->
+        <div class="relative overflow-hidden rounded-2xl border border-dashed border-border bg-surface-raised p-5 flex flex-col">
+          <div class="-mx-5 -mt-5 mb-4 overflow-hidden">
+            <img
+              src="/images/linea-tierras.webp"
+              alt="Tierra de labranza del corredor Ambalá"
+              loading="lazy"
+              class="h-24 w-full object-cover"
+            />
+          </div>
+          <Icon name="sprout" class="w-7 h-7 block mb-3 text-accent" />
+          <h3 class="text-base font-bold text-text-primary/80">Tierra de labranza</h3>
+          <p class="mt-1 text-xs text-text-muted leading-relaxed">
+            Todo nace del mismo territorio. Cada línea alimenta a las demás.
           </p>
+        </div>
+
+        <!-- Eventos y talleres de todo el sistema, con portadas de la bitácora -->
+        <div class="relative overflow-hidden rounded-2xl border border-border bg-surface-raised p-5 flex flex-col">
+          {portadas.length > 0 && (
+            <div class="-mx-5 -mt-5 mb-4 grid grid-cols-4 h-24 overflow-hidden">
+              {portadas.map((e) => (
+                <a href={`/${e.marca}/bitacora/${e.slug}`} title={e.titulo} class="block h-full overflow-hidden">
+                  <img
+                    src={e.imagen?.url}
+                    alt={e.imagen?.alt || e.titulo}
+                    loading="lazy"
+                    class="h-full w-full object-cover hover:opacity-90 transition-opacity"
+                  />
+                </a>
+              ))}
+            </div>
+          )}
+          <Icon name="calendar-days" class="w-7 h-7 block mb-3 text-brand" />
+          <h3 class="text-base font-bold text-text-primary">Eventos y talleres</h3>
+          {hayTaller ? (
+            <p class="mt-1 text-xs text-text-secondary leading-relaxed">
+              <strong class="text-text-primary">{TALLER.nombreCorto}</strong>
+              <span class="text-text-muted"> · 21–22 nov · {precioFormateado} · cupo {TALLER.cupo}</span>
+            </p>
+          ) : (
+            <p class="mt-1 text-xs text-text-muted leading-relaxed">
+              La agenda se publica en la bitácora de cada línea.
+            </p>
+          )}
+          <div class="mt-auto pt-3 flex flex-wrap gap-x-4 gap-y-1">
+            {hayTaller && (
+              <a href={TALLER.url} class="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:gap-2.5 transition-all">
+                Ver taller <Icon name="arrow-right" class="w-4 h-4" />
+              </a>
+            )}
+            <a href="/granja/visitas" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:gap-2.5 transition-all">
+              Visitas <Icon name="arrow-right" class="w-4 h-4" />
+            </a>
+          </div>
         </div>
       </div>
 
