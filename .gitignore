@@ -44,3 +44,10 @@ vibe_images/
 # Originales del dueño (fotos reales de cajas INPA/AF), sin ninguna referencia en el código.
 # Viven solo en esta máquina: no versionar sin su permiso, y respaldarlos fuera de git.
 public/images/Meliponas/
+
+# Andamiaje del agente (skills, subagentes, herramientas): 42 MB sin relación con el sitio.
+.agents/
+
+# Copias locales de respaldo. Git ya es el control de versiones; estas carpetas son duplicados
+# de trabajo (bitácoras, files) que no deben entrar al repo.
+backups/
