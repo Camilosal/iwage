@@ -9,15 +9,16 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { costoDocumentado, aportesVerificados, enlaceApadrinar } from '../src/lib/granja-experimentos.ts';
+import { costoDocumentado, aportesVerificados, ENLACE_APOYO_FICHA } from '../src/lib/granja-experimentos.ts';
 import { COSTOS_DOCUMENTADOS, obtenerCostoDocumentado } from '../src/lib/costos-laboratorio.ts';
-import { validarSlug, validarMonto, resolverAportesVerificados } from '../src/lib/aportes.ts';
+import { validarSlug, validarMonto, resolverAportesVerificados, recursoAporte, APORTE_PREFIJO } from '../src/lib/aportes.ts';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const lee = (p) => readFileSync(join(RAIZ, p), 'utf8');
+const existe = (p) => existsSync(join(RAIZ, p));
 
 describe('candados de apadrinamiento', () => {
   it('sin costo no hay botón: costoDocumentado es null', () => {
@@ -36,15 +37,30 @@ describe('candados de apadrinamiento', () => {
     assert.equal(aportesVerificados({ aportes_verificados: 150000 }), 150000);
   });
 
-  it('el enlace lleva al checkout con experimento y monto opcional', () => {
-    assert.equal(enlaceApadrinar('meliponario-iwage'), '/granja/apadrinar?experimento=meliponario-iwage');
-    assert.ok(enlaceApadrinar('meliponario-iwage', 150000).includes('monto=150000'));
+  it('el aporte viaja como ítem del carro con prefijo propio', () => {
+    assert.equal(recursoAporte('meliponario-iwage'), 'aporte-meliponario-iwage');
+    assert.ok(recursoAporte('x').startsWith(APORTE_PREFIJO));
+    assert.equal(ENLACE_APOYO_FICHA, '#apoyo-experimento');
+  });
+
+  it('la ficha agrega el aporte al carro y abre el drawer', () => {
+    const bloque = lee('src/components/granja/ApoyoExperimento.astro');
+    assert.ok(bloque.includes('data-agregar'), 'falta el botón de agregar al carro');
+    assert.ok(bloque.includes("tipo: 'aporte'"), 'el ítem no va marcado como aporte');
+    assert.ok(bloque.includes('iwage:open-cart'), 'no se abre el drawer tras agregar');
+    assert.ok(bloque.includes("origen: 'iwage_granja'"), 'falta el origen granja');
+  });
+
+  it('el carro unificado manda precio y nombre en líneas de aporte', () => {
+    const cart = lee('src/components/cart/UnifiedCart.tsx');
+    assert.ok(cart.includes("i.tipo === 'aporte'"), 'el checkout no distingue aportes');
+    assert.ok(cart.includes('precio: i.precio'), 'el monto elegido no viaja a reservas');
   });
 
   it('el bloque pide monto y muestra el periodo de necesidad', () => {
     const bloque = lee('src/components/granja/ApoyoExperimento.astro');
     assert.ok(bloque.includes('data-monto'), 'falta el campo de monto');
-    assert.ok(bloque.includes('data-boton'), 'falta el botón con monto dinámico');
+    assert.ok(bloque.includes('data-agregar'), 'falta el botón de agregar al carro');
     assert.ok(bloque.includes('Se necesita durante'), 'falta la tarjeta de periodo');
     assert.ok(bloque.includes('periodo_apoyo'), 'el periodo no sale de Strapi ni del mapa');
   });
@@ -95,7 +111,7 @@ describe('candados de apadrinamiento', () => {
   it('la ficha cierra con conocer, analizar y apoyar con candado', () => {
     const ficha = lee('src/pages/granja/experimentos/[slug].astro');
     assert.ok(ficha.includes('Conoce, analiza, apoya'), 'la ficha no usa el cierre común');
-    assert.ok(ficha.includes('enlaceApadrinar(exp.slug)'), 'el apoyo no viaja con el slug del experimento');
+    assert.ok(ficha.includes('ENLACE_APOYO_FICHA'), 'el cierre no baja al bloque de apoyo');
     assert.ok(ficha.includes('hayCostoApadrinable'), 'falta el candado de costo en el cierre');
     assert.ok(ficha.includes('/granja/bitacora/reglamento-laboratorio-vivo'), 'el cierre no enlaza el reglamento');
   });
@@ -108,7 +124,7 @@ describe('candados de apadrinamiento', () => {
   it('el bloque esconde botón y barra sin costo', () => {
     const bloque = lee('src/components/granja/ApoyoExperimento.astro');
     assert.ok(bloque.includes('costo !== null'), 'el botón debe depender del costo');
-    assert.ok(bloque.includes('Quiero apadrinar'), 'falta el CTA manual');
+    assert.ok(bloque.includes('Agregar aporte al carro'), 'falta el CTA al carro');
     assert.ok(bloque.includes('role="progressbar"'), 'falta la barra de aportes verificados');
     assert.ok(bloque.includes('financia la pregunta abierta'), 'falta el principio de pregunta abierta');
   });
@@ -167,15 +183,10 @@ describe('formulario de interés por mecanismo', () => {
     assert.equal(resolverAportesVerificados({}, null), 0);
   });
 
-  it('existen checkout, gracias y API de aporte con habeas data', () => {
-    const checkout = lee('src/pages/granja/apadrinar.astro');
-    assert.ok(checkout.includes('id="form-aporte"'), 'falta el formulario de aporte');
-    assert.ok(checkout.includes('acepta'), 'falta el consentimiento');
-    assert.ok(checkout.includes('/api/aporte'), 'el formulario no llama a la API');
-    const gracias = lee('src/pages/granja/apadrinar/gracias.astro');
-    assert.ok(gracias.includes('/api/aporte?codigo='), 'gracias no verifica el pago');
-    const api = lee('src/pages/api/aporte.ts');
-    assert.ok(api.includes('fallback_contacto'), 'sin pasarela no hay vía manual');
+  it('no queda flujo separado de aporte (vive en el carro)', () => {
+    for (const f of ['src/pages/granja/apadrinar.astro', 'src/pages/granja/apadrinar/gracias.astro', 'src/pages/api/aporte.ts']) {
+      assert.ok(!existe(f), `${f} debió retirarse con el pivote al carro`);
+    }
   });
 
   it('el cliente habla el contrato del parche (orden APO, suma de aprobados)', () => {

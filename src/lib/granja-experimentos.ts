@@ -237,12 +237,8 @@ export function aportesVerificados(exp: Pick<Experimento, 'aportes_verificados'>
     ? exp.aportes_verificados : 0;
 }
 
-/** Entrada al checkout del aporte: la página recoge datos y crea el pago Bold. */
-export function enlaceApadrinar(slug: string, monto?: number | null): string {
-  const params = new URLSearchParams({ experimento: slug });
-  if (typeof monto === 'number' && monto > 0) params.set('monto', String(monto));
-  return `/granja/apadrinar?${params.toString()}`;
-}
+/** Ancla al bloque de apoyo de la ficha, donde vive el campo de monto. */
+export const ENLACE_APOYO_FICHA = '#apoyo-experimento';
 
 export function normalizeExperimento(raw: any): Experimento {
   return {

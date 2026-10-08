@@ -3,7 +3,7 @@ import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import EcosistemaInvita from '@/components/brand/EcosistemaInvita.astro';
 import ApoyoExperimento from '@/components/granja/ApoyoExperimento.astro';
-import { costoDocumentado, enlaceApadrinar } from '@/lib/granja-experimentos';
+import { costoDocumentado, ENLACE_APOYO_FICHA } from '@/lib/granja-experimentos';
 import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
 import { getSumaAportes, resolverAportesVerificados } from '@/lib/aportes';
 import { getExperimentoBySlug, getExperimentosBySubsistema, SUBSISTEMA_META, ESTADO_EXPERIMENTO, SECTIONS, formatFecha } from '@/lib/granja-experimentos';
@@ -389,7 +389,7 @@ const verificadoBarra = resolverAportesVerificados(exp, suma);
         <a href="/granja/visitas" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-accent-light transition-all">Conocer la granja</a>
         <a href="/granja/bitacora" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">Analizar la bitácora</a>
         {hayCostoApadrinable && (
-          <a href={enlaceApadrinar(exp.slug)} class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">Apoyar esta pregunta</a>
+          <a href={ENLACE_APOYO_FICHA} class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">Apoyar esta pregunta</a>
         )}
       </div>
       <p class="mt-4 text-sm text-text-muted">Primero lee el <a href="/granja/bitacora/reglamento-laboratorio-vivo" class="text-brand hover:underline">reglamento del laboratorio vivo</a>.</p>

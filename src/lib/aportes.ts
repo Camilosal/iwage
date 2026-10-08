@@ -1,11 +1,10 @@
 /**
- * Aportes al laboratorio vivo vía app_reservas (Bold).
+ * Aportes al laboratorio vivo como ítem del carro unificado.
  *
- * Flujo: la ficha pide monto → /granja/apadrinar recoge datos →
- * POST /api/aporte crea orden APO-* + intent Bold en reservas →
- * redirección al checkout → webhook confirma → la barra lee la suma.
- * Sin llaves Bold o sin el parche aplicado, todo falla cerrado y el
- * formulario manual de contacto sigue siendo la vía.
+ * Flujo: la ficha agrega `aporte-<slug>` al carro con el monto elegido →
+ * checkout unificado (café + aporte juntos) por Bold → webhook confirma →
+ * la barra lee la suma verificada. Sin parche en reservas o sin llaves
+ * Bold, el contacto manual sigue siendo la vía.
  */
 import { aportesVerificados } from './granja-experimentos.ts';
 
@@ -15,6 +14,13 @@ export const APORTE_MIN = 1000;
 export const APORTE_MAX = 1000000000;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
+/** Prefijo que reconoce el parche de /api/ordenes en reservas. */
+export const APORTE_PREFIJO = 'aporte-';
+
+export function recursoAporte(slug: string): string {
+  return `${APORTE_PREFIJO}${slug}`;
+}
+
 export function validarSlug(slug: unknown): slug is string {
   return typeof slug === 'string' && slug.length > 0 && slug.length <= 120 && SLUG_RE.test(slug);
 }
@@ -23,34 +29,6 @@ export function validarMonto(monto: unknown): number | null {
   const n = typeof monto === 'number' ? monto : parseInt(String(monto ?? ''), 10);
   if (!Number.isFinite(n) || n < APORTE_MIN || n > APORTE_MAX) return null;
   return Math.floor(n);
-}
-
-export interface AporteInput {
-  experimento_slug: string;
-  monto: number;
-  cliente: { nombre: string; email?: string; telefono?: string };
-  origen_url?: string;
-}
-
-export interface AporteCreado {
-  codigo: string;
-  estado: string;
-  checkout_url: string | null;
-  expira_en: string | null;
-  pago_error?: string | null;
-}
-
-/** Crea el aporte en reservas. Lanza si reservas no responde o no tiene el parche. */
-export async function crearAporte(input: AporteInput): Promise<AporteCreado> {
-  const res = await fetch(`${RESERVAS_API}/api/aportes`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(input),
-    signal: AbortSignal.timeout(12000),
-  });
-  const json = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(json?.error || `Reservas respondió ${res.status}.`);
-  return json.data as AporteCreado;
 }
 
 export interface SumaAportes {
