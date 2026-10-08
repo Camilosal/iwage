@@ -46,13 +46,13 @@ const costoTxt = typeof costo === 'number' ? `$${costo.toLocaleString('es-CO')}/
 )}
 
 {variante === 'ficha' && costoTxt && (
-  <div class="mb-8 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-brand/30 bg-brand-muted/40 px-5 py-3">
-    <p class="flex items-center gap-2 text-sm text-text-primary">
-      <Icon name="heart-handshake" class="w-4 h-4 text-brand shrink-0" />
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-brand px-5 py-3 text-white">
+    <p class="flex items-center gap-2 text-sm">
+      <Icon name="heart-handshake" class="w-4 h-4 shrink-0" />
       <strong class="font-semibold">Apoyo abierto</strong>
-      <span class="text-text-secondary">· {costoTxt}</span>
-      {periodo && <span class="text-text-muted">· {periodo}</span>}
+      <span class="opacity-80">· {costoTxt}</span>
+      {periodo && <span class="opacity-80">· {periodo}</span>}
     </p>
-    <a href="#apoyo-experimento" class="ml-auto text-sm font-semibold text-brand hover:underline">Aportar</a>
+    <a href="#apoyo-experimento" class="ml-auto rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-brand hover:opacity-90 transition-opacity">Aportar</a>
   </div>
 )}
