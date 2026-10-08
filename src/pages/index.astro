@@ -10,6 +10,7 @@ import { SITE_METRICS } from '@/config/site-metrics';
 import { getHeroBySlug } from '@/lib/heroes';
 import { getResumenBitacora, conteoDe } from '@/lib/bitacora';
 import BitacoraEcosistema from '@/components/brand/BitacoraEcosistema.astro';
+import BannerApoyo from '@/components/granja/BannerApoyo.astro';
 import { founderPersona, organizacionMadre, webSiteSchema } from '@/lib/schema-bitacora';
 
 const hero = await getHeroBySlug('/');
@@ -236,6 +237,8 @@ const founderJsonLd = founderPersona();
         </div>
       </section>
     </main>
+
+    <BannerApoyo variante="compacta" />
 
     <BitacoraEcosistema resumen={resumen} />
 

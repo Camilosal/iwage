@@ -206,3 +206,39 @@ describe('formulario de interés por mecanismo', () => {
     assert.ok(api.includes('a-z0-9'), 'el slug de experimento no se valida');
   });
 });
+
+describe('visibilidad del apoyo (banners y marca)', () => {
+  it('BannerApoyo ofrece completa, compacta y ficha con cifras reales', () => {
+    const c = lee('src/components/granja/BannerApoyo.astro');
+    assert.ok(c.includes("variante === 'completa'"), 'falta la variante completa');
+    assert.ok(c.includes("variante === 'compacta'"), 'falta la variante compacta');
+    assert.ok(c.includes("variante === 'ficha'"), 'falta la variante de ficha');
+    assert.ok(c.includes('/granja/experimentos'), 'el banner no lleva a los experimentos');
+    assert.ok(c.includes('#apoyo-experimento'), 'la ficha no enlaza al bloque de aporte');
+    assert.ok(c.includes('toLocaleString'), 'el costo no se formatea en COP');
+  });
+
+  it('el home de granja y el inicio del hub montan el banner', () => {
+    assert.ok(lee('src/pages/granja/index.astro').includes('<BannerApoyo />'), 'falta el banner en el home de granja');
+    assert.ok(lee('src/pages/index.astro').includes('<BannerApoyo variante="compacta" />'), 'falta el banner en el inicio del hub');
+  });
+
+  it('la ficha solo muestra el banner superior con apoyo abierto', () => {
+    const ficha = lee('src/pages/granja/experimentos/[slug].astro');
+    assert.ok(ficha.includes('hayCostoApadrinable && (\n      <BannerApoyo variante="ficha"'), 'el banner no está tras el candado');
+    assert.ok(ficha.includes('costo={costoBanner}'), 'el banner no recibe el costo');
+    assert.ok(ficha.includes('periodo={periodoBanner}'), 'el banner no recibe el periodo');
+  });
+
+  it('el listado marca Apoyo abierto con el mismo candado de la ficha', () => {
+    const lista = lee('src/pages/granja/experimentos/index.astro');
+    assert.ok(lista.includes('Apoyo abierto'), 'falta la marca en el listado');
+    assert.ok(lista.includes('costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null'), 'la marca no usa el candado completo');
+  });
+
+  it('el modal de apoyo describe el flujo del carro, no el manual', () => {
+    const lista = lee('src/pages/granja/experimentos/index.astro');
+    assert.ok(lista.includes('Agregas tu aporte al carro'), 'el modal aún describe el flujo manual');
+    assert.ok(!lista.includes('Escribes con el monto'), 'queda resto del flujo manual en el modal');
+  });
+});

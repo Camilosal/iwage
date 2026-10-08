@@ -2,7 +2,8 @@
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getExperimentos, SUBSISTEMA_META, ESTADO_EXPERIMENTO, SECTIONS, formatFecha, estaValidado } from '@/lib/granja-experimentos';
+import { getExperimentos, SUBSISTEMA_META, ESTADO_EXPERIMENTO, SECTIONS, formatFecha, estaValidado, costoDocumentado } from '@/lib/granja-experimentos';
+import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
 import { getHeroBySlug } from '@/lib/heroes';
 import { IMAGEN_SUBSISTEMA } from '@/lib/subsistemas';
 import type { Experimento } from '@/lib/granja-experimentos';
@@ -197,7 +198,7 @@ function normalizeSearch(e: Experimento): string {
               <Icon name="heart-handshake" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
               <div>
                 <p class="text-sm font-semibold text-text-primary">Apadrina</p>
-                <p class="text-sm text-text-secondary mt-0.5">Solo fichas con costo documentado. Escribes con el monto y la barra se mueve con aportes verificados.</p>
+                <p class="text-sm text-text-secondary mt-0.5">Solo fichas con costo documentado. Agregas tu aporte al carro, pagas con los demás artículos y la barra se mueve con aportes verificados.</p>
               </div>
             </li>
             <li class="flex items-start gap-3">
@@ -369,6 +370,9 @@ function normalizeSearch(e: Experimento): string {
             {experimentos.map((exp: Experimento) => {
               const subMeta = exp.subsistema ? SUBSISTEMA_META[exp.subsistema] : null;
               const estadoMeta = exp.estado_experimento ? ESTADO_EXPERIMENTO[exp.estado_experimento] : null;
+              // Marca de apoyo abierto: mismo candado que la ficha (Strapi o
+              // mapa documentado de respaldo).
+              const apoyoAbierto = costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null;
               // Sin foto propia: retrato del subsistema (misma foto del home, no un invento).
               const img = exp.imagen?.url ?? (exp.subsistema ? IMAGEN_SUBSISTEMA[exp.subsistema] ?? null : null);
               return (
@@ -405,6 +409,11 @@ function normalizeSearch(e: Experimento): string {
                         {exp.destacado && (
                           <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5">
                             <Icon name="star" class="w-3 h-3" /> Destacado
+                          </span>
+                        )}
+                        {apoyoAbierto && (
+                          <span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5">
+                            <Icon name="heart-handshake" class="w-3 h-3" /> Apoyo abierto
                           </span>
                         )}
                       </div>

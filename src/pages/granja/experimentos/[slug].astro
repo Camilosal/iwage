@@ -3,6 +3,7 @@ import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import EcosistemaInvita from '@/components/brand/EcosistemaInvita.astro';
 import ApoyoExperimento from '@/components/granja/ApoyoExperimento.astro';
+import BannerApoyo from '@/components/granja/BannerApoyo.astro';
 import { costoDocumentado, ENLACE_APOYO_FICHA } from '@/lib/granja-experimentos';
 import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
 import { getSumaAportes, resolverAportesVerificados } from '@/lib/aportes';
@@ -69,6 +70,9 @@ const tagList = exp.tags
 const registro = await obtenerRegistroDeEnlaces();
 // Sin costo documentado no hay invitación a apadrinar (candado).
 const hayCostoApadrinable = costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null;
+// Cifras del banner superior: Strapi manda, el mapa documentado respalda.
+const costoBanner = costoDocumentado(exp) ?? obtenerCostoDocumentado(exp.slug)?.costo_operativo_mensual ?? null;
+const periodoBanner = exp.periodo_apoyo?.trim() || obtenerCostoDocumentado(exp.slug)?.periodo_apoyo || null;
 // La suma verificada de reservas manda sobre el campo manual; si no responde,
 // vale el manual. Nunca se suman (ver lib/aportes.ts). Best-effort: no bloquea.
 const suma = hayCostoApadrinable ? await getSumaAportes(exp.slug).catch(() => null) : null;
@@ -89,6 +93,10 @@ const verificadoBarra = resolverAportesVerificados(exp, suma);
         </>
       )}
     </nav>
+
+    {hayCostoApadrinable && (
+      <BannerApoyo variante="ficha" costo={costoBanner} periodo={periodoBanner} />
+    )}
 
     <!-- Header -->
     <header class="mb-10">

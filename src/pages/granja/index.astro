@@ -18,6 +18,7 @@ import { getBrand } from '@/config/brands';
 import { getHeroBySlug } from '@/lib/heroes';
 import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
 import BannerTaller from '@/components/granja/BannerTaller.astro';
+import BannerApoyo from '@/components/granja/BannerApoyo.astro';
 
 const brand = getBrand('granja')!;
 const hero = await getHeroBySlug('/granja');
@@ -122,6 +123,8 @@ const stats = [
       </div>
     </section>
   )}
+
+  <BannerApoyo />
 
   <!-- Trust bar -->
   <Section bg="sunken" class="!py-10 md:!py-12">

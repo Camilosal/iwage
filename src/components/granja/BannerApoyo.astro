@@ -1,0 +1,58 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+
+type Variante = 'completa' | 'compacta' | 'ficha';
+
+interface Props {
+  variante?: Variante;
+  /** Operación mensual en COP (solo ficha). */
+  costo?: number | null;
+  /** Ventana de necesidad (solo ficha). */
+  periodo?: string | null;
+}
+
+const { variante = 'completa', costo = null, periodo = null } = Astro.props;
+const costoTxt = typeof costo === 'number' ? `$${costo.toLocaleString('es-CO')}/mes` : null;
+---
+
+{variante === 'completa' && (
+  <div class="bg-brand text-white">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center">
+      <p class="flex items-center gap-2 text-sm">
+        <Icon name="heart-handshake" class="w-4 h-4 shrink-0" />
+        <span>
+          <strong class="font-semibold">Apoya el laboratorio vivo</strong>
+          <span class="opacity-80"> · se financia la pregunta, nunca el resultado</span>
+        </span>
+      </p>
+      <a
+        href="/granja/experimentos"
+        class="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-brand hover:opacity-90 transition-opacity"
+      >
+        Ver experimentos
+      </a>
+    </div>
+  </div>
+)}
+
+{variante === 'compacta' && (
+  <div class="border-y border-border bg-surface-raised/60">
+    <div class="mx-auto max-w-4xl px-6 py-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-sm">
+      <Icon name="heart-handshake" class="w-4 h-4 text-brand shrink-0" />
+      <span class="text-text-secondary">El laboratorio vivo se financia pregunta a pregunta.</span>
+      <a href="/granja/experimentos" class="font-semibold text-brand hover:underline">Apoyar un experimento</a>
+    </div>
+  </div>
+)}
+
+{variante === 'ficha' && costoTxt && (
+  <div class="mb-8 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-brand/30 bg-brand-muted/40 px-5 py-3">
+    <p class="flex items-center gap-2 text-sm text-text-primary">
+      <Icon name="heart-handshake" class="w-4 h-4 text-brand shrink-0" />
+      <strong class="font-semibold">Apoyo abierto</strong>
+      <span class="text-text-secondary">· {costoTxt}</span>
+      {periodo && <span class="text-text-muted">· {periodo}</span>}
+    </p>
+    <a href="#apoyo-experimento" class="ml-auto text-sm font-semibold text-brand hover:underline">Aportar</a>
+  </div>
+)}
