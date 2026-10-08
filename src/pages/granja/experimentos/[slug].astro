@@ -5,6 +5,7 @@ import EcosistemaInvita from '@/components/brand/EcosistemaInvita.astro';
 import ApoyoExperimento from '@/components/granja/ApoyoExperimento.astro';
 import { costoDocumentado, enlaceApadrinar } from '@/lib/granja-experimentos';
 import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
+import { getSumaAportes, resolverAportesVerificados } from '@/lib/aportes';
 import { getExperimentoBySlug, getExperimentosBySubsistema, SUBSISTEMA_META, ESTADO_EXPERIMENTO, SECTIONS, formatFecha } from '@/lib/granja-experimentos';
 import { renderMarkdown } from '@/lib/render-markdown';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
@@ -68,6 +69,10 @@ const tagList = exp.tags
 const registro = await obtenerRegistroDeEnlaces();
 // Sin costo documentado no hay invitación a apadrinar (candado).
 const hayCostoApadrinable = costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null;
+// La suma verificada de reservas manda sobre el campo manual; si no responde,
+// vale el manual. Nunca se suman (ver lib/aportes.ts). Best-effort: no bloquea.
+const suma = hayCostoApadrinable ? await getSumaAportes(exp.slug).catch(() => null) : null;
+const verificadoBarra = resolverAportesVerificados(exp, suma);
 ---
 
 <BrandLayout brand={BRAND} title={`${exp.titulo} · Laboratorio Vivo · ${BRAND_NAME}`} description={exp.extracto || exp.titulo} ogType="article" article={articleMeta} ogImage={exp.imagen?.url}>
@@ -172,7 +177,7 @@ const hayCostoApadrinable = costoDocumentado(exp) !== null || obtenerCostoDocume
       </div>
     )}
 
-    <ApoyoExperimento experimento={exp} />
+    <ApoyoExperimento experimento={exp} verificadoExterno={verificadoBarra} />
 
     <!-- Supporting bitácora articles -->
     {exp.bitacoras && exp.bitacoras.length > 0 && (

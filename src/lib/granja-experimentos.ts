@@ -48,6 +48,8 @@ export interface Experimento {
    */
   costo_operativo_mensual?: number | null;
   desglose_costo?: string | null;
+  /** Ventana en que se necesitan aportes, texto libre: «3 meses» o «mensual continuo». */
+  periodo_apoyo?: string | null;
   meta_apadrinamiento?: number | null;
   aportes_verificados?: number | null;
   destacado: boolean;
@@ -235,11 +237,11 @@ export function aportesVerificados(exp: Pick<Experimento, 'aportes_verificados'>
     ? exp.aportes_verificados : 0;
 }
 
-/** Enlace manual de Fase 1: el monto viaja como contacto, no como pago. */
+/** Entrada al checkout del aporte: la página recoge datos y crea el pago Bold. */
 export function enlaceApadrinar(slug: string, monto?: number | null): string {
-  const params = new URLSearchParams({ tipo: 'apadrinar', experimento: slug });
+  const params = new URLSearchParams({ experimento: slug });
   if (typeof monto === 'number' && monto > 0) params.set('monto', String(monto));
-  return `/granja/contacto?${params.toString()}`;
+  return `/granja/apadrinar?${params.toString()}`;
 }
 
 export function normalizeExperimento(raw: any): Experimento {

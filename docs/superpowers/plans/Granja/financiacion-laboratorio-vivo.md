@@ -99,7 +99,7 @@ Uso del predio + datos + informe, con tarifa publicada y cláusula de publicaci�
 3. Una ficha con costo, apadrinada de forma manual.
 4. Visitas pagas como caja inmediata + 3 convocatorias mapeadas.
 
-**Fase 2 — decidir con datos (semanas 9-12):** mantener, ajustar o descartar cada mecanismo según su costo de atención y lo que aportó. Solo entonces pasarela de pagos y portal. En Strapi, "costo documentado" y "aportes verificados" pasan a ser campos y la barra/botón se calculan —el candado deja de depender de la disciplina de nadie.
+**Fase 2 — decidir con datos (semanas 9-12):** mantener, ajustar o descartar cada mecanismo según su costo de atención y lo que aportó. Solo entonces pasarela de pagos y portal. En Strapi, "costo documentado", "periodo de necesidad de aportes" y "aportes verificados" pasan a ser campos y la barra/botón se calculan —el candado deja de depender de la disciplina de nadie.
 
 **Retención (desde el primer aporte):** actualización fechada con lo comprado y lo medido, y nombre del aportante en bitácora si quiere figurar. El apoyo se retiene con retroalimentación, no con el primer aporte.
 
@@ -115,3 +115,4 @@ Uso del predio + datos + informe, con tarifa publicada y cláusula de publicaci�
 - Sin aporte verificado no hay barra que avance.
 - Sin publicación abierta no hay convenio.
 - Sin costo documentado no hay botón de apadrinar.
+- El apoyo no exige validado: los que más lo necesitan son los que inician o están en MVP. Solo la venta de servicios pide validado.

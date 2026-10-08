@@ -14,6 +14,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { costoDocumentado, aportesVerificados, enlaceApadrinar } from '../src/lib/granja-experimentos.ts';
 import { COSTOS_DOCUMENTADOS, obtenerCostoDocumentado } from '../src/lib/costos-laboratorio.ts';
+import { validarSlug, validarMonto, resolverAportesVerificados } from '../src/lib/aportes.ts';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const lee = (p) => readFileSync(join(RAIZ, p), 'utf8');
@@ -35,15 +36,24 @@ describe('candados de apadrinamiento', () => {
     assert.equal(aportesVerificados({ aportes_verificados: 150000 }), 150000);
   });
 
-  it('el enlace manual lleva tipo + experimento y monto opcional', () => {
-    assert.equal(enlaceApadrinar('meliponario-iwage'), '/granja/contacto?tipo=apadrinar&experimento=meliponario-iwage');
+  it('el enlace lleva al checkout con experimento y monto opcional', () => {
+    assert.equal(enlaceApadrinar('meliponario-iwage'), '/granja/apadrinar?experimento=meliponario-iwage');
     assert.ok(enlaceApadrinar('meliponario-iwage', 150000).includes('monto=150000'));
+  });
+
+  it('el bloque pide monto y muestra el periodo de necesidad', () => {
+    const bloque = lee('src/components/granja/ApoyoExperimento.astro');
+    assert.ok(bloque.includes('data-monto'), 'falta el campo de monto');
+    assert.ok(bloque.includes('data-boton'), 'falta el botón con monto dinámico');
+    assert.ok(bloque.includes('Se necesita durante'), 'falta la tarjeta de periodo');
+    assert.ok(bloque.includes('periodo_apoyo'), 'el periodo no sale de Strapi ni del mapa');
   });
 
   it('el meliponario cuesta 380 mil al mes, con incluidos y excluidos', () => {
     const doc = obtenerCostoDocumentado('meliponario-iwage');
     assert.ok(doc, 'falta el costo documentado del meliponario');
     assert.equal(doc.costo_operativo_mensual, 380000);
+    assert.ok(doc.periodo_apoyo && doc.periodo_apoyo.length > 0, 'falta el periodo de necesidad');
     assert.equal(COSTOS_DOCUMENTADOS['meliponario-iwage'].costo_operativo_mensual, 380000);
     for (const parte of ['insumos', 'personal de apoyo', 'transporte', 'logística']) {
       assert.ok(doc.desglose_costo.toLowerCase().includes(parte), `el desglose no menciona ${parte}`);
@@ -57,6 +67,12 @@ describe('candados de apadrinamiento', () => {
   it('sin cifra documentada no hay costo: el candado sigue en pie', () => {
     assert.equal(obtenerCostoDocumentado('experimento-inexistente'), null);
     assert.equal(obtenerCostoDocumentado(null), null);
+  });
+
+  it('el apoyo no exige validado: lo dice según el estado', () => {
+    const bloque = lee('src/components/granja/ApoyoExperimento.astro');
+    assert.ok(bloque.includes('cuando más se necesita'), 'falta el mensaje para experimentos en curso');
+    assert.ok(bloque.includes('sostiene un servicio probado'), 'falta el mensaje para validados');
   });
 
   it('el bloque usa la cifra documentada como respaldo del dato de Strapi', () => {
@@ -94,7 +110,7 @@ describe('candados de apadrinamiento', () => {
     assert.ok(bloque.includes('costo !== null'), 'el botón debe depender del costo');
     assert.ok(bloque.includes('Quiero apadrinar'), 'falta el CTA manual');
     assert.ok(bloque.includes('role="progressbar"'), 'falta la barra de aportes verificados');
-    assert.ok(bloque.includes('Financias la pregunta'), 'falta el principio de pregunta abierta');
+    assert.ok(bloque.includes('financia la pregunta abierta'), 'falta el principio de pregunta abierta');
   });
 });
 
@@ -131,6 +147,42 @@ describe('formulario de interés por mecanismo', () => {
       assert.ok(fuente.includes('name="acepta_datos"'), `${f} no pide consentimiento`);
       assert.ok(fuente.includes('/legal/tratamiento-de-datos'), `${f} no enlaza la política`);
     }
+  });
+
+  it('el aporte valida slug y monto con las mismas cotas en ambos lados', () => {
+    assert.ok(validarSlug('meliponario-iwage'));
+    assert.ok(!validarSlug('../otro'));
+    assert.ok(!validarSlug(''));
+    assert.equal(validarMonto(150000), 150000);
+    assert.equal(validarMonto('150000'), 150000);
+    assert.equal(validarMonto(999), null);
+    assert.equal(validarMonto(-5), null);
+    assert.equal(validarMonto('abc'), null);
+  });
+
+  it('la barra prefiere la suma verificada y nunca suma doble', () => {
+    const exp = { aportes_verificados: 50000 };
+    assert.equal(resolverAportesVerificados(exp, { total_verificado: 120000, aportes: 2 }), 120000);
+    assert.equal(resolverAportesVerificados(exp, null), 50000);
+    assert.equal(resolverAportesVerificados({}, null), 0);
+  });
+
+  it('existen checkout, gracias y API de aporte con habeas data', () => {
+    const checkout = lee('src/pages/granja/apadrinar.astro');
+    assert.ok(checkout.includes('id="form-aporte"'), 'falta el formulario de aporte');
+    assert.ok(checkout.includes('acepta'), 'falta el consentimiento');
+    assert.ok(checkout.includes('/api/aporte'), 'el formulario no llama a la API');
+    const gracias = lee('src/pages/granja/apadrinar/gracias.astro');
+    assert.ok(gracias.includes('/api/aporte?codigo='), 'gracias no verifica el pago');
+    const api = lee('src/pages/api/aporte.ts');
+    assert.ok(api.includes('fallback_contacto'), 'sin pasarela no hay vía manual');
+  });
+
+  it('el cliente habla el contrato del parche (orden APO, suma de aprobados)', () => {
+    const lib = lee('src/lib/aportes.ts');
+    assert.ok(lib.includes('/api/aportes'), 'falta el endpoint de creación');
+    assert.ok(lib.includes('/api/aportes/suma'), 'falta el endpoint de suma');
+    assert.ok(lib.includes('Nunca se suman'), 'falta la regla anti-doble-conteo');
   });
 
   it('el endpoint exige allowlist y consentimiento, y acota monto y slug', () => {

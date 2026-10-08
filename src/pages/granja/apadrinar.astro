@@ -1,0 +1,129 @@
+---
+/**
+ * /granja/apadrinar?experimento=<slug>&monto=<cop>
+ * Checkout manual-automático del aporte: recoge datos, crea la orden APO-*
+ * en reservas y redirige al checkout de Bold. Sin pasarela, ofrece contacto.
+ */
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import Icon from '@/components/shared/Icon.astro';
+import { getExperimentoBySlug } from '@/lib/granja-experimentos';
+
+const slug = (Astro.url.searchParams.get('experimento') || '').slice(0, 120);
+const montoParam = Astro.url.searchParams.get('monto') || '';
+const exp = slug ? await getExperimentoBySlug(slug).catch(() => null) : null;
+---
+
+<BrandLayout
+  title={exp ? `Apadrinar: ${exp.titulo}` : 'Apadrinar un experimento'}
+  description="Apadrina una pregunta del laboratorio vivo con pago en línea. Solo aportes verificados mueven la barra."
+  brand="granja"
+  currentPath="/granja/apadrinar"
+>
+  <section class="max-w-2xl mx-auto px-6 py-12">
+    <p class="font-mono text-xs uppercase tracking-widest text-brand mb-3">Laboratorio vivo · Apadrinar</p>
+    <h1 class="text-3xl md:text-4xl font-bold text-text-primary mb-3">
+      {exp ? `Apadrina: ${exp.titulo}` : 'Apadrina un experimento'}
+    </h1>
+    <p class="text-text-secondary mb-8">
+      Financias la pregunta, no el resultado. El pago va por Bold y solo los
+      aportes verificados mueven la barra. Todo se publica en abierto.
+    </p>
+
+    {!exp ? (
+      <div class="bg-surface-raised rounded-2xl border border-border p-6 text-sm text-text-secondary">
+        Falta el experimento. Vuelve a las
+        <a href="/granja/experimentos" class="text-brand hover:underline"> fichas</a>
+        y entra desde el botón de apadrinar.
+      </div>
+    ) : (
+      <form id="form-aporte" class="bg-surface-raised rounded-2xl border border-border p-6 md:p-8 space-y-5" novalidate>
+        <input type="hidden" id="ap-experimento" value={exp.slug} />
+        <div>
+          <label for="ap-monto" class="block text-sm font-medium text-text-secondary mb-2">Monto del aporte (COP)</label>
+          <input type="number" id="ap-monto" name="monto" min="1000" step="1000" inputmode="numeric" required
+            value={/^\d{1,10}$/.test(montoParam) ? montoParam : ''}
+            placeholder="Ej. 150000"
+            class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
+        </div>
+        <div>
+          <label for="ap-nombre" class="block text-sm font-medium text-text-secondary mb-2">Nombre</label>
+          <input type="text" id="ap-nombre" name="nombre" required autocomplete="name" maxlength="200"
+            class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
+        </div>
+        <div class="grid sm:grid-cols-2 gap-5">
+          <div>
+            <label for="ap-email" class="block text-sm font-medium text-text-secondary mb-2">Email</label>
+            <input type="email" id="ap-email" name="email" autocomplete="email" maxlength="254"
+              class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
+          </div>
+          <div>
+            <label for="ap-telefono" class="block text-sm font-medium text-text-secondary mb-2">WhatsApp</label>
+            <input type="tel" id="ap-telefono" name="telefono" autocomplete="tel" maxlength="30"
+              class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
+          </div>
+        </div>
+        <p class="text-xs text-text-muted">Email o WhatsApp: al menos uno para enviarte la confirmación.</p>
+        <div class="flex items-start gap-3">
+          <input type="checkbox" id="ap-acepta" required class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand)]" />
+          <label for="ap-acepta" class="text-xs text-text-secondary leading-relaxed">
+            Autorizo el tratamiento de mis datos según la
+            <a href="/legal/tratamiento-de-datos" target="_blank" rel="noopener" class="text-brand hover:underline">Política de Tratamiento de Datos (Ley 1581 de 2012)</a>. *
+          </label>
+        </div>
+        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-brand text-white rounded-full px-6 py-3.5 text-sm font-medium hover:bg-brand-light transition-all">
+          <Icon name="lock" class="w-4 h-4" /> Pagar aporte en línea
+        </button>
+        <p id="ap-error" class="hidden text-sm text-red-600"></p>
+        <p class="text-xs text-text-muted text-center">
+          ¿Prefieres coordinar por WhatsApp?
+          <a id="ap-manual" href={`/granja/contacto?tipo=apadrinar&experimento=${exp.slug}`} class="text-brand hover:underline">Escríbenos por acá</a>.
+        </p>
+      </form>
+    )}
+  </section>
+</BrandLayout>
+
+<script>
+  const form = document.getElementById('form-aporte') as HTMLFormElement | null;
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const error = document.getElementById('ap-error')!;
+    error.classList.add('hidden');
+    const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value.trim();
+    const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.textContent = 'Creando tu aporte…';
+    try {
+      const res = await fetch('/api/aporte', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          experimento_slug: v('ap-experimento'),
+          monto: v('ap-monto'),
+          cliente: { nombre: v('ap-nombre'), email: v('ap-email'), telefono: v('ap-telefono') },
+          origen_url: window.location.href,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        const link = (json as any).fallback_contacto as string | undefined;
+        error.innerHTML = `${(json as any).error || 'No se pudo crear el aporte.'}` +
+          (link ? ` <a href="${link}" class="underline">Coordinarlo por contacto</a>.` : '');
+        error.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Pagar aporte en línea';
+        return;
+      }
+      if ((json as any).checkout_url) {
+        window.location.href = (json as any).checkout_url;
+      } else {
+        window.location.href = `/granja/contacto?tipo=apadrinar&experimento=${encodeURIComponent(v('ap-experimento'))}&monto=${encodeURIComponent(v('ap-monto'))}`;
+      }
+    } catch {
+      error.textContent = 'Error de conexión. Intenta de nuevo o escríbenos por contacto.';
+      error.classList.remove('hidden');
+      btn.disabled = false;
+      btn.textContent = 'Pagar aporte en línea';
+    }
+  });
+</script>

@@ -6,37 +6,49 @@
  * - Sin costo documentado no hay botón ni barra.
  * - La barra solo avanza con aportes verificados (0 = estado honesto, no oculta).
  * - Apadrinar financia la pregunta, nunca garantiza el resultado.
+ * - El apoyo NO exige validado: los que más lo necesitan son los que
+ *   inician o están en MVP. Solo la venta de servicios pide validado.
  */
 import Icon from '@/components/shared/Icon.astro';
 import { renderMarkdown } from '@/lib/render-markdown';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
-import { costoDocumentado, aportesVerificados, enlaceApadrinar } from '@/lib/granja-experimentos';
+import { costoDocumentado, aportesVerificados, enlaceApadrinar, ESTADO_EXPERIMENTO, estaValidado } from '@/lib/granja-experimentos';
 import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
 import type { Experimento } from '@/lib/granja-experimentos';
 
 interface Props {
   experimento: Experimento;
+  /** Suma verificada desde reservas; si es null vale el campo manual. Nunca se suman. */
+  verificadoExterno?: number | null;
 }
 
-const { experimento } = Astro.props;
+const { experimento, verificadoExterno = null } = Astro.props;
 
 // El dato de Strapi manda cuando exista; mientras tanto vale la cifra
 // documentada en `costos-laboratorio.ts` (H 2026-10-08). Sin ninguna de las
 // dos no hay botón (candado).
 const doc = obtenerCostoDocumentado(experimento.slug);
 const costo = costoDocumentado(experimento) ?? doc?.costo_operativo_mensual ?? null;
+const aportes = verificadoExterno !== null && verificadoExterno >= 0
+  ? verificadoExterno
+  : aportesVerificados(experimento);
 const desglose = experimento.desglose_costo?.trim()
   ? experimento.desglose_costo
   : (doc?.desglose_costo ?? null);
+const periodo = experimento.periodo_apoyo?.trim()
+  ? experimento.periodo_apoyo.trim()
+  : (doc?.periodo_apoyo ?? null);
+const enlaceBase = enlaceApadrinar(experimento.slug);
 const esMensual = typeof experimento.costo_operativo_mensual === 'number' && experimento.costo_operativo_mensual > 0
   ? true
   : (typeof experimento.meta_apadrinamiento === 'number' && experimento.meta_apadrinamiento > 0 ? false : doc !== null);
-const aportes = aportesVerificados(experimento);
 const meta = typeof experimento.meta_apadrinamiento === 'number' && experimento.meta_apadrinamiento > 0
   ? experimento.meta_apadrinamiento
   : null;
 const pct = costo && costo > 0 ? Math.min(100, Math.round((aportes / costo) * 100)) : 0;
 const fmtCOP = (n: number) => `$${n.toLocaleString('es-CO')}`;
+const validado = estaValidado(experimento);
+const estadoEtiqueta = experimento.estado_experimento ? ESTADO_EXPERIMENTO[experimento.estado_experimento]?.label ?? null : null;
 
 const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
 ---
@@ -49,16 +61,28 @@ const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
       </div>
       <div>
         <h2 class="text-lg font-bold text-text-primary">Apadrina este experimento</h2>
-        <p class="text-xs text-text-muted">Financias la pregunta, no el resultado. Todo se publica en abierto.</p>
+        <p class="text-xs text-text-muted">
+          {validado
+            ? 'Validado: tu aporte sostiene un servicio probado.'
+            : `En ${estadoEtiqueta ? estadoEtiqueta.toLowerCase() : 'marcha'}: tu aporte financia la pregunta abierta, que es cuando más se necesita.`}
+          {' '}Todo se publica en abierto.
+        </p>
       </div>
     </div>
 
-    <dl class="grid sm:grid-cols-3 gap-4 mb-4">
+    <dl class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
       <div class="bg-surface rounded-xl border border-border p-4">
         <dt class="text-[11px] uppercase tracking-wide text-text-muted mb-1">Costo documentado</dt>
         <dd class="text-xl font-bold text-text-primary">{fmtCOP(costo)}</dd>
         <dd class="text-[11px] text-text-muted mt-0.5">{esMensual ? 'operación mensual' : 'meta puntual de equipo'}</dd>
       </div>
+      {periodo && (
+        <div class="bg-surface rounded-xl border border-border p-4">
+          <dt class="text-[11px] uppercase tracking-wide text-text-muted mb-1">Se necesita durante</dt>
+          <dd class="text-xl font-bold text-text-primary">{periodo}</dd>
+          <dd class="text-[11px] text-text-muted mt-0.5">ventana de aportes</dd>
+        </div>
+      )}
       <div class="bg-surface rounded-xl border border-border p-4">
         <dt class="text-[11px] uppercase tracking-wide text-text-muted mb-1">Aportes verificados</dt>
         <dd class="text-xl font-bold text-text-primary">{fmtCOP(aportes)}</dd>
@@ -79,8 +103,13 @@ const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
       <div class="text-sm text-text-secondary leading-relaxed mb-5 article-body" set:html={renderMarkdown(desglose, { registro: registro ?? undefined, marca: 'granja' })}></div>
     )}
 
-    <div class="flex flex-wrap gap-3">
-      <a href={enlaceApadrinar(experimento.slug)} class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-brand-light transition-all">
+    <div class="flex flex-wrap items-end gap-3" data-apoyo>
+      <div>
+        <label for={`monto-${experimento.slug}`} class="block text-[11px] uppercase tracking-wide text-text-muted mb-1">Tu aporte (COP)</label>
+        <input id={`monto-${experimento.slug}`} type="number" min="1000" step="1000" inputmode="numeric" placeholder="Ej. 150000" data-monto
+          class="w-44 rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
+      </div>
+      <a href={enlaceBase} data-boton class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-brand-light transition-all">
         <Icon name="heart-handshake" class="w-4 h-4" /> Quiero apadrinar
       </a>
       <a href="/granja/contacto?tipo=investigacion" class="inline-flex items-center gap-2 border border-border text-text-secondary rounded-full px-6 py-3 text-sm font-medium hover:border-brand hover:text-brand transition-all">
@@ -88,7 +117,23 @@ const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
       </a>
     </div>
     <p class="text-[11px] text-text-muted mt-4">
-      Fase manual: el botón abre un contacto con el monto. La barra solo se mueve con aportes verificados por el equipo. Sin pasarela de pagos.
+      El botón lleva al pago en línea (Bold). La barra solo se mueve con aportes verificados. ¿Prefieres coordinar por WhatsApp? Escríbenos desde contacto.
     </p>
   </section>
 )}
+
+<script>
+  for (const bloque of document.querySelectorAll('[data-apoyo]')) {
+    const campo = bloque.querySelector('[data-monto]') as HTMLInputElement | null;
+    const boton = bloque.querySelector('[data-boton]') as HTMLAnchorElement | null;
+    if (!campo || !boton) continue;
+    const base = boton.getAttribute('href') || '/granja/contacto';
+    campo.addEventListener('input', () => {
+      const n = parseInt(campo.value, 10);
+      const url = new URL(base, window.location.origin);
+      if (Number.isFinite(n) && n >= 1000) url.searchParams.set('monto', String(Math.min(1000000000, n)));
+      else url.searchParams.delete('monto');
+      boton.setAttribute('href', url.pathname + url.search);
+    });
+  }
+</script>

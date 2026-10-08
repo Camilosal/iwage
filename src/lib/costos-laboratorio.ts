@@ -12,6 +12,8 @@ export interface CostoDocumentado {
   costo_operativo_mensual: number;
   /** Desglose en markdown: qué incluye y qué no incluye. */
   desglose_costo: string;
+  /** Ventana en que se necesitan aportes (texto libre, lo define H). */
+  periodo_apoyo: string;
   /** Fecha de la cifra (ISO). */
   actualizado: string;
 }
@@ -22,6 +24,7 @@ export const COSTOS_DOCUMENTADOS: Record<string, CostoDocumentado> = {
     desglose_costo:
       'Incluye insumos de manejo, personal de apoyo, transporte y logística. ' +
       'No incluye los costos de proyectos, talleres ni actividades, que se costean aparte.',
+    periodo_apoyo: 'Operación mensual, continua',
     actualizado: '2026-10-08',
   },
 } as const;
