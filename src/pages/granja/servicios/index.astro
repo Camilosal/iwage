@@ -29,14 +29,14 @@ const servicios = [
   {
     step: '2',
     icon: 'presentation',
-    title: 'Taller puntual',
-    description: 'Sesión práctica sobre un experimento específico ya validado de forma consistente. Por ejemplo: captación de agua lluvia, compostaje de ciclo cerrado o dimensionamiento solar. Se activa cuando al menos un experimento del subsistema tiene resultados repetibles.',
-    estado: 'próximamente',
-    estadoClass: 'bg-amber-100 text-amber-700',
-    href: `/granja/contacto?tipo=taller`,
-    cta: 'Registrar interés',
+    title: 'Taller de meliponicultura básica',
+    description: 'Dos días de práctica en el meliponario validado: biología de meliponas, especies regionales y manejo básico. Próxima fecha: 21–22 de noviembre de 2026, cupo de 15 personas.',
+    estado: 'disponible',
+    estadoClass: 'bg-emerald-100 text-emerald-700',
+    href: `/granja/servicios/taller-meliponicultura-basica`,
+    cta: 'Ver taller y reservar',
     modelo: 'Modelo Wheaton Labs / Milkwood',
-    precio: null,
+    precio: '$60.000 / persona',
   },
   {
     step: '3',
@@ -238,7 +238,7 @@ const jsonLd = {
           <a href="/granja/visitas" class="inline-flex items-center justify-center gap-2 bg-accent text-white rounded-full px-8 py-4 font-medium hover:bg-accent-light hover:scale-[1.02] transition-all">
             Reservar visita guiada →
           </a>
-          <a href="/granja/sistema" class="inline-flex items-center justify-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-8 py-4 font-medium hover:border-accent hover:text-accent transition-all">
+          <a href="/granja" class="inline-flex items-center justify-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-8 py-4 font-medium hover:border-accent hover:text-accent transition-all">
             Explorar el sistema
           </a>
         </div>

@@ -1,0 +1,40 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+import { TALLER, precioFormateado, tallerVigente, enlaceWhatsApp } from '@/lib/taller-meliponicultura';
+
+// El servidor solo pinta el banner mientras el taller no haya terminado.
+// El script cliente lo retira si la fecha pasa sin un build de por medio.
+const visible = tallerVigente();
+---
+{visible && (
+  <div data-expira={TALLER.expiraISO} data-banner-taller class="bg-brand text-white">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center">
+      <p class="flex items-center gap-2 text-sm">
+        <Icon name="calendar-days" class="w-4 h-4 shrink-0" />
+        <span>
+          <strong class="font-semibold">Taller: {TALLER.nombreCorto}</strong>
+          <span class="opacity-80"> · 21–22 nov · {precioFormateado} · cupo {TALLER.cupo}</span>
+        </span>
+      </p>
+      <span class="flex items-center gap-3 text-sm">
+        <a href={TALLER.url} class="underline underline-offset-2 hover:opacity-80">Ver programa</a>
+        <a
+          href={enlaceWhatsApp()}
+          target="_blank"
+          rel="noopener"
+          class="rounded-full bg-white px-4 py-1.5 font-semibold text-brand hover:opacity-90 transition-opacity"
+        >
+          Reservar cupo
+        </a>
+      </span>
+    </div>
+  </div>
+)}
+
+<script>
+  // Segunda red: si el build es anterior al fin del taller, el banner se retira solo.
+  const el = document.querySelector('[data-banner-taller]');
+  if (el instanceof HTMLElement && el.dataset.expira) {
+    if (new Date() >= new Date(el.dataset.expira + 'T00:00:00')) el.remove();
+  }
+</script>
