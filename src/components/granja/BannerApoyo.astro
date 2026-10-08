@@ -1,7 +1,11 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
+import { TALLER, precioFormateado, tallerVigente, enlaceWhatsApp } from '@/lib/taller-meliponicultura';
 
-type Variante = 'completa' | 'compacta' | 'ficha';
+// La franja combinada solo ofrece el taller mientras está vigente.
+const hayTaller = tallerVigente();
+
+type Variante = 'completa' | 'compacta' | 'ficha' | 'combinada';
 
 interface Props {
   variante?: Variante;
@@ -43,6 +47,52 @@ const costoTxt = typeof costo === 'number' ? `$${costo.toLocaleString('es-CO')}/
       <a href="/granja/experimentos" class="font-semibold text-brand hover:underline">Apoyar un experimento</a>
     </div>
   </div>
+)}
+
+{variante === 'combinada' && (
+  <div class="bg-brand text-white">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-center gap-y-2 text-center text-sm sm:divide-x sm:divide-white/30">
+      {hayTaller && (
+        <p data-expira={TALLER.expiraISO} data-banner-taller class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:px-5">
+          <span class="inline-flex items-center gap-2">
+            <Icon name="calendar-days" class="w-4 h-4 shrink-0" />
+            <span>
+              <strong class="font-semibold">Taller: {TALLER.nombreCorto}</strong>
+              <span class="opacity-80"> · 21–22 nov · {precioFormateado} · cupo {TALLER.cupo}</span>
+            </span>
+          </span>
+          <a
+            href={enlaceWhatsApp()}
+            target="_blank"
+            rel="noopener"
+            class="rounded-full bg-white px-4 py-1.5 font-semibold text-brand hover:opacity-90 transition-opacity"
+          >
+            Reservar cupo
+          </a>
+        </p>
+      )}
+      <p class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:px-5">
+        <span class="inline-flex items-center gap-2">
+          <Icon name="heart-handshake" class="w-4 h-4 shrink-0" />
+          <span>
+            <strong class="font-semibold">Apoya el laboratorio vivo</strong>
+            <span class="opacity-80"> · se financia la pregunta, nunca el resultado</span>
+          </span>
+        </span>
+        <a href="/granja/experimentos" class="underline underline-offset-2 hover:opacity-80">Ver experimentos</a>
+      </p>
+    </div>
+  </div>
+)}
+
+{variante === 'combinada' && hayTaller && (
+  <script>
+    // Segunda red: si el build es anterior al fin del taller, su mitad se retira sola.
+    const el = document.querySelector('[data-banner-taller]');
+    if (el instanceof HTMLElement && el.dataset.expira) {
+      if (new Date() >= new Date(el.dataset.expira + 'T00:00:00')) el.remove();
+    }
+  </script>
 )}
 
 {variante === 'ficha' && costoTxt && (

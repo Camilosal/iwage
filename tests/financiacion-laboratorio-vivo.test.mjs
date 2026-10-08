@@ -219,8 +219,20 @@ describe('visibilidad del apoyo (banners y marca)', () => {
   });
 
   it('el home de granja y el inicio del hub montan el banner', () => {
-    assert.ok(lee('src/pages/granja/index.astro').includes('<BannerApoyo />'), 'falta el banner en el home de granja');
+    const home = lee('src/pages/granja/index.astro');
+    assert.ok(home.includes('<BannerApoyo variante="combinada" />'), 'falta la franja combinada en el home de granja');
+    assert.ok(!home.includes('<BannerTaller'), 'el banner del taller sigue separado sobre el hero');
     assert.ok(lee('src/pages/index.astro').includes('<BannerApoyo variante="compacta" />'), 'falta el banner en el inicio del hub');
+  });
+
+  it('la franja combinada distingue taller y apoyo, y el taller expira solo', () => {
+    const c = lee('src/components/granja/BannerApoyo.astro');
+    assert.ok(c.includes("variante === 'combinada'"), 'falta la variante combinada');
+    assert.ok(c.includes('Reservar cupo'), 'falta la mitad del taller');
+    assert.ok(c.includes('Ver experimentos'), 'falta la mitad del apoyo');
+    assert.ok(c.includes('divide-white/30') || c.includes('divide-'), 'las mitades no se distinguen');
+    assert.ok(c.includes('tallerVigente()'), 'el taller no se condiciona a vigencia');
+    assert.ok(c.includes('data-banner-taller'), 'falta la segunda red de expiración en cliente');
   });
 
   it('la ficha muestra el banner bajo el título solo con apoyo abierto', () => {

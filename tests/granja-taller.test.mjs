@@ -64,8 +64,9 @@ describe('taller de meliponicultura', () => {
 
   it('el banner del home muere solo (SSR + cliente)', () => {
     const home = lee('src/pages/granja/index.astro');
-    assert.ok(home.includes('BannerTaller'), 'el home no monta el banner');
-    const banner = lee('src/components/granja/BannerTaller.astro');
+    assert.ok(home.includes('<BannerApoyo variante="combinada"'), 'el home no monta la franja');
+    const banner = lee('src/components/granja/BannerApoyo.astro');
+    assert.ok(banner.includes("variante === 'combinada'"), 'la franja no trae la mitad del taller');
     assert.ok(banner.includes('data-expira'), 'el banner no trae fecha de muerte en el HTML');
     assert.ok(banner.includes('tallerVigente'), 'el servidor no filtra por fecha');
     assert.ok(banner.match(/<script[\s>]/), 'sin script cliente el banner muerto vive hasta el próximo build');

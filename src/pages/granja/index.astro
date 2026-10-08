@@ -17,7 +17,6 @@ import { IMAGEN_SUBSISTEMA } from '@/lib/subsistemas';
 import { getBrand } from '@/config/brands';
 import { getHeroBySlug } from '@/lib/heroes';
 import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
-import BannerTaller from '@/components/granja/BannerTaller.astro';
 import BannerApoyo from '@/components/granja/BannerApoyo.astro';
 
 const brand = getBrand('granja')!;
@@ -100,7 +99,7 @@ const stats = [
   {datasetLd && (
     <script type="application/ld+json" set:html={JSON.stringify(datasetLd)} />
   )}
-  <BannerTaller />
+  <BannerApoyo variante="combinada" />
   <!-- Hero -->
   {hero ? (
     <Hero
@@ -123,8 +122,6 @@ const stats = [
       </div>
     </section>
   )}
-
-  <BannerApoyo />
 
   <!-- Trust bar -->
   <Section bg="sunken" class="!py-10 md:!py-12">
