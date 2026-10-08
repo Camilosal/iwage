@@ -121,7 +121,7 @@ const TYPE_SVG: Record<string, string> = {
   </div>
 </div>
 
-<style>
+<style is:global>
   .search-filter-btn {
     background: transparent;
     color: var(--color-text-muted);
@@ -136,36 +136,108 @@ const TYPE_SVG: Record<string, string> = {
     background: var(--color-brand-muted);
     border-color: var(--color-brand);
   }
-  .search-result-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    border-radius: 0.75rem;
+  .search-result-card {
+    display: block;
+    border: 1px solid var(--color-border);
+    border-radius: 0.8rem;
+    background: var(--color-surface-sunken);
+    padding: 0.8rem 0.95rem;
+    margin: 0 0.5rem 0.55rem;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
   }
-  .search-result-item:hover,
-  .search-result-item.selected {
-    background: var(--color-brand-muted);
+  .search-result-card:hover,
+  .search-result-card.selected {
+    border-color: var(--color-brand);
+    background: var(--color-surface-raised);
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.07);
   }
-  .search-result-item mark {
+  .search-result-card mark {
     background: var(--color-accent-muted);
     color: var(--color-brand-dark);
     border-radius: 2px;
     padding: 0 1px;
   }
-  .dark .search-result-item mark {
+  .dark .search-result-card mark {
     background: color-mix(in srgb, var(--color-accent) 30%, transparent);
     color: var(--color-accent-light);
   }
-  .search-brand-header {
-    padding: 0.5rem 1rem 0.25rem;
-    font-size: 10px;
-    font-family: var(--font-mono);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+  .search-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.3rem;
+  }
+  .search-type-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-brand);
+    background: var(--color-brand-muted);
+    border-radius: 9999px;
+    padding: 2px 8px;
+  }
+  .search-type-chip svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+  .search-card-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 11px;
     color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+  .search-card-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    line-height: 1.35;
+  }
+  .search-card-summary {
+    margin-top: 0.15rem;
+    font-size: 0.78rem;
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .search-card-badges {
+    margin-top: 0.45rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .search-brand-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+  .search-brand-header svg {
+    color: var(--color-brand);
+  }
+  .search-brand-count {
+    font-size: 10px;
+    font-weight: 500;
+    background: var(--color-brand-muted);
+    color: var(--color-brand);
+    border-radius: 9999px;
+    padding: 1px 8px;
+  }
+  .search-brand-line {
+    flex: 1;
+    height: 1px;
+    background: var(--color-border);
   }
   .search-meta-badge {
     display: inline-flex;
@@ -211,6 +283,16 @@ const TYPE_SVG: Record<string, string> = {
 
     const BRAND_NAMES: Record<string, string> = {
       meliponas: 'Meliponas', cafe: 'Café', tierras: 'Tierras', naturaleza: 'Naturaleza', gestion: 'Gestión', granja: 'Granja', general: 'General',
+    };
+
+    const TYPE_NAMES: Record<string, string> = {
+      propiedad: 'Propiedad', propiedad_gestion: 'Alojamiento', experiencia: 'Experiencia',
+      anfitrion: 'Anfitrión', paquete: 'Paquete', menu: 'Menú', bitacora: 'Bitácora',
+      producto: 'Producto', proveedor: 'Proveedor', lote_miel: 'Lote de miel',
+      proyecto: 'Proyecto', cultivo_polinizacion: 'Cultivo', iniciativa: 'Iniciativa',
+      complemento: 'Complemento', historia_visitante: 'Historia', pilar_estandar: 'Estándar',
+      etapa_proyecto: 'Etapa', subsistema_granja: 'Subsistema', visita_granja: 'Visita',
+      servicio_granja: 'Servicio', servicio: 'Servicio', pagina: 'Página', link: 'Enlace',
     };
 
     // ── Open / Close ─────────────────────────────────────────
@@ -300,21 +382,24 @@ const TYPE_SVG: Record<string, string> = {
       let html = '';
       for (const [brand, items] of groups) {
         const brandSvg = ICON_SVGS.brand[brand] || ICON_SVGS.brand.general || '';
-        html += `<div class="search-brand-header">${brandSvg} ${BRAND_NAMES[brand] || brand}</div>`;
+        const brandName = BRAND_NAMES[brand] || brand;
+        html += `<div class="search-brand-header">${brandSvg}<span>${brandName}</span><span class="search-brand-count">${items.length}</span><span class="search-brand-line"></span></div>`;
         for (const item of items) {
           const typeSvg = ICON_SVGS.type[item.type] || ICON_SVGS.type.link || '';
+          const typeName = TYPE_NAMES[item.type] || item.type;
           const title = highlightMatch(escapeHtml(item.title), query);
-          const summary = highlightMatch(escapeHtml(truncate(item.summary, 100)), query);
+          const summary = highlightMatch(escapeHtml(truncate(item.summary, 120)), query);
           const badges = buildBadges(item.metadata);
 
           html += `
-            <a href="${item.url}" class="search-result-item" data-url="${item.url}">
-              ${typeSvg}
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-medium text-text-primary leading-snug">${title}</p>
-                <p class="mt-0.5 text-xs text-text-secondary leading-relaxed line-clamp-2">${summary}</p>
-                ${badges ? `<div class="mt-1.5 flex flex-wrap gap-1">${badges}</div>` : ''}
+            <a href="${item.url}" class="search-result-card" data-url="${item.url}">
+              <div class="search-card-top">
+                <span class="search-type-chip">${typeSvg} ${escapeHtml(typeName)}</span>
+                <span class="search-card-brand">${brandSvg} ${escapeHtml(brandName)}</span>
               </div>
+              <p class="search-card-title">${title}</p>
+              <p class="search-card-summary">${summary}</p>
+              ${badges ? `<div class="search-card-badges">${badges}</div>` : ''}
             </a>`;
         }
       }
@@ -322,7 +407,7 @@ const TYPE_SVG: Record<string, string> = {
       resultsList.innerHTML = html;
 
       // Click handlers
-      resultsList.querySelectorAll<HTMLAnchorElement>('.search-result-item').forEach((el) => {
+      resultsList.querySelectorAll<HTMLAnchorElement>('.search-result-card').forEach((el) => {
         el.addEventListener('click', (e) => {
           e.preventDefault();
           closeSearch();
@@ -364,7 +449,7 @@ const TYPE_SVG: Record<string, string> = {
 
     // ── Keyboard navigation ──────────────────────────────────
     function updateSelection() {
-      const items = resultsList.querySelectorAll('.search-result-item');
+      const items = resultsList.querySelectorAll('.search-result-card');
       items.forEach((el, i) => el.classList.toggle('selected', i === selectedIndex));
       if (selectedIndex >= 0 && items[selectedIndex]) {
         items[selectedIndex].scrollIntoView({ block: 'nearest' });
@@ -436,7 +521,7 @@ const TYPE_SVG: Record<string, string> = {
 
     // Keyboard navigation in results
     input.addEventListener('keydown', (e) => {
-      const items = resultsList.querySelectorAll('.search-result-item');
+      const items = resultsList.querySelectorAll('.search-result-card');
       if (items.length === 0) return;
 
       if (e.key === 'ArrowDown') {

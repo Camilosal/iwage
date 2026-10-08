@@ -100,7 +100,6 @@ export const URL_MAP: SitePage[] = [
 
   // ── Granja ───────────────────────────────────────────────
   { url: '/granja', brand: 'granja', title: 'Iwagé Granja', desc: 'Granja sostenible con 6 subsistemas integrados: hídrica, energía, bio-refinería, agroecosistema, monitoreo y biodiversidad.', keywords: ['granja', 'sostenible', 'subsistema', 'permacultura', 'agroecologia'] },
-  { url: '/granja/sistema', brand: 'granja', title: 'Sistemas de la Granja', desc: '6 subsistemas: hídrica, energía, bio-refinería, agroecosistema, monitoreo, biodiversidad.', keywords: ['sistema', 'subsistema', 'hidrica', 'energia', 'biorefineria', 'agroecosistema', 'monitoreo', 'biodiversidad'] },
   { url: '/granja/sistema/gestion-hidrica', brand: 'granja', title: 'Gestión Hídrica', desc: 'Ciclo cerrado de agua: captación de lluvia, reutilización de grises y hábitos.', keywords: ['hidrica', 'agua', 'lluvia', 'ciclo', 'cerrado', 'reutilizacion'] },
   { url: '/granja/sistema/energia', brand: 'granja', title: 'Energía Solar', desc: 'Sistema solar off-grid y generación distribuida para la granja.', keywords: ['energia', 'solar', 'off-grid', 'fotovoltaica', 'renovable'] },
   { url: '/granja/sistema/biorefineria-domestica', brand: 'granja', title: 'Bio-refinería Doméstica', desc: 'Compost, biodigestión y ciclos de nutrientes cerrados.', keywords: ['biorefineria', 'compost', 'biodigestion', 'residuos', 'ciclo', 'nutrientes'] },

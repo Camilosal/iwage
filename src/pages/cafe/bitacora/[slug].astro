@@ -4,6 +4,7 @@ import { getBitacoraBySlug, getBitacoraByMarca, formatFecha } from '@/lib/bitaco
 import { rutaDeLaMarcaDelArticulo } from '@/lib/bitacora-ruta';
 import { renderMarkdown } from '@/lib/render-markdown';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
+import EcosistemaInvita from '@/components/brand/EcosistemaInvita.astro';
 
 const BRAND = 'cafe';
 const BRAND_NAME = 'Café Iwagé';
@@ -138,6 +139,7 @@ const articleMeta = {
         </div>
       </div>
     </div>
+    <EcosistemaInvita contexto={`${article.categoria || ''} ${article.titulo}`} />
   </article>
 
   <!-- Related Articles -->

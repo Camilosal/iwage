@@ -100,8 +100,7 @@ export const STATIC_PAGES: Array<[path: string, priority: number, changefreq: Si
 
   // Granja
   ['/granja/', 0.9, 'daily'],
-  ['/granja/sistema', 0.8, 'weekly'],
-  // Los subsistemas se enlazan desde /granja y /granja/sistema con 200 medido
+  // Los subsistemas se enlazan desde /granja con 200 medido
   // (2026-10-04) pero faltaban del índice: sin entrada no hay crawl.
   ['/granja/sistema/agroecosistema-productivo', 0.7, 'monthly'],
   ['/granja/sistema/bioarquitectura', 0.7, 'monthly'],
@@ -185,7 +184,7 @@ export function indicesDeBitacora(entries: SlugEntry[]): SitemapUrl[] {
  * proceso nuevo escribe en una clave que todavía nadie pobló. La v1 (sin sufijo) quedó
  * envenenada en producción y no se vuelve a leer.
  */
-export const VERSION_SITEMAP = 2;
+export const VERSION_SITEMAP = 3;
 
 export function claveSitemap(): string {
   return `sitemap:xml:v${VERSION_SITEMAP}`;

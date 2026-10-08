@@ -3,6 +3,7 @@ import BrandLayout from '@/layouts/BrandLayout.astro';
 import BitacoraSidebar from '@/components/brand/BitacoraSidebar.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { getBitacoraByMarca, formatFecha } from '@/lib/bitacora';
+import { mediaSrc } from '@/lib/media';
 import { noindexDeIndice } from '@/lib/bitacora-noindex';
 import type { EntradaBitacora } from '@/lib/bitacora';
 
@@ -48,12 +49,12 @@ function normalizeSearch(a: EntradaBitacora): string {
   ) : (
     <section class="max-w-7xl mx-auto px-6 pb-16">
       <!-- Sidebar + Grid layout -->
-      <div class="flex gap-8 items-start">
+      <div class="flex flex-wrap lg:flex-nowrap items-start gap-x-8 gap-y-4">
         <BitacoraSidebar categories={categories} totalArticles={articulos.length} />
 
         <!-- Articles grid -->
         <div class="flex-1 min-w-0">
-          <div id="bitacora-grid" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
+          <div id="bitacora-grid" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-6">
             {articulos.map((post: EntradaBitacora) => (
               <article
                 class="group relative"
@@ -62,11 +63,24 @@ function normalizeSearch(a: EntradaBitacora): string {
                 data-fecha={post.fecha || ''}
                 data-lectura={String(post.tiempo_lectura || 0)}
               >
-                <a href={`/${BRAND}/bitacora/${post.slug}`} class="block bg-surface-raised rounded-xl border border-border p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-brand/30 transition-all h-full">
+                <a href={`/${BRAND}/bitacora/${post.slug}`} class="block bg-surface-raised rounded-xl border border-border p-6 pt-0 overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-brand/30 transition-all h-full">
+                  <div class="-mx-6 mb-4 aspect-[16/10] overflow-hidden bg-surface-sunken flex items-center justify-center">
+                    {mediaSrc(post.imagen ?? null) ? (
+                      <img
+                        src={mediaSrc(post.imagen ?? null)}
+                        alt={post.imagen?.alt || post.titulo}
+                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <Icon name="image" class="w-10 h-10 text-brand/30" />
+                    )}
+                  </div>
                   <div class="flex items-center gap-2 mb-3 flex-wrap">
                     {post.destacado && (
                       <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5">
-                        ★ Destacado
+                        <Icon name="star" class="w-3 h-3" /> Destacado
                       </span>
                     )}
                     {post.categoria && (

@@ -249,12 +249,15 @@ async function indexPropiedadesGestion(): Promise<KnowledgeChunk[]> {
 }
 
 async function indexBitacora(): Promise<KnowledgeChunk[]> {
-  const marcas: Marca[] = ['meliponas', 'cafe', 'tierras', 'naturaleza', 'gestion'];
+  // Las 6 marcas con página de bitácora (ver src/pages/<marca>/bitacora/).
+  // 'granja' faltaba y dejaba 19 posts fuera del índice del chat.
+  const marcas: Marca[] = ['meliponas', 'cafe', 'tierras', 'naturaleza', 'gestion', 'granja'];
   const chunks: KnowledgeChunk[] = [];
 
   for (const marca of marcas) {
     try {
-      const { data } = await getBitacoraByMarca(marca, { pageSize: 30 });
+      // pageSize 100: con 30 se truncaba meliponas (35 publicados) sin paginar.
+      const { data } = await getBitacoraByMarca(marca, { pageSize: 100 });
       // Dedupe by slug (Strapi v5 returns draft+published rows for same slug)
       const seen = new Set<string>();
       for (const entry of data) {

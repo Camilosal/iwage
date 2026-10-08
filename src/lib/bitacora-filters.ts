@@ -10,7 +10,7 @@ function normalize(str: string): string {
 function initBitacoraFilters() {
   const sidebar = document.getElementById('filter-sidebar');
   const backdrop = document.getElementById('filter-backdrop');
-  const mobileToggle = document.getElementById('filter-toggle-mobile');
+  const openers = Array.from(document.querySelectorAll('[data-abrir-filtros]'));
   const closeBtn = document.getElementById('filter-close');
   const collapseBtn = document.getElementById('sidebar-collapse');
   const reopenBtn = document.getElementById('sidebar-reopen');
@@ -32,20 +32,21 @@ function initBitacoraFilters() {
   let activeCategory = 'all';
   let searchTerm = '';
 
-  // --- Mobile drawer ---
+  // --- Mobile bottom-sheet (oculto = desplazado bajo el viewport) ---
+  const CLASE_OCULTA = 'translate-y-[calc(100%+1rem)]';
   function openDrawer() {
-    sidebar!.classList.remove('-translate-x-full');
+    sidebar!.classList.remove(CLASE_OCULTA);
     backdrop!.classList.remove('opacity-0', 'invisible');
     document.body.style.overflow = 'hidden';
   }
 
   function closeDrawer() {
-    sidebar!.classList.add('-translate-x-full');
+    sidebar!.classList.add(CLASE_OCULTA);
     backdrop!.classList.add('opacity-0', 'invisible');
     document.body.style.overflow = '';
   }
 
-  mobileToggle?.addEventListener('click', openDrawer);
+  openers.forEach((b) => b.addEventListener('click', openDrawer));
   closeBtn?.addEventListener('click', closeDrawer);
   backdrop?.addEventListener('click', closeDrawer);
 
@@ -73,6 +74,8 @@ function initBitacoraFilters() {
       catButtons.forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       applyFilters();
+      // En móvil el drawer tapa la rejilla: al elegir categoría, se cierra solo.
+      if (window.matchMedia('(max-width: 1023px)').matches) closeDrawer();
     });
   });
 
@@ -96,7 +99,10 @@ function initBitacoraFilters() {
   });
 
   // --- Sort ---
-  sortSelect?.addEventListener('change', () => applyFilters());
+  sortSelect?.addEventListener('change', () => {
+    applyFilters();
+    if (window.matchMedia('(max-width: 1023px)').matches) closeDrawer();
+  });
 
   // --- Clear all filters ---
   clearFiltersBtn?.addEventListener('click', () => {

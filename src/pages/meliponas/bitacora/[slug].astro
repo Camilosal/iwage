@@ -6,6 +6,7 @@ import { renderMarkdown } from '@/lib/render-markdown';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
 import Icon from '@/components/shared/Icon.astro';
 import { BITACORA_MARCAS } from '@/config/bitacora-marcas';
+import EcosistemaInvita from '@/components/brand/EcosistemaInvita.astro';
 
 const MARCA = BITACORA_MARCAS['meliponas'];
 const BRAND = MARCA.slug;
@@ -144,6 +145,7 @@ const articleMeta = {
         </div>
       </div>
     </div>
+    <EcosistemaInvita contexto={`${article.categoria || ''} ${article.titulo}`} />
   </article>
 
   <!-- Related Articles -->

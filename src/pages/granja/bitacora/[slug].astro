@@ -4,8 +4,10 @@ import { getBitacoraBySlug, formatFecha } from '@/lib/bitacora';
 import { rutaDeLaMarcaDelArticulo } from '@/lib/bitacora-ruta';
 import { renderMarkdown } from '@/lib/render-markdown';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
+import { getExperimentos, SUBSISTEMA_META } from '@/lib/granja-experimentos';
 import Icon from '@/components/shared/Icon.astro';
 import { BITACORA_MARCAS } from '@/config/bitacora-marcas';
+import EcosistemaInvita from '@/components/brand/EcosistemaInvita.astro';
 
 const MARCA = BITACORA_MARCAS['granja'];
 const BRAND = MARCA.slug;
@@ -30,6 +32,11 @@ const htmlContent = article.contenido ? renderMarkdown(article.contenido, { regi
 
 // Word count for reading metadata
 const wordCount = article.contenido ? article.contenido.split(/\s+/).length : 0;
+
+// F5-A1 (dirección artículo→pilar): experimentos que citan este artículo como
+// documentación, con su subsistema. Sin vínculos no hay caja (no inventar enlaces).
+const { data: expsTodos } = await getExperimentos({ pageSize: 100 });
+const expsVinculados = expsTodos.filter((e) => e.bitacoras?.some((b) => b.slug === slug));
 
 // Article metadata for structured data (JSON-LD) and OG tags
 const articleMeta = {
@@ -92,8 +99,44 @@ const articleMeta = {
       </div>
     </header>
 
+    {/* Portada del artículo (poblada por el lib; sin foto no hay figura) */}
+    {article.imagen?.url && (
+      <figure class="mb-10 -mx-6 md:mx-0">
+        <img
+          src={article.imagen.url}
+          alt={article.imagen.alt || article.titulo}
+          class="w-full h-64 md:h-80 object-cover rounded-none md:rounded-2xl shadow-sm"
+          loading="eager"
+          decoding="async"
+        />
+      </figure>
+    )}
+
     <!-- Content -->
     <div class="article-body prose prose-sm md:prose-base max-w-none" set:html={htmlContent} />
+
+    {/* F5-A1: este artículo documenta estos experimentos (y su órgano del sistema). */}
+    {expsVinculados.length > 0 && (
+      <div class="mt-12 rounded-2xl border border-border bg-surface-raised p-6">
+        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-1">Documenta</p>
+        <h2 class="text-lg font-semibold text-text-primary mb-4">Experimentos que usan este artículo</h2>
+        <div class="space-y-3">
+          {expsVinculados.map((e) => {
+            const sub = e.subsistema ? SUBSISTEMA_META[e.subsistema] : null;
+            return (
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <a href={`/granja/experimentos/${e.slug}`} class="text-sm font-medium text-brand hover:underline">{e.titulo}</a>
+                {sub && (
+                  <a href={`/granja/sistema/${e.subsistema}`} class="inline-flex items-center gap-1 text-xs text-text-muted hover:text-brand transition-colors">
+                    <Icon name={sub.icon} class="w-3.5 h-3.5" /> {sub.label}
+                  </a>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    )}
 
     <!-- Back to experiments -->
     <div class="mt-12 pt-6 border-t border-border">
@@ -102,6 +145,7 @@ const articleMeta = {
         Volver a experimentos
       </a>
     </div>
+    <EcosistemaInvita contexto={`${article.categoria || ''} ${article.titulo}`} />
   </article>
 
   <!-- Cierre: llevar el lector de la bitácora a una acción -->
