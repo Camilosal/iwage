@@ -65,7 +65,7 @@ function normalizeSearch(e: Experimento): string {
   ) : (
     <section class="relative overflow-hidden bg-surface">
       <img src="/images/hero-granja.webp" alt="" class="absolute inset-0 h-full w-full object-cover" loading="eager" />
-      <div class="absolute inset-0 bg-gradient-to-br from-surface/80 via-surface/70 to-surface/85"></div>
+      <div class="absolute inset-0 bg-surface/80"></div>
       <div class="relative max-w-4xl mx-auto px-6 py-20 md:py-28 text-center">
         <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Laboratorio Vivo · Granja Autosustentable</p>
         <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-text-primary leading-tight">Experimentos</h1>
@@ -88,7 +88,7 @@ function normalizeSearch(e: Experimento): string {
       </div>
 
       <!-- Guías en tarjetas con modal: el bloque de texto no invitaba a leer -->
-      <div class="grid sm:grid-cols-2 gap-4 mt-5">
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
         <button
           type="button"
           data-modal-open="modal-leer"
@@ -110,6 +110,18 @@ function normalizeSearch(e: Experimento): string {
           <span class="flex-1 min-w-0">
             <strong class="block text-sm font-semibold text-text-primary">Estados del experimento</strong>
             <small class="block text-xs text-text-muted mt-0.5">En qué va cada pregunta, con conteos vivos</small>
+          </span>
+          <Icon name="chevron-right" class="w-4 h-4 text-text-muted group-hover:text-brand transition-colors shrink-0" />
+        </button>
+        <button
+          type="button"
+          data-modal-open="modal-apoyo"
+          class="group flex items-center gap-3 text-left bg-surface-raised rounded-xl border border-border p-4 shadow-sm hover:shadow-md hover:border-brand/40 transition-all"
+        >
+          <Icon name="heart-handshake" class="w-5 h-5 text-brand shrink-0" />
+          <span class="flex-1 min-w-0">
+            <strong class="block text-sm font-semibold text-text-primary">Apoyar un experimento</strong>
+            <small class="block text-xs text-text-muted mt-0.5">Apadrina · Practica · Investiga, con reglas</small>
           </span>
           <Icon name="chevron-right" class="w-4 h-4 text-text-muted group-hover:text-brand transition-colors shrink-0" />
         </button>
@@ -167,6 +179,57 @@ function normalizeSearch(e: Experimento): string {
             <strong class="text-text-primary">Validado</strong> solo cuenta con resultado y lección publicados —la barra de esta página mide eso—.
             <strong class="text-text-primary">Descartado</strong> se publica igual: transparencia radical, porque un callejón sin salida documentado le ahorra un año a quien viene detrás.
           </p>
+        </div>
+      </dialog>
+
+      <!-- Modal: formas de apoyar y sus reglas (plan de financiación, Fase 1 manual) -->
+      <dialog id="modal-apoyo" aria-labelledby="modal-apoyo-titulo" class="guia-modal m-auto rounded-2xl border border-border bg-surface text-text-primary p-0 w-[min(32rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto shadow-xl">
+        <div class="flex items-center justify-between gap-4 px-6 py-4 border-b border-border">
+          <h2 id="modal-apoyo-titulo" class="text-base font-bold">Apoyar un experimento</h2>
+          <button type="button" data-modal-close class="p-1.5 rounded-lg hover:bg-surface-sunken text-text-muted transition-colors" aria-label="Cerrar">
+            <Icon name="x" class="w-4 h-4" />
+          </button>
+        </div>
+        <div class="px-6 py-5">
+          <p class="text-sm text-text-secondary mb-4">Se financia la pregunta, nunca el resultado. Todo apoyo termina publicado, salga lo que salga.</p>
+          <ul class="space-y-4">
+            <li class="flex items-start gap-3">
+              <Icon name="heart-handshake" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
+              <div>
+                <p class="text-sm font-semibold text-text-primary">Apadrina</p>
+                <p class="text-sm text-text-secondary mt-0.5">Solo fichas con costo documentado. Escribes con el monto y la barra se mueve con aportes verificados.</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-3">
+              <Icon name="graduation-cap" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
+              <div>
+                <p class="text-sm font-semibold text-text-primary">Practica</p>
+                <p class="text-sm text-text-secondary mt-0.5">Un estudiante, una pregunta, un entregable que se publica —con convenio y certificación.</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-3">
+              <Icon name="flask-conical" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
+              <div>
+                <p class="text-sm font-semibold text-text-primary">Investiga</p>
+                <p class="text-sm text-text-secondary mt-0.5">Tarifa publicada y publicación abierta innegociable. El informe es público, nunca exclusivo.</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-3">
+              <Icon name="users" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
+              <div>
+                <p class="text-sm font-semibold text-text-primary">Minga acotada</p>
+                <p class="text-sm text-text-secondary mt-0.5">Jornadas puntuales con tarea definida. El voluntariado abierto va último, si alguna vez va.</p>
+              </div>
+            </li>
+          </ul>
+          <p class="text-sm text-text-secondary mt-5 pt-4 border-t border-border flex items-start gap-2">
+            <Icon name="shield-check" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
+            <span>Sin costo documentado no hay botón. Sin aporte verificado no hay barra que avance.</span>
+          </p>
+          <div class="mt-4 flex flex-wrap gap-3">
+            <a href="/granja/bitacora/reglamento-laboratorio-vivo" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">Leer el reglamento</a>
+            <a href="/granja/contacto?tipo=apadrinar" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">Escribirnos</a>
+          </div>
         </div>
       </dialog>
       <div class="mt-6 max-w-xl">
@@ -406,17 +469,17 @@ function normalizeSearch(e: Experimento): string {
     </section>
   )}
 
-  <!-- Cierre: del índice a la acción -->
+  <!-- Cierre: conocer, analizar, apoyar -->
   <section class="py-14">
     <div class="max-w-3xl mx-auto px-6 text-center rounded-2xl border border-border bg-surface-raised py-10">
-      <h2 class="text-xl md:text-2xl font-bold text-text-primary mb-3">Cada ficha está de pie en el predio</h2>
-      <p class="text-text-secondary mb-6">Ven a ver los experimentos funcionando, llévate lo que producen o replica el modelo.</p>
+      <h2 class="text-xl md:text-2xl font-bold text-text-primary mb-3">Conoce, analiza, apoya</h2>
+      <p class="text-text-secondary mb-6">Cada ficha está de pie en el predio: ven a verla, estudia su evidencia y, si te convence la pregunta, apadrínala.</p>
       <div class="flex flex-wrap justify-center gap-3">
-        <a href="/granja/visitas" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-accent-light transition-all">Agendar visita</a>
-        <a href="/granja/tienda" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">Ver la tienda</a>
-        <a href="/granja/servicios" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">Servicios y asesoría</a>
-        <a href="/granja/contacto" class="inline-flex items-center gap-2 text-text-muted text-sm font-medium hover:text-accent transition-colors">Escribirnos</a>
+        <a href="/granja/visitas" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-accent-light transition-all">Conocer la granja</a>
+        <a href="/granja/bitacora" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">Analizar la bitácora</a>
+        <a href="/granja/contacto?tipo=apadrinar" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">Apoyar una pregunta</a>
       </div>
+      <p class="mt-4 text-sm text-text-muted">Primero lee el <a href="/granja/bitacora/reglamento-laboratorio-vivo" class="text-brand hover:underline">reglamento del laboratorio vivo</a>.</p>
     </div>
   </section>
 

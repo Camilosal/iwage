@@ -11,10 +11,19 @@ interface Lead {
   whatsapp: string;
   municipio?: string;
   tipo_proyecto: string;
+  monto?: number;
+  experimento?: string;
   mensaje?: string;
   marca?: string;
   fecha: string;
 }
+
+// Mecanismos del laboratorio vivo + opciones históricas del formulario.
+// Allowlist: todo valor fuera de esta lista se rechaza con 400.
+const TIPOS_VALIDOS = new Set([
+  'visita', 'taller', 'replicar', 'tienda', 'b2b', 'otro',
+  'apadrinar', 'practicas', 'investigacion', 'voluntariado',
+]);
 
 // Simple rate limiter
 const rateLimit = new Map<string, { count: number; reset: number }>();
@@ -43,7 +52,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   try {
     const body = await request.json();
-    const { nombre, email, whatsapp, telefono, municipio, tipo_proyecto, interes, mensaje, marca } = body;
+    const { nombre, email, whatsapp, telefono, municipio, tipo_proyecto, interes, mensaje, marca, monto, experimento, acepta_datos, acepta_tratamiento } = body;
 
     // Dos dialectos de formulario conviven en el sitio: los formularios de marca
     // envían (telefono, interes) y los de proyecto envían (whatsapp, tipo_proyecto).
@@ -63,22 +72,49 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
         headers: { 'Content-Type': 'application/json' },
       });
     }
-    if (!motivo || typeof motivo !== 'string') {
+    if (!motivo || typeof motivo !== 'string' || !TIPOS_VALIDOS.has(motivo)) {
       return new Response(JSON.stringify({ error: 'Selecciona un tipo de proyecto.' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
     }
 
+    // Habeas data (Ley 1581 de 2012): sin consentimiento explícito no se recoge nada.
+    const consentimiento = acepta_datos ?? acepta_tratamiento;
+    const consiente = consentimiento === true || consentimiento === 'si' || consentimiento === 'true' || consentimiento === 'on';
+    if (!consiente) {
+      return new Response(JSON.stringify({ error: 'Debes autorizar el tratamiento de datos para continuar.' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Monto: solo número entero acotado; fuera de rango se ignora (no bloquea).
+    let montoNum: number | undefined;
+    if (monto !== undefined && monto !== null && String(monto).trim() !== '') {
+      const n = typeof monto === 'number' ? monto : parseInt(String(monto), 10);
+      if (Number.isFinite(n)) montoNum = Math.min(1_000_000_000, Math.max(0, Math.floor(n)));
+      if (montoNum !== undefined && montoNum < 1000) montoNum = undefined;
+    }
+
+    // Experimento: slug kebab-case acotado; si no cumple, se ignora.
+    let expSlug: string | undefined;
+    if (typeof experimento === 'string' && experimento.trim()) {
+      const limpio = experimento.trim().slice(0, 120);
+      if (/^[a-z0-9][a-z0-9-]*$/.test(limpio)) expSlug = limpio;
+    }
+
     // Build lead
     const lead: Lead = {
-      nombre: nombre.trim(),
-      email: (typeof email === 'string' && email.includes('@')) ? email.trim() : undefined,
-      whatsapp: numero.trim(),
-      municipio: municipio?.trim() || undefined,
+      nombre: nombre.trim().slice(0, 200),
+      email: (typeof email === 'string' && email.includes('@')) ? email.trim().slice(0, 254) : undefined,
+      whatsapp: numero.trim().slice(0, 30),
+      municipio: typeof municipio === 'string' ? municipio.trim().slice(0, 120) || undefined : undefined,
       tipo_proyecto: motivo,
-      mensaje: mensaje?.trim() || undefined,
-      marca: typeof marca === 'string' && marca.trim() ? marca.trim() : undefined,
+      monto: montoNum,
+      experimento: expSlug,
+      mensaje: typeof mensaje === 'string' ? mensaje.trim().slice(0, 2000) || undefined : undefined,
+      marca: typeof marca === 'string' && marca.trim() ? marca.trim().slice(0, 40) : undefined,
       fecha: new Date().toISOString(),
     };
 
@@ -94,11 +130,13 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
           ['Municipio', lead.municipio],
           ['Marca', lead.marca],
           ['Tipo de proyecto', lead.tipo_proyecto],
+          ['Monto (COP)', lead.monto ? String(lead.monto) : undefined],
+          ['Experimento', lead.experimento],
           ['Fecha', lead.fecha],
         ])}
         ${lead.mensaje ? `<p style="font-family:sans-serif;"><strong>Mensaje:</strong><br>${escapeHtml(lead.mensaje)}</p>` : ''}
       `,
-      texto: `Nuevo contacto Iwagé\nNombre: ${lead.nombre}\nEmail: ${lead.email || '-'}\nWhatsApp: ${lead.whatsapp}\nMunicipio: ${lead.municipio || '-'}\nMarca: ${lead.marca || '-'}\nTipo: ${lead.tipo_proyecto}\nMensaje: ${lead.mensaje || '-'}`,
+      texto: `Nuevo contacto Iwagé\nNombre: ${lead.nombre}\nEmail: ${lead.email || '-'}\nWhatsApp: ${lead.whatsapp}\nMunicipio: ${lead.municipio || '-'}\nMarca: ${lead.marca || '-'}\nTipo: ${lead.tipo_proyecto}\nMonto: ${lead.monto ?? '-'}\nExperimento: ${lead.experimento || '-'}\nMensaje: ${lead.mensaje || '-'}`,
     }).catch(() => {});
 
     // Persistir en sistema centralizado (form-handler DB) + suscribir a Listmonk

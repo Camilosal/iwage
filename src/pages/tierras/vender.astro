@@ -244,6 +244,13 @@ const FAQS_VENTA = [
           <textarea id="rad-mensaje" name="mensaje" rows="3" placeholder="¿Tiene casa? ¿Cultivos? ¿Fuente de agua? ¿Documentos al día?"
             class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 bg-white focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all resize-none"></textarea>
         </div>
+        <div class="flex items-start gap-3">
+          <input type="checkbox" id="acepta_datos" name="acepta_datos" value="si" required class="mt-1 h-4 w-4 shrink-0" />
+          <label for="acepta_datos" class="text-xs text-gray-600 leading-relaxed">
+            Autorizo el tratamiento de mis datos personales según la
+            <a href="/legal/tratamiento-de-datos" target="_blank" rel="noopener" class="underline">Política de Tratamiento de Datos (Ley 1581 de 2012)</a>. *
+          </label>
+        </div>
         <button type="submit"
           class="w-full bg-[#C8933E] text-white py-3.5 rounded-xl font-bold text-sm hover:bg-[#C8933E]/90 transition-all shadow-lg">
           Radicar mi Predio

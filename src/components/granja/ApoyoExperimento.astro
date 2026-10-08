@@ -1,0 +1,94 @@
+---
+/**
+ * ApoyoExperimento — bloque "Apadrina este experimento" (Fase 1 manual).
+ *
+ * Candados del plan de financiación:
+ * - Sin costo documentado no hay botón ni barra.
+ * - La barra solo avanza con aportes verificados (0 = estado honesto, no oculta).
+ * - Apadrinar financia la pregunta, nunca garantiza el resultado.
+ */
+import Icon from '@/components/shared/Icon.astro';
+import { renderMarkdown } from '@/lib/render-markdown';
+import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
+import { costoDocumentado, aportesVerificados, enlaceApadrinar } from '@/lib/granja-experimentos';
+import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
+import type { Experimento } from '@/lib/granja-experimentos';
+
+interface Props {
+  experimento: Experimento;
+}
+
+const { experimento } = Astro.props;
+
+// El dato de Strapi manda cuando exista; mientras tanto vale la cifra
+// documentada en `costos-laboratorio.ts` (H 2026-10-08). Sin ninguna de las
+// dos no hay botón (candado).
+const doc = obtenerCostoDocumentado(experimento.slug);
+const costo = costoDocumentado(experimento) ?? doc?.costo_operativo_mensual ?? null;
+const desglose = experimento.desglose_costo?.trim()
+  ? experimento.desglose_costo
+  : (doc?.desglose_costo ?? null);
+const esMensual = typeof experimento.costo_operativo_mensual === 'number' && experimento.costo_operativo_mensual > 0
+  ? true
+  : (typeof experimento.meta_apadrinamiento === 'number' && experimento.meta_apadrinamiento > 0 ? false : doc !== null);
+const aportes = aportesVerificados(experimento);
+const meta = typeof experimento.meta_apadrinamiento === 'number' && experimento.meta_apadrinamiento > 0
+  ? experimento.meta_apadrinamiento
+  : null;
+const pct = costo && costo > 0 ? Math.min(100, Math.round((aportes / costo) * 100)) : 0;
+const fmtCOP = (n: number) => `$${n.toLocaleString('es-CO')}`;
+
+const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
+---
+
+{costo !== null && (
+  <section aria-label="Apadrina este experimento" class="mt-10 bg-surface-raised rounded-2xl border border-border p-6 md:p-8">
+    <div class="flex items-center gap-3 mb-4">
+      <div class="w-10 h-10 rounded-xl bg-brand-muted flex items-center justify-center text-brand shrink-0">
+        <Icon name="heart-handshake" class="w-5 h-5" />
+      </div>
+      <div>
+        <h2 class="text-lg font-bold text-text-primary">Apadrina este experimento</h2>
+        <p class="text-xs text-text-muted">Financias la pregunta, no el resultado. Todo se publica en abierto.</p>
+      </div>
+    </div>
+
+    <dl class="grid sm:grid-cols-3 gap-4 mb-4">
+      <div class="bg-surface rounded-xl border border-border p-4">
+        <dt class="text-[11px] uppercase tracking-wide text-text-muted mb-1">Costo documentado</dt>
+        <dd class="text-xl font-bold text-text-primary">{fmtCOP(costo)}</dd>
+        <dd class="text-[11px] text-text-muted mt-0.5">{esMensual ? 'operación mensual' : 'meta puntual de equipo'}</dd>
+      </div>
+      <div class="bg-surface rounded-xl border border-border p-4">
+        <dt class="text-[11px] uppercase tracking-wide text-text-muted mb-1">Aportes verificados</dt>
+        <dd class="text-xl font-bold text-text-primary">{fmtCOP(aportes)}</dd>
+        <dd class="text-[11px] text-text-muted mt-0.5">{aportes === 0 ? 'sé el primer aporte verificado' : 'solo aportes confirmados mueven la barra'}</dd>
+      </div>
+      <div class="bg-surface rounded-xl border border-border p-4">
+        <dt class="text-[11px] uppercase tracking-wide text-text-muted mb-1">Avance real</dt>
+        <dd class="text-xl font-bold text-text-primary">{pct}%</dd>
+        <dd class="text-[11px] text-text-muted mt-0.5">{meta ? `meta ${fmtCOP(meta)}` : 'sin meta inflada'}</dd>
+      </div>
+    </dl>
+
+    <div class="h-2.5 rounded-full bg-surface-sunken overflow-hidden mb-4" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avance de aportes verificados">
+      <div class="h-full bg-brand rounded-full transition-all" style={`width: ${pct}%`}></div>
+    </div>
+
+    {desglose && (
+      <div class="text-sm text-text-secondary leading-relaxed mb-5 article-body" set:html={renderMarkdown(desglose, { registro: registro ?? undefined, marca: 'granja' })}></div>
+    )}
+
+    <div class="flex flex-wrap gap-3">
+      <a href={enlaceApadrinar(experimento.slug)} class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-brand-light transition-all">
+        <Icon name="heart-handshake" class="w-4 h-4" /> Quiero apadrinar
+      </a>
+      <a href="/granja/contacto?tipo=investigacion" class="inline-flex items-center gap-2 border border-border text-text-secondary rounded-full px-6 py-3 text-sm font-medium hover:border-brand hover:text-brand transition-all">
+        <Icon name="flask-conical" class="w-4 h-4" /> Investigar con nosotros
+      </a>
+    </div>
+    <p class="text-[11px] text-text-muted mt-4">
+      Fase manual: el botón abre un contacto con el monto. La barra solo se mueve con aportes verificados por el equipo. Sin pasarela de pagos.
+    </p>
+  </section>
+)}
