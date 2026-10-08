@@ -218,6 +218,15 @@ describe('visibilidad del apoyo (banners y marca)', () => {
     assert.ok(c.includes('toLocaleString'), 'el costo no se formatea en COP');
   });
 
+  it('el inicio del hub declara el resumen antes de usarlo (500 si no)', () => {
+    const hub = lee('src/pages/index.astro');
+    const declara = hub.indexOf('const resumen =');
+    assert.ok(declara > 0, 'el hub no declara el resumen');
+    for (const uso of ['resumen.recientes', 'conteoDe(resumen']) {
+      assert.ok(hub.indexOf(uso) > declara, `uso de ${uso} antes de declarar el resumen`);
+    }
+  });
+
   it('el home de granja y el inicio del hub montan el banner', () => {
     const home = lee('src/pages/granja/index.astro');
     assert.ok(home.includes('<BannerApoyo variante="combinada" />'), 'falta la franja combinada en el home de granja');

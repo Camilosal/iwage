@@ -12,14 +12,14 @@ import { getResumenBitacora, conteoDe } from '@/lib/bitacora';
 import BitacoraEcosistema from '@/components/brand/BitacoraEcosistema.astro';
 import BannerApoyo from '@/components/granja/BannerApoyo.astro';
 import { TALLER, precioFormateado, tallerVigente } from '@/lib/taller-meliponicultura';
-
-// Tarjeta de eventos: el taller vigente (si lo hay) + portadas de la bitácora.
-const hayTaller = tallerVigente();
-const portadas = resumen.recientes.filter((e) => e.imagen?.url).slice(0, 4);
 import { founderPersona, organizacionMadre, webSiteSchema } from '@/lib/schema-bitacora';
 
 const hero = await getHeroBySlug('/');
 const resumen = await getResumenBitacora();
+
+// Tarjeta de eventos: el taller vigente (si lo hay) + portadas de la bitácora.
+const hayTaller = tallerVigente();
+const portadas = resumen.recientes.filter((e) => e.imagen?.url).slice(0, 4);
 
 const title = 'Iwagé · Ecosistema de Desarrollo Rural · Tolima, Colombia';
 const description = 'Seis líneas de acción, un solo territorio. Meliponicultura, café de origen, inmobiliaria rural, turismo regenerativo, property management y granja autosustentable en el corredor Ambalá, Ibagué.';
