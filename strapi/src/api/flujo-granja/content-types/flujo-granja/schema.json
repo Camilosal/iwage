@@ -1,0 +1,43 @@
+{
+  "kind": "collectionType",
+  "collectionName": "flujo_granjas",
+  "info": {
+    "singularName": "flujo-granja",
+    "pluralName": "flujo-granjas",
+    "displayName": "Flujo Granja",
+    "description": "Flujos entre subsistemas (agua, nutrientes, energía, datos) para el mapa del organismo. desde/hasta son slugs de subsistema a propósito: evita migraciones de relaciones en v1."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "desde": {
+      "type": "string",
+      "required": true,
+      "description": "Slug del subsistema origen"
+    },
+    "hasta": {
+      "type": "string",
+      "required": true,
+      "description": "Slug del subsistema destino"
+    },
+    "tipo": {
+      "type": "enumeration",
+      "enum": [
+        "agua",
+        "nutrientes",
+        "energia",
+        "datos"
+      ],
+      "required": true
+    },
+    "etiqueta": {
+      "type": "string",
+      "description": "Qué viaja por el flujo (p. ej. Agua para riego)"
+    },
+    "orden": {
+      "type": "integer",
+      "default": 0
+    }
+  }
+}

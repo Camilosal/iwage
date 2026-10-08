@@ -25,6 +25,8 @@ const PUBLIC_APIS = [
   'iniciativa',
   'complemento',
   'hero-configuracion',
+  'subsistema',
+  'flujo-granja',
 ];
 
 export default {
