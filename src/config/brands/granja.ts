@@ -18,14 +18,7 @@ export const granja: BrandConfig = {
     mono: "'JetBrains Mono', ui-monospace, monospace",
   },
   nav: [
-    {
-      label: 'El sistema',
-      href: '/granja/sistema',
-      children: [
-        { label: 'Subsistemas', href: '/granja/sistema' },
-        { label: 'Experimentos', href: '/granja/experimentos' },
-      ],
-    },
+    { label: 'Experimentos', href: '/granja/experimentos' },
     { label: 'Visitas', href: '/granja/visitas' },
     { label: 'Servicios', href: '/granja/servicios' },
     { label: 'Tienda', href: '/granja/tienda' },

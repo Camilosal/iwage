@@ -1,0 +1,45 @@
+{
+  "kind": "collectionType",
+  "collectionName": "subsistemas",
+  "info": {
+    "singularName": "subsistema",
+    "pluralName": "subsistemas",
+    "displayName": "Subsistema",
+    "description": "Subsistemas del organismo Granja (Fase 1 plan Granja): slug, órgano de la metáfora, estado y resumen. Lo consume el mapa de /granja."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "nombre": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "nombre",
+      "required": true
+    },
+    "organo": {
+      "type": "string",
+      "description": "Etiqueta de la metáfora del organismo (p. ej. La piel, El metabolismo)"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": [
+        "idea",
+        "diseno",
+        "construccion",
+        "operando"
+      ],
+      "default": "diseno"
+    },
+    "resumen": {
+      "type": "text"
+    },
+    "orden": {
+      "type": "integer",
+      "default": 0
+    }
+  }
+}

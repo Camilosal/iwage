@@ -6,67 +6,28 @@ import ScrollReveal from '@/components/ScrollReveal.astro';
 import StatGrid from '@/components/StatGrid.astro';
 import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getExperimentos, formatFecha } from '@/lib/granja-experimentos';
+import { getExperimentos, formatFecha, estaValidado } from '@/lib/granja-experimentos';
+import { getSubsistemas, getFlujosGranja } from '@/lib/granja-sistema';
+import { getBitacoraByMarca } from '@/lib/bitacora';
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import MapaOrganismo from '@/components/granja/MapaOrganismo.astro';
 import { cardPhotoStyle } from '@/lib/media';
 import { IMAGEN_SUBSISTEMA } from '@/lib/subsistemas';
 import { getBrand } from '@/config/brands';
 import { getHeroBySlug } from '@/lib/heroes';
 import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
+import BannerTaller from '@/components/granja/BannerTaller.astro';
 
 const brand = getBrand('granja')!;
 const hero = await getHeroBySlug('/granja');
 
-const stats = [
-  { value: '6', label: 'Subsistemas integrados' },
-  { value: '100%', label: 'Datos abiertos en bitácora' },
-  { value: '0', label: 'Residuos sin ciclo' },
-  { value: '24/7', label: 'Monitoreo con gemelo digital' },
-];
 
-const subsistemas = [
-  {
-    icon: 'droplets',
-    title: 'Gestión hídrica',
-    description: 'Ciclo cerrado de agua: captación de lluvia, reutilización de grises y hábitos que ganan litros.',
-    href: '/granja/sistema/gestion-hidrica',
-    estado: 'operando',
-  },
-  {
-    icon: 'zap',
-    title: 'Energía',
-    description: 'Generación de energía para la granja — sistema solar off-grid como primera etapa, sin limitarse a él.',
-    href: '/granja/sistema/energia',
-    estado: 'operando',
-  },
-  {
-    icon: 'flask-conical',
-    title: 'Bio-refinería doméstica',
-    description: 'Nada que sale se considera basura: compost, biodigestión y ciclos de nutrientes cerrados.',
-    href: '/granja/sistema/biorefineria-domestica',
-    estado: 'construccion',
-  },
-  {
-    icon: 'sprout',
-    title: 'Agroecosistema productivo',
-    description: 'Tres formas de cultivar: huerta intensiva, agroforestería y producción animal integrada.',
-    href: '/granja/sistema/agroecosistema-productivo',
-    estado: 'construccion',
-  },
-  {
-    icon: 'cpu',
-    title: 'Gemelo digital',
-    description: 'Home Assistant y sensores ESP32: cada subsistema medido, registrado y trazable.',
-    href: '/granja/sistema/gemelo-digital',
-    estado: 'operando',
-  },
-  {
-    icon: 'home',
-    title: 'Bioarquitectura',
-    description: 'Materiales no convencionales, bioconstrucción, climatización pasiva, control de olores y neuroarquitectura.',
-    href: '/granja/sistema/bioarquitectura',
-    estado: 'diseno',
-  },
-];
+
+// Organismo Granja (Fase 1 plan Granja): subsistemas y órganos desde Strapi con respaldo
+// estático en @/lib/granja-sistema. El PARCHE de tarjetas se retiró al llegar el módulo.
+const subsistemas = await getSubsistemas();
+const slugDeSubsistema = (href: string) => href.split('/').pop() ?? '';
 
 const estadoConfig: Record<string, { label: string; class: string }> = {
   idea: { label: 'Idea', class: 'bg-gray-100 text-gray-600' },
@@ -75,19 +36,70 @@ const estadoConfig: Record<string, { label: string; class: string }> = {
   operando: { label: 'Operando', class: 'bg-emerald-100 text-emerald-700' },
 };
 
-// Preview de experimentos: los destacados, con un fallback al resto si hay menos de tres.
-const [{ data: experimentos }, { data: todos }] = await Promise.all([
-  getExperimentos({ pageSize: 3, destacado: true }),
+// Preview de experimentos: los destacados, con un fallback al resto si hay menos de cuatro.
+const [{ data: experimentos }, { data: todos }, flujos] = await Promise.all([
+  getExperimentos({ pageSize: 4, destacado: true }),
   getExperimentos({ pageSize: 100 }),
+  getFlujosGranja(),
 ]);
-const experimentosHome = experimentos.length >= 3 ? experimentos : [...experimentos, ...todos.slice(0, 3)].slice(0, 3);
+const experimentosHome = experimentos.length >= 4 ? experimentos : [...experimentos, ...todos.slice(0, 4)].slice(0, 4);
 
-// El retrato de cada subsistema sale de IMAGEN_SUBSISTEMA (@/lib/subsistemas), la misma fuente que
-// usa /granja/sistema. Los seis encienden su fondo de una vez, sin depender de imágenes de Strapi.
+// Experimentos por subsistema con la consulta ya hecha (sin +6 queries).
+// El `subsistema` de cada experimento trae el slug de la ficha: la tarjeta muestra documentación
+// real, no un número fijo.
+const experimentosPorSubsistema = new Map<string, number>();
+for (const exp of todos) {
+  if (!exp.subsistema) continue;
+  experimentosPorSubsistema.set(exp.subsistema, (experimentosPorSubsistema.get(exp.subsistema) || 0) + 1);
+}
+
+// El retrato de cada subsistema sale de IMAGEN_SUBSISTEMA (@/lib/subsistemas). Los seis encienden
+// su fondo de una vez, sin depender de imágenes de Strapi.
 const retratoDeSubsistema = (href: string) => IMAGEN_SUBSISTEMA[href.split('/').pop() ?? ''] ?? null;
+
+// F5-A3 / H 2026-10-08 ("dejarlo listo, no lo tenemos aún"): cableado de datos
+// abiertos. Basta con soltar CSV en public/datos/ del repo y desplegar (los
+// estáticos se hornean en la imagen; el contenedor nuevo arranca con caché
+// limpia): la sección de descargas y el JSON-LD Dataset aparecen solos.
+// Sin archivos no se promete nada.
+const dirDatos = join(process.cwd(), 'public', 'datos');
+const archivosDatos = existsSync(dirDatos)
+  ? readdirSync(dirDatos).filter((f) => f.toLowerCase().endsWith('.csv')).sort()
+  : [];
+const datasetLd = archivosDatos.length > 0 ? {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: 'Mediciones abiertas · Granja Autosustentable Iwagé',
+  description: 'Series de sensores del gemelo digital de la granja (Ambalá, Ibagué): agua, energía, cultivo y bio-refinería.',
+  url: 'https://iwage.co/granja/',
+  license: 'https://creativecommons.org/licenses/by/4.0/',
+  distribution: archivosDatos.map((f) => ({
+    '@type': 'DataDownload',
+    encodingFormat: 'text/csv',
+    contentUrl: `https://iwage.co/datos/${f}`,
+  })),
+} : null;
+
+// Stats honestos (H 2026-10-08): solo conteos calculados en vivo desde Strapi.
+// Sin respaldo medido no se afirma nada: si una fuente falla, su tarjeta marca "—".
+const { total: totalBitacora, fallo: falloBitacora } = await getBitacoraByMarca('granja', { pageSize: 1 });
+const nExperimentos = todos.length;
+const nValidados = todos.filter(estaValidado).length;
+const nOperando = subsistemas.filter((s) => s.estado === 'operando').length;
+const fmt = (n: number) => (n >= 0 ? String(n) : '—');
+const stats = [
+  { value: fmt(nExperimentos), label: 'Experimentos documentados' },
+  { value: fmt(nValidados), label: 'Validados en campo' },
+  { value: subsistemas.length > 0 ? `${nOperando} de ${subsistemas.length}` : '—', label: 'Subsistemas operando' },
+  { value: falloBitacora ? '—' : fmt(totalBitacora), label: 'Artículos en bitácora' },
+];
 ---
 
 <BrandLayout brand="granja" title={brand.seo.defaultTitle} description={brand.seo.defaultDescription}>
+  {datasetLd && (
+    <script type="application/ld+json" set:html={JSON.stringify(datasetLd)} />
+  )}
+  <BannerTaller />
   <!-- Hero -->
   {hero ? (
     <Hero
@@ -118,13 +130,30 @@ const retratoDeSubsistema = (href: string) => IMAGEN_SUBSISTEMA[href.split('/').
     </ScrollReveal>
   </Section>
 
+  {/* Sin Strapi no hay organismo que pintar: el módulo devuelve [] y estas dos
+      secciones se ocultan, igual que el preview de experimentos con su guarda. */}
+  {subsistemas.length > 0 && (
+  <>
+  <!-- Mapa del organismo -->
+  <Section>
+    <ScrollReveal>
+      <SectionHeader
+        label="El mapa"
+        title="Un organismo, no una colección de tecnologías"
+        subtitle="El agua, los nutrientes, la energía y los datos circulan entre subsistemas. Filtra por flujo o elige un órgano para ver qué recibe y qué entrega."
+        align="center"
+      />
+    </ScrollReveal>
+    <MapaOrganismo subsistemas={subsistemas} flujos={flujos} conteos={Object.fromEntries(experimentosPorSubsistema)} />
+  </Section>
+
   <!-- Subsistemas -->
   <Section>
     <ScrollReveal>
       <SectionHeader
         label="El sistema"
-        title="Seis subsistemas, un solo organismo"
-        subtitle="Cada componente de la granja resuelve una necesidad y alimenta a los demás. Todo se mide y se documenta."
+        title="Seis órganos, un solo organismo"
+        subtitle="Cada subsistema cumple una función en el organismo y se documenta con experimentos en campo. Toca una tarjeta para ver su ficha."
         align="center"
       />
     </ScrollReveal>
@@ -132,17 +161,22 @@ const retratoDeSubsistema = (href: string) => IMAGEN_SUBSISTEMA[href.split('/').
       {subsistemas.map((s, i) => {
         const image = retratoDeSubsistema(s.href);
         const fondo = cardPhotoStyle(image ?? undefined);
+        const nExp = experimentosPorSubsistema.get(slugDeSubsistema(s.href)) || 0;
         return (
         <ScrollReveal delay={i * 80}>
-          <a href={s.href} style={fondo} class={`group block bg-surface-raised rounded-2xl border border-border p-6 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-brand/30 transition-all duration-300 h-full${fondo ? ' card-photo' : ''}`}>
+          <a href={s.href} style={fondo} class={`group flex flex-col bg-surface-raised rounded-2xl border border-border p-6 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-brand/30 transition-all duration-300 h-full${fondo ? ' card-photo' : ''}`}>
             <div class="w-12 h-12 rounded-xl bg-brand-muted flex items-center justify-center text-brand mb-4 group-hover:bg-brand group-hover:text-white transition-colors">
               <Icon name={s.icon} class="w-6 h-6" />
             </div>
-            <h3 class="text-base font-semibold text-text-primary mb-2 group-hover:text-brand transition-colors">{s.title}</h3>
-            <p class="text-sm text-text-secondary leading-relaxed">{s.description}</p>
-            <div class="mt-3">
+            <h3 class="text-base font-semibold text-text-primary group-hover:text-brand transition-colors">{s.nombre}</h3>
+            <p class="text-xs font-medium text-brand mt-0.5 mb-2">{s.organo}</p>
+            <p class="text-sm text-text-secondary leading-relaxed">{s.resumen}</p>
+            <div class="mt-auto pt-3 flex items-center justify-between gap-2">
               <span class={`inline-block text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5 ${estadoConfig[s.estado].class}`}>
                 {estadoConfig[s.estado].label}
+              </span>
+              <span class="text-xs text-text-muted">
+                {nExp > 0 ? `${nExp} experimento${nExp !== 1 ? 's' : ''}` : 'Documentación en curso'}
               </span>
             </div>
           </a>
@@ -150,12 +184,31 @@ const retratoDeSubsistema = (href: string) => IMAGEN_SUBSISTEMA[href.split('/').
         );
       })}
     </div>
-    <div class="mt-10 text-center">
-      <a href="/granja/sistema" class="inline-flex items-center gap-2 text-brand font-medium hover:gap-3 transition-all">
-        Ver el mapa completo del sistema →
-      </a>
-    </div>
   </Section>
+  </>
+  )}
+
+  {/* F5-A3: descargas abiertas. Solo existe si hay CSV en public/datos/. */}
+  {archivosDatos.length > 0 && (
+    <Section>
+      <ScrollReveal>
+        <SectionHeader
+          label="Datos abiertos"
+          title="Mediciones para descargar"
+          subtitle="Series de sensores del gemelo digital, en CSV y con licencia abierta. Úsalas, cítanos."
+          align="center"
+        />
+      </ScrollReveal>
+      <div class="flex flex-wrap justify-center gap-3">
+        {archivosDatos.map((f) => (
+          <a href={`/datos/${f}`} download class="inline-flex items-center gap-2 rounded-full border border-border bg-surface-raised px-5 py-2.5 text-sm font-medium text-text-primary hover:border-brand hover:text-brand transition-all">
+            <Icon name="download" class="w-4 h-4" /> {f}
+          </a>
+        ))}
+      </div>
+      <p class="text-center text-xs text-text-muted mt-4">Licencia CC BY 4.0 · Ambalá, Ibagué</p>
+    </Section>
+  )}
 
   <!-- Laboratorio Vivo -->
   <Section bg="sunken">
@@ -163,10 +216,113 @@ const retratoDeSubsistema = (href: string) => IMAGEN_SUBSISTEMA[href.split('/').
       <SectionHeader
         label="Filosofía"
         title="Granja como laboratorio vivo"
-        subtitle="A diferencia de las otras líneas, que ya operan, Granja documenta su propio proceso de construcción. La transparencia radical — publicar tanto lo que funciona como lo que no — es lo que la distingue."
+        subtitle="Tres ideas antes del método: qué es, cómo trabaja y por qué experimenta."
         align="center"
       />
     </ScrollReveal>
+    <div class="max-w-5xl mx-auto mt-8 grid sm:grid-cols-3 gap-4">
+      <button
+        type="button"
+        data-modal-open="modal-que-es"
+        class="group flex items-center gap-3 text-left bg-surface-raised rounded-xl border border-border p-4 shadow-sm hover:shadow-md hover:border-brand/40 transition-all"
+      >
+        <Icon name="sprout" class="w-5 h-5 text-brand shrink-0" />
+        <span class="flex-1 min-w-0">
+          <strong class="block text-sm font-semibold text-text-primary">Granja autosustentable</strong>
+          <small class="block text-xs text-text-muted mt-0.5">Qué es para Iwagé</small>
+        </span>
+        <Icon name="chevron-right" class="w-4 h-4 text-text-muted group-hover:text-brand transition-colors shrink-0" />
+      </button>
+      <button
+        type="button"
+        data-modal-open="modal-laboratorio"
+        class="group flex items-center gap-3 text-left bg-surface-raised rounded-xl border border-border p-4 shadow-sm hover:shadow-md hover:border-brand/40 transition-all"
+      >
+        <Icon name="flask-conical" class="w-5 h-5 text-brand shrink-0" />
+        <span class="flex-1 min-w-0">
+          <strong class="block text-sm font-semibold text-text-primary">Laboratorio vivo</strong>
+          <small class="block text-xs text-text-muted mt-0.5">Cómo trabaja en público</small>
+        </span>
+        <Icon name="chevron-right" class="w-4 h-4 text-text-muted group-hover:text-brand transition-colors shrink-0" />
+      </button>
+      <button
+        type="button"
+        data-modal-open="modal-porque"
+        class="group flex items-center gap-3 text-left bg-surface-raised rounded-xl border border-border p-4 shadow-sm hover:shadow-md hover:border-brand/40 transition-all"
+      >
+        <Icon name="lightbulb" class="w-5 h-5 text-brand shrink-0" />
+        <span class="flex-1 min-w-0">
+          <strong class="block text-sm font-semibold text-text-primary">Por qué experimentamos</strong>
+          <small class="block text-xs text-text-muted mt-0.5">De la pregunta al servicio</small>
+        </span>
+        <Icon name="chevron-right" class="w-4 h-4 text-text-muted group-hover:text-brand transition-colors shrink-0" />
+      </button>
+    </div>
+
+    <!-- Modal: qué es una granja autosustentable para Iwagé -->
+    <dialog id="modal-que-es" aria-labelledby="modal-que-es-titulo" class="guia-modal m-auto rounded-2xl border border-border bg-surface text-text-primary p-0 w-[min(32rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto shadow-xl">
+      <div class="flex items-center justify-between gap-4 px-6 py-4 border-b border-border">
+        <h3 id="modal-que-es-titulo" class="text-base font-bold">Granja autosustentable</h3>
+        <button type="button" data-modal-close class="p-1.5 rounded-lg hover:bg-surface-sunken text-text-muted transition-colors" aria-label="Cerrar">
+          <Icon name="x" class="w-4 h-4" />
+        </button>
+      </div>
+      <div class="px-6 py-5 space-y-4 text-sm text-text-secondary leading-relaxed">
+        <p>
+          Para Iwagé es un predio en el corredor Ambalá que funciona como un <strong class="text-text-primary">organismo</strong>:
+          seis subsistemas —gestión hídrica, energía, bio-refinería doméstica, agroecosistema productivo, gemelo digital y
+          bioarquitectura— donde lo que se interviene en uno se siente en los demás.
+        </p>
+        <p>
+          Autosustentable significa cerrar ciclos dentro del predio: el agua se recircula, la energía se genera, los residuos
+          se vuelven insumo y cada subsistema se mide antes de afirmarse.
+        </p>
+      </div>
+    </dialog>
+
+    <!-- Modal: qué es un laboratorio vivo -->
+    <dialog id="modal-laboratorio" aria-labelledby="modal-laboratorio-titulo" class="guia-modal m-auto rounded-2xl border border-border bg-surface text-text-primary p-0 w-[min(32rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto shadow-xl">
+      <div class="flex items-center justify-between gap-4 px-6 py-4 border-b border-border">
+        <h3 id="modal-laboratorio-titulo" class="text-base font-bold">Laboratorio vivo</h3>
+        <button type="button" data-modal-close class="p-1.5 rounded-lg hover:bg-surface-sunken text-text-muted transition-colors" aria-label="Cerrar">
+          <Icon name="x" class="w-4 h-4" />
+        </button>
+      </div>
+      <div class="px-6 py-5 space-y-4 text-sm text-text-secondary leading-relaxed">
+        <p>
+          A diferencia de las otras líneas, que ya operan, la granja <strong class="text-text-primary">documenta su propio
+          proceso de construcción en público</strong>: lo que se intenta, lo que se mide y lo que se aprende, con la obra en curso.
+        </p>
+        <p>
+          La regla es la transparencia radical —publicar tanto lo que funciona como lo que no— porque un callejón sin salida
+          documentado le ahorra un año a quien viene detrás.
+        </p>
+      </div>
+    </dialog>
+
+    <!-- Modal: qué es y por qué hacemos experimentos -->
+    <dialog id="modal-porque" aria-labelledby="modal-porque-titulo" class="guia-modal m-auto rounded-2xl border border-border bg-surface text-text-primary p-0 w-[min(32rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto shadow-xl">
+      <div class="flex items-center justify-between gap-4 px-6 py-4 border-b border-border">
+        <h3 id="modal-porque-titulo" class="text-base font-bold">Por qué experimentamos</h3>
+        <button type="button" data-modal-close class="p-1.5 rounded-lg hover:bg-surface-sunken text-text-muted transition-colors" aria-label="Cerrar">
+          <Icon name="x" class="w-4 h-4" />
+        </button>
+      </div>
+      <div class="px-6 py-5 space-y-4 text-sm text-text-secondary leading-relaxed">
+        <p>
+          Cada intervención en el organismo es una <strong class="text-text-primary">pregunta concreta</strong> —¿y si el agua
+          gris riega la huerta?— y su ficha es la historia clínica: origen, hipótesis, proceso, resultado, retos y lección.
+        </p>
+        <p>
+          Si funcionó con evidencia, se convierte en <strong class="text-text-primary">servicio</strong>; si no, la lección se
+          publica igual. Por eso cada ficha trae sus conteos honestos y su documentación de soporte.
+        </p>
+        <p>
+          <a href="/granja/experimentos" class="inline-flex items-center gap-1 text-brand font-medium hover:underline">Ver los experimentos <Icon name="arrow-right" class="w-4 h-4" /></a>
+        </p>
+      </div>
+    </dialog>
+
     <div class="max-w-4xl mx-auto mt-8">
       <div class="grid sm:grid-cols-5 gap-4">
         {[
@@ -194,7 +350,7 @@ const retratoDeSubsistema = (href: string) => IMAGEN_SUBSISTEMA[href.split('/').
       <ScrollReveal>
         <SectionHeader label="Laboratorio Vivo" title="Experimentos documentados" subtitle="Fichas abiertas: origen, hipótesis, proceso, resultado y lección de cada experimento." />
       </ScrollReveal>
-      <div class="grid md:grid-cols-3 gap-6">
+      <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-6">
         {experimentosHome.map((exp, i) => (
           <ScrollReveal delay={i * 100}>
             <a href={`/granja/experimentos/${exp.slug}`} class="group block bg-surface-raised rounded-xl border border-border shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-brand/30 transition-all h-full overflow-hidden">
@@ -231,7 +387,7 @@ const retratoDeSubsistema = (href: string) => IMAGEN_SUBSISTEMA[href.split('/').
       <div class="max-w-3xl mx-auto">
         <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 text-center">
           <a href="/naturaleza/" class="group flex items-center gap-2 px-4 py-3 rounded-xl border border-border hover:border-accent/50 hover:bg-surface-raised transition-all">
-            <span class="text-xl">🌿</span>
+            <Icon name="leaf" class="w-5 h-5 text-brand shrink-0" />
             <div class="text-left">
               <p class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Naturaleza</p>
               <p class="text-[10px] text-text-muted">Visitas guiadas</p>
@@ -239,7 +395,7 @@ const retratoDeSubsistema = (href: string) => IMAGEN_SUBSISTEMA[href.split('/').
           </a>
           <Icon name="arrow-right" class="w-4 h-4 text-text-muted hidden sm:block shrink-0" />
           <div class="flex items-center gap-2 px-4 py-3 rounded-xl border-2 border-brand/30 bg-brand-muted/30">
-            <span class="text-xl">🌱</span>
+            <Icon name="sprout" class="w-5 h-5 text-brand shrink-0" />
             <div class="text-left">
               <p class="text-sm font-semibold text-brand">Granja</p>
               <p class="text-[10px] text-text-muted">Laboratorio vivo</p>
@@ -247,7 +403,7 @@ const retratoDeSubsistema = (href: string) => IMAGEN_SUBSISTEMA[href.split('/').
           </div>
           <Icon name="arrow-right" class="w-4 h-4 text-text-muted hidden sm:block shrink-0" />
           <a href="/cafe/" class="group flex items-center gap-2 px-4 py-3 rounded-xl border border-border hover:border-accent/50 hover:bg-surface-raised transition-all">
-            <span class="text-xl">☕</span>
+            <Icon name="coffee" class="w-5 h-5 text-brand shrink-0" />
             <div class="text-left">
               <p class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Café</p>
               <p class="text-[10px] text-text-muted">Insumos de la granja</p>
@@ -283,3 +439,23 @@ const retratoDeSubsistema = (href: string) => IMAGEN_SUBSISTEMA[href.split('/').
 
   <UltimasDeBitacora marca="granja" />
 </BrandLayout>
+
+<style>
+  dialog.guia-modal::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+  dialog.guia-modal[open] {
+    animation: guia-entrada 0.18s ease-out;
+  }
+  @keyframes guia-entrada {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    dialog.guia-modal[open] { animation: none; }
+  }
+</style>
+
+<script>
+  import '@/lib/modal-guia';
+</script>

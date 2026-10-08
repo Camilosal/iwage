@@ -1,0 +1,73 @@
+---
+/**
+ * EcosistemaInvita — Invitación sutil al ecosistema al final del contenido.
+ * 2-3 enlaces según el tema (nunca banners ni precios). Todo destino está
+ * verificado con 200 (ver tests/ecosistema-invita.test.mjs).
+ */
+interface Destino {
+  href: string;
+  titulo: string;
+  texto: string;
+}
+
+interface Props {
+  /** Texto libre del que se infiere el tema (título + categoría + tags). */
+  contexto: string;
+}
+
+import Icon from '@/components/shared/Icon.astro';
+
+const { contexto } = Astro.props;
+
+const norm = (contexto || '')
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '');
+
+const VIVELO: Destino = { href: '/gestion/experiencias', titulo: 'Vivirlo en campo', texto: 'Experiencias y visitas guiadas.' };
+
+const POR_TEMA: Array<[RegExp, Destino[]]> = [
+  [/cafe|menu|cocina|receta|chef|barista|taza|maridaje/, [
+    { href: '/cafe/menu', titulo: 'Probarlo en el café', texto: 'Menú de temporada.' },
+    VIVELO,
+  ]],
+  [/melipon|angelita|abeja|poliniz|flora|miel|cera|propol|colmena|apiario/, [
+    { href: '/meliponas/tienda', titulo: 'Tienda del meliponario', texto: 'Miel por lote, cajas y kits.' },
+    { href: '/meliponas/polinizacion', titulo: 'Polinización gestionada', texto: 'Para cultivos del corredor.' },
+    { href: '/meliponas/proyectos', titulo: 'Tu propio meliponario', texto: 'Diseño e instalación.' },
+  ]],
+  [/tierras|propiedad|predio|finca|hectarea|lote|rural/, [
+    { href: '/tierras/propiedades', titulo: 'Tierras y propiedades', texto: 'Para montar lo propio.' },
+    VIVELO,
+  ]],
+  [/agua|energia|solar|bioarquitectura|domo|construcci|clima|vivienda/, [
+    { href: '/gestion/alojamientos', titulo: 'Quédate a verlo', texto: 'Alojamientos del ecosistema.' },
+    VIVELO,
+  ]],
+];
+
+const invitaciones: Destino[] =
+  POR_TEMA.find(([re]) => re.test(norm))?.[1] ?? [
+    VIVELO,
+    { href: '/cafe/menu', titulo: 'Probarlo en el café', texto: 'Menú de temporada.' },
+  ];
+---
+
+{invitaciones.length > 0 && (
+  <div class="mt-10 rounded-xl border border-border bg-brand-muted/60 px-5 py-4">
+    <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand">
+      <Icon name="compass" class="w-4 h-4" />
+      Del tema al territorio
+    </p>
+    <ul class="mt-3 space-y-2.5">
+      {invitaciones.map((inv) => (
+        <li>
+          <a href={inv.href} class="group flex items-baseline gap-2 text-[15px] leading-relaxed">
+            <span class="font-semibold text-text-primary group-hover:text-brand transition-colors">{inv.titulo}</span>
+            <span class="text-text-secondary"> · {inv.texto}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+)}

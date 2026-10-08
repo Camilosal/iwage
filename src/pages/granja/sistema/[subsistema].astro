@@ -91,7 +91,7 @@ const { subsistema: slug } = Astro.params;
 const subsystem = slug ? SUBSYSTEMS[slug] : undefined;
 
 if (!subsystem) {
-  return Astro.redirect('/granja/sistema');
+  return Astro.redirect('/granja');
 }
 
 // Fetch experiments for this subsystem
@@ -123,7 +123,7 @@ const pageDesc = `${subsystem.description} Estado: ${estado.label}. Experimentos
       <nav class="mb-6 flex items-center gap-2 text-sm text-text-muted">
         <a href="/granja/" class="hover:text-brand transition-colors">Inicio</a>
         <span>/</span>
-        <a href="/granja/sistema" class="hover:text-brand transition-colors">El sistema</a>
+        <a href="/granja" class="hover:text-brand transition-colors">El sistema</a>
         <span>/</span>
         <span class="text-text-secondary">{subsystem.title}</span>
       </nav>
@@ -250,7 +250,7 @@ const pageDesc = `${subsystem.description} Estado: ${estado.label}. Experimentos
           <a href="/granja/visitas" class="inline-flex items-center justify-center gap-2 bg-brand text-white rounded-full px-8 py-4 font-medium hover:bg-brand-light hover:scale-[1.02] transition-all">
             Reservar visita guiada →
           </a>
-          <a href="/granja/sistema" class="inline-flex items-center justify-center gap-2 border border-border rounded-full px-8 py-4 font-medium text-text-primary hover:border-brand hover:text-brand transition-all">
+          <a href="/granja" class="inline-flex items-center justify-center gap-2 border border-border rounded-full px-8 py-4 font-medium text-text-primary hover:border-brand hover:text-brand transition-all">
             Ver el mapa completo
           </a>
         </div>

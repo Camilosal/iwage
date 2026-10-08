@@ -1,0 +1,318 @@
+---
+/**
+ * Mapa del organismo Granja (Fase 2 plan Granja, F3-A3).
+ *
+ * SVG 100% renderizado en servidor: cada nodo es un <a> a su ficha y cada
+ * arista lleva <title>, así el mapa se navega con teclado y sin JavaScript.
+ * Los filtros por flujo y el panel de detalle son mejora progresiva con un
+ * script vainilla: sin JS el mapa y las fichas siguen funcionando.
+ *
+ * Datos: subsistemas + flujos desde @/lib/granja-sistema (Strapi con respaldo).
+ */
+interface Nodo {
+  slug: string;
+  nombre: string;
+  organo: string;
+  estado: string;
+  href: string;
+}
+
+interface Flujo {
+  desde: string;
+  hasta: string;
+  tipo: 'agua' | 'nutrientes' | 'energia' | 'datos';
+  etiqueta: string;
+}
+
+interface Props {
+  subsistemas: Nodo[];
+  flujos: Flujo[];
+  conteos?: Record<string, number>;
+}
+
+const { subsistemas, flujos, conteos = {} } = Astro.props;
+
+const ESTADO: Record<string, { label: string; color: string }> = {
+  operando: { label: 'Operando', color: '#059669' },
+  construccion: { label: 'En construcción', color: '#d97706' },
+  diseno: { label: 'Diseño', color: '#2563eb' },
+  idea: { label: 'Idea', color: '#6b7280' },
+};
+
+const TIPO_FLUJO: Record<string, { label: string; color: string }> = {
+  agua: { label: 'Agua', color: '#0284c7' },
+  nutrientes: { label: 'Nutrientes', color: '#65a30d' },
+  energia: { label: 'Energía', color: '#d97706' },
+  datos: { label: 'Datos', color: 'var(--color-brand)' },
+};
+
+// Geometría fija del mapa (misma del mockup validado en el plan).
+const POS: Record<string, { x: number; y: number }> = {
+  bioarquitectura: { x: 150, y: 70 },
+  energia: { x: 630, y: 70 },
+  'gestion-hidrica': { x: 150, y: 210 },
+  'agroecosistema-productivo': { x: 390, y: 210 },
+  'biorefineria-domestica': { x: 630, y: 210 },
+};
+
+const porSlug = new Map(subsistemas.map((s) => [s.slug, s]));
+const nodos = subsistemas.filter((s) => POS[s.slug] && s.slug !== 'gemelo-digital');
+const gemelo = porSlug.get('gemelo-digital');
+
+// Recibe/entrega por nodo, para el panel (también serializado a JSON para el script).
+const recibe: Record<string, Flujo[]> = {};
+const entrega: Record<string, Flujo[]> = {};
+for (const f of flujos) {
+  if (!porSlug.get(f.desde) || !porSlug.get(f.hasta)) continue;
+  (recibe[f.hasta] = recibe[f.hasta] || []).push(f);
+  (entrega[f.desde] = entrega[f.desde] || []).push(f);
+}
+
+const panelData = Object.fromEntries(
+  subsistemas.map((s) => [
+    s.slug,
+    {
+      nombre: s.nombre,
+      organo: s.organo,
+      estado: ESTADO[s.estado]?.label || s.estado,
+      href: s.href,
+      n: conteos[s.slug] || 0,
+      recibe: (recibe[s.slug] || []).map((f) => ({ de: porSlug.get(f.desde)?.nombre || f.desde, etiqueta: f.etiqueta, tipo: f.tipo })),
+      entrega: (entrega[s.slug] || []).map((f) => ({ a: porSlug.get(f.hasta)?.nombre || f.hasta, etiqueta: f.etiqueta, tipo: f.tipo })),
+    },
+  ])
+);
+
+// Trazado de aristas: vertical/horizontal simple entre centros de nodos.
+function trazo(desde: string, hasta: string): string {
+  const a = desde === 'gemelo-digital' ? { x: 390, y: 350 } : POS[desde];
+  const b = hasta === 'gemelo-digital' ? { x: 390, y: 350 } : POS[hasta];
+  if (!a || !b) return '';
+  if (hasta === 'gemelo-digital') return `M${a.x},${a.y + 42} V318 H390 V348`;
+  if (desde === 'gemelo-digital') return `M390,352 V318 H${b.x} V${b.y - 42}`;
+  if (a.y === b.y) return a.x < b.x ? `M${a.x + 95},${a.y} H${b.x - 95}` : `M${a.x - 95},${a.y} H${b.x + 95}`;
+  const xMedio = a.x < b.x ? b.x : a.x;
+  return `M${a.x},${a.y + (a.y < b.y ? 42 : -42)} V${b.y} H${xMedio === a.x ? b.x + (a.x < b.x ? 95 : -95) : b.x}`;
+}
+
+const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<div class="mapa-organismo" id="mapa-organismo" data-panel={JSON.stringify(panelData)}>
+  <div class="flex flex-wrap gap-2 mb-4" role="group" aria-label="Filtrar por tipo de flujo">
+    <button type="button" data-filtro="todo" aria-pressed="true" class="mapa-filtro">Todo el organismo</button>
+    {Object.entries(TIPO_FLUJO).map(([k, v]) => (
+      <button type="button" data-filtro={k} aria-pressed="false" class="mapa-filtro">
+        <span class="mapa-sw" style={`border-color:${v.color}`}></span>{v.label}
+      </button>
+    ))}
+  </div>
+
+  <div class="grid lg:grid-cols-[1fr_280px] gap-4 items-start">
+    <div class="rounded-2xl border border-border bg-surface-raised p-2 sm:p-4 overflow-x-auto">
+      <svg viewBox="0 0 780 440" class="w-full min-w-[520px] h-auto" role="img" aria-label="Mapa de los seis subsistemas de la Granja Iwagé y sus flujos">
+        <defs>
+          {Object.entries(TIPO_FLUJO).map(([k, v]) => (
+            <marker id={`${compId}-m-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill={v.color}></path>
+            </marker>
+          ))}
+        </defs>
+        {flujos.map((f, i) => {
+          const d = trazo(f.desde, f.hasta);
+          if (!d) return null;
+          return (
+            <path
+              d={d}
+              fill="none"
+              stroke={TIPO_FLUJO[f.tipo]?.color || '#999'}
+              stroke-width="2"
+              marker-end={`url(#${compId}-m-${f.tipo})`}
+              class="mapa-arista"
+              data-tipo={f.tipo}
+              data-desde={f.desde}
+              data-hasta={f.hasta}
+            >
+              <title>{f.etiqueta} ({porSlug.get(f.desde)?.nombre} → {porSlug.get(f.hasta)?.nombre})</title>
+            </path>
+          );
+        })}
+        {gemelo && (
+          <a href={gemelo.href} class="mapa-nodo" data-nodo="gemelo-digital" aria-label={`${gemelo.nombre}, ${gemelo.organo}`}>
+            <title>{gemelo.nombre}: ver ficha</title>
+            <rect x="40" y="350" width="700" height="56" rx="28" class="mapa-bus"></rect>
+            <text x="390" y="375" text-anchor="middle" class="mapa-bus-t">{gemelo.nombre}</text>
+            <text x="390" y="395" text-anchor="middle" class="mapa-bus-s">{gemelo.organo}: medición y trazabilidad</text>
+          </a>
+        )}
+        {nodos.map((s) => {
+          const p = POS[s.slug];
+          const est = ESTADO[s.estado] || ESTADO.idea;
+          return (
+            <a href={s.href} class="mapa-nodo" data-nodo={s.slug} aria-label={`${s.nombre}, ${s.organo}, ${est.label}`}>
+              <rect x={p.x - 95} y={p.y - 42} width="190" height="84" rx="18" class="mapa-nodo-recto"></rect>
+              <circle cx={p.x - 77} cy={p.y - 20} r="5" fill={est.color}></circle>
+              <text x={p.x - 66} y={p.y - 15} class="mapa-nodo-nombre" textLength={s.nombre.length > 20 ? 150 : undefined} lengthAdjust="spacingAndGlyphs">{s.nombre}</text>
+              <text x={p.x - 81} y={p.y + 4} class="mapa-nodo-organo">{s.organo}</text>
+              <text x={p.x - 81} y={p.y + 22} class="mapa-nodo-estado">{est.label}</text>
+            </a>
+          );
+        })}
+      </svg>
+    </div>
+
+    <aside class="rounded-2xl border border-border bg-surface-raised p-5 min-h-[200px]" aria-live="polite" data-panel-box>
+      <h3 class="text-base font-semibold text-text-primary">Elige un órgano</h3>
+      <p class="text-sm text-text-secondary mt-1">Toca un subsistema del mapa para ver qué recibe, qué entrega y dónde está documentado.</p>
+    </aside>
+  </div>
+
+  <p class="text-xs text-text-muted mt-3">Los flujos son la lectura actual del diseño y se ajustan a medida que cada experimento los confirma.</p>
+</div>
+
+<style>
+  .mapa-filtro {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 0.35rem 0.8rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    background: var(--color-surface-raised);
+    cursor: pointer;
+  }
+  .mapa-filtro[aria-pressed="true"] {
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+    background: var(--color-brand-muted);
+  }
+  .mapa-sw {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 9999px;
+    border: 2px solid;
+    display: inline-block;
+  }
+  .mapa-arista { opacity: 1; transition: opacity 0.2s; }
+  .mapa-arista.atenuada { opacity: 0.12; }
+  .mapa-nodo { cursor: pointer; }
+  .mapa-nodo.atenuado { opacity: 0.35; }
+  .mapa-nodo.seleccionado .mapa-nodo-recto { stroke: var(--color-brand); stroke-width: 2.5; }
+  .mapa-nodo-recto {
+    fill: var(--color-surface);
+    stroke: var(--color-border);
+    stroke-width: 1.5;
+  }
+  .mapa-nodo:hover .mapa-nodo-recto { stroke: var(--color-brand); }
+  .mapa-nodo:hover .mapa-bus { stroke: var(--color-brand); }
+  .mapa-nodo.seleccionado .mapa-bus { stroke: var(--color-brand); stroke-width: 2.5; }
+  .mapa-nodo-nombre { font-size: 15px; font-weight: 700; fill: var(--color-text-primary); }
+  .mapa-nodo-organo { font-size: 12px; font-style: italic; fill: var(--color-text-secondary); }
+  .mapa-nodo-estado { font-size: 11px; fill: var(--color-text-muted); }
+  .mapa-bus { fill: var(--color-surface-sunken); stroke: var(--color-border); }
+  .mapa-bus-t { font-size: 15px; font-weight: 700; fill: var(--color-text-primary); }
+  .mapa-bus-s { font-size: 12px; fill: var(--color-text-secondary); }
+</style>
+
+<script>
+  // Mejora progresiva: filtros + panel. Sin JS, los nodos siguen siendo enlaces.
+  (function () {
+    // Una sola instancia por página: anclaje por id fijo (los scripts Astro se empaquetan
+    // y document.currentScript no existe en el bundle).
+    var el = document.getElementById('mapa-organismo');
+    if (!el) return;
+    var panel: Record<string, any>;
+    try {
+      panel = JSON.parse(el.dataset.panel || '{}');
+    } catch { return; }
+
+    var filtro = 'todo';
+    var sel: string | null = null;
+    var box = el.querySelector('[data-panel-box]') as HTMLElement | null;
+    var botones = Array.from(el.querySelectorAll<HTMLButtonElement>('[data-filtro]'));
+    var aristas = Array.from(el.querySelectorAll<SVGPathElement>('.mapa-arista'));
+    var nodos = Array.from(el.querySelectorAll<SVGAElement | SVGElement>('.mapa-nodo'));
+
+    function toca(id: string): boolean {
+      return aristas.some((a) => {
+        var enFlujo = a.dataset.desde === id || a.dataset.hasta === id;
+        return enFlujo && (filtro === 'todo' || a.dataset.tipo === filtro);
+      });
+    }
+
+    function escapar(s: string): string {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // F3-A5 / H 2026-10-08: embudo del mapa hacia Swetrix (el tracker ya carga en
+    // el layout). Todo blindado: sin tracker o con API distinta, nada se rompe.
+    function medir(ev: string, meta: Record<string, string>) {
+      try {
+        var w = window as unknown as { swetrix?: { track?: (e: Record<string, unknown>) => void } };
+        if (w.swetrix && typeof w.swetrix.track === 'function') {
+          w.swetrix.track({ ev: ev, ...meta });
+        }
+      } catch { /* analítica opcional: nunca rompe el mapa */ }
+    }
+
+    function pintarPanel() {
+      if (!box) return;
+      if (!sel || !panel[sel]) {
+        box.innerHTML = '<h3 class="text-base font-semibold text-text-primary">Elige un órgano</h3>'
+          + '<p class="text-sm text-text-secondary mt-1">Toca un subsistema del mapa para ver qué recibe, qué entrega y dónde está documentado.</p>';
+        return;
+      }
+      var d = panel[sel];
+      function filas(items: Array<{ de?: string; a?: string; etiqueta: string }>, clave: 'de' | 'a'): string {
+        if (items.length === 0) return '<li class="text-sm text-text-muted">Aún no registrado</li>';
+        return items.map((x) => '<li class="text-sm text-text-secondary"><strong>' + escapar(x[clave] || '') + ':</strong> ' + escapar(x.etiqueta) + '</li>').join('');
+      }
+      box.innerHTML = '<p class="text-xs font-medium text-brand">' + escapar(d.organo) + '</p>'
+        + '<h3 class="text-base font-semibold text-text-primary mt-0.5">' + escapar(d.nombre) + '</h3>'
+        + '<p class="text-xs text-text-muted mt-0.5">' + escapar(d.estado) + ' · ' + d.n + ' experimento' + (d.n === 1 ? '' : 's') + '</p>'
+        + '<p class="text-xs font-semibold text-text-primary mt-3 mb-1">Recibe</p><ul class="space-y-1">' + filas(d.recibe, 'de') + '</ul>'
+        + '<p class="text-xs font-semibold text-text-primary mt-3 mb-1">Entrega</p><ul class="space-y-1">' + filas(d.entrega, 'a') + '</ul>'
+        + '<a href="' + d.href + '" class="inline-flex items-center gap-2 text-sm font-medium text-brand mt-4">Ver ficha →</a>';
+    }
+
+    function pintar() {
+      botones.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filtro === filtro)));
+      aristas.forEach((a) => {
+        var on = filtro === 'todo' || a.dataset.tipo === filtro;
+        if (sel) on = on && (a.dataset.desde === sel || a.dataset.hasta === sel);
+        a.classList.toggle('atenuada', !on);
+      });
+      nodos.forEach((n) => {
+        var id = (n as Element).getAttribute('data-nodo') || '';
+        var on = (filtro === 'todo' || toca(id)) && (!sel || id === sel || aristas.some((a) =>
+          (a.dataset.desde === sel && a.dataset.hasta === id) || (a.dataset.hasta === sel && a.dataset.desde === id)));
+        n.classList.toggle('atenuado', !on);
+        n.classList.toggle('seleccionado', id === sel);
+      });
+      pintarPanel();
+    }
+
+    botones.forEach((b) => b.addEventListener('click', () => {
+      filtro = b.dataset.filtro || 'todo';
+      if (filtro !== 'todo') medir('mapa_filtro', { tipo: filtro });
+      pintar();
+    }));
+    function elegir(n: Element) {
+      var id = n.getAttribute('data-nodo') || '';
+      sel = sel === id ? null : id;
+      if (sel) medir('mapa_organo', { organo: sel });
+      pintar();
+    }
+    nodos.forEach((n) => {
+      // Un clic muestra el detalle; el enlace sigue disponible en el panel ("Ver ficha").
+      n.addEventListener('click', (e) => { e.preventDefault(); elegir(n as Element); });
+      n.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(n as Element); }
+      });
+    });
+    pintar();
+  })();
+</script>

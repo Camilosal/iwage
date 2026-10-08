@@ -36,6 +36,10 @@ const DYNAMIC_REDIRECTS: Array<[RegExp, (match: RegExpMatchArray) => string]> = 
   // el mismo motivo que las dos de arriba —`\/?$` cubre `/meliponas/blog` y `/meliponas/blog/`
   // con una sola línea— y el destino es la bitácora de la marca, que es lo que ese blog era.
   [/^\/meliponas\/blog\/?$/, () => '/meliponas/bitacora'],
+  // /granja/sistema se fusionó en /granja (2026-10-08): el mapa completo de
+  // subsistemas ya vive en el home y la ruta índice duplicaba contenido. Solo
+  // la hoja exacta —las fichas /granja/sistema/:subsistema siguen vivas—.
+  [/^\/granja\/sistema\/?$/, () => '/granja'],
   // La «Caja INPA con atril» se retiró del catálogo el 2026-10-05: el mismo paquete ya existe
   // como dos fichas (Caja INPA Mediana + su soporte) y como Kit Meliponas Inicio. La URL
   // vieja sigue circulando en Google y en los WhatsApp reenviados, así que devuelve a la caja

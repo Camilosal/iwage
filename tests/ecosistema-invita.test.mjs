@@ -1,0 +1,70 @@
+/**
+ * Invitaciones sutiles al ecosistema (experimentos + bitácoras).
+ *
+ * Un bloque pequeño al final del contenido invita a experiencias, café,
+ * meliponario, espacios de gestión o propiedades —según el tema, nunca más
+ * de 3 enlaces y sin banners ni precios—. Contrato:
+ *  1. Todo href del mapa existe y resolvió 200 (verificado 2026-10-08).
+ *  2. Máximo 3 invitaciones por contexto.
+ *  3. Cableado en la ficha de experimento y en las 6 bitácoras de marca.
+ *
+ * Correr: `npm test`.
+ */
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const lee = (p) => readFileSync(join(RAIZ, p), 'utf8');
+
+// Rutas verificadas con 200 el 2026-10-08. Nada fuera de esta lista.
+const RUTAS = new Set([
+  '/gestion/experiencias',
+  '/gestion/alojamientos',
+  '/cafe/menu',
+  '/meliponas/tienda',
+  '/meliponas/polinizacion',
+  '/meliponas/proyectos',
+  '/tierras/propiedades',
+  '/granja/visitas',
+  '/granja/experimentos',
+]);
+
+const COMP = lee('src/components/brand/EcosistemaInvita.astro');
+
+describe('invitaciones sutiles al ecosistema', () => {
+  it('todo destino existe y fue verificado', () => {
+    const hrefs = [...COMP.matchAll(/href:\s*'([^']+)'/g)].map((m) => m[1]);
+    assert.ok(hrefs.length > 0, 'el mapa no trae destinos');
+    for (const h of hrefs) {
+      assert.ok(RUTAS.has(h), `destino sin verificar: ${h}`);
+    }
+  });
+
+  it('el bloque se ve (fondo marca, no gris fantasma)', () => {
+    assert.ok(COMP.includes('bg-brand-muted'), 'el bloque volvió al gris invisible');
+    assert.ok(COMP.includes('text-brand'), 'el encabezado no se distingue');
+  });
+
+  it('máximo 3 invitaciones por contexto', () => {
+    const grupos = [...COMP.matchAll(/\[([^\]]*?)\]/gs)].map((m) => m[1]);
+    for (const g of grupos) {
+      const n = (g.match(/href:/g) || []).length;
+      assert.ok(n <= 3, `un contexto invita a ${n} destinos (máx 3)`);
+    }
+  });
+
+  it('cableado en ficha y bitácoras', () => {
+    assert.ok(
+      lee('src/pages/granja/experimentos/[slug].astro').includes('EcosistemaInvita'),
+      'la ficha no invita',
+    );
+    for (const marca of ['café', 'gestión', 'granja', 'meliponas', 'naturaleza', 'tierras']) {
+      const dir = { café: 'cafe', gestión: 'gestion' }[marca] || marca;
+      const fuente = lee(`src/pages/${dir}/bitacora/[slug].astro`);
+      assert.ok(fuente.includes('EcosistemaInvita'), `bitácora ${marca} no invita`);
+    }
+  });
+});
