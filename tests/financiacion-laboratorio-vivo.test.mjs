@@ -223,11 +223,16 @@ describe('visibilidad del apoyo (banners y marca)', () => {
     assert.ok(lee('src/pages/index.astro').includes('<BannerApoyo variante="compacta" />'), 'falta el banner en el inicio del hub');
   });
 
-  it('la ficha solo muestra el banner superior con apoyo abierto', () => {
+  it('la ficha muestra el banner bajo el título solo con apoyo abierto', () => {
     const ficha = lee('src/pages/granja/experimentos/[slug].astro');
-    assert.ok(ficha.includes('hayCostoApadrinable && (\n      <BannerApoyo variante="ficha"'), 'el banner no está tras el candado');
+    const h1 = ficha.indexOf('{exp.titulo}');
+    const banner = ficha.indexOf('<BannerApoyo variante="ficha"');
+    assert.ok(banner > h1, 'el banner no está debajo del título');
+    assert.ok(ficha.includes('hayCostoApadrinable'), 'el banner no está tras el candado');
     assert.ok(ficha.includes('costo={costoBanner}'), 'el banner no recibe el costo');
     assert.ok(ficha.includes('periodo={periodoBanner}'), 'el banner no recibe el periodo');
+    const c = lee('src/components/granja/BannerApoyo.astro');
+    assert.ok(c.includes('bg-brand px-5 py-3 text-white'), 'la variante ficha no usa el sólido de marca');
   });
 
   it('el listado marca Apoyo abierto con el mismo candado de la ficha', () => {
