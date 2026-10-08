@@ -62,6 +62,13 @@ for (const carpeta of readdirSync(API)) {
         .filter(([, a]) => a.type === 'media')
         .map(([k]) => k)
         .sort(),
+      // Relación → content-type destino (`api::bitacora.bitacora` → `bitacora`).
+      // Sirve para validar populate anidado (`bitacoras.imagen`) extremo a extremo.
+      relaciones: Object.fromEntries(
+        Object.entries(attrs)
+          .filter(([, a]) => a.type === 'relation' && typeof a.target === 'string')
+          .map(([k, a]) => [k, a.target.split('.').pop()]),
+      ),
     };
   }
 }
@@ -88,6 +95,8 @@ const TIPO_DE = {
   'paquetes': 'paquete',
   'pilar-estandars': 'pilar-estandar',
   'productos': 'producto',
+  'subsistemas': 'subsistema',
+  'flujo-granjas': 'flujo-granja',
   'propiedades': 'propiedad',
   'propiedades-gestion': 'propiedad-gestion',
   'proveedors': 'proveedor',
@@ -131,6 +140,10 @@ const CONTRATOS = {
     { ep: 'experimentos', poblar: ['documentos', 'imagen'] },
     { ep: 'experimentos', poblar: ['imagen'], motivo: 'el listado por subsistema no pinta documentos' },
     { ep: 'experimentos', poblar: [], motivo: 'getAllExperimentoSlugs solo devuelve slugs' },
+  ],
+  'src/lib/granja-sistema.ts': [
+    { ep: 'subsistemas', poblar: [], motivo: 'el organismo solo lee texto: subsistema no tiene ningún atributo media' },
+    { ep: 'flujo-granjas', poblar: [], motivo: 'íd.: flujo-granja tampoco tiene media' },
   ],
   'src/lib/heroes.ts': [
     { ep: '«endpoint»', envase: true, motivo: 'fetchSeguro(endpoint, options) reenvía: el populate decide en las 3 llamadas de abajo' },
@@ -260,7 +273,7 @@ function archivosConLlamadas() {
 
 // ── 1. Cobertura: ninguna llamada se queda sin clasificar ────────────────────
 
-test('las 46 llamadas a Strapi del repo están clasificadas, ni una más ni una menos', () => {
+test('las 48 llamadas a Strapi del repo están clasificadas, ni una más ni una menos', () => {
   const encontrados = archivosConLlamadas().sort();
   assert.deepEqual(
     encontrados,
@@ -283,7 +296,7 @@ test('las 46 llamadas a Strapi del repo están clasificadas, ni una más ni una 
         'Una llamada nueva sin contrato es exactamente el C1 esperando a pasar.',
     );
   }
-  assert.equal(total, 46, `se esperaban 46 llamadas en todo src/ y hay ${total}`);
+  assert.equal(total, 48, `se esperaban 48 llamadas en todo src/ y hay ${total}`);
 });
 
 // ── 2. C1: lo que la fila consume está pedido ────────────────────────────────
@@ -333,6 +346,32 @@ test('toda clave de `populate` existe en el esquema y es media o relación (C2 y
       const pedidas = clavesDe(sitio.opciones, 'populate', constantes, archivo) ?? [];
 
       for (const k of pedidas) {
+        // Notación punto de Strapi v5 (`bitacoras.imagen`): la base debe ser
+        // relación del esquema y el resto, atributo pueblable del destino.
+        // Se valida extremo a extremo, no se perdona: un anidado a campo
+        // renombrado también da 400 con `param: "populate"`.
+        const [base, resto] = k.split('.');
+        if (resto !== undefined) {
+          const destino = esquema.relaciones[base];
+          assert.ok(
+            destino,
+            `${archivo} #${i + 1} · ${esperado.ep}: populate anida bajo «${base}», que no es ` +
+              `relación de ${TIPO_DE[esperado.ep]}.`,
+          );
+          assert.ok(
+            ESQUEMAS[destino],
+            `${archivo} #${i + 1} · ${esperado.ep}: el destino «${destino}» de «${k}» no tiene esquema en el repo.`,
+          );
+          assert.ok(
+            ESQUEMAS[destino].atributos.has(resto),
+            `${archivo} #${i + 1} · ${esperado.ep}: «${resto}» no es atributo de ${destino} (vía «${k}»).`,
+          );
+          assert.ok(
+            ESQUEMAS[destino].pueblables.has(resto),
+            `${archivo} #${i + 1} · ${esperado.ep}: «${resto}» no es pueblable en ${destino} (vía «${k}»).`,
+          );
+          continue;
+        }
         assert.ok(
           esquema.atributos.has(k),
           `${archivo} #${i + 1} · ${esperado.ep}: populate pide «${k}», que no es atributo de ` +
