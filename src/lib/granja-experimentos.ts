@@ -36,9 +36,20 @@ export interface Experimento {
   hipotesis: string | null;
   proceso: string | null;
   resultado: string | null;
+  retos: string | null;
   leccion: string | null;
   servicio_derivado: string | null;
   fuentes_inspiracion: string | null;
+  /**
+   * Apoyo al laboratorio vivo (Fase 1 manual).
+   * Aún sin columnas en Strapi: cuando existan, llegan por `...raw` y se
+   * pintan; mientras tanto son `null` y la ficha no muestra costo ni botón
+   * (candado: sin costo documentado no hay botón de apadrinar).
+   */
+  costo_operativo_mensual?: number | null;
+  desglose_costo?: string | null;
+  meta_apadrinamiento?: number | null;
+  aportes_verificados?: number | null;
   destacado: boolean;
   tags: string | null;
   tiempo_lectura: number | null;
@@ -74,6 +85,7 @@ export const SECTIONS = [
   { key: 'hipotesis' as const, field: 'hipotesis', heading: 'Hipótesis', icon: 'lightbulb', desc: '¿Qué esperábamos que pasara?' },
   { key: 'proceso' as const, field: 'proceso', heading: 'Proceso', icon: 'wrench', desc: '¿Qué se hizo, paso a paso?' },
   { key: 'resultado' as const, field: 'resultado', heading: 'Resultado', icon: 'bar-chart-3', desc: '¿Qué pasó realmente? (bueno o malo)' },
+  { key: 'retos' as const, field: 'retos', heading: 'Retos', icon: 'flag', desc: '¿Qué se puso difícil y cómo se resolvió?' },
   { key: 'leccion' as const, field: 'leccion', heading: 'Lección', icon: 'book-open', desc: '¿Qué aprendimos?' },
   { key: 'servicio_derivado' as const, field: 'servicio_derivado', heading: 'Servicio derivado', icon: 'package', desc: 'Si funcionó, ¿qué servicio se derivó?' },
   { key: 'fuentes_inspiracion' as const, field: 'fuentes_inspiracion', heading: 'Fuentes de inspiración', icon: 'sparkles', desc: 'Referencias, lecturas, proyectos o personas que inspiraron este experimento.' },
@@ -122,7 +134,9 @@ export async function getExperimentoBySlug(slug: string): Promise<Experimento | 
       filters: { slug: { $eq: slug } },
       pagination: { pageSize: 1 },
       publicationState: 'live',
-      populate: ['imagen', 'bitacoras', 'documentos'],
+      // `bitacoras.imagen` (notación punto de Strapi v5): la sección
+      // "Documentación de soporte" pinta la vista previa de cada artículo.
+      populate: ['imagen', 'bitacoras', 'bitacoras.imagen', 'documentos'],
     });
     const [fila] = (res.data ?? []).map(normalizeExperimento);
     return fila ?? null;
@@ -174,6 +188,19 @@ export function formatFecha(fecha: string | null): string {
 }
 
 /**
+ * Criterio estructural de "validado" (H 2026-10-08, a la espera del criterio
+ * agronómico fino por subsistema): cuenta como validado el experimento que H
+ * marcó `validado` en Strapi Y trae cadena de evidencia completa (resultado y
+ * lección no vacíos). Sin cadena completa, ni siquiera el marcado cuenta: un
+ * validado sin resultado publicado es una afirmación sin respaldo.
+ */
+export function estaValidado(exp: Pick<Experimento, 'estado_experimento' | 'resultado' | 'leccion'>): boolean {
+  return exp.estado_experimento === 'validado'
+    && !!exp.resultado?.replace(/<[^>]*>/g, '').trim()
+    && !!exp.leccion?.replace(/<[^>]*>/g, '').trim();
+}
+
+/**
  * Una ficha de experimento cruda → la estructura que pintan las tres plantillas.
  *
  * Hasta 12b este módulo NO normalizaba nada: `getExperimentos`, `getExperimentoBySlug` y
@@ -188,6 +215,33 @@ export function formatFecha(fecha: string | null): string {
  * `url` —lo demás pasa igual—, porque la alternativa era que cada plantilla se inventara el
  * host de Strapi para las rutas relativas.
  */
+/**
+ * Costo documentado del experimento, si H ya lo entregó.
+ * Acepta `costo_operativo_mensual` (mensual) o `meta_apadrinamiento`
+ * (meta puntual de equipo): con cualquiera de los dos hay botón.
+ */
+export function costoDocumentado(exp: Pick<Experimento, 'costo_operativo_mensual' | 'meta_apadrinamiento'>): number | null {
+  const mensual = typeof exp.costo_operativo_mensual === 'number' && exp.costo_operativo_mensual > 0
+    ? exp.costo_operativo_mensual : null;
+  if (mensual !== null) return mensual;
+  const meta = typeof exp.meta_apadrinamiento === 'number' && exp.meta_apadrinamiento > 0
+    ? exp.meta_apadrinamiento : null;
+  return meta;
+}
+
+/** Aportes que sí mueven la barra: solo cifras verificadas, nunca promesas. */
+export function aportesVerificados(exp: Pick<Experimento, 'aportes_verificados'>): number {
+  return typeof exp.aportes_verificados === 'number' && exp.aportes_verificados > 0
+    ? exp.aportes_verificados : 0;
+}
+
+/** Enlace manual de Fase 1: el monto viaja como contacto, no como pago. */
+export function enlaceApadrinar(slug: string, monto?: number | null): string {
+  const params = new URLSearchParams({ tipo: 'apadrinar', experimento: slug });
+  if (typeof monto === 'number' && monto > 0) params.set('monto', String(monto));
+  return `/granja/contacto?${params.toString()}`;
+}
+
 export function normalizeExperimento(raw: any): Experimento {
   return {
     ...raw,

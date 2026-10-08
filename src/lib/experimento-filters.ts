@@ -10,8 +10,12 @@ function normalize(str: string): string {
 function initExperimentFilters() {
   const sidebar = document.getElementById('filter-sidebar');
   const backdrop = document.getElementById('filter-backdrop');
-  const mobileToggle = document.getElementById('filter-toggle-mobile');
+  // Gancho compartido: la píldora en flujo (el FAB flotante lo tapaba el chat).
+  const openers = Array.from(document.querySelectorAll('[data-abrir-filtros]'));
   const closeBtn = document.getElementById('filter-close');
+  const collapseBtn = document.getElementById('sidebar-collapse');
+  const reopenBtn = document.getElementById('sidebar-reopen');
+  const esMovil = () => window.matchMedia('(max-width: 1023px)').matches;
   const searchInput = document.getElementById('experimento-search') as HTMLInputElement | null;
   const searchClear = document.getElementById('search-clear');
   const resultsCount = document.getElementById('results-count');
@@ -29,23 +33,37 @@ function initExperimentFilters() {
   let activeEstado = 'all';
   let searchTerm = '';
 
-  // --- Mobile drawer ---
+  // --- Mobile bottom-sheet (oculto = desplazado bajo el viewport) ---
+  const CLASE_OCULTA = 'translate-y-[calc(100%+1rem)]';
   function openDrawer() {
-    sidebar!.classList.remove('-translate-x-full');
+    sidebar!.classList.remove(CLASE_OCULTA);
     backdrop!.classList.remove('opacity-0', 'invisible');
     document.body.style.overflow = 'hidden';
   }
 
   function closeDrawer() {
-    sidebar!.classList.add('-translate-x-full');
+    sidebar!.classList.add(CLASE_OCULTA);
     backdrop!.classList.add('opacity-0', 'invisible');
     document.body.style.overflow = '';
   }
 
-  mobileToggle?.addEventListener('click', openDrawer);
+  openers.forEach((b) => b.addEventListener('click', openDrawer));
   closeBtn?.addEventListener('click', closeDrawer);
   backdrop?.addEventListener('click', closeDrawer);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+  // --- Desktop collapse / reopen (más ancho para la rejilla en PC) ---
+  collapseBtn?.addEventListener('click', () => {
+    sidebar!.style.display = 'none';
+    reopenBtn?.classList.remove('hidden');
+    reopenBtn?.classList.add('lg:flex');
+  });
+
+  reopenBtn?.addEventListener('click', () => {
+    sidebar!.style.display = '';
+    reopenBtn?.classList.add('hidden');
+    reopenBtn?.classList.remove('lg:flex');
+  });
 
   // --- Filter button selection ---
   filterButtons.forEach((btn) => {
@@ -62,6 +80,8 @@ function initExperimentFilters() {
       }
       btn.classList.add('active');
       applyFilters();
+      // En móvil el drawer estorba la rejilla: al elegir, se cierra solo.
+      if (esMovil()) closeDrawer();
     });
   });
 
