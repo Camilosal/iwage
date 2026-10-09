@@ -116,3 +116,14 @@ Uso del predio + datos + informe, con tarifa publicada y cláusula de publicaci�
 - Sin publicación abierta no hay convenio.
 - Sin costo documentado no hay botón de apadrinar.
 - El apoyo no exige validado: los que más lo necesitan son los que inician o están en MVP. Solo la venta de servicios pide validado.
+- El aporte es desinteresado: no es donación certificada, no genera deducción y no compra bienes ni servicios. Sin bienes atados al monto no hay preventa.
+- Bienes y servicios (miel, huevos, compost, visitas, talleres) se venden aparte, por sus canales, cuando hay. Nunca como recompensa por tramo.
+
+## 8. Código Amigo (estatus, no dinero)
+
+Cada aporte verificado genera un código único (`IVG-XXXXXX`) que identifica al aportante, no un saldo:
+
+- Da: mención en la ficha, acceso anticipado a cosechas y talleres (sin diferencia de precio) y reserva prioritaria de visitas.
+- No da: descuento, saldo ni canje por productos.
+- Nace solo de pago aprobado (webhook), nunca de promesa. La redención vive en `app_reservas` (`POST /api/codigos/redimir`); el frontend solo lo muestra y lo redime.
+- El Código Valor (saldo redimible en productos de la granja) queda pendiente del concepto del contador: es venta anticipada y se trata como venta desde el aporte.

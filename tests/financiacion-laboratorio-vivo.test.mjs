@@ -267,4 +267,17 @@ describe('visibilidad del apoyo (banners y marca)', () => {
     assert.ok(lista.includes('Agregas tu aporte al carro'), 'el modal aún describe el flujo manual');
     assert.ok(!lista.includes('Escribes con el monto'), 'queda resto del flujo manual en el modal');
   });
+
+  it('la interfaz deja claro que el aporte es desinteresado + Código Amigo', () => {
+    const bloque = lee('src/components/granja/ApoyoExperimento.astro');
+    assert.ok(bloque.includes('voluntario y desinteresado'), 'la ficha no declara el aporte desinteresado');
+    assert.ok(bloque.includes('No es donación certificada'), 'la ficha no niega la donación');
+    assert.ok(bloque.includes('Código Amigo'), 'la ficha no explica el Código Amigo');
+    assert.ok(bloque.includes('no se canjea por productos'), 'la ficha no niega el canje');
+    assert.ok(bloque.includes('se venden aparte'), 'la ficha no separa bienes y servicios');
+    const lista = lee('src/pages/granja/experimentos/index.astro');
+    assert.ok(lista.includes('Código Amigo'), 'el modal no menciona el Código Amigo');
+    const cart = lee('src/components/cart/UnifiedCart.tsx');
+    assert.ok(!/donante/i.test(cart), 'el carro aún habla de donantes');
+  });
 });

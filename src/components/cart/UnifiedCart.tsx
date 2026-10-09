@@ -190,7 +190,7 @@ export default function UnifiedCart() {
           disponibilidad_id: i.disponibilidad_id || undefined,
           fecha_checkin: i.fecha_checkin || undefined,
           fecha_checkout: i.fecha_checkout || undefined,
-          // Líneas de aporte: el precio lo elige el donante, viaja explícito.
+          // Líneas de aporte: el precio lo elige el aportante, viaja explícito.
           ...(i.tipo === 'aporte' ? { precio: i.precio, nombre: i.nombre } : {}),
         })),
         metodo_pago: hasPaidItems ? metodoPago : undefined,
