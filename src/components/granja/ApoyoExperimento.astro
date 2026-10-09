@@ -146,10 +146,23 @@ const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
       </p>
       <p class="text-text-secondary mt-2">
         <strong class="text-text-primary">Código Amigo.</strong>
-        Cada aporte verificado trae un código (IVG-XXXXXX): mención en la ficha, acceso anticipado a
-        cosechas y talleres, y reserva prioritaria de visitas. No es dinero y no se canjea por productos —
-        la miel, los huevos, el compost, las visitas y los talleres se venden aparte, cuando hay.
+        Cada aporte verificado trae un código (IVG-XXXXXX): es tu lugar en esta historia, no una compra.
+        Según tu aporte acumulado recibes un reconocimiento —un detalle de agradecimiento, nunca un precio—,
+        que se entrega cuando hay cosecha, visita o taller:
       </p>
+      <ul class="mt-2 space-y-1.5">
+        {[
+          ['Desde $20.000', 'mención en la ficha + foto del avance'],
+          ['Desde $50.000', 'taza del meliponario + acceso anticipado a cosechas'],
+          ['Desde $100.000', 'frasco de miel de Ambalá cuando hay cosecha, o visita guiada'],
+          ['Desde $200.000', 'visita personalizada + placa de apadrinamiento en el meliponario'],
+        ].map(([tramo, detalle]) => (
+          <li class="flex items-baseline gap-2 text-text-secondary">
+            <Icon name="gift" class="w-3.5 h-3.5 text-brand shrink-0 translate-y-0.5" />
+            <span><strong class="text-text-primary">{tramo}:</strong> {detalle}.</span>
+          </li>
+        ))}
+      </ul>
     </div>
     <p class="text-[11px] text-text-muted mt-4" data-nota>
       El aporte viaja en el carro unificado: suma un café y págalo todo junto por Bold. La barra solo se mueve con aportes verificados.

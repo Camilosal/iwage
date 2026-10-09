@@ -119,11 +119,21 @@ Uso del predio + datos + informe, con tarifa publicada y cláusula de publicaci�
 - El aporte es desinteresado: no es donación certificada, no genera deducción y no compra bienes ni servicios. Sin bienes atados al monto no hay preventa.
 - Bienes y servicios (miel, huevos, compost, visitas, talleres) se venden aparte, por sus canales, cuando hay. Nunca como recompensa por tramo.
 
-## 8. Código Amigo (estatus, no dinero)
+## 8. Código Amigo (reconocimiento por tramo, no venta)
 
-Cada aporte verificado genera un código único (`IVG-XXXXXX`) que identifica al aportante, no un saldo:
+Cada aporte verificado genera un código único (`IVG-XXXXXX`): es el lugar del aportante en la historia, no una compra. Según el acumulado, el aportante recibe un reconocimiento —detalle de agradecimiento de valor simbólico frente al aporte, nunca un precio— que se entrega cuando hay cosecha, visita o taller:
 
-- Da: mención en la ficha, acceso anticipado a cosechas y talleres (sin diferencia de precio) y reserva prioritaria de visitas.
-- No da: descuento, saldo ni canje por productos.
+| Desde (acumulado) | Reconocimiento |
+|---|---|
+| $20.000 | Mención en la ficha + foto del avance |
+| $50.000 | Taza del meliponario + acceso anticipado a cosechas |
+| $100.000 | Frasco de miel de Ambalá cuando hay cosecha, o visita guiada |
+| $200.000 | Visita personalizada + placa de apadrinamiento |
+
+Tramos iniciales propuestos; H los recalibra con costos reales. Blindaje para que siga siendo cortesía y no preventa:
+
+- Lenguaje de reconocimiento ("detalle de agradecimiento"), jamás "a cambio" ni "precio".
+- El valor del detalle, claramente menor que el aporte del tramo.
+- Sin factura de venta del detalle: su costo va como gasto de atención/cortesía (lo confirma el contador).
+- El aporte sigue sin ser donación certificada ni generar deducción; eso se dice en la ficha.
 - Nace solo de pago aprobado (webhook), nunca de promesa. La redención vive en `app_reservas` (`POST /api/codigos/redimir`); el frontend solo lo muestra y lo redime.
-- El Código Valor (saldo redimible en productos de la granja) queda pendiente del concepto del contador: es venta anticipada y se trata como venta desde el aporte.
