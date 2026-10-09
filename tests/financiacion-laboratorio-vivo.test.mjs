@@ -268,6 +268,15 @@ describe('visibilidad del apoyo (banners y marca)', () => {
     assert.ok(!lista.includes('Escribes con el monto'), 'queda resto del flujo manual en el modal');
   });
 
+  it('el monto ofrece predefinidos + abierto, sin fatiga de decisión', () => {
+    const bloque = lee('src/components/granja/ApoyoExperimento.astro');
+    assert.ok(bloque.includes('data-preset'), 'faltan los montos predefinidos');
+    assert.ok(bloque.includes('Otro monto'), 'falta la opción de monto abierto');
+    assert.ok(bloque.includes('data-monto'), 'falta el campo de monto abierto');
+    assert.ok(bloque.includes('aria-pressed'), 'los chips no marcan selección');
+    assert.ok(bloque.includes('validarMonto(campo.value)'), 'el mínimo de $1.000 no se valida');
+  });
+
   it('la interfaz deja claro que el aporte es desinteresado + Código Amigo', () => {
     const bloque = lee('src/components/granja/ApoyoExperimento.astro');
     assert.ok(bloque.includes('voluntario y desinteresado'), 'la ficha no declara el aporte desinteresado');

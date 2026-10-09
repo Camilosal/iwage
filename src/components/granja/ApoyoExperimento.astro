@@ -102,9 +102,31 @@ const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
       <div class="text-sm text-text-secondary leading-relaxed mb-5 article-body" set:html={renderMarkdown(desglose, { registro: registro ?? undefined, marca: 'granja' })}></div>
     )}
 
-    <div class="flex flex-wrap items-end gap-3">
+    <div>
+      <span id={`monto-label-${experimento.slug}`} class="block text-[11px] uppercase tracking-wide text-text-muted mb-2">Tu aporte (COP)</span>
+      <div class="flex flex-wrap gap-2 mb-3" role="group" aria-labelledby={`monto-label-${experimento.slug}`}>
+        {[20000, 50000, 100000, 200000].map((m) => (
+          <button
+            type="button"
+            data-preset={m}
+            aria-pressed="false"
+            class="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-text-secondary transition-all hover:border-brand hover:text-brand aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+          >
+            ${m.toLocaleString('es-CO')}
+          </button>
+        ))}
+        <button
+          type="button"
+          data-preset="otro"
+          aria-pressed="false"
+          class="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-text-secondary transition-all hover:border-brand hover:text-brand aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+        >
+          Otro monto
+        </button>
+      </div>
+      <div class="flex flex-wrap items-end gap-3">
       <div>
-        <label for={`monto-${experimento.slug}`} class="block text-[11px] uppercase tracking-wide text-text-muted mb-1">Tu aporte (COP)</label>
+        <label for={`monto-${experimento.slug}`} class="block text-[11px] uppercase tracking-wide text-text-muted mb-1">Monto abierto (COP)</label>
         <input id={`monto-${experimento.slug}`} type="number" min="1000" step="1000" inputmode="numeric" placeholder="Ej. 150000" data-monto
           class="w-44 rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
       </div>
@@ -114,6 +136,7 @@ const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
       <a href="/granja/contacto?tipo=investigacion" class="inline-flex items-center gap-2 border border-border text-text-secondary rounded-full px-6 py-3 text-sm font-medium hover:border-brand hover:text-brand transition-all">
         <Icon name="flask-conical" class="w-4 h-4" /> Investigar con nosotros
       </a>
+      </div>
     </div>
     <div class="mt-5 rounded-xl border border-border bg-surface p-4 text-sm leading-relaxed">
       <p class="text-text-secondary">
@@ -141,6 +164,28 @@ const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
   const campo = bloque?.querySelector('[data-monto]') as HTMLInputElement | null;
   const boton = bloque?.querySelector('[data-agregar]') as HTMLButtonElement | null;
   const nota = bloque?.querySelector('[data-nota]') as HTMLElement | null;
+  const chips = [...(bloque?.querySelectorAll('[data-preset]') ?? [])] as HTMLElement[];
+  const marcar = (activo: HTMLElement | null) => {
+    chips.forEach((c) => c.setAttribute('aria-pressed', c === activo ? 'true' : 'false'));
+  };
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (!campo) return;
+      const v = chip.dataset.preset ?? '';
+      if (v === 'otro') {
+        campo.value = '';
+        campo.focus();
+      } else {
+        campo.value = v;
+        campo.classList.remove('border-red-500');
+      }
+      marcar(chip);
+    });
+  });
+  campo?.addEventListener('input', () => {
+    const igual = chips.find((c) => c.dataset.preset === campo.value.trim());
+    marcar(igual ?? chips.find((c) => c.dataset.preset === 'otro') ?? null);
+  });
   boton?.addEventListener('click', () => {
     if (!bloque || !campo || !boton) return;
     const slug = bloque.dataset.slug || '';
