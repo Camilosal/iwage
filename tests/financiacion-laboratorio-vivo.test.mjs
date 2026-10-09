@@ -274,6 +274,8 @@ describe('visibilidad del apoyo (banners y marca)', () => {
     assert.ok(bloque.includes('Otro monto'), 'falta la opción de monto abierto');
     assert.ok(bloque.includes('data-monto'), 'falta el campo de monto abierto');
     assert.ok(bloque.includes('aria-pressed'), 'los chips no marcan selección');
+    assert.ok(bloque.includes('overflow-x-auto'), 'los montos no van en una sola fila');
+    assert.ok(!bloque.includes('flex flex-wrap gap-2 mb-3'), 'los montos aún se parten en varias filas');
     assert.ok(bloque.includes('validarMonto(campo.value)'), 'el mínimo de $1.000 no se valida');
   });
 
