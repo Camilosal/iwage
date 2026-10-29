@@ -17,7 +17,7 @@ export const URL_MAP: SitePage[] = [
   { url: '/', brand: 'general', title: 'Inicio Iwagé', desc: 'Ecosistema de 6 marcas: Meliponas, Café, Tierras, Naturaleza, Gestión y Granja.', keywords: ['inicio', 'home', 'iwage', 'ecosistema', 'marcas'] },
 
   // ── Meliponas ────────────────────────────────────────────
-  { url: '/meliponas', brand: 'meliponas', title: 'Meliponario Iwagé', desc: 'Centro de meliponicultura en Ibagué, Tolima. Miel de Angelita, cajas tecnificadas y polinización.', keywords: ['meliponas', 'miel', 'angelita', 'abejas', 'meliponario', 'colmenas'] },
+  { url: '/meliponas/', brand: 'meliponas', title: 'Meliponario Iwagé', desc: 'Centro de meliponicultura en Ibagué, Tolima. Miel de Angelita, cajas tecnificadas y polinización.', keywords: ['meliponas', 'miel', 'angelita', 'abejas', 'meliponario', 'colmenas'] },
   { url: '/meliponas/tienda', brand: 'meliponas', title: 'Tienda Meliponas', desc: 'Miel de Angelita pura, cajas INPA/AF en Nogal Cafetero, kits de meliponicultura.', keywords: ['tienda', 'comprar', 'miel', 'cajas', 'inpa', 'af', 'kits', 'productos', 'precio'] },
   { url: '/meliponas/polinizacion', brand: 'meliponas', title: 'Polinización Gestionada', desc: 'Catálogo de servicios de polinización con meliponas para café, aguacate, mora, cítricos, tomate y fresa.', keywords: ['polinizacion', 'cultivos', 'aguacate', 'cafe', 'mora', 'citricos', 'tomate', 'fresa', 'servicio'] },
   { url: '/meliponas/proyectos', brand: 'meliponas', title: 'Proyectos de Meliponarios', desc: 'Diseño, instalación y acompañamiento de meliponarios para colegios, fincas, empresas y centros turísticos.', keywords: ['proyectos', 'meliponario', 'colegios', 'prae', 'fincas', 'instalacion', 'diseno', 'etapas'] },
@@ -35,7 +35,7 @@ export const URL_MAP: SitePage[] = [
   { url: '/meliponas/contacto', brand: 'meliponas', title: 'Contacto Meliponas', desc: 'Formulario de contacto y WhatsApp del meliponario.', keywords: ['contacto', 'whatsapp', 'escribir', 'hablar'] },
 
   // ── Café ─────────────────────────────────────────────────
-  { url: '/cafe', brand: 'cafe', title: 'Café Iwagé', desc: 'Café comunitario con ingredientes nombrados, proveedores a menos de 4km.', keywords: ['cafe', 'comunitario', 'taza', 'territorio'] },
+  { url: '/cafe/', brand: 'cafe', title: 'Café Iwagé', desc: 'Café comunitario con ingredientes nombrados, proveedores a menos de 4km.', keywords: ['cafe', 'comunitario', 'taza', 'territorio'] },
   { url: '/cafe/menu', brand: 'cafe', title: 'Menú del Café', desc: 'Carta de café, infusiones, panadería, signature y acompañamientos.', keywords: ['menu', 'carta', 'bebidas', 'panaderia', 'infusiones', 'signature', 'comida'] },
   { url: '/cafe/proveedores', brand: 'cafe', title: 'Proveedores del Café', desc: 'Proveedores locales a menos de 4km con historia y producto.', keywords: ['proveedores', 'locales', 'origen', 'producto', 'historia'] },
   { url: '/cafe/recetas', brand: 'cafe', title: 'Recetas del Café', desc: 'Recetas con café, panadería de autor y técnicas de barismo.', keywords: ['recetas', 'cafe', 'panaderia', 'barismo', 'cocina'] },
@@ -46,7 +46,7 @@ export const URL_MAP: SitePage[] = [
   { url: '/cafe/contacto', brand: 'cafe', title: 'Contacto Café', desc: 'Contacto y ubicación del café.', keywords: ['contacto', 'cafe', 'ubicacion', 'horario'] },
 
   // ── Tierras ──────────────────────────────────────────────
-  { url: '/tierras', brand: 'tierras', title: 'Iwagé Tierras', desc: 'Plataforma de propiedades rurales en el Tolima con verificación VAP.', keywords: ['tierras', 'propiedades', 'rural', 'inmobiliaria', 'fincas', 'lotes'] },
+  { url: '/tierras/', brand: 'tierras', title: 'Iwagé Tierras', desc: 'Plataforma de propiedades rurales en el Tolima con verificación VAP.', keywords: ['tierras', 'propiedades', 'rural', 'inmobiliaria', 'fincas', 'lotes'] },
   { url: '/tierras/propiedades', brand: 'tierras', title: 'Catálogo de Propiedades', desc: 'Todas las propiedades rurales disponibles: fincas, lotes, casas campestres.', keywords: ['propiedades', 'catalogo', 'fincas', 'lotes', 'casas', 'comprar', 'arriendo', 'venta'] },
   { url: '/tierras/perfiles', brand: 'tierras', title: 'Perfiles de Comprador', desc: 'Encuentra propiedades según tu perfil: productivo, campestre, nómada, turístico o patrimonial.', keywords: ['compradores', 'perfiles', 'productivo', 'campestre', 'nomada', 'turistico', 'patrimonial'] },
   { url: '/tierras/perfiles/productivo', brand: 'tierras', title: 'Perfil Productivo', desc: 'Fincas para producción agropecuaria con agua, energía y vías.', keywords: ['perfil', 'productivo', 'agropecuario', 'finca', 'agua'] },
@@ -68,7 +68,7 @@ export const URL_MAP: SitePage[] = [
   { url: '/tierras/contacto', brand: 'tierras', title: 'Contacto Tierras', desc: 'Habla con un asesor inmobiliario rural.', keywords: ['contacto', 'tierras', 'asesor', 'whatsapp'] },
 
   // ── Naturaleza ───────────────────────────────────────────
-  { url: '/naturaleza', brand: 'naturaleza', title: 'Iwagé Naturaleza', desc: 'Turismo regenerativo en el Tolima: experiencias curadas con anfitriones locales.', keywords: ['naturaleza', 'turismo', 'regenerativo', 'experiencias'] },
+  { url: '/naturaleza/', brand: 'naturaleza', title: 'Iwagé Naturaleza', desc: 'Turismo regenerativo en el Tolima: experiencias curadas con anfitriones locales.', keywords: ['naturaleza', 'turismo', 'regenerativo', 'experiencias'] },
   { url: '/naturaleza/experiencias', brand: 'naturaleza', title: 'Experiencias', desc: 'Catálogo de experiencias: naturaleza, cultura, bienestar, aventura y gastronomía.', keywords: ['experiencias', 'tours', 'actividades', 'naturaleza', 'cultura', 'bienestar', 'aventura', 'gastronomia'] },
   { url: '/naturaleza/anfitriones', brand: 'naturaleza', title: 'Anfitriones', desc: 'Guías locales y guardianes del territorio con historia y arraigo.', keywords: ['anfitriones', 'guias', 'locales', 'guardianes', 'territorio'] },
   { url: '/naturaleza/anfitriones/hub', brand: 'naturaleza', title: 'Hub de Anfitriones', desc: 'Comunidad de anfitriones con escalafón, certificaciones y pacto Iwagé.', keywords: ['hub', 'anfitriones', 'escalafon', 'pacto', 'comunidad'] },
@@ -83,7 +83,7 @@ export const URL_MAP: SitePage[] = [
   { url: '/naturaleza/contacto', brand: 'naturaleza', title: 'Contacto Naturaleza', desc: 'Reserva experiencias o habla con nuestro equipo.', keywords: ['contacto', 'naturaleza', 'reservar', 'reserva'] },
 
   // ── Gestión ──────────────────────────────────────────────
-  { url: '/gestion', brand: 'gestion', title: 'Iwagé Gestión', desc: 'Administración de propiedades: renta corta, finca productiva, segunda residencia y operación turística.', keywords: ['gestion', 'administracion', 'propiedades', 'renta', 'airbnb', 'booking'] },
+  { url: '/gestion/', brand: 'gestion', title: 'Iwagé Gestión', desc: 'Administración de propiedades: renta corta, finca productiva, segunda residencia y operación turística.', keywords: ['gestion', 'administracion', 'propiedades', 'renta', 'airbnb', 'booking'] },
   { url: '/gestion/alojamientos', brand: 'gestion', title: 'Alojamientos para Huéspedes', desc: 'Catálogo de alojamientos y propiedades gestionadas por Iwagé: fincas, cabañas, domos y glamping.', keywords: ['alojamientos', 'huespedes', 'finca', 'cabana', 'domo', 'glamping', 'reservar', 'propiedades', 'gestionadas'] },
   { url: '/gestion/experiencias', brand: 'gestion', title: 'Experiencias con Alojamiento', desc: 'Experiencias de naturaleza, cultura, bienestar, aventura y gastronomía conectadas a alojamientos.', keywords: ['experiencias', 'alojamiento', 'naturaleza', 'aventura', 'gastronomia', 'bienestar', 'cultura'] },
 
@@ -99,7 +99,7 @@ export const URL_MAP: SitePage[] = [
   { url: '/gestion/contacto', brand: 'gestion', title: 'Contacto Gestión', desc: 'Solicita una valoración de tu propiedad.', keywords: ['contacto', 'gestion', 'valoracion', 'propiedad'] },
 
   // ── Granja ───────────────────────────────────────────────
-  { url: '/granja', brand: 'granja', title: 'Iwagé Granja', desc: 'Granja sostenible con 6 subsistemas integrados: hídrica, energía, bio-refinería, agroecosistema, monitoreo y biodiversidad.', keywords: ['granja', 'sostenible', 'subsistema', 'permacultura', 'agroecologia'] },
+  { url: '/granja/', brand: 'granja', title: 'Iwagé Granja', desc: 'Granja sostenible con 6 subsistemas integrados: hídrica, energía, bio-refinería, agroecosistema, monitoreo y biodiversidad.', keywords: ['granja', 'sostenible', 'subsistema', 'permacultura', 'agroecologia'] },
   { url: '/granja/sistema/gestion-hidrica', brand: 'granja', title: 'Gestión Hídrica', desc: 'Ciclo cerrado de agua: captación de lluvia, reutilización de grises y hábitos.', keywords: ['hidrica', 'agua', 'lluvia', 'ciclo', 'cerrado', 'reutilizacion'] },
   { url: '/granja/sistema/energia', brand: 'granja', title: 'Energía Solar', desc: 'Sistema solar off-grid y generación distribuida para la granja.', keywords: ['energia', 'solar', 'off-grid', 'fotovoltaica', 'renovable'] },
   { url: '/granja/sistema/biorefineria-domestica', brand: 'granja', title: 'Bio-refinería Doméstica', desc: 'Compost, biodigestión y ciclos de nutrientes cerrados.', keywords: ['biorefineria', 'compost', 'biodigestion', 'residuos', 'ciclo', 'nutrientes'] },

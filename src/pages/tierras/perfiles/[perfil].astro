@@ -14,7 +14,7 @@ const { perfil: perfilId } = Astro.params;
 const perfilData = PERFILES_COMPRADOR.find(p => p.id === perfilId);
 
 if (!perfilData) {
-  return Astro.redirect('/tierras');
+  return Astro.redirect('/tierras/');
 }
 
 const { data: propiedades } = await getPropiedades({ perfil: perfilId, pageSize: 6 });

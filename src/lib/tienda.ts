@@ -109,6 +109,18 @@ export const CATEGORIAS_GRANJA: { id: CategoriaSlug; label: string }[] = [
 ];
 
 // ── Helpers ────────────────────────────────────────────
+
+/**
+ * El hub de una marca se escribe CON barra final: esa es la forma que declara el sitemap y a
+ * la que nginx normaliza desde 2026-10-29. La `url` de las conexiones de ecosistema es texto
+ * libre de Strapi (nueve dicen `/gestion` sin barra), así que se corrige en la lectura y no en
+ * el panel: así el próximo editor que escriba la forma corta no reabre el duplicado.
+ */
+const HUB_SIN_BARRA = /^\/(granja|meliponas|tierras|cafe|gestion|naturaleza)$/;
+function conBarraDeHub(url: string): string {
+  return HUB_SIN_BARRA.test(url) ? `${url}/` : url;
+}
+
 export function normalizeProducto(raw: any): Producto {
   const { imagen, galeria } = normalizarParaPlantilla(raw);
   return {
@@ -145,7 +157,9 @@ export function normalizeProducto(raw: any): Producto {
     diferenciadores: Array.isArray(raw.diferenciadores) ? raw.diferenciadores.filter((d: any) => d?.titulo).slice(0, 3) : null,
     guia_uso: Array.isArray(raw.guia_uso) ? raw.guia_uso.filter((g: any) => g?.titulo).slice(0, 4) : null,
     faq: Array.isArray(raw.faq) ? raw.faq.filter((f: any) => f?.pregunta && f?.respuesta) : null,
-    ecosistema: Array.isArray(raw.ecosistema) ? raw.ecosistema.filter((e: any) => e?.titulo && e?.url) : null,
+    ecosistema: Array.isArray(raw.ecosistema)
+      ? raw.ecosistema.filter((e: any) => e?.titulo && e?.url).map((e: any) => ({ ...e, url: conBarraDeHub(e.url) }))
+      : null,
     meta_title: raw.meta_title ?? null,
     meta_description: raw.meta_description ?? null,
   };

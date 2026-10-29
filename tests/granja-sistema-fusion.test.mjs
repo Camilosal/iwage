@@ -63,11 +63,17 @@ describe('fusión /granja/sistema → /granja', () => {
     assert.deepEqual(rotos, [], `enlaces a la hoja eliminada:\n${rotos.join('\n')}`);
   });
 
-  it('el middleware redirige /granja/sistema → /granja sin tocar las fichas', () => {
+  it('el middleware redirige /granja/sistema → /granja/ sin tocar las fichas', () => {
     const mw = readFileSync(join(RAIZ, 'src/middleware.ts'), 'utf8');
     assert.ok(
-      mw.includes("[/^\\/granja\\/sistema\\/?$/, () => '/granja']"),
-      'falta el 301 exacto /granja/sistema → /granja',
+      mw.includes("[/^\\/granja\\/sistema\\/?$/, () => '/granja/']"),
+      'falta el 301 exacto /granja/sistema → /granja/',
+    );
+    // Con barra porque nginx normaliza `/granja` a `/granja/` (2026-10-29): el destino pelado
+    // encadenaba dos 301 para llegar a la misma hoja.
+    assert.ok(
+      !mw.includes("[/^\\/granja\\/sistema\\/?$/, () => '/granja']"),
+      'el destino volvió a la forma sin barra, que encadena dos 301',
     );
     assert.ok(!mw.includes('/granja/sistema/([^'), 'el redirect no debe comerse las fichas /granja/sistema/:slug');
   });

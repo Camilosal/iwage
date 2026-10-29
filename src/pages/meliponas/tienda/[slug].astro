@@ -16,6 +16,15 @@ if (!producto) {
   return Astro.redirect('/meliponas/tienda');
 }
 
+// `getProductoBySlug` filtra solo por slug, así que esta hoja también resolvía los
+// productos de granja: las dos rutas respondían 200 declarándose canónicas entre sí, y
+// Search Console lo reportó como contenido duplicado (medido el 2026-10-28: Googlebot
+// re-rastreaba `/meliponas/tienda/granja-visita-guiada` a diario desde el 21-10). Un 301
+// y no un 404 ni un `noindex`, que es lo que le dice al rastreador qué URL manda.
+if ((producto.marca ?? 'meliponas') === 'granja') {
+  return Astro.redirect(`/granja/tienda/${producto.slug}`, 301);
+}
+
 const catalogo = await getCatalogo();
 const rec = resolveRecurso(catalogo, producto.slug, producto.nombre);
 

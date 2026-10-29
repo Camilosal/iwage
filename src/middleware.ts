@@ -39,7 +39,9 @@ const DYNAMIC_REDIRECTS: Array<[RegExp, (match: RegExpMatchArray) => string]> = 
   // /granja/sistema se fusionó en /granja (2026-10-08): el mapa completo de
   // subsistemas ya vive en el home y la ruta índice duplicaba contenido. Solo
   // la hoja exacta —las fichas /granja/sistema/:subsistema siguen vivas—.
-  [/^\/granja\/sistema\/?$/, () => '/granja'],
+  // Con barra: nginx normaliza `/granja` a `/granja/` desde 2026-10-29, así que el
+  // destino pelado encadenaba dos 301 para llegar a la misma hoja.
+  [/^\/granja\/sistema\/?$/, () => '/granja/'],
   // La «Caja INPA con atril» se retiró del catálogo el 2026-10-05: el mismo paquete ya existe
   // como dos fichas (Caja INPA Mediana + su soporte) y como Kit Meliponas Inicio. La URL
   // vieja sigue circulando en Google y en los WhatsApp reenviados, así que devuelve a la caja
