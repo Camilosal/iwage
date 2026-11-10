@@ -1,0 +1,31 @@
+{
+  "id": "H-{emisor}-{YYYYMMDD}-{uuid12}",
+  "fecha": "2026-10-08T09:00:00-05:00",
+  "de": "coordinador",
+  "para": "editorial",
+  "tipo": "brief-editorial",
+  "prioridad": "normal | alta | urgente",
+  "estado": "pendiente",
+  "asunto": "Ficha de producto del lote L-2026-03 (miel de Angelita)",
+  "resumen": "Redactar/publicar la ficha del lote confirmado por Meliponario, con nota de limite medicinal.",
+  "entregable": {
+    "formato": "ficha-producto",
+    "audiencia": "gourmet",
+    "datos_fuente": {
+      "lote": "L-2026-03",
+      "flor": "Angelita",
+      "colonia": "Ambala-7",
+      "temporada": "seca 2026",
+      "rendimiento_kg": "{medido por Meliponario}",
+      "handoff_origen": "H-meliponario-20261007-xxxxxxxxxxxx"
+    },
+    "target": {
+      "tipo_strapi": "producto",
+      "documentId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+    }
+  },
+  "verificar_con": "strapi_contenido_listar tipo=producto documentId=... (contenido no vacio + nota de limite presente)",
+  "historial": [
+    { "estado": "pendiente", "fecha": "2026-10-08T09:00:00-05:00", "por": "coordinador" }
+  ]
+}
