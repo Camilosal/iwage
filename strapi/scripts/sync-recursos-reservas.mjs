@@ -356,6 +356,38 @@ async function syncProductosMeliponas() {
   return count;
 }
 
+// ── Sync: iwage_granja (productos) ───────────────────────
+
+async function syncProductosGranja() {
+  console.log('\n🚜 iwage_granja: productos');
+  const items = await strapiGetAll(IWAGE_STRAPI, 'productos',
+    ['nombre', 'slug', 'precio', 'categoria', 'stock_disponible', 'presentacion', 'marca'],
+    '&filters[marca][$eq]=granja');
+
+  let count = 0;
+  for (const prod of items) {
+    const slug = prod.slug || prod.nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const result = await syncRecurso({
+      nombre: prod.nombre,
+      slug: `granja-${slug}`,
+      tipo: 'producto',
+      origen: 'iwage_granja',
+      origen_slug: slug,
+      requiere_pago: true,
+      precio_base: prod.precio || null,
+      moneda: 'COP',
+      capacidad_maxima: prod.stock_cantidad || 50,
+      duracion_minutos: null,
+      tipo_disponibilidad: 'inmediato',
+      config_disponibilidad: null,
+      url_publica: `https://iwage.co/granja/tienda`,
+      metadata: { categoria: prod.categoria, presentacion: prod.presentacion },
+    });
+    if (result) { count++; console.log(`  ✓ ${prod.nombre} (${result.action})`); }
+  }
+  return count;
+}
+
 // ── Sync: iwage_meliponas (servicio polinización) ────────
 
 async function syncServicioPolinizacion() {
@@ -379,6 +411,68 @@ async function syncServicioPolinizacion() {
   });
   if (result) { console.log(`  ✓ Servicio de Polinización (${result.action})`); return 1; }
   return 0;
+}
+
+// ── Sync: marca_personal (recursos & plantillas digitales) ─
+
+async function syncProductosDigitalesMP() {
+  console.log('\n🧰 marca_personal: recursos & plantillas');
+  const items = await strapiGetAll(MP_STRAPI, 'producto-digitales',
+    ['name', 'slug', 'tipo', 'price']);
+
+  let count = 0;
+  for (const prod of items) {
+    const price = parsePrice(prod.price);
+    const result = await syncRecurso({
+      nombre: prod.name,
+      slug: `mp-${prod.slug}`,
+      tipo: 'producto',
+      origen: 'marca_personal',
+      origen_slug: prod.slug,
+      requiere_pago: price !== null && price > 0,
+      precio_base: price,
+      moneda: 'COP',
+      capacidad_maxima: 1,
+      duracion_minutos: null,
+      tipo_disponibilidad: 'inmediato',
+      config_disponibilidad: null,
+      url_publica: `https://camilosalazar.co/es/recursos/${prod.slug}`,
+      metadata: { formato: prod.tipo },
+    });
+    if (result) { count++; console.log(`  ✓ ${prod.name} (${result.action})`); }
+  }
+  return count;
+}
+
+// ── Sync: espacios_plus (recursos & plantillas digitales) ─
+
+async function syncRecursosDigitalesEspacios() {
+  console.log('\n🧰 espacios_plus: recursos & plantillas');
+  const items = await strapiGetAll(ESPACIOS_PLUS_STRAPI, 'recursos',
+    ['titulo', 'slug', 'tipo', 'linea', 'precio', 'es_gratuito', 'moneda']);
+
+  let count = 0;
+  for (const rec of items) {
+    const dePago = !rec.es_gratuito && typeof rec.precio === 'number' && rec.precio > 0;
+    const result = await syncRecurso({
+      nombre: rec.titulo,
+      slug: rec.slug,
+      tipo: 'producto',
+      origen: 'espacios_plus',
+      origen_slug: rec.slug,
+      requiere_pago: dePago,
+      precio_base: typeof rec.precio === 'number' && rec.precio > 0 ? rec.precio : null,
+      moneda: rec.moneda || 'COP',
+      capacidad_maxima: 1,
+      duracion_minutos: null,
+      tipo_disponibilidad: 'inmediato',
+      config_disponibilidad: null,
+      url_publica: `https://espaciosplus.com/catalogo-descargable`,
+      metadata: { formato: rec.tipo, linea: rec.linea },
+    });
+    if (result) { count++; console.log(`  ✓ ${rec.titulo} (${result.action})`); }
+  }
+  return count;
 }
 
 // ── Sync: iwage_granja (visita guiada) ───────────────────
@@ -562,10 +656,13 @@ async function main() {
     propiedades_gestion: await syncPropiedadesGestion(),
     propiedades_tierras: await syncPropiedadesTierras(),
     servicios_marca: await syncServiciosMarcaPersonal(),
+    digitales_marca: await syncProductosDigitalesMP(),
+    digitales_espacios: await syncRecursosDigitalesEspacios(),
     cafe_menu: await syncCafeMenu(),
     meliponas_productos: await syncProductosMeliponas(),
     meliponas_polinizacion: await syncServicioPolinizacion(),
     granja_visita: await syncVisitaGranja(),
+    granja_productos: await syncProductosGranja(),
     espacios_servicios: await syncServiciosEspaciosPlus(),
     espacios_modelos: await syncModelosVivienda(),
     espacios_productos: await syncProductosEspaciosPlus(),
@@ -576,8 +673,8 @@ async function main() {
   console.log(`\n✅ Completado: ${total} recursos sincronizados`);
   console.log(`   naturaleza: exp=${results.experiencias} pkg=${results.paquetes}`);
   console.log(`   gestion=${results.propiedades_gestion} tierras=${results.propiedades_tierras}`);
-  console.log(`   marca_personal=${results.servicios_marca}`);
-  console.log(`   cafe=${results.cafe_menu} meliponas=${results.meliponas_productos + results.meliponas_polinizacion} granja=${results.granja_visita}`);
+  console.log(`   marca_personal=${results.servicios_marca} digitales_mp=${results.digitales_marca} digitales_esp=${results.digitales_espacios}`);
+  console.log(`   cafe=${results.cafe_menu} meliponas=${results.meliponas_productos + results.meliponas_polinizacion} granja=${results.granja_visita + results.granja_productos}`);
   console.log(`   espacios_plus: svc=${results.espacios_servicios} modelos=${results.espacios_modelos} prod=${results.espacios_productos}`);
   console.log(`   complementos=${results.complementos}`);
 }

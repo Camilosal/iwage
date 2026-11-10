@@ -28,10 +28,25 @@ export const TALLER = {
 
 export const precioFormateado = `$${TALLER.precioCOP.toLocaleString('es-CO')}`;
 
+export function fechaDiaTaller(fechaISO: string): string {
+  const fecha = new Date(`${fechaISO}T12:00:00-05:00`);
+  return new Intl.DateTimeFormat('es-CO', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'America/Bogota',
+  }).format(fecha);
+}
+
 /** true mientras el taller no haya terminado. `ahoraISO` solo existe para pruebas. */
 export function tallerVigente(ahoraISO?: string): boolean {
-  const ahora = ahoraISO ? new Date(ahoraISO + 'T00:00:00') : new Date();
-  return ahora < new Date(TALLER.expiraISO + 'T00:00:00');
+  const hoyColombia = ahoraISO ?? new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  return hoyColombia < TALLER.expiraISO;
 }
 
 export function enlaceWhatsApp(numero: string = TALLER.whatsapp): string {

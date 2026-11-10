@@ -179,6 +179,10 @@ export default function UnifiedCart() {
       setError('Ingresa un número de WhatsApp válido.');
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Ingresa un email válido para enviarte la confirmación y el seguimiento del pedido.');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -244,6 +248,17 @@ export default function UnifiedCart() {
           </h3>
           <p className="mt-2 text-sm text-text-secondary">
             Código: <strong className="text-text-primary">{result.codigo}</strong>
+          </p>
+          <p className="mt-2 text-sm">
+            <a
+              href={`${RESERVAS_API}/rastrear?codigo=${encodeURIComponent(result.codigo)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-brand underline"
+            >
+              Rastrear mi pedido
+            </a>
+            <span className="text-text-muted"> — te enviamos el seguimiento a {email}.</span>
           </p>
           <p className="mt-1 text-sm text-text-muted">
             {falloPago
@@ -489,8 +504,9 @@ export default function UnifiedCart() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Email (opcional)"
+                      placeholder="Email (confirmación y seguimiento)"
                       className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary"
+                      required
                     />
                     <button
                       type="submit"

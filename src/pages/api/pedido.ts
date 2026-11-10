@@ -12,8 +12,10 @@ import { registrarContacto } from '@/lib/contacts';
 const RESERVAS_API = import.meta.env.RESERVAS_API_URL || 'http://reservas_app:4326';
 
 /** Registra el pedido como orden en app_reservas (best-effort, no bloquea el flujo WhatsApp). */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 async function persistirOrden(items: any[], cliente: any, origenUrl: string | null): Promise<string | null> {
-  if (!cliente?.nombre || (!cliente?.telefono && !cliente?.email)) return null;
+  if (!cliente?.nombre || !EMAIL_RE.test(String(cliente?.email || '').trim())) return null;
   try {
     const res = await fetch(`${RESERVAS_API}/api/ordenes`, {
       method: 'POST',
@@ -51,6 +53,12 @@ export const POST: APIRoute = async ({ request }) => {
     // Validate
     if (!items || !Array.isArray(items) || items.length === 0) {
       return new Response(JSON.stringify({ error: 'El pedido debe tener al menos un producto' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (!cliente?.nombre || !EMAIL_RE.test(String(cliente?.email || '').trim())) {
+      return new Response(JSON.stringify({ error: 'cliente.nombre y cliente.email (válido) requeridos' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
