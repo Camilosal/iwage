@@ -175,6 +175,7 @@ function filtroDeAmbito(ambito: AmbitoExperimento): Record<string, unknown> {
     : [
         { $and: [{ ambito: { $null: true } }, { marca_canonica: { $null: true } }] },
         { $and: [{ ambito: { $eq: 'granja' } }, { marca_canonica: { $eq: 'granja' } }] },
+        { $and: [{ ambito: { $eq: 'meliponas' } }, { marca_canonica: { $eq: 'meliponas' } }] },
         { $and: [{ ambito: { $eq: 'compartido' } }, { marca_canonica: { $in: ['granja', 'meliponas'] } }] },
       ];
   return { $or: scope };

@@ -61,14 +61,21 @@ function usarFilas(datos) {
   };
 }
 
-test('filtra el ámbito antes de paginar y muestra las fichas compartidas en ambas marcas', async () => {
+test('Meliponario filtra por proyecto y Granja reúne todos los ámbitos canónicos', async () => {
   usarFilas(filas);
   const m1 = await mod.getExperimentos({ ambito: 'meliponas', pageSize: 1, page: 1 });
   const m2 = await mod.getExperimentos({ ambito: 'meliponas', pageSize: 1, page: 2 });
   const g = await mod.getExperimentos({ ambito: 'granja', pageSize: 20 });
   assert.equal(m1.total, 2);
   assert.deepEqual([m1.data[0].slug, m2.data[0].slug], ['meliponas', 'compartido']);
-  assert.deepEqual(g.data.map((e) => e.slug), ['legado', 'granja', 'compartido']);
+  assert.deepEqual(g.data.map((e) => e.slug), ['legado', 'granja', 'meliponas', 'compartido']);
+});
+
+test('la ficha general resuelve experimentos meliponarios y conserva su URL canónica', async () => {
+  usarFilas(filas);
+  const experimento = await mod.getExperimentoBySlug('meliponas');
+  assert.equal(experimento?.slug, 'meliponas');
+  assert.equal(mod.rutaExperimento(experimento), '/meliponas/investigacion/experimentos/meliponas');
 });
 
 test('distingue un CMS inaccesible de una colección sin publicaciones', async () => {
