@@ -5,7 +5,7 @@
  * Each experiment links to supporting bitácora articles as documentation.
  */
 import { strapiFetch, CACHE_TTL } from './strapi.ts';
-import { mediaSrc, type MediaItem } from './media.ts';
+import { mediaSrc, toMediaList, type MediaItem } from './media.ts';
 import { normalizarParaPlantilla } from './normalizar-medio.ts';
 import { filasParaPlantilla } from './bitacora-resumen.ts';
 import type { EntradaBitacora } from './bitacora';
@@ -22,7 +22,33 @@ export interface ExperimentoMedia {
   createdAt: string;
 }
 
+export interface EvidenciaExperimento {
+  codigo?: string;
+  titulo: string;
+  tipo?: string;
+  estado?: string;
+  descripcion: string;
+  fecha?: string | null;
+  enlace?: string | null;
+  archivo?: ExperimentoMedia[];
+}
+
 export interface Experimento {
+  codigo?: string | null;
+  tipo_contenido?: string | null;
+  ruta_canonica?: string | null;
+  estado?: string | null;
+  pregunta?: string | null;
+  protocolo?: string | null;
+  criterio_exito?: string | null;
+  indicadores?: string[] | null;
+  periodo?: string | null;
+  limitaciones?: string | null;
+  evidencia_resumen?: string | null;
+  galeria?: MediaItem[];
+  evidencias?: EvidenciaExperimento[];
+  lineas_investigacion?: string[] | null;
+  proyecto_experimental?: { slug: string; titulo: string; lineas_investigacion?: { codigo: string; titulo: string }[] } | null;
   id: number;
   documentId: string;
   titulo: string;
@@ -55,8 +81,21 @@ export interface Experimento {
   destacado: boolean;
   tags: string | null;
   tiempo_lectura: number | null;
+  ambito?: 'granja' | 'meliponas' | 'compartido' | null;
+  marca_canonica?: 'granja' | 'meliponas' | null;
+  linea_meliponario?: 'registro' | 'automatizacion' | 'diseno' | null;
+  nivel_evidencia?: 'fuente_documental' | 'piloto' | 'ensayo_de_campo' | 'validado_en_campo' | null;
+  criterio_validacion?: string | null;
+  contexto_campo?: string | null;
+  aplicacion_principal?: 'proyectos' | 'polinizacion' | 'tienda' | null;
   bitacoras?: EntradaBitacora[];
+  bitacoras_relacionadas?: EntradaBitacora[];
+  proyectos_relacionados?: any[];
+  productos_relacionados?: any[];
+  cultivos_relacionados?: any[];
   documentos?: ExperimentoMedia[];
+  documentos_fuente?: ExperimentoMedia[];
+  documentos_generados?: ExperimentoMedia[];
   publishedAt: string | null;
   createdAt: string | null;
   updatedAt: string | null;
@@ -81,6 +120,16 @@ export const ESTADO_EXPERIMENTO: Record<string, { label: string; class: string }
   descartado: { label: 'Descartado', class: 'bg-red-100 text-red-600' },
 };
 
+/** Estados editoriales comunes a las fichas de proyecto y experimento. */
+export const ESTADO_CARTERA_EXPERIMENTO: Record<string, { label: string; class: string }> = {
+  planificado: { label: 'Planificado', class: 'bg-amber-100 text-amber-800' },
+  'en-campo': { label: 'En campo', class: 'bg-blue-100 text-blue-800' },
+  concluido: { label: 'Concluido', class: 'bg-emerald-100 text-emerald-800' },
+};
+
+/** En el sitio Meliponario la investigación pública pertenece a este proyecto. */
+export const PROYECTO_MELIPONARIO_SLUG = 'meliponario-iwage';
+
 /** Section definitions for the Laboratorio Vivo ficha */
 export const SECTIONS = [
   { key: 'origen' as const, field: 'origen', heading: 'Origen', icon: 'target', desc: '¿Qué necesidad real del territorio inició este experimento?' },
@@ -95,6 +144,96 @@ export const SECTIONS = [
 
 export type SectionKey = typeof SECTIONS[number]['key'];
 
+export type AmbitoExperimento = 'granja' | 'meliponas';
+
+export interface ExperimentosResult {
+  data: Experimento[];
+  total: number;
+  /** true indica que no se pudo consultar el CMS; false permite distinguir un vacío real. */
+  fallo: boolean;
+  /** El CMS no tiene todavía los campos de clasificación aditiva. */
+  esquemaPendiente?: boolean;
+}
+
+const CAMPOS_NUEVOS_EXPERIMENTO = /ambito|marca_canonica|linea_meliponario|nivel_evidencia|criterio_validacion|contexto_campo|aplicacion_principal|bitacoras_relacionadas|proyectos_relacionados|productos_relacionados|cultivos_relacionados|documentos_fuente|documentos_generados|proyecto_experimental|lineas_investigacion|tipo_contenido|(?:^|[^a-z0-9_])estado(?:$|[^a-z0-9_])|galeria|evidencias/i;
+
+/** Solo acepta un error 400 que mencione explícitamente una columna o relación nueva. */
+function esEsquemaAntiguo(error: unknown): boolean {
+  const err = error as { status?: number; detail?: string; message?: string } | null;
+  const detalle = `${err?.detail ?? ''} ${err?.message ?? ''}`;
+  return err?.status === 400
+    && CAMPOS_NUEVOS_EXPERIMENTO.test(detalle)
+    && /invalid|unknown|not found|does not exist|unrecognized|populate|key|field|attribute|relation/i.test(detalle);
+}
+
+function filtroDeAmbito(ambito: AmbitoExperimento): Record<string, unknown> {
+  const scope = ambito === 'meliponas'
+    ? [
+        { $and: [{ ambito: { $eq: 'meliponas' } }, { marca_canonica: { $eq: 'meliponas' } }] },
+        { $and: [{ ambito: { $eq: 'compartido' } }, { marca_canonica: { $in: ['granja', 'meliponas'] } }] },
+      ]
+    : [
+        { $and: [{ ambito: { $null: true } }, { marca_canonica: { $null: true } }] },
+        { $and: [{ ambito: { $eq: 'granja' } }, { marca_canonica: { $eq: 'granja' } }] },
+        { $and: [{ ambito: { $eq: 'compartido' } }, { marca_canonica: { $in: ['granja', 'meliponas'] } }] },
+      ];
+  return { $or: scope };
+}
+
+function filtrosParaConsulta(opts: {
+  ambito: AmbitoExperimento;
+  subsistema?: string;
+  estado?: string;
+  estadoCartera?: string;
+  tipoContenido?: Experimento['tipo_contenido'];
+  proyectoExperimental?: string;
+  destacado?: boolean;
+  linea?: string;
+  aplicacion?: string;
+  q?: string;
+  relacion?: { tipo: 'proyecto' | 'producto' | 'cultivo'; slug: string };
+}): Record<string, unknown> {
+  const clauses: Record<string, unknown>[] = [filtroDeAmbito(opts.ambito)];
+  if (opts.subsistema) clauses.push({ subsistema: { $eq: opts.subsistema } });
+  if (opts.estado) clauses.push({ estado_experimento: { $eq: opts.estado } });
+  if (opts.estadoCartera) clauses.push({ estado: { $eq: opts.estadoCartera } });
+  if (opts.tipoContenido) clauses.push({ tipo_contenido: { $eq: opts.tipoContenido } });
+  if (opts.proyectoExperimental) {
+    clauses.push({ proyecto_experimental: { slug: { $eq: opts.proyectoExperimental } } });
+  }
+  if (opts.destacado !== undefined) clauses.push({ destacado: { $eq: opts.destacado } });
+  if (opts.linea) clauses.push({ linea_meliponario: { $eq: opts.linea } });
+  if (opts.aplicacion) clauses.push({ aplicacion_principal: { $eq: opts.aplicacion } });
+  const query = opts.q?.trim();
+  if (query) clauses.push({ $or: [{ titulo: { $containsi: query } }, { extracto: { $containsi: query } }] });
+  if (opts.relacion?.slug) {
+    const campo = {
+      proyecto: 'proyectos_relacionados',
+      producto: 'productos_relacionados',
+      cultivo: 'cultivos_relacionados',
+    }[opts.relacion.tipo];
+    clauses.push({ [campo]: { slug: { $eq: opts.relacion.slug } } });
+  }
+  return { $and: clauses };
+}
+
+/** URL canónica única; las fichas sin clasificación conservan su ruta histórica de Granja. */
+export function rutaExperimento(exp: Pick<Experimento, 'slug' | 'ambito' | 'marca_canonica'> | {
+  slug: string; ambito?: string | null; marca_canonica?: string | null;
+}): string | null {
+  if (!exp.slug || /[/?#]/.test(exp.slug)) return null;
+  const ambito = exp.ambito ?? null;
+  const marca = exp.marca_canonica ?? null;
+  if (ambito === null && marca === null) return `/granja/experimentos/${encodeURIComponent(exp.slug)}`;
+  if (ambito === 'granja' && marca === 'granja') return `/granja/experimentos/${encodeURIComponent(exp.slug)}`;
+  if (ambito === 'meliponas' && marca === 'meliponas') return `/meliponas/investigacion/experimentos/${encodeURIComponent(exp.slug)}`;
+  if (ambito === 'compartido' && (marca === 'granja' || marca === 'meliponas')) {
+    const base = marca === 'granja' ? '/granja/experimentos' : '/meliponas/investigacion/experimentos';
+    return `${base}/${encodeURIComponent(exp.slug)}`;
+  }
+  return null;
+}
+
 /** Fetch all published experiments, with optional filters */
 export async function getExperimentos(
   opts: {
@@ -102,49 +241,120 @@ export async function getExperimentos(
     page?: number;
     subsistema?: string;
     estado?: string;
+    estadoCartera?: string;
+    tipoContenido?: Experimento['tipo_contenido'];
+    proyectoExperimental?: string;
     destacado?: boolean;
+    ambito?: AmbitoExperimento;
+    linea?: 'registro' | 'automatizacion' | 'diseno';
+    aplicacion?: 'proyectos' | 'polinizacion' | 'tienda';
+    q?: string;
+    relacion?: { tipo: 'proyecto' | 'producto' | 'cultivo'; slug: string };
+    incluirBitacorasRelacionadas?: boolean;
+    incluirProductosRelacionados?: boolean;
   } = {}
-): Promise<{ data: Experimento[]; total: number }> {
+): Promise<ExperimentosResult> {
+  const ambito = opts.ambito ?? 'granja';
+  const proyectoExperimental = ambito === 'meliponas'
+    ? PROYECTO_MELIPONARIO_SLUG
+    : opts.proyectoExperimental;
+  const legacyFilters: Record<string, any> = {};
+  if (opts.subsistema) legacyFilters.subsistema = { $eq: opts.subsistema };
+  if (opts.estado) legacyFilters.estado_experimento = { $eq: opts.estado };
+  if (opts.destacado !== undefined) legacyFilters.destacado = { $eq: opts.destacado };
   try {
-    const filters: Record<string, any> = {};
-    if (opts.subsistema) filters.subsistema = { $eq: opts.subsistema };
-    if (opts.estado) filters.estado_experimento = { $eq: opts.estado };
-    if (opts.destacado !== undefined) filters.destacado = { $eq: opts.destacado };
-
     const res = await strapiFetch<Experimento>('experimentos', {
       ttl: CACHE_TTL.list,
-      filters,
+      filters: filtrosParaConsulta({ ...opts, proyectoExperimental, ambito }),
       sort: ['fecha:desc', 'publishedAt:desc'],
       pagination: { page: opts.page || 1, pageSize: opts.pageSize || 20 },
-      publicationState: 'live',
-      populate: ['imagen', 'bitacoras', 'documentos'],
+      status: 'published',
+      populate: [
+        'imagen', 'galeria', 'bitacoras', 'documentos', 'proyecto_experimental', 'proyecto_experimental.lineas_investigacion', 'evidencias', 'evidencias.archivo',
+        ...(opts.incluirBitacorasRelacionadas ? ['bitacoras_relacionadas'] : []),
+        ...(opts.incluirProductosRelacionados ? ['productos_relacionados'] : []),
+      ],
     });
     return {
       data: (res.data ?? []).map(normalizeExperimento),
       total: res.meta?.pagination?.total || 0,
+      fallo: false,
     };
-  } catch {
-    return { data: [], total: 0 };
+  } catch (error) {
+    if (esEsquemaAntiguo(error)) {
+      if (ambito === 'meliponas') return { data: [], total: 0, fallo: false, esquemaPendiente: true };
+      try {
+        const res = await strapiFetch<Experimento>('experimentos', {
+          ttl: CACHE_TTL.list,
+          filters: legacyFilters,
+          sort: ['fecha:desc', 'publishedAt:desc'],
+          pagination: { page: opts.page || 1, pageSize: opts.pageSize || 20 },
+          status: 'published',
+          populate: ['imagen', 'bitacoras', 'documentos'],
+        });
+        return { data: (res.data ?? []).map(normalizeExperimento), total: res.meta?.pagination?.total || 0, fallo: false, esquemaPendiente: true };
+      } catch {
+        return { data: [], total: 0, fallo: true };
+      }
+    }
+    return { data: [], total: 0, fallo: true };
   }
 }
 
-/** Fetch a single experiment by slug, with bitacoras and documentos populated */
-export async function getExperimentoBySlug(slug: string): Promise<Experimento | null> {
+export async function getExperimentoResultBySlug(
+  slug: string,
+  ambito: AmbitoExperimento = 'granja',
+): Promise<{ data: Experimento | null; fallo: boolean; esquemaPendiente?: boolean }> {
+  const clauses: Record<string, unknown>[] = [{ slug: { $eq: slug } }, filtroDeAmbito(ambito)];
+  if (ambito === 'meliponas') {
+    clauses.push({ proyecto_experimental: { slug: { $eq: PROYECTO_MELIPONARIO_SLUG } } });
+  }
+  const filters = { $and: clauses };
   try {
     const res = await strapiFetch<Experimento>('experimentos', {
       ttl: CACHE_TTL.single,
-      filters: { slug: { $eq: slug } },
+      filters,
       pagination: { pageSize: 1 },
-      publicationState: 'live',
-      // `bitacoras.imagen` (notación punto de Strapi v5): la sección
-      // "Documentación de soporte" pinta la vista previa de cada artículo.
-      populate: ['imagen', 'bitacoras', 'bitacoras.imagen', 'documentos'],
+      status: 'published',
+      populate: [
+        'imagen', 'galeria', 'bitacoras', 'bitacoras.imagen', 'bitacoras_relacionadas',
+        'documentos', 'documentos_fuente', 'documentos_generados', 'evidencias', 'evidencias.archivo',
+        'proyectos_relacionados', 'productos_relacionados', 'cultivos_relacionados',
+        'proyecto_experimental', 'proyecto_experimental.lineas_investigacion',
+      ],
     });
     const [fila] = (res.data ?? []).map(normalizeExperimento);
-    return fila ?? null;
-  } catch {
-    return null;
+    return { data: fila ?? null, fallo: false };
+  } catch (error) {
+    if (esEsquemaAntiguo(error)) {
+      if (ambito === 'meliponas') return { data: null, fallo: false, esquemaPendiente: true };
+      try {
+        const res = await strapiFetch<Experimento>('experimentos', {
+          ttl: CACHE_TTL.single,
+          filters: { slug: { $eq: slug } },
+          pagination: { pageSize: 1 },
+          status: 'published',
+          populate: ['imagen', 'bitacoras', 'bitacoras.imagen', 'documentos'],
+        });
+        const [fila] = (res.data ?? []).map(normalizeExperimento);
+        return { data: fila ?? null, fallo: false, esquemaPendiente: true };
+      } catch {
+        return { data: null, fallo: true };
+      }
+    }
+    return { data: null, fallo: true };
   }
+}
+
+/** Compatibilidad para las páginas existentes de Granja. */
+export async function getExperimentoBySlug(slug: string): Promise<Experimento | null> {
+  return (await getExperimentoResultBySlug(slug, 'granja')).data;
+}
+
+/** Antecedentes publicados cuyo destino ya incorpora un enlace a su archivo. */
+export async function getAntecedentesParaDestino(destino: string): Promise<Experimento[]> {
+  const result = await getExperimentos({ pageSize: 100 });
+  return result.data.filter(e => e.tipo_contenido && e.tipo_contenido !== 'experimento' && e.ruta_canonica === destino);
 }
 
 /** Fetch experiments for a specific subsystem */
@@ -152,33 +362,38 @@ export async function getExperimentosBySubsistema(
   subsistema: string,
   opts: { pageSize?: number } = {}
 ): Promise<Experimento[]> {
-  try {
-    const res = await strapiFetch<Experimento>('experimentos', {
-      ttl: CACHE_TTL.list,
-      filters: { subsistema: { $eq: subsistema } },
-      sort: ['fecha:desc'],
-      pagination: { pageSize: opts.pageSize || 20 },
-      publicationState: 'live',
-      populate: ['imagen'],
-    });
-    return (res.data ?? []).map(normalizeExperimento);
-  } catch {
-    return [];
-  }
+  const result = await getExperimentos({ ambito: 'granja', subsistema, pageSize: opts.pageSize || 20 });
+  return result.data;
 }
 
 /** Get all slugs for static generation */
-export async function getAllExperimentoSlugs(): Promise<string[]> {
+export async function getAllExperimentoSlugs(opts: { ambito?: AmbitoExperimento } = {}): Promise<string[]> {
+  const ambito = opts.ambito ?? 'granja';
+  const filters = ambito === 'meliponas'
+    ? { $and: [filtroDeAmbito(ambito), { proyecto_experimental: { slug: { $eq: PROYECTO_MELIPONARIO_SLUG } } }, { tipo_contenido: { $eq: 'experimento' } }] }
+    : filtroDeAmbito(ambito);
   try {
     const res = await strapiFetch<Experimento>('experimentos', {
       ttl: CACHE_TTL.list,
+      filters,
       pagination: { pageSize: 100 },
       sort: ['fecha:desc'],
-      publicationState: 'live',
+      status: 'published',
     });
     return (res.data || []).map((e) => e.slug);
-  } catch {
-    return [];
+  } catch (error) {
+    if (ambito !== 'granja' || !esEsquemaAntiguo(error)) return [];
+    try {
+      const res = await strapiFetch<Experimento>('experimentos', {
+        ttl: CACHE_TTL.list,
+        pagination: { pageSize: 100 },
+        sort: ['fecha:desc'],
+        status: 'published',
+      });
+      return (res.data || []).map((e) => e.slug);
+    } catch {
+      return [];
+    }
   }
 }
 
@@ -241,12 +456,35 @@ export function aportesVerificados(exp: Pick<Experimento, 'aportes_verificados'>
 export const ENLACE_APOYO_FICHA = '#apoyo-experimento';
 
 export function normalizeExperimento(raw: any): Experimento {
+  const normalizarDocumentos = (items: any[] | null | undefined): ExperimentoMedia[] | undefined => Array.isArray(items)
+    ? items.map((d: any) => ({ ...d, url: mediaSrc(d) ?? d.url }))
+    : undefined;
+  const documentos = normalizarDocumentos(raw.documentos);
+  const documentosFuente = normalizarDocumentos(raw.documentos_fuente);
+  const documentosGenerados = normalizarDocumentos(raw.documentos_generados);
+  const evidencias: EvidenciaExperimento[] | undefined = Array.isArray(raw.evidencias)
+    ? raw.evidencias.map((evidencia: any) => ({
+      ...evidencia,
+      archivo: normalizarDocumentos(evidencia.archivo),
+    }))
+    : undefined;
+  const relacionesBitacora = [
+    ...(Array.isArray(raw.bitacoras) ? raw.bitacoras : []),
+    ...(Array.isArray(raw.bitacoras_relacionadas) ? raw.bitacoras_relacionadas : []),
+  ].filter((entry: any) => entry?.publicado !== false);
+  const bitacorasUnicas = [...new Map(relacionesBitacora.map((entry: any, index: number) => [
+    entry.documentId || entry.slug || `sin-id-${index}`,
+    entry,
+  ])).values()];
+  const bitacoras = bitacorasUnicas.length ? filasParaPlantilla(bitacorasUnicas) : undefined;
   return {
     ...raw,
     imagen: normalizarParaPlantilla(raw).imagen,
-    ...(Array.isArray(raw.bitacoras) ? { bitacoras: filasParaPlantilla(raw.bitacoras) } : {}),
-    ...(Array.isArray(raw.documentos)
-      ? { documentos: raw.documentos.map((d: any) => ({ ...d, url: mediaSrc(d) ?? d.url })) }
-      : {}),
+    galeria: toMediaList(raw.galeria),
+    ...(bitacoras ? { bitacoras, bitacoras_relacionadas: bitacoras } : {}),
+    ...(documentos ? { documentos } : {}),
+    ...(documentosFuente ? { documentos_fuente: documentosFuente } : {}),
+    ...(documentosGenerados ? { documentos_generados: documentosGenerados } : {}),
+    ...(evidencias ? { evidencias } : {}),
   } as Experimento;
 }

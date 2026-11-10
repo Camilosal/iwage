@@ -1,0 +1,385 @@
+{
+  "version": 1,
+  "proyectos": [
+    {
+      "codigo": "PRO-001",
+      "slug": "meliponario-iwage",
+      "titulo": "Meliponario Iwagé",
+      "ambito": "meliponas",
+      "resumen": "Sistema de meliponicultura de pequeña escala con abejas nativas, observado y documentado desde Ambalá.",
+      "reto": "Establecer y mantener un sistema de meliponicultura de pequeña escala que sea biológicamente viable, técnicamente accesible, productivo y económicamente sostenible.",
+      "objetivo": "Documentar, evaluar y mejorar un modelo de meliponicultura con abejas nativas que pueda sostener el bienestar de las colonias, el aprovechamiento responsable y la transferencia de conocimiento a otros predios.",
+      "fase": "1",
+      "estado": "en-campo",
+      "criteriosExito": [
+        "Condición y estabilidad de las colonias.",
+        "Balance operativo del meliponario."
+      ],
+      "subsistemaPrincipal": "agroecosistema-productivo",
+      "subsistemasRelacionados": [],
+      "lineas": [
+        {
+          "codigo": "MEL-BIO",
+          "titulo": "Biología y conservación",
+          "descripcion": "Salud, estabilidad, supervivencia, adaptación y reproducción de colonias.",
+          "orden": 1
+        },
+        {
+          "codigo": "MEL-TEC",
+          "titulo": "Manejo y tecnología apropiada",
+          "descripcion": "Cajas, rescate, captura, división, mantenimiento, inspección y cosecha.",
+          "orden": 2
+        },
+        {
+          "codigo": "MEL-PROD",
+          "titulo": "Producción, calidad y trazabilidad",
+          "descripcion": "Miel, cosecha, conservación, registros de lote y relación con el entorno.",
+          "orden": 3
+        },
+        {
+          "codigo": "MEL-ECO",
+          "titulo": "Viabilidad económica",
+          "descripcion": "Inversión, costos, horas de trabajo, ingresos, productos y servicios.",
+          "orden": 4
+        },
+        {
+          "codigo": "MEL-REP",
+          "titulo": "Transferencia y replicabilidad",
+          "descripcion": "Implementación, acompañamiento, formación y seguimiento en otros predios.",
+          "orden": 5
+        },
+        {
+          "codigo": "MEL-STD",
+          "titulo": "Estándares y criterios de validación",
+          "descripcion": "Definir requisitos de manejo, calidad, trazabilidad y evidencia para saber cuándo una práctica puede repetirse, escalarse o comunicarse como validada en campo.",
+          "orden": 6
+        }
+      ],
+      "bitacoras": [
+        "meliponario-iwage-subsistema-vivo",
+        "caso-la-finca-de-don-manuel",
+        "como-atraer-una-colonia-de-angelitas-sin-comprarla-batumen-feromonas-y-la-trampa-que-funciona",
+        "lote-l25-05-001-cosecha-mayo",
+        "guia-completa-de-meliponicultura-atraccion-captura-trasiego-manejo-y-division-de-colonias-de-angelita",
+        "las-heroinas-de-la-guadua-rota",
+        "flora-melifera-nativa",
+        "modulo-5-c2-b7-manejo-y-revision-periodica"
+      ],
+      "rutasLegadas": ["/granja/experimentos/meliponario-iwage"],
+      "experimentos": [
+        {
+          "codigo": "EXP-MEL-01",
+          "slug": "estabilidad-manejo-colonias-meliponario",
+          "titulo": "Estabilidad y manejo de colonias",
+          "extracto": "Seguimiento de las condiciones de manejo que permiten conservar colonias funcionales durante un período definido.",
+          "estado": "en-campo",
+          "lineas": ["MEL-BIO", "MEL-TEC"],
+          "pregunta": "¿Qué condiciones de manejo permiten conservar colonias funcionales durante un período definido?",
+          "hipotesis": "Un protocolo de inspección que prioriza condición de colonia, reservas y señales de estrés permite tomar decisiones de manejo antes de comprometer la estabilidad de la colonia.",
+          "protocolo": "Registrar inspecciones, condición de colonia, reservas, actividad observada, incidencias y decisiones de manejo en el Meliponario Central Iwagé. El alcance se revisa con los registros disponibles, sin extrapolarlo a otros predios.",
+          "criterioExito": "Contar con un protocolo de diagnóstico, inspección y manejo basado en registros de colonias funcionales.",
+          "indicadores": ["Condición de las colonias", "Reservas disponibles", "Actividad observada", "Incidencias y decisiones de manejo"],
+          "periodo": "Desde 2021; seguimiento en curso.",
+          "evidenciaResumen": "La ficha histórica del meliponario y las bitácoras asociadas registran captura, manejo, rescate, inspección y decisiones sobre reservas. La evidencia describe observaciones del sistema Iwagé y no constituye una validación general para otras condiciones.",
+          "bitacoras": [
+            "meliponario-iwage-subsistema-vivo",
+            "modulo-5-c2-b7-manejo-y-revision-periodica",
+            "como-atraer-una-colonia-de-angelitas-sin-comprarla-batumen-feromonas-y-la-trampa-que-funciona",
+            "las-heroinas-de-la-guadua-rota"
+          ]
+        },
+        {
+          "codigo": "EXP-MEL-02",
+          "slug": "comparacion-funcional-cajas-inpa-af",
+          "titulo": "Comparación funcional de cajas INPA y AF",
+          "extracto": "Comparar el comportamiento funcional de los dos diseños de caja presentes en el meliponario.",
+          "estado": "planificado",
+          "lineas": ["MEL-TEC", "MEL-BIO", "MEL-STD"],
+          "pregunta": "¿Qué diferencias funcionales presentan las cajas INPA y AF bajo condiciones de manejo comparables?",
+          "hipotesis": "La comparación documentada de condiciones de colonia, inspección y manejo permitirá definir criterios de selección o fabricación sin reducir la decisión a la producción de miel.",
+          "protocolo": "Definir colonias comparables, período de observación, variables de condición y registro de intervenciones antes de iniciar la comparación.",
+          "criterioExito": "Contar con criterios de selección o fabricación de cajas trazables a observaciones de manejo y condición de colonia.",
+          "indicadores": ["Condición de colonia", "Facilidad de inspección", "Incidencias de manejo", "Respuesta de la colonia"]
+        },
+        {
+          "codigo": "EXP-MEL-03",
+          "slug": "cosecha-trazabilidad-conservacion-miel",
+          "titulo": "Cosecha, trazabilidad y conservación de miel",
+          "extracto": "Registrar un procedimiento de cosecha, identificación de lote y conservación de miel de Angelita.",
+          "estado": "en-campo",
+          "lineas": ["MEL-PROD", "MEL-TEC", "MEL-STD"],
+          "pregunta": "¿Qué procedimiento permite cosechar, registrar y conservar miel con pérdidas controladas?",
+          "hipotesis": "Un registro por lote que identifique colmenas de origen, condición de los potes, procedimiento de cosecha y conservación permite evaluar pérdidas y ajustar el protocolo de poscosecha.",
+          "protocolo": "Documentar cada lote con colmenas de origen, observaciones de madurez, método de extracción, volumen, condiciones de conservación y decisiones tomadas después de la cosecha.",
+          "criterioExito": "Obtener miel trazable y un protocolo de poscosecha que pueda revisarse contra los registros de lote.",
+          "indicadores": ["Lotes con identificación de origen", "Volumen registrado", "Observaciones de madurez", "Condiciones de conservación"],
+          "periodo": "Lote L25-05-001, cosecha el 21 de mayo de 2026; período comparativo y seguimiento posterior pendientes de definir.",
+          "evidenciaResumen": "La bitácora del lote L25-05-001 registra una cosecha de 600 ml el 21 de mayo de 2026. Es evidencia de ejecución en campo; el registro de nuevos lotes, el período comparativo y la evaluación de pérdidas siguen pendientes. No se declara validado el protocolo de poscosecha.",
+          "bitacoras": [
+            "lote-l25-05-001-cosecha-mayo",
+            "guia-completa-de-meliponicultura-atraccion-captura-trasiego-manejo-y-division-de-colonias-de-angelita"
+          ]
+        },
+        {
+          "codigo": "EXP-MEL-04",
+          "slug": "viabilidad-economica-productos-servicios-meliponario",
+          "titulo": "Viabilidad económica de productos y servicios",
+          "extracto": "Delimitar el período y los registros necesarios para evaluar costos, precios y oferta sostenible.",
+          "estado": "planificado",
+          "lineas": ["MEL-ECO"],
+          "pregunta": "¿Qué combinación de productos y servicios cubre los costos documentados del meliponario sin forzar las colonias ni sobrestimar la demanda?",
+          "hipotesis": "Separar inversión, costos, horas de trabajo, ingresos y límites biológicos en un período definido permitirá evaluar la viabilidad económica sin atribuirle conclusiones a registros incompletos.",
+          "protocolo": "Definir período, costos, horas de trabajo, ingresos, productos, servicios y supuestos; contrastar la información con registros de lote y operaciones del meliponario.",
+          "criterioExito": "Contar con costos, precios y una oferta sostenible respaldados por un período de registros delimitado.",
+          "indicadores": ["Costos documentados", "Horas de trabajo", "Ingresos por producto o servicio", "Balance del período"]
+        },
+        {
+          "codigo": "EXP-MEL-05",
+          "slug": "division-establecimiento-colonias",
+          "titulo": "División y establecimiento de colonias",
+          "extracto": "Definir un protocolo de multiplicación sujeto a condiciones biológicas observables.",
+          "estado": "planificado",
+          "lineas": ["MEL-BIO", "MEL-TEC"],
+          "pregunta": "¿Bajo qué condiciones biológicas una división permite establecer una colonia funcional sin comprometer la colonia de origen?",
+          "hipotesis": "Un protocolo que solo autorice divisiones con señales biológicas definidas y seguimiento posterior reducirá decisiones de multiplicación tomadas sin evidencia suficiente.",
+          "protocolo": "Definir señales de preparación, condiciones de división, período de seguimiento, criterios de suspensión y registro de las dos colonias resultantes.",
+          "criterioExito": "Contar con un protocolo de multiplicación condicionado por evidencia biológica y seguimiento documentado.",
+          "indicadores": ["Señales biológicas previas", "Condición de colonia de origen", "Establecimiento posterior", "Incidencias del seguimiento"]
+        },
+        {
+          "codigo": "EXP-MEL-06",
+          "slug": "implementacion-acompanada-otros-predios",
+          "titulo": "Implementación acompañada en otros predios",
+          "extracto": "Definir las condiciones, el acompañamiento y el seguimiento para transferir el aprendizaje a otros predios.",
+          "estado": "planificado",
+          "lineas": ["MEL-REP", "MEL-TEC", "MEL-ECO"],
+          "pregunta": "¿Qué condiciones de implementación y acompañamiento permiten transferir el modelo de meliponicultura a otro predio de forma responsable?",
+          "hipotesis": "Un diagnóstico previo, condiciones de entrada explícitas y seguimiento documentado harán visible qué parte del modelo es transferible y bajo qué límites.",
+          "protocolo": "Definir criterios de selección de predio, diagnóstico, plan de instalación, formación, seguimiento e indicadores de implementación antes de abrir una experiencia acompañada.",
+          "criterioExito": "Contar con un servicio de implementación, formación y seguimiento con condiciones y límites documentados.",
+          "indicadores": ["Diagnósticos completos", "Condiciones de entrada cumplidas", "Seguimientos realizados", "Aprendizajes transferibles"]
+        }
+      ]
+    },
+    {
+      "codigo": "PRO-002",
+      "slug": "produccion-avicola-eficiente",
+      "titulo": "Producción avícola eficiente",
+      "resumen": "Línea base y mejoras de manejo para una unidad avícola de pequeña escala.",
+      "reto": "Conocer el consumo, costo, trabajo y productividad real de la unidad avícola bajo el manejo actual antes de proponer mejoras.",
+      "objetivo": "Establecer una línea base técnico-económica que permita priorizar mejoras verificables en la unidad avícola.",
+      "fase": "1",
+      "estado": "planificado",
+      "criteriosExito": ["Línea base de consumo, costos, trabajo y productividad registrada.", "Decisión de mejora prioritaria documentada."],
+      "subsistemaPrincipal": "agroecosistema-productivo",
+      "subsistemasRelacionados": [],
+      "lineas": [{"codigo":"AVI-LB","titulo":"Línea base técnico-económica","descripcion":"Registro de consumo, costos, trabajo y productividad bajo el manejo actual.","orden":1}],
+      "bitacoras": [],
+      "rutasLegadas": [],
+      "experimentos": [{"codigo":"EXP-AVI-01","slug":"linea-base-tecnico-economica-unidad-avicola","titulo":"Línea base técnico-económica de la unidad","extracto":"Registro inicial de consumo, costo, trabajo y productividad de la unidad avícola.","estado":"planificado","lineas":["AVI-LB"],"pregunta":"¿Cuál es el consumo, costo, trabajo y productividad real bajo el manejo actual?","hipotesis":"Un registro sistemático permitirá distinguir los costos y cuellos de botella que requieren mejora antes de modificar el manejo.","protocolo":"Definir período de registro, unidades de medida, responsable y frecuencia para consumo, costos, horas de trabajo y productividad.","criterioExito":"Contar con una línea base suficiente para decidir qué mejora evaluar después.","indicadores":["Consumo","Costo","Horas de trabajo","Productividad"]}]
+    },
+    {
+      "codigo": "PRO-003",
+      "slug": "huerta-intensiva-pequena-escala",
+      "titulo": "Huerta intensiva de pequeña escala",
+      "resumen": "Comparación de manejo por cama para orientar decisiones de producción comercializable.",
+      "reto": "Determinar si un manejo intensivo seleccionado mejora la producción comercializable por metro cuadrado frente a una cama de referencia.",
+      "objetivo": "Documentar una decisión de técnica de cultivo que pueda escalarse según rendimiento, trabajo y condiciones registradas.",
+      "fase": "1",
+      "estado": "planificado",
+      "criteriosExito": ["Comparación de camas con período y condiciones definidos.", "Decisión de técnica de cultivo a escalar documentada."],
+      "subsistemaPrincipal": "agroecosistema-productivo",
+      "subsistemasRelacionados": ["gestion-hidrica"],
+      "lineas": [{"codigo":"HUE-MAN","titulo":"Manejo por cama","descripcion":"Comparación de manejo, producción comercializable y trabajo por metro cuadrado.","orden":1}],
+      "bitacoras": [],
+      "rutasLegadas": ["/granja/experimentos/agroecosistema-productivo"],
+      "experimentos": [{"codigo":"EXP-HUE-01","slug":"comparacion-manejo-por-cama-huerta","titulo":"Comparación de manejo por cama","extracto":"Ensayo planificado para comparar una técnica de manejo intensivo frente a una cama de referencia.","estado":"planificado","lineas":["HUE-MAN"],"pregunta":"¿Un manejo intensivo seleccionado mejora la producción comercializable por m² frente a una cama de referencia?","hipotesis":"Bajo un período y condiciones comparables, un manejo intensivo seleccionado puede mejorar la producción comercializable por metro cuadrado.","protocolo":"Definir camas comparables, cultivo, período, manejo de referencia, tratamiento, registro de trabajo y criterio de cosecha comercializable.","criterioExito":"Contar con una decisión sobre la técnica de cultivo a escalar basada en producción comercializable y trabajo registrado.","indicadores":["Producción comercializable por m²","Horas de trabajo","Uso de agua","Incidencias de cultivo"]}]
+    },
+    {
+      "codigo": "PRO-004",
+      "slug": "recuperacion-nutrientes-compostaje",
+      "titulo": "Recuperación de nutrientes mediante compostaje",
+      "resumen": "Caracterizar residuos disponibles y comparar métodos de compostaje pertinentes para el predio.",
+      "reto": "Aprovechar los residuos disponibles para recuperar nutrientes sin asumir que un método funciona antes de caracterizar los materiales.",
+      "objetivo": "Definir un método de compostaje adecuado a la cantidad y tipo de residuos disponibles en el predio.",
+      "fase": "2",
+      "estado": "planificado",
+      "criteriosExito": ["Residuos caracterizados por cantidad y tipo.", "Método de compostaje seleccionado con criterios documentados."],
+      "subsistemaPrincipal": "biorefineria-domestica",
+      "subsistemasRelacionados": ["agroecosistema-productivo"],
+      "lineas": [{"codigo":"COM-RES","titulo":"Caracterización de residuos","descripcion":"Cantidad, tipo y disponibilidad de materiales para el proceso.","orden":1},{"codigo":"COM-PRO","titulo":"Proceso y calidad del compost","descripcion":"Comparación de métodos y criterios de madurez pertinentes para los residuos caracterizados.","orden":2}],
+      "bitacoras": [],
+      "rutasLegadas": [],
+      "experimentos": []
+    },
+    {
+      "codigo": "PRO-005",
+      "slug": "uso-eficiente-agua-produccion-agricola",
+      "titulo": "Uso eficiente del agua para producción agrícola",
+      "resumen": "Línea base de consumo y rendimiento para evaluar una mejora puntual de riego.",
+      "reto": "Mejorar el uso del agua en la producción agrícola a partir de una línea base de consumo y rendimiento.",
+      "objetivo": "Comparar el riego actual con una mejora puntual bajo condiciones documentadas de la huerta.",
+      "fase": "2",
+      "estado": "planificado",
+      "criteriosExito": ["Línea base de consumo y rendimiento disponible.", "Decisión de mejora de riego documentada."],
+      "subsistemaPrincipal": "gestion-hidrica",
+      "subsistemasRelacionados": ["agroecosistema-productivo"],
+      "lineas": [{"codigo":"HID-LB","titulo":"Línea base hídrica","descripcion":"Consumo de agua y rendimiento bajo el riego actual.","orden":1},{"codigo":"HID-RIE","titulo":"Riego y rendimiento","descripcion":"Comparación de una mejora puntual de riego con la línea base.","orden":2}],
+      "bitacoras": [],
+      "rutasLegadas": ["/granja/experimentos/gestion-hidrica-ciclo-cerrado"],
+      "experimentos": []
+    },
+    {
+      "codigo": "PRO-006",
+      "slug": "bioconversion-mosca-soldado-negra",
+      "titulo": "Bioconversión con mosca soldado negra",
+      "resumen": "Evaluar la bioconversión de un sustrato definido cuando existan condiciones de bioseguridad y destino de biomasa.",
+      "reto": "Definir si un sustrato caracterizado puede tratarse mediante mosca soldado negra con condiciones de bioseguridad y destino de biomasa claros.",
+      "objetivo": "Diseñar un ensayo de bioconversión que solo inicie cuando sus dependencias estén documentadas.",
+      "fase": "3",
+      "estado": "planificado",
+      "criteriosExito": ["Sustrato, bioseguridad y destino de biomasa definidos.", "Ensayo de bioconversión preparado con límites documentados."],
+      "subsistemaPrincipal": "biorefineria-domestica",
+      "subsistemasRelacionados": ["agroecosistema-productivo"],
+      "lineas": [{"codigo":"BSFL-SUB","titulo":"Sustratos y bioseguridad","descripcion":"Caracterización del sustrato, riesgos y condiciones de manejo.","orden":1},{"codigo":"BSFL-BIO","titulo":"Biomasa y destino","descripcion":"Destino definido para biomasa y productos del proceso.","orden":2}],
+      "bitacoras": [],
+      "rutasLegadas": ["/granja/experimentos/biorefineria-domestica"],
+      "experimentos": []
+    },
+    {
+      "codigo": "PRO-007",
+      "slug": "integracion-aves-cultivos-compostaje",
+      "titulo": "Integración de aves, cultivos y compostaje",
+      "resumen": "Relacionar flujos de materiales para evaluar sustitución parcial de insumos externos.",
+      "reto": "Integrar aves, cultivos y compostaje con datos confiables de cada componente antes de atribuir sustituciones de insumos.",
+      "objetivo": "Evaluar la sustitución parcial de insumos externos por recursos tratados en el predio cuando existan registros comparables.",
+      "fase": "3",
+      "estado": "planificado",
+      "criteriosExito": ["Datos confiables de aves, huerta y compostaje disponibles.", "Balance de materiales e insumos documentado."],
+      "subsistemaPrincipal": "agroecosistema-productivo",
+      "subsistemasRelacionados": ["biorefineria-domestica"],
+      "lineas": [{"codigo":"INT-FLU","titulo":"Flujos de materiales","descripcion":"Registro de entradas, salidas y tratamientos dentro del predio.","orden":1},{"codigo":"INT-INS","titulo":"Sustitución de insumos","descripcion":"Comparación de insumos externos con recursos tratados en el predio.","orden":2}],
+      "bitacoras": [],
+      "rutasLegadas": ["/granja/experimentos/sistema-autosustentable-iwage"],
+      "experimentos": []
+    },
+    {
+      "codigo": "PRO-008",
+      "slug": "agroforesteria-productiva-biodiversidad",
+      "titulo": "Agroforestería productiva y biodiversidad",
+      "resumen": "Diseñar y documentar combinaciones de especies, establecimiento y supervivencia.",
+      "reto": "Establecer combinaciones de especies que integren producción y biodiversidad con un diseño espacial y línea base ambiental definidos.",
+      "objetivo": "Evaluar el establecimiento y supervivencia de combinaciones de especies bajo condiciones documentadas del predio.",
+      "fase": "3",
+      "estado": "planificado",
+      "criteriosExito": ["Diseño espacial, especies y línea base ambiental definidos.", "Supervivencia y observaciones de biodiversidad registradas."],
+      "subsistemaPrincipal": "agroecosistema-productivo",
+      "subsistemasRelacionados": [],
+      "lineas": [{"codigo":"AF-DIS","titulo":"Diseño espacial y especies","descripcion":"Selección de especies, distribución y condiciones de establecimiento.","orden":1},{"codigo":"AF-SEG","titulo":"Supervivencia y biodiversidad","descripcion":"Seguimiento de establecimiento, supervivencia y observaciones del entorno.","orden":2}],
+      "bitacoras": [],
+      "rutasLegadas": [],
+      "experimentos": []
+    },
+    {
+      "codigo": "PRO-009",
+      "slug": "abastecimiento-energetico-autonomo",
+      "titulo": "Abastecimiento energético autónomo",
+      "resumen": "Medir demanda y desempeño de una configuración solar a partir de cargas reales.",
+      "reto": "Dimensionar y evaluar una configuración solar a partir del perfil de cargas reales del predio.",
+      "objetivo": "Medir demanda y desempeño antes de concluir qué configuración energética responde a las necesidades del sistema.",
+      "fase": "4",
+      "estado": "planificado",
+      "criteriosExito": ["Perfil de cargas reales documentado.", "Desempeño de una configuración solar medido bajo condiciones declaradas."],
+      "subsistemaPrincipal": "energia",
+      "subsistemasRelacionados": [],
+      "lineas": [{"codigo":"ENE-CAR","titulo":"Perfil de demanda","descripcion":"Medición de cargas y consumo real del predio.","orden":1},{"codigo":"ENE-SOL","titulo":"Configuración solar","descripcion":"Desempeño de la configuración seleccionada frente a la demanda medida.","orden":2}],
+      "bitacoras": [],
+      "rutasLegadas": ["/granja/experimentos/sistema-solar-off-grid"],
+      "experimentos": []
+    }
+  ],
+  "evidencias": [
+    {
+      "codigo": "LB-001",
+      "titulo": "Caracterización productiva del predio",
+      "tipo": "registro",
+      "descripcion": "Línea base transversal de suelo, agua, espacio, residuos, costos, trabajo e infraestructura. No es un proyecto ni un experimento; sirve como referencia comparable para la cartera experimental.",
+      "estado": "activo",
+      "proyectos": ["PRO-001", "PRO-002", "PRO-003", "PRO-004", "PRO-005", "PRO-006", "PRO-007", "PRO-008", "PRO-009"]
+    }
+  ],
+  "historial": [
+    {
+      "slug": "meliponario-iwage",
+      "tipoContenido": "documentacion",
+      "proyecto": "PRO-001",
+      "rutaCanonica": "/granja/proyectos/meliponario-iwage",
+      "decision": "La ficha anterior se conserva como antecedente metodológico y financiero del proyecto; no se presenta como un único experimento de campo."
+    },
+    {
+      "slug": "agroecosistema-productivo",
+      "tipoContenido": "investigacion-documental",
+      "proyecto": "PRO-003",
+      "rutaCanonica": "/granja/proyectos/huerta-intensiva-pequena-escala",
+      "decision": "Combinaciones de cultivos: antecedente documental de la huerta intensiva."
+    },
+    {
+      "slug": "biorefineria-domestica",
+      "tipoContenido": "investigacion-documental",
+      "proyecto": "PRO-006",
+      "rutaCanonica": "/granja/proyectos/bioconversion-mosca-soldado-negra",
+      "decision": "Biodigestor, mosca soldado negra y sanitario seco: investigación documental vinculada a la bioconversión."
+    },
+    {
+      "slug": "gestion-hidrica-ciclo-cerrado",
+      "tipoContenido": "investigacion-documental",
+      "proyecto": "PRO-005",
+      "rutaCanonica": "/granja/proyectos/uso-eficiente-agua-produccion-agricola",
+      "decision": "Captación de lluvia y aguas grises: antecedente de gestión hídrica para producción agrícola."
+    },
+    {
+      "slug": "sistema-solar-off-grid",
+      "tipoContenido": "investigacion-documental",
+      "proyecto": "PRO-009",
+      "rutaCanonica": "/granja/proyectos/abastecimiento-energetico-autonomo",
+      "decision": "Estudio de dimensionamiento del abastecimiento energético autónomo."
+    },
+    {
+      "slug": "sistema-autosustentable-iwage",
+      "tipoContenido": "documentacion",
+      "proyecto": "PRO-007",
+      "rutaCanonica": "/granja/proyectos/integracion-aves-cultivos-compostaje",
+      "decision": "Documentación del sistema y contexto de la integración de flujos."
+    },
+    {
+      "slug": "gemelo-digital-granja",
+      "tipoContenido": "documentacion",
+      "rutaCanonica": "/granja/sistema/gemelo-digital",
+      "decision": "Documentación del gemelo digital; no corresponde a un experimento de la cartera inicial."
+    },
+    {
+      "slug": "bioarquitectura",
+      "tipoContenido": "investigacion-documental",
+      "rutaCanonica": "/granja/sistema/bioarquitectura",
+      "decision": "Investigación y diseño de bioarquitectura; no corresponde a un experimento de la cartera inicial."
+    },
+    {
+      "slug": "marco-regulatorio-sistema-autosustentable",
+      "tipoContenido": "documentacion",
+      "rutaCanonica": "/granja/bitacora",
+      "decision": "Guía regulatoria de apoyo; no corresponde a un ensayo de campo."
+    },
+    {
+      "slug": "modelo-financiero-granja-peri-urbana",
+      "tipoContenido": "documentacion",
+      "rutaCanonica": "/granja/proyectos",
+      "decision": "Documentación financiera del Proyecto Maestro; no corresponde a un ensayo de campo."
+    },
+    {
+      "slug": "definicion-y-viabilidad-del-sistema",
+      "tipoContenido": "propuesta-interna",
+      "rutaCanonica": "/granja/#organismo",
+      "decision": "Propuesta de planificación; no se presenta como experimento ejecutado."
+    }
+  ]
+}

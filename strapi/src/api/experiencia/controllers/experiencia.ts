@@ -61,6 +61,10 @@ export default factories.createCoreController('api::experiencia.experiencia', ()
       action = 'created';
     }
 
+    if (!result) {
+      return ctx.internalServerError('No se pudo guardar la experiencia sincronizada');
+    }
+
     strapi.log.info(`[sync-aliado] Experiencia ${action}: ${exp.slug} (publicado=${publicado})`);
     ctx.body = { data: { documentId: result.documentId, slug: result.slug }, action };
   },

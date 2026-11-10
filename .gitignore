@@ -34,6 +34,13 @@ public/images/cafe-menu/*.png
 # 3 scripts de seed de agosto con credenciales en claro (TOKEN y PGPASSWORD literales):
 # no van al repo, que es publico. Rotar esos credenciales antes de versionar nada.
 scripts/
+# La migración por capas no contiene credenciales y forma parte del esquema
+# versionado. Se exceptúan solo estos dos artefactos; los demás scripts locales
+# continúan ignorados por seguridad.
+!strapi/scripts/
+strapi/scripts/*
+!strapi/scripts/capas-investigacion.manifest.json
+!strapi/scripts/migrar-capas-investigacion.mjs
 /.superpowers/
 
 # Andamios de trabajo de este proyecto (116 MB): capturas, renders y PNG sin procesar que el

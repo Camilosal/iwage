@@ -27,6 +27,8 @@ const PUBLIC_APIS = [
   'hero-configuracion',
   'subsistema',
   'flujo-granja',
+  'proyecto-experimental',
+  'evidencia',
 ];
 
 export default {

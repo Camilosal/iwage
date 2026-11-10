@@ -1,0 +1,156 @@
+{
+  "kind": "collectionType",
+  "collectionName": "proyectos_experimentales",
+  "info": {
+    "singularName": "proyecto-experimental",
+    "pluralName": "proyectos-experimentales",
+    "displayName": "Proyecto experimental",
+    "description": "Reto de investigación aplicada que reúne líneas, experimentos, evidencias y aprendizajes de un subsistema de la Granja."
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "maxLength": 16,
+      "description": "Identificador estable de cartera, por ejemplo PRO-001."
+    },
+    "titulo": {
+      "type": "string",
+      "required": true,
+      "maxLength": 160
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "titulo",
+      "required": true
+    },
+    "resumen": {
+      "type": "text",
+      "maxLength": 360,
+      "description": "Síntesis breve del reto para tarjetas y metadatos públicos."
+    },
+    "imagen": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["images"],
+      "description": "Portada editorial del proyecto. La galería contiene el resto de medios."
+    },
+    "galeria": {
+      "type": "media",
+      "multiple": true,
+      "required": false,
+      "allowedTypes": ["images", "videos"],
+      "description": "Fotos y videos representativos del proyecto. Añade texto alternativo y leyenda en cada medio cuando corresponda."
+    },
+    "reto": {
+      "type": "richtext",
+      "required": true,
+      "description": "Problema amplio que el proyecto busca resolver o comprender."
+    },
+    "objetivo": {
+      "type": "richtext",
+      "required": true,
+      "description": "Resultado funcional al que apunta el proyecto."
+    },
+    "fase": {
+      "type": "integer",
+      "min": 1,
+      "max": 4,
+      "required": true
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["planificado", "en-campo", "concluido"],
+      "default": "planificado",
+      "required": true
+    },
+    "criterios_exito": {
+      "type": "json",
+      "required": true,
+      "description": "Uno o dos criterios compartidos por los experimentos del proyecto; cada elemento se presenta como una tarjeta."
+    },
+    "lineas_investigacion": {
+      "type": "component",
+      "repeatable": true,
+      "component": "investigacion.linea-investigacion",
+      "required": true
+    },
+    "aprendizaje_sintesis": {
+      "type": "richtext",
+      "description": "Síntesis de avances, límites y asuntos pendientes del proyecto."
+    },
+    "orden": {
+      "type": "integer",
+      "default": 0,
+      "description": "Orden editorial dentro de una misma fase."
+    },
+    "subsistema_principal": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::subsistema.subsistema",
+      "inversedBy": "proyectos_principales",
+      "required": true
+    },
+    "subsistemas_relacionados": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::subsistema.subsistema",
+      "inversedBy": "proyectos_relacionados"
+    },
+    "experimentos": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::experimento.experimento",
+      "mappedBy": "proyecto_experimental"
+    },
+    "bitacoras_relacionadas": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::bitacora.bitacora",
+      "inversedBy": "proyectos_experimentales_relacionados"
+    },
+    "evidencias": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::evidencia.evidencia",
+      "inversedBy": "proyectos_experimentales",
+      "description": "Registros que respaldan el aprendizaje general del proyecto. Una evidencia también puede relacionarse directamente con uno o más experimentos."
+    },
+    "documentos_fuente": {
+      "type": "media",
+      "multiple": true,
+      "required": false,
+      "allowedTypes": ["files", "images", "videos"],
+      "description": "Fuentes y antecedentes documentales vinculados al proyecto."
+    },
+    "documentos_generados": {
+      "type": "media",
+      "multiple": true,
+      "required": false,
+      "allowedTypes": ["files", "images", "videos"],
+      "description": "Informes, protocolos u otros entregables producidos por el proyecto."
+    },
+    "enlaces_derivados": {
+      "type": "component",
+      "repeatable": true,
+      "component": "investigacion.enlace-derivado"
+    },
+    "rutas_legadas": {
+      "type": "json",
+      "description": "URLs anteriores que redirigen a la ficha canónica del proyecto."
+    },
+    "meta_title": {
+      "type": "string",
+      "maxLength": 70
+    },
+    "meta_description": {
+      "type": "text",
+      "maxLength": 160
+    }
+  }
+}

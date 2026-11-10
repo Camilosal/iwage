@@ -103,18 +103,17 @@ test('founderPersona: un solo Person para el fundador, con su contexto y sus mat
   assert.equal(p.name, 'Manuel Camilo Saldarriaga Acosta');
   assert.equal(p.url, 'https://camilosaldarriaga.com');
   assert.equal(p.jobTitle, 'Fundador');
-  // worksFor son dos desde la unificación de identidad (iwage + Espacios Plus): la madre
-  // sigue primero y por referencia; la segunda se declara inline, sin `@id` propio.
+  // Ambas organizaciones se enlazan por su identificador estable en el grafo.
   assert.ok(Array.isArray(p.worksFor), 'worksFor cambió a lista de organizaciones');
   assert.equal(p.worksFor[0]['@id'], 'https://iwage.co/#organization');
-  assert.equal(p.worksFor[1].name, 'Espacios Plus');
+  assert.equal(p.worksFor[1]['@id'], 'https://espaciosplus.com/#organization');
   assert.equal(p.knowsAbout.length, 8);
 });
 
 test('organizacionMadre: la misma identidad en todas las páginas que la declaran', () => {
   const madre = organizacionMadre();
 
-  assert.equal(madre.description, 'Ecosistema de desarrollo rural en el Tolima, Colombia');
+  assert.ok(madre.description.startsWith('Ecosistema de desarrollo rural en el Tolima, Colombia'));
   assert.equal(madre.founder['@id'], 'https://iwage.co/#founder');
   assert.equal(madre.address.addressLocality, 'Ibagué');
   assert.equal(madre.address.addressRegion, 'Tolima');

@@ -5,7 +5,7 @@
     "singularName": "subsistema",
     "pluralName": "subsistemas",
     "displayName": "Subsistema",
-    "description": "Subsistemas del organismo Granja (Fase 1 plan Granja): slug, órgano de la metáfora, estado y resumen. Lo consume el mapa de /granja."
+    "description": "Fuente editorial única de los subsistemas del organismo Granja, consumida por el mapa y las fichas individuales."
   },
   "options": {
     "draftAndPublish": false
@@ -35,7 +35,45 @@
       "default": "diseno"
     },
     "resumen": {
-      "type": "text"
+      "type": "text",
+      "description": "Resumen para el mapa, la cabecera y los enlaces a este subsistema."
+    },
+    "descripcion": {
+      "type": "text",
+      "description": "Función, capacidades, infraestructura y contexto del subsistema para su ficha individual."
+    },
+    "imagen": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["images"],
+      "description": "Imagen de portada para la ficha y las tarjetas del subsistema."
+    },
+    "galeria": {
+      "type": "media",
+      "multiple": true,
+      "required": false,
+      "allowedTypes": ["images", "videos"],
+      "description": "Fotos y videos del funcionamiento del subsistema. Añade texto alternativo y leyenda en cada medio cuando corresponda."
+    },
+    "bitacoras_relacionadas": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::bitacora.bitacora",
+      "inversedBy": "subsistemas_relacionados",
+      "description": "Artículos de bitácora que documentan este subsistema."
+    },
+    "proyectos_principales": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::proyecto-experimental.proyecto-experimental",
+      "mappedBy": "subsistema_principal"
+    },
+    "proyectos_relacionados": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::proyecto-experimental.proyecto-experimental",
+      "mappedBy": "subsistemas_relacionados"
     },
     "orden": {
       "type": "integer",

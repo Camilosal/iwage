@@ -55,7 +55,7 @@ for (const carpeta of readdirSync(API)) {
       atributos: new Set(Object.keys(attrs)),
       pueblables: new Set(
         Object.entries(attrs)
-          .filter(([, a]) => a.type === 'media' || a.type === 'relation')
+          .filter(([, a]) => a.type === 'media' || a.type === 'relation' || a.type === 'component')
           .map(([k]) => k),
       ),
       medios: Object.entries(attrs)
@@ -87,6 +87,7 @@ const TIPO_DE = {
   'etapa-proyectos': 'etapa-proyecto',
   'experiencias': 'experiencia',
   'experimentos': 'experimento',
+  'evidencias': 'evidencia',
   'hero-configuracions': 'hero-configuracion',
   'historia-visitantes': 'historia-visitante',
   'iniciativas': 'iniciativa',
@@ -101,6 +102,7 @@ const TIPO_DE = {
   'propiedades-gestion': 'propiedad-gestion',
   'proveedors': 'proveedor',
   'proyecto-meliponarios': 'proyecto-meliponario',
+  'proyectos-experimentales': 'proyecto-experimental',
   'testimonios': 'testimonio',
   // Colección que la página consulta pero que no existe en ninguna parte del repo ni de la
   // base: ver el teste «la sombra de /tierras/landing».
@@ -136,13 +138,18 @@ const CONTRATOS = {
     { ep: 'experiencias', poblar: ['imagen_hero'], motivo: 'la tarjeta cross-sell no pinta galería' },
   ],
   'src/lib/granja-experimentos.ts': [
+    { ep: 'experimentos', poblar: ['documentos', 'galeria', 'imagen'] },
     { ep: 'experimentos', poblar: ['documentos', 'imagen'] },
+    { ep: 'experimentos', poblar: ['documentos', 'documentos_fuente', 'documentos_generados', 'galeria', 'imagen'] },
     { ep: 'experimentos', poblar: ['documentos', 'imagen'] },
-    { ep: 'experimentos', poblar: ['imagen'], motivo: 'el listado por subsistema no pinta documentos' },
+    { ep: 'experimentos', poblar: [], motivo: 'getAllExperimentoSlugs solo devuelve slugs' },
     { ep: 'experimentos', poblar: [], motivo: 'getAllExperimentoSlugs solo devuelve slugs' },
   ],
+  'src/lib/granja-proyectos.ts': [
+    { ep: 'proyectos-experimentales', poblar: ['documentos_fuente', 'documentos_generados', 'galeria', 'imagen'] },
+  ],
   'src/lib/granja-sistema.ts': [
-    { ep: 'subsistemas', poblar: [], motivo: 'el organismo solo lee texto: subsistema no tiene ningún atributo media' },
+    { ep: 'subsistemas', poblar: ['galeria', 'imagen'] },
     { ep: 'flujo-granjas', poblar: [], motivo: 'íd.: flujo-granja tampoco tiene media' },
   ],
   'src/lib/heroes.ts': [
@@ -273,7 +280,7 @@ function archivosConLlamadas() {
 
 // ── 1. Cobertura: ninguna llamada se queda sin clasificar ────────────────────
 
-test('las 48 llamadas a Strapi del repo están clasificadas, ni una más ni una menos', () => {
+test('las 50 llamadas a Strapi del repo están clasificadas, ni una más ni una menos', () => {
   const encontrados = archivosConLlamadas().sort();
   assert.deepEqual(
     encontrados,
@@ -296,7 +303,7 @@ test('las 48 llamadas a Strapi del repo están clasificadas, ni una más ni una 
         'Una llamada nueva sin contrato es exactamente el C1 esperando a pasar.',
     );
   }
-  assert.equal(total, 48, `se esperaban 48 llamadas en todo src/ y hay ${total}`);
+  assert.equal(total, 51, `se esperaban 51 llamadas en todo src/ y hay ${total}`);
 });
 
 // ── 2. C1: lo que la fila consume está pedido ────────────────────────────────

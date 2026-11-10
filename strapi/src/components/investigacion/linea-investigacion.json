@@ -1,0 +1,29 @@
+{
+  "collectionName": "components_investigacion_lineas_investigacion",
+  "info": {
+    "displayName": "Línea de investigación",
+    "description": "Dimensión de trabajo que agrupa preguntas relacionadas dentro de un proyecto experimental.",
+    "icon": "chartBubble"
+  },
+  "options": {},
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "maxLength": 32
+    },
+    "titulo": {
+      "type": "string",
+      "required": true,
+      "maxLength": 120
+    },
+    "descripcion": {
+      "type": "text",
+      "required": true
+    },
+    "orden": {
+      "type": "integer",
+      "default": 0
+    }
+  }
+}

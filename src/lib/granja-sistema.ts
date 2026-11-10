@@ -8,6 +8,16 @@
  * acá porque no son dato editorial y Strapi no los guarda.
  */
 import { strapiFetch, CACHE_TTL } from './strapi.ts';
+import { toMediaItem, toMediaList, type MediaItem } from './media.ts';
+
+export interface BitacoraSubsistema {
+  slug: string;
+  titulo: string;
+  extracto?: string;
+  fecha?: string | null;
+  tiempo_lectura?: number | null;
+  imagen?: MediaItem | null;
+}
 
 export interface Subsistema {
   slug: string;
@@ -15,9 +25,13 @@ export interface Subsistema {
   organo: string;
   estado: 'idea' | 'diseno' | 'construccion' | 'operando';
   resumen: string;
+  descripcion: string;
   orden: number;
   icon: string;
   href: string;
+  imagen: MediaItem | null;
+  galeria: MediaItem[];
+  bitacoras_relacionadas: BitacoraSubsistema[];
 }
 
 export interface FlujoGranja {
@@ -43,7 +57,11 @@ interface StrapiSubsistema {
   organo?: string | null;
   estado?: Subsistema['estado'] | null;
   resumen?: string | null;
+  descripcion?: string | null;
   orden?: number | null;
+  imagen?: unknown;
+  galeria?: unknown;
+  bitacoras_relacionadas?: (Omit<BitacoraSubsistema, 'imagen'> & { imagen?: unknown })[] | null;
 }
 
 interface StrapiFlujo {
@@ -62,6 +80,7 @@ export async function getSubsistemas(): Promise<Subsistema[]> {
       sort: ['orden:asc'],
       pagination: { page: 1, pageSize: 20 },
       publicationState: 'live',
+      populate: ['imagen', 'galeria', 'bitacoras_relacionadas', 'bitacoras_relacionadas.imagen'],
     });
     return (res.data ?? [])
       .filter((f) => f.slug && f.nombre)
@@ -71,9 +90,16 @@ export async function getSubsistemas(): Promise<Subsistema[]> {
         organo: f.organo || '',
         estado: f.estado || 'diseno',
         resumen: f.resumen || '',
+        descripcion: f.descripcion || f.resumen || '',
         orden: f.orden ?? 0,
         icon: ICONOS[f.slug] || 'sprout',
         href: `/granja/sistema/${f.slug}`,
+        imagen: toMediaItem(f.imagen),
+        galeria: toMediaList(f.galeria),
+        bitacoras_relacionadas: (f.bitacoras_relacionadas || []).map((bitacora) => ({
+          ...bitacora,
+          imagen: toMediaItem(bitacora.imagen),
+        })),
       }));
   } catch {
     return [];

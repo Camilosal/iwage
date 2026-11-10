@@ -23,8 +23,12 @@ interface ResultData {
 
 async function syncToReservas(result: ResultData): Promise<void> {
   if (!result.slug || !result.titulo) return;
-  // Solo sincronizar propiedades activas
-  if (result.estado && result.estado !== 'activa') return;
+  // Solo sincronizar propiedades activas; otro estado retira el recurso
+  if (result.estado && result.estado !== 'activa') {
+    const { retirarDeReservas } = await import('../../../reservas-sync');
+    await retirarDeReservas('iwage_gestion', result.slug);
+    return;
+  }
 
   const requierePago = !!result.precio_noche;
 
@@ -71,5 +75,13 @@ export default {
   },
   async afterUpdate(event: { result: ResultData }) {
     setImmediate(() => syncToReservas(event.result));
+  },
+  async afterDelete(event: { result: ResultData }) {
+    const slug = event.result?.slug;
+    if (!slug) return;
+    setImmediate(async () => {
+      const { retirarDeReservas } = await import('../../../reservas-sync');
+      await retirarDeReservas('iwage_gestion', slug);
+    });
   },
 };

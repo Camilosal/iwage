@@ -4,6 +4,7 @@
  */
 
 const RESERVAS_API = process.env.RESERVAS_API_URL || 'http://reservas_app:4326';
+const SYNC_TOKEN = process.env.RESERVAS_SYNC_TOKEN || '';
 
 interface ResultData {
   id?: number;
@@ -35,8 +36,12 @@ function parseDurationMinutes(dur?: string): number | null {
 
 async function syncToReservas(result: ResultData): Promise<void> {
   if (!result.slug || !result.titulo) return;
-  // Solo sincronizar experiencias publicadas
-  if (result.publicado === false) return;
+  // Solo sincronizar experiencias publicadas; despublicar retira el recurso
+  if (result.publicado === false) {
+    const { retirarDeReservas } = await import('../../../reservas-sync');
+    await retirarDeReservas('iwage_naturaleza', result.slug);
+    return;
+  }
   // Anti-eco: las experiencias espejo de recursos de aliados nacen en
   // app_reservas; devolverlas duplicaría el recurso original.
   if (result.etiquetas_personalizadas?.origen === 'app_reservas') return;
@@ -73,7 +78,7 @@ async function syncToReservas(result: ResultData): Promise<void> {
   try {
     const res = await fetch(`${RESERVAS_API}/api/admin/recursos/sync`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Sync-Token': SYNC_TOKEN },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(8000),
     });
@@ -93,5 +98,13 @@ export default {
   },
   async afterUpdate(event: { result: ResultData }) {
     setImmediate(() => syncToReservas(event.result));
+  },
+  async afterDelete(event: { result: ResultData }) {
+    const slug = event.result?.slug;
+    if (!slug) return;
+    setImmediate(async () => {
+      const { retirarDeReservas } = await import('../../../reservas-sync');
+      await retirarDeReservas('iwage_naturaleza', slug);
+    });
   },
 };

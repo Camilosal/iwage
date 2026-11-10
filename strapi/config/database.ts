@@ -1,4 +1,6 @@
-export default ({ env }: { env: (key: string, fallback?: any) => any }) => ({
+type StrapiEnv = typeof import('@strapi/utils').env;
+
+export default ({ env }: { env: StrapiEnv }) => ({
   connection: {
     client: 'postgres',
     connection: {

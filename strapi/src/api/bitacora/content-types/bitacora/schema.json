@@ -67,11 +67,29 @@
         "bioarquitectura"
       ]
     },
+    "subsistemas_relacionados": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::subsistema.subsistema",
+      "mappedBy": "bitacoras_relacionadas"
+    },
     "experimento": {
       "type": "relation",
       "relation": "manyToOne",
       "target": "api::experimento.experimento",
       "inversedBy": "bitacoras"
+    },
+    "experimentos_relacionados": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::experimento.experimento",
+      "mappedBy": "bitacoras_relacionadas"
+    },
+    "proyectos_experimentales_relacionados": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::proyecto-experimental.proyecto-experimental",
+      "mappedBy": "bitacoras_relacionadas"
     },
     "publicado": { "type": "boolean", "default": true },
     "autor": { "type": "string" },

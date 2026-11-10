@@ -1,0 +1,67 @@
+{
+  "kind": "collectionType",
+  "collectionName": "evidencias",
+  "info": {
+    "singularName": "evidencia",
+    "pluralName": "evidencias",
+    "displayName": "Evidencia",
+    "description": "Registro verificable que respalda un proyecto experimental, un experimento o ambos."
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "maxLength": 32
+    },
+    "titulo": {
+      "type": "string",
+      "required": true,
+      "maxLength": 180
+    },
+    "tipo": {
+      "type": "enumeration",
+      "enum": ["bitacora", "documento", "fotografia", "dato", "registro", "fuente"],
+      "required": true
+    },
+    "descripcion": {
+      "type": "richtext",
+      "required": true
+    },
+    "fecha": {
+      "type": "date"
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["planificado", "activo", "cerrado"],
+      "default": "activo",
+      "required": true
+    },
+    "enlace": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "archivo": {
+      "type": "media",
+      "multiple": true,
+      "required": false,
+      "allowedTypes": ["files", "images", "videos"],
+      "description": "Archivos que respaldan este registro de evidencia. Reutiliza medios de la biblioteca cuando ya estén cargados."
+    },
+    "proyectos_experimentales": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::proyecto-experimental.proyecto-experimental",
+      "mappedBy": "evidencias"
+    },
+    "experimentos": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::experimento.experimento",
+      "mappedBy": "evidencias"
+    }
+  }
+}

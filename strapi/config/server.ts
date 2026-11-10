@@ -1,4 +1,6 @@
-export default ({ env }: { env: (key: string, fallback?: any) => any }) => ({
+type StrapiEnv = typeof import('@strapi/utils').env;
+
+export default ({ env }: { env: StrapiEnv }) => ({
   host: env('HOST', '0.0.0.0'),
   port: env.int('PORT', 1337),
   app: { keys: env.array('APP_KEYS') },

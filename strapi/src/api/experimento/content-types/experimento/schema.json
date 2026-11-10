@@ -14,12 +14,98 @@
       "type": "string",
       "required": true
     },
+    "codigo": {
+      "type": "string",
+      "unique": true,
+      "maxLength": 32,
+      "description": "Identificador estable del experimento, por ejemplo EXP-MEL-01."
+    },
     "slug": {
       "type": "uid",
       "targetField": "titulo"
     },
     "extracto": {
       "type": "text"
+    },
+    "tipo_contenido": {
+      "type": "enumeration",
+      "enum": ["experimento", "documentacion", "investigacion-documental", "linea-base", "propuesta-interna"],
+      "default": "documentacion",
+      "description": "Separa ensayos metodológicos de antecedentes, fuentes y propuestas. Solo «experimento» aparece en el catálogo público de ensayos."
+    },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["planificado", "en-campo", "concluido"],
+      "description": "Estado de ejecución usado por la cartera experimental. El estado histórico anterior se conserva en estado_experimento."
+    },
+    "pregunta": {
+      "type": "richtext",
+      "description": "Pregunta concreta que este experimento busca contrastar."
+    },
+    "protocolo": {
+      "type": "richtext",
+      "description": "Diseño previsto o aplicado: tratamiento, periodo, observaciones y responsables."
+    },
+    "criterio_exito": {
+      "type": "richtext",
+      "description": "Resultado observable que permitiría responder favorablemente la pregunta; debe poder evaluarse con los indicadores registrados."
+    },
+    "indicadores": {
+      "type": "json",
+      "description": "Lista JSON de medidas indispensables, por ejemplo [\"colonias funcionales\", \"cosecha por lote\"]. Registra solo indicadores que ayuden a responder la pregunta."
+    },
+    "periodo": {
+      "type": "string",
+      "maxLength": 180,
+      "description": "Periodo de ejecución expresado solo con la precisión que permiten los registros."
+    },
+    "limitaciones": {
+      "type": "richtext",
+      "description": "Condiciones que limitan el alcance de la conclusión; requerido al cerrar el experimento."
+    },
+    "evidencia_resumen": {
+      "type": "richtext",
+      "description": "Indica qué registros, bitácoras, fotografías, datos o anexos respaldan la ejecución."
+    },
+    "lineas_investigacion": {
+      "type": "json",
+      "description": "Lista JSON con los códigos de líneas del proyecto padre, por ejemplo [\"MEL-BIO\", \"MEL-TEC\"]. Copia los códigos del proyecto; se validan al guardar."
+    },
+    "ruta_canonica": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Destino canónico de una ficha histórica reclasificada; permite redirecciones de un salto."
+    },
+    "orden": {
+      "type": "integer",
+      "default": 0
+    },
+    "ambito": {
+      "type": "enumeration",
+      "enum": ["granja", "meliponas", "compartido"],
+      "description": "Área propietaria del experimento. Los registros antiguos sin este campo se leen como Granja hasta su revisión."
+    },
+    "marca_canonica": {
+      "type": "enumeration",
+      "enum": ["granja", "meliponas"],
+      "description": "Marca que define la URL pública. Para ámbito compartido se selecciona explícitamente."
+    },
+    "linea_meliponario": {
+      "type": "enumeration",
+      "enum": ["registro", "automatizacion", "diseno"],
+      "description": "Línea principal de I+D del meliponario; no sustituye el estado del experimento."
+    },
+    "nivel_evidencia": {
+      "type": "enumeration",
+      "enum": ["fuente_documental", "piloto", "ensayo_de_campo", "validado_en_campo"],
+      "description": "Tipo de evidencia disponible. No se asigna por inferencia y no equivale al estado del experimento."
+    },
+    "criterio_validacion": { "type": "richtext", "description": "Criterio acordado con el responsable de campo; dejar vacío mientras no esté definido." },
+    "contexto_campo": { "type": "richtext", "description": "Sitio, cultivo, periodo y condiciones relevantes que constan en el registro." },
+    "aplicacion_principal": {
+      "type": "enumeration",
+      "enum": ["proyectos", "polinizacion", "tienda"],
+      "description": "Frente de aplicación principal. Las relaciones específicas se registran en los campos relacionados."
     },
     "subsistema": {
       "type": "enumeration",
@@ -41,7 +127,8 @@
         "validado",
         "descartado"
       ],
-      "default": "idea"
+      "default": "idea",
+      "description": "Clasificación histórica de las fichas anteriores al modelo por capas. No se usa como estado de la cartera nueva."
     },
     "fecha": {
       "type": "date"
@@ -50,7 +137,15 @@
       "type": "media",
       "multiple": false,
       "required": false,
-      "allowedTypes": ["images"]
+      "allowedTypes": ["images"],
+      "description": "Portada editorial de la ficha. La galería se carga por separado."
+    },
+    "galeria": {
+      "type": "media",
+      "multiple": true,
+      "required": false,
+      "allowedTypes": ["images", "videos"],
+      "description": "Fotos y videos propios del experimento. Añade texto alternativo y leyenda en cada medio cuando corresponda."
     },
     "origen": {
       "type": "richtext"
@@ -91,6 +186,52 @@
       "relation": "oneToMany",
       "target": "api::bitacora.bitacora",
       "mappedBy": "experimento"
+    },
+    "bitacoras_relacionadas": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::bitacora.bitacora",
+      "inversedBy": "experimentos_relacionados"
+    },
+    "proyecto_experimental": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::proyecto-experimental.proyecto-experimental",
+      "inversedBy": "experimentos"
+    },
+    "evidencias": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::evidencia.evidencia",
+      "inversedBy": "experimentos",
+      "description": "Registros verificables vinculados a la ejecución: bitácoras, mediciones, fotos, documentos o fuentes."
+    },
+    "proyectos_relacionados": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::proyecto-meliponario.proyecto-meliponario"
+    },
+    "productos_relacionados": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::producto.producto"
+    },
+    "cultivos_relacionados": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::cultivo-polinizacion.cultivo-polinizacion"
+    },
+    "documentos_fuente": {
+      "type": "media",
+      "multiple": true,
+      "required": false,
+      "allowedTypes": ["files", "images", "videos"]
+    },
+    "documentos_generados": {
+      "type": "media",
+      "multiple": true,
+      "required": false,
+      "allowedTypes": ["files", "images", "videos"]
     },
     "documentos": {
       "type": "media",

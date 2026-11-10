@@ -1,0 +1,29 @@
+{
+  "collectionName": "components_investigacion_enlaces_derivados",
+  "info": {
+    "displayName": "Enlace derivado",
+    "description": "Producto, servicio, guía, documento o solución que se relaciona con un proyecto.",
+    "icon": "link"
+  },
+  "options": {},
+  "attributes": {
+    "titulo": {
+      "type": "string",
+      "required": true,
+      "maxLength": 160
+    },
+    "tipo": {
+      "type": "enumeration",
+      "enum": ["producto", "servicio", "guia", "documento", "solucion"],
+      "required": true
+    },
+    "url": {
+      "type": "string",
+      "required": true,
+      "maxLength": 500
+    },
+    "descripcion": {
+      "type": "text"
+    }
+  }
+}
