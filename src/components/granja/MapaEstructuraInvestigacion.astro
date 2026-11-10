@@ -61,20 +61,20 @@ const pasos = [
 ---
 
 <div class="space-y-6">
-  <ol aria-label="Niveles de la estructura de investigación" class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+  <ol aria-label="Niveles de la estructura de investigación" class="flex min-w-0 items-stretch gap-2 overflow-x-auto pb-1">
     {pasos.map((paso, index) => (
-      <li class="relative min-w-0">
+      <li class="flex min-w-[10.5rem] flex-1 items-stretch gap-2 sm:min-w-0">
         {paso.href ? (
           <a href={paso.href} class="group flex h-full min-h-16 items-center gap-3 rounded-xl border border-border bg-surface-raised px-3 py-3 transition-colors hover:border-brand/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
             <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-muted font-mono text-xs font-bold text-brand">{paso.numero}</span>
             <span class="min-w-0"><strong class="block text-sm text-text-primary group-hover:text-brand">{paso.etiqueta}</strong><span class="block text-xs text-text-muted">{paso.detalle}</span></span>
-            {index < pasos.length - 1 && <Icon name="arrow-right" class="ml-auto hidden h-4 w-4 shrink-0 text-text-muted xl:block" />}
+            {index < pasos.length - 1 && <Icon name="arrow-right" class="ml-auto h-4 w-4 shrink-0 text-brand/70" />}
           </a>
         ) : (
           <div class="flex h-full min-h-16 items-center gap-3 rounded-xl border border-dashed border-border bg-surface-sunken px-3 py-3">
             <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-brand/30 font-mono text-xs font-bold text-brand">{paso.numero}</span>
             <span class="min-w-0"><strong class="block text-sm text-text-primary">{paso.etiqueta}</strong><span class="block text-xs text-text-muted">{paso.detalle} · dentro del proyecto</span></span>
-            <Icon name="arrow-right" class="ml-auto hidden h-4 w-4 shrink-0 text-text-muted xl:block" />
+            <Icon name="arrow-right" class="ml-auto h-4 w-4 shrink-0 text-brand/70" />
           </div>
         )}
       </li>
@@ -108,6 +108,11 @@ const pasos = [
         const estado = estadoSubsistema[subsistema.estado] || estadoSubsistema.diseno;
         return (
           <li class="overflow-hidden rounded-2xl border border-border bg-surface-raised">
+            <details class="group/subsistema">
+              <summary class="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand sm:px-5">
+                <span class="flex min-w-0 items-center gap-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-muted text-brand"><Icon name={subsistema.icon} class="h-4 w-4" /></span><span class="min-w-0"><span class="block truncate text-[10px] font-bold uppercase tracking-widest text-brand">Subsistema {String(indice + 1).padStart(2, '0')} · {estado.etiqueta}</span><strong class="mt-0.5 block truncate text-sm text-text-primary">{subsistema.nombre}</strong></span></span>
+                <span class="flex shrink-0 items-center gap-2 text-[10px] text-text-muted sm:text-xs">{proyectosDelSubsistema.length} {proyectosDelSubsistema.length === 1 ? 'proyecto' : 'proyectos'} <Icon name="chevron-down" class="h-4 w-4 text-brand transition-transform group-open/subsistema:rotate-180" /></span>
+              </summary>
             <div class="grid gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(14rem,0.7fr)_minmax(0,1.7fr)] lg:items-start">
               <a href={subsistema.href} class="group flex min-h-24 items-start gap-3 rounded-xl border border-brand/20 bg-brand-muted/30 p-4 transition-colors hover:border-brand/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                 <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-raised text-brand"><Icon name={subsistema.icon} class="h-5 w-5" /></span>
@@ -180,6 +185,7 @@ const pasos = [
                 <p class="flex min-h-24 items-center rounded-xl border border-dashed border-border bg-surface px-4 py-3 text-sm text-text-muted">No hay proyectos principales publicados en este subsistema.</p>
               )}
             </div>
+            </details>
           </li>
         );
       })}

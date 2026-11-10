@@ -7,7 +7,7 @@ interface Props {
   experimento: Experimento;
   marca: 'granja' | 'meliponas';
   estado?: { label: string; class: string } | null;
-  proyecto?: { titulo: string; href: string; subsistema?: string } | null;
+  proyecto?: { titulo: string; href: string; subsistema?: string; subsistemaHref?: string } | null;
   lineas?: { codigo: string; titulo: string; href: string }[];
 }
 
@@ -51,7 +51,7 @@ const safeHref = (value?: string | null) => !!value && (/^\/(?!\/)/.test(value) 
   <section aria-labelledby="titulo-contexto-experimento" class="rounded-2xl border border-border bg-surface-raised p-5 md:p-6">
     <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Contexto</p><h2 id="titulo-contexto-experimento" class="mt-1 text-xl font-bold text-text-primary">Proyecto y líneas de investigación</h2></div></div>
     <div class="mt-4 grid gap-4 md:grid-cols-2">
-      <div class="rounded-xl border border-border bg-surface p-4"><p class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Proyecto padre</p>{proyecto ? <a href={proyecto.href} class="mt-2 inline-block font-semibold text-brand underline-offset-4 hover:underline">{proyecto.titulo} →</a> : <p class="mt-2 text-sm text-text-muted">{emptyText}</p>}{proyecto?.subsistema && <p class="mt-1 text-xs text-text-muted">Subsistema: {proyecto.subsistema}</p>}</div>
+      <div class="rounded-xl border border-border bg-surface p-4"><p class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Proyecto padre</p>{proyecto ? <a href={proyecto.href} class="mt-2 inline-flex max-w-full rounded-full bg-brand-muted/70 px-3 py-1.5 text-sm font-semibold text-brand hover:bg-brand hover:text-white">Proyecto · {proyecto.titulo}</a> : <p class="mt-2 text-sm text-text-muted">{emptyText}</p>}{proyecto?.subsistema && (proyecto.subsistemaHref ? <a href={proyecto.subsistemaHref} class="mt-2 inline-flex max-w-full rounded-full bg-surface-sunken px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-brand-muted hover:text-brand">Subsistema · {proyecto.subsistema}</a> : <span class="mt-2 inline-flex max-w-full rounded-full bg-surface-sunken px-3 py-1.5 text-xs font-medium text-text-secondary">Subsistema · {proyecto.subsistema}</span>)}</div>
       <div class="rounded-xl border border-border bg-surface p-4"><p class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Líneas vinculadas</p>{lineas.length ? <ul class="mt-2 flex flex-wrap gap-2">{lineas.map((linea) => <li><a href={linea.href} class="inline-flex rounded-full border border-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:border-brand hover:text-brand">{linea.titulo}</a></li>)}</ul> : <p class="mt-2 text-sm text-text-muted">{emptyText}</p>}</div>
     </div>
   </section>

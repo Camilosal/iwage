@@ -105,10 +105,10 @@ describe('candados de apadrinamiento', () => {
     for (const m of ["id: 'apadrinar'", 'Proponer una práctica', 'Investigar o colaborar técnicamente', 'Sumarte a una minga', 'Ofrecer recursos, financiación o inversión']) assert.ok(opciones.includes(m));
   });
 
-  it('la ficha cierra con conocer, analizar y apoyar con candado', () => {
+  it('la ficha cierra con una sola puerta de colaboración y conserva condiciones', () => {
     const ficha = lee('src/pages/granja/experimentos/[slug].astro');
-    assert.ok(ficha.includes('Conoce, analiza, apoya'), 'la ficha no usa el cierre común');
-    assert.ok(ficha.includes('ENLACE_APOYO_FICHA'), 'el cierre no baja al bloque de apoyo');
+    assert.ok(ficha.includes('<ModalFormasApoyo'), 'la ficha no usa el modal común de colaboración');
+    assert.ok(!ficha.includes('Conoce, analiza, apoya'), 'la ficha conserva un cierre repetido');
     assert.ok(ficha.includes('hayCostoApadrinable'), 'falta el candado de costo en el cierre');
     assert.ok(ficha.includes('/granja/bitacora/reglamento-laboratorio-vivo'), 'el cierre no enlaza el reglamento');
   });
@@ -242,16 +242,13 @@ describe('visibilidad del apoyo (banners y marca)', () => {
     assert.ok(c.includes('data-banner-taller'), 'falta la segunda red de expiración en cliente');
   });
 
-  it('la ficha muestra el banner bajo el título solo con apoyo abierto', () => {
+  it('la ficha agrupa el aporte documentado y el modal al final del recorrido', () => {
     const ficha = lee('src/pages/granja/experimentos/[slug].astro');
-    const h1 = ficha.indexOf('{exp.titulo}');
-    const banner = ficha.indexOf('<BannerApoyo variante="ficha"');
-    assert.ok(banner > h1, 'el banner no está debajo del título');
-    assert.ok(ficha.includes('hayCostoApadrinable'), 'el banner no está tras el candado');
-    assert.ok(ficha.includes('costo={costoBanner}'), 'el banner no recibe el costo');
-    assert.ok(ficha.includes('periodo={periodoBanner}'), 'el banner no recibe el periodo');
-    const c = lee('src/components/granja/BannerApoyo.astro');
-    assert.ok(c.includes('bg-brand px-5 py-3 text-white'), 'la variante ficha no usa el sólido de marca');
+    const cierre = ficha.slice(ficha.lastIndexOf('<section class="py-12">'));
+    assert.ok(cierre.includes('<ModalFormasApoyo'), 'el modal no aparece en el cierre común');
+    assert.ok(cierre.includes('<ApoyoExperimento'), 'el aporte con costo documentado no forma parte del cierre');
+    assert.ok(ficha.includes('hayCostoApadrinable'), 'el apoyo no está tras el candado');
+    assert.ok(!ficha.includes('BannerApoyo variante="ficha"'), 'queda un banner de apoyo separado bajo el título');
   });
 
   it('el listado marca Apoyo abierto con el mismo candado de la ficha', () => {

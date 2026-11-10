@@ -1,13 +1,13 @@
 /**
- * Invitaciones sutiles al ecosistema (experimentos + bitácoras).
+ * Invitaciones sutiles al ecosistema en las bitácoras.
  *
  * Un bloque pequeño al final del contenido invita a experiencias, café,
  * meliponario, espacios de gestión o propiedades —según el tema, nunca más
  * de 3 enlaces y sin banners ni precios—. Contrato:
  *  1. Todo href del mapa existe y resolvió 200 (verificado 2026-10-08).
  *  2. Máximo 3 invitaciones por contexto.
- *  3. Cableado en la ficha de experimento y en las otras bitácoras de marca;
- *     Granja prioriza una única invitación a su tienda.
+ *  3. Cableado en las bitácoras de marca; la ficha de experimento usa un solo
+ *     cierre de colaboración mediante el modal común.
  *
  * Correr: `npm test`.
  */
@@ -57,11 +57,10 @@ describe('invitaciones sutiles al ecosistema', () => {
     }
   });
 
-  it('cableado en ficha y bitácoras', () => {
-    assert.ok(
-      lee('src/pages/granja/experimentos/[slug].astro').includes('EcosistemaInvita'),
-      'la ficha no invita',
-    );
+  it('la ficha de experimento conserva un único cierre y las bitácoras invitan', () => {
+    const fichaExperimento = lee('src/pages/granja/experimentos/[slug].astro');
+    assert.ok(fichaExperimento.includes('<ModalFormasApoyo'), 'la ficha no ofrece la puerta común de colaboración');
+    assert.ok(!fichaExperimento.includes('EcosistemaInvita'), 'la ficha conserva un segundo llamado final');
     for (const marca of ['café', 'gestión', 'meliponas', 'naturaleza', 'tierras']) {
       const dir = { café: 'cafe', gestión: 'gestion' }[marca] || marca;
       const fuente = lee(`src/pages/${dir}/bitacora/[slug].astro`);
