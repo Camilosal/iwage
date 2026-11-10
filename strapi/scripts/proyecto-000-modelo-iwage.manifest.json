@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "proyecto": {
+    "codigo": "PRO-000",
+    "slug": "modelo-iwage",
+    "titulo": "Proyecto 0 · Modelo Iwagé",
+    "resumen": "Proyecto madre que define, contrasta y mejora continuamente el modelo Iwagé de laboratorio vivo para pequeños predios.",
+    "reto": "Determinar en qué condiciones un predio pequeño, tomando como referencia aproximadamente 1.000 m², puede operar como laboratorio vivo integrado y sostenible. El reto es establecer qué partes del modelo son técnicamente posibles, cuáles dependen de requisitos legales, qué costos y recursos exigen, qué soluciones tienen una oportunidad comercial y cómo pueden participar aliados y comunidades. Las afirmaciones deben distinguir antecedentes documentales, observaciones del predio y resultados de experimentos.",
+    "objetivo": "Definir y mejorar el modelo Iwagé mediante estudios documentales y pruebas empíricas acotadas en los subsistemas existentes. Integrar sus hallazgos en una arquitectura de trabajo, reglas de evidencia y decisiones de cartera que permitan transferir soluciones con sus condiciones y límites explícitos.",
+    "fase": 1,
+    "estado": "planificado",
+    "orden": 0,
+    "subsistemaPrincipal": "gemelo-digital",
+    "subsistemasRelacionados": [
+      "agroecosistema-productivo",
+      "gestion-hidrica",
+      "energia",
+      "biorefineria-domestica",
+      "bioarquitectura"
+    ],
+    "criteriosExito": [
+      "Modelo v1 documentado con sus seis subsistemas, fuentes, evidencia disponible, supuestos y límites de transferencia identificables.",
+      "Cada frente de viabilidad deja una conclusión inicial trazable, una brecha y una siguiente pregunta con recursos y responsables por definir."
+    ],
+    "lineas": [
+      {
+        "codigo": "MOD-TEC",
+        "titulo": "Modelo técnico y sistémico",
+        "descripcion": "Arquitectura de subsistemas, límites del sistema, flujos e integración de tecnologías apropiadas para pequeños predios.",
+        "orden": 1
+      },
+      {
+        "codigo": "MOD-LEG",
+        "titulo": "Marco legal y regulatorio",
+        "descripcion": "Requisitos aplicables o condicionales por actividad, permisos, responsabilidades y verificaciones pendientes.",
+        "orden": 2
+      },
+      {
+        "codigo": "MOD-ECO",
+        "titulo": "Viabilidad financiera y económica",
+        "descripcion": "Costos, trabajo, ingresos y recursos por fase, diferenciando datos observados de proyecciones y apoyos no confirmados.",
+        "orden": 3
+      },
+      {
+        "codigo": "MOD-MER",
+        "titulo": "Mercado y transferencia",
+        "descripcion": "Necesidades, usuarios, condiciones de entrega y señales de demanda para soluciones respaldadas por evidencia.",
+        "orden": 4
+      },
+      {
+        "codigo": "MOD-SOC",
+        "titulo": "Participación y colaboración",
+        "descripcion": "Formas de vincular aliados, instituciones y comunidad con responsabilidades, reciprocidad, consentimiento y seguridad.",
+        "orden": 5
+      },
+      {
+        "codigo": "MOD-GOB",
+        "titulo": "Metodología, evidencia y gobernanza",
+        "descripcion": "Reglas para formular preguntas, documentar resultados, revisar la cartera y convertir aprendizajes en nuevas decisiones.",
+        "orden": 6
+      }
+    ],
+    "bitacorasRelacionadas": [
+      "los-sistemas-de-la-granja-autosustentable-definicion-estructura-y-componentes",
+      "que-es-realmente-una-granja-autosustentable",
+      "que-es-un-experimento-en-una-granja-autosustentable",
+      "como-se-deben-documentar-los-experimentos",
+      "cuaderno-campo",
+      "reglamento-laboratorio-vivo",
+      "granja-peri-urbana",
+      "estrategia-de-financiacion-por-fases-escalar-sin-pedir-capital-antes-de-tener-ev",
+      "viabilidad-practica",
+      "home-assistant",
+      "edge-computing-rural-como-un-esp32-sobrevive-meses-con-dos-baterias-y-sin-internet-confiable",
+      "sistema-autosustentable-ancla",
+      "diario-sistema-autosustentable",
+      "bioarquitectura-terrenos",
+      "climatizacion-olores",
+      "marco-regulatorio"
+    ],
+    "aprendizajeSintesis": "## El modelo Iwagé\n\nIwagé es un laboratorio vivo que experimenta, documenta y mejora soluciones para aprovechar predios pequeños de manera sostenible, segura, técnicamente accesible y económicamente comprensible. La referencia de aproximadamente 1.000 m² orienta el diseño, pero cada resultado debe declarar las condiciones del lugar donde se obtuvo. La ficha de [Bioarquitectura](/granja/documentacion/bioarquitectura) y sus bitácoras relacionadas aportan antecedentes técnicos del predio.\n\nLa arquitectura de trabajo es **Subsistema → Proyecto experimental → Línea de investigación → Experimento → Evidencia y aprendizajes → Solución → Producto o servicio → Recursos → Nuevas preguntas**. Los subsistemas reúnen funciones permanentes. Cada proyecto plantea un reto y un alcance. Sus líneas ordenan frentes relacionados. Cada experimento contrasta una pregunta concreta. La evidencia conserva fuente, fecha, contexto y límites. Los recursos de productos, servicios y apoyos pueden sostener nuevas pruebas, sin determinar sus conclusiones.\n\n## Principios y método\n\n- Diseñar desde necesidades y condiciones reales del predio. Elegir prácticas o tecnologías por su utilidad, accesibilidad y compatibilidad con el sistema.\n- Separar información publicada, hipótesis, observación de campo, medición y resultado. Una fuente documental no demuestra por sí sola una solución en campo.\n- Cada experimento declara pregunta, hipótesis, protocolo, criterio de éxito, indicadores indispensables, contexto, evidencia y limitaciones. Se registran los errores y resultados no concluyentes.\n- Usar los estados **Planificado**, **En campo** y **Concluido** para describir ejecución. El nivel o tipo de evidencia se registra por separado. Un experimento concluido debe mostrar resultado, aprendizaje, evidencia y límites.\n- Medir solo lo necesario para responder la pregunta. Cada dato cuantitativo debe indicar unidad, período, método y condiciones. Las estimaciones se distinguen de mediciones y registros. No extrapolar más allá de la evidencia disponible.\n\n## Participación, sostenibilidad y gobernanza\n\nLos aliados y participantes acuerdan propósito, aportes, responsabilidades, seguridad, tratamiento de datos y forma de publicar resultados antes de iniciar. La financiación apoya la pregunta y no compra un resultado favorable. La publicación abierta puede admitir revisión factual previa, sin veto sobre las conclusiones. Las solicitudes de apoyo no son acuerdos ni compromisos.\n\nLa cartera se revisa según relevancia del reto, evidencia existente, brechas, recursos disponibles, riesgos y conexiones entre subsistemas. Los productos y servicios se ofrecen cuando su alcance, condiciones y respaldo están documentados. Sus ingresos pueden contribuir a la sostenibilidad del laboratorio y a nuevas pruebas; el apoyo extraordinario se registra por separado de los ingresos operativos.\n\nEste proyecto integra aprendizajes de los proyectos actuales sin reemplazar sus experimentos ni borrar sus vínculos. La evidencia puede llegar desde [Meliponario Iwagé](/granja/proyectos/meliponario-iwage), [Producción avícola eficiente](/granja/proyectos/produccion-avicola-eficiente), [Huerta intensiva](/granja/proyectos/huerta-intensiva-pequena-escala), [Recuperación de nutrientes](/granja/proyectos/recuperacion-nutrientes-compostaje), [Uso eficiente del agua](/granja/proyectos/uso-eficiente-agua-produccion-agricola), [Bioconversión](/granja/proyectos/bioconversion-mosca-soldado-negra), [Integración de aves, cultivos y compostaje](/granja/proyectos/integracion-aves-cultivos-compostaje), [Agroforestería](/granja/proyectos/agroforesteria-productiva-biodiversidad) y [Abastecimiento energético](/granja/proyectos/abastecimiento-energetico-autonomo). Sus resultados abren nuevas preguntas y actualizan el modelo cuando existe evidencia suficiente.",
+    "documentosAntecedentes": [
+      {
+        "slug": "gemelo-digital-granja",
+        "tipoContenido": "documentacion",
+        "rutaCanonica": "/granja/sistema/gemelo-digital"
+      },
+      {
+        "slug": "marco-regulatorio-sistema-autosustentable",
+        "tipoContenido": "documentacion",
+        "rutaCanonica": "/granja/bitacora"
+      },
+      {
+        "slug": "modelo-financiero-granja-peri-urbana",
+        "tipoContenido": "documentacion",
+        "rutaCanonica": "/granja/proyectos"
+      }
+    ],
+    "experimentos": [
+      {
+        "codigo": "EXP-P0-01",
+        "slug": "caracterizacion-tecnica-modelo-iwage",
+        "titulo": "Caracterización técnica y mapa de relaciones del modelo Iwagé",
+        "extracto": "Reconstruir la arquitectura técnica de Iwagé y sus flujos con fuentes y límites trazables.",
+        "linea": "MOD-TEC",
+        "pregunta": "¿Cómo se relacionan los seis subsistemas de Iwagé, qué funciones cumplen y qué evidencia disponible respalda sus conexiones?",
+        "hipotesis": "Un inventario del predio y la revisión de sus registros permiten construir un mapa funcional útil si cada relación se vincula a una observación, medición o documento y se hacen visibles los vacíos.",
+        "protocolo": "Revisar los registros publicados y la documentación técnica por subsistema. Hacer un recorrido de inventario del predio y registrar componentes, entradas, salidas, dependencias y condiciones de operación que puedan observarse. Distinguir cada dato como medición, observación, documento o pendiente. Contrastar el mapa digital con las condiciones del lugar y documentar discrepancias antes de proponer mejoras.",
+        "criterioExito": "Mapa técnico v1 con los seis subsistemas, sus relaciones respaldadas, fuentes y vacíos de evidencia identificados.",
+        "indicadores": [
+          "Relaciones del mapa asociadas a fuente y tipo de soporte",
+          "Vacíos técnicos que cambian una decisión identificados"
+        ],
+        "evidenciaResumen": "Tipo de evidencia previsto: inventario y observación del predio, registros de operación, diagramas y bitácoras técnicas. La ejecución de este experimento aún no está documentada. Los documentos vinculados funcionan como antecedentes que deben contrastarse.",
+        "limitaciones": "El inventario describe Iwagé en el período observado y no establece que otra finca tenga iguales condiciones. No se completarán valores que no aparezcan en registros o mediciones.",
+        "bitacoras": [
+          "los-sistemas-de-la-granja-autosustentable-definicion-estructura-y-componentes",
+          "que-es-realmente-una-granja-autosustentable",
+          "home-assistant",
+          "edge-computing-rural-como-un-esp32-sobrevive-meses-con-dos-baterias-y-sin-internet-confiable",
+          "sistema-autosustentable-ancla",
+          "bioarquitectura-terrenos",
+          "climatizacion-olores"
+        ]
+      },
+      {
+        "codigo": "EXP-P0-02",
+        "slug": "matriz-legal-regulatoria-modelo-iwage",
+        "titulo": "Matriz de requisitos legales y regulatorios",
+        "extracto": "Identificar qué requisitos podrían aplicar a las actividades actuales y planificadas de Iwagé.",
+        "linea": "MOD-LEG",
+        "pregunta": "¿Qué requisitos legales y regulatorios aplican o podrían aplicar a cada actividad productiva, de investigación, formación, participación y comercialización de Iwagé?",
+        "hipotesis": "Una matriz por actividad, territorio y condición permite diferenciar obligaciones confirmadas, requisitos condicionales y preguntas que requieren validación con una fuente oficial o autoridad competente.",
+        "protocolo": "Inventariar actividades actuales y propuestas sin tratarlas como equivalentes. Consultar normas y fuentes oficiales vigentes para la jurisdicción y actividad correspondiente. Registrar fuente, fecha de consulta, supuesto de aplicabilidad, evidencia documental existente, trámite o concepto pendiente y responsable de verificarlo. Señalar cuándo se necesita criterio profesional o consulta ante la autoridad.",
+        "criterioExito": "Matriz versionada que separa requisitos confirmados, condicionales y pendientes, con fuente oficial y fecha de revisión.",
+        "indicadores": [
+          "Requisitos con actividad, jurisdicción, fuente y fecha trazables"
+        ],
+        "evidenciaResumen": "Tipo de evidencia previsto: normas y guías oficiales, documentos de permisos o registros y respuestas institucionales cuando se obtengan. El documento regulatorio existente es un antecedente por revisar, no una certificación de cumplimiento ni asesoría jurídica.",
+        "limitaciones": "La aplicación puede depender de ubicación, escala, actividad y cambios normativos. El análisis documental no sustituye un concepto profesional ni una respuesta de la autoridad competente.",
+        "bitacoras": [
+          "marco-regulatorio"
+        ]
+      },
+      {
+        "codigo": "EXP-P0-03",
+        "slug": "viabilidad-financiera-fases-modelo-iwage",
+        "titulo": "Viabilidad financiera por fases del laboratorio vivo",
+        "extracto": "Separar costos observados, trabajo, ingresos y necesidades de recursos a lo largo de las fases.",
+        "linea": "MOD-ECO",
+        "pregunta": "¿Qué costos operativos y de experimentación debe cubrir cada fase, y qué combinación documentada de ingresos y apoyos puede sostenerla?",
+        "hipotesis": "Separar costos, tiempo de trabajo, ingresos operativos y apoyos extraordinarios por subsistema y período permitirá localizar brechas de caja sin presentar proyecciones como resultados reales.",
+        "protocolo": "Definir períodos comparables y fuentes disponibles. Revisar comprobantes, registros de compras, mantenimiento, horas de trabajo e ingresos efectivamente recibidos. Separar cifras registradas, estimaciones y datos faltantes. Modelar escenarios por fases y someter los supuestos más sensibles a revisión antes de usarlos para decisiones o convocatorias.",
+        "criterioExito": "Modelo financiero por fases que distingue cifras observadas, estimaciones, costos aún desconocidos, ingresos y apoyos no confirmados.",
+        "indicadores": [
+          "Rubros con monto, período y fuente clasificados como observado, estimado o pendiente"
+        ],
+        "evidenciaResumen": "Tipo de evidencia previsto: comprobantes y registros internos, tiempos de trabajo, ventas confirmadas y reglas publicadas de instrumentos de financiación. Las bitácoras vinculadas son antecedentes, no estados financieros auditados ni resultados de rentabilidad.",
+        "limitaciones": "No se afirmarán ROI, rentabilidad, elegibilidad a financiación ni ingresos futuros sin registros y condiciones verificables. Las proyecciones dependerán de supuestos que se deben publicar.",
+        "bitacoras": [
+          "granja-peri-urbana",
+          "estrategia-de-financiacion-por-fases-escalar-sin-pedir-capital-antes-de-tener-ev",
+          "viabilidad-practica"
+        ]
+      },
+      {
+        "codigo": "EXP-P0-04",
+        "slug": "demanda-transferencia-soluciones-iwage",
+        "titulo": "Demanda y transferencia de soluciones Iwagé",
+        "extracto": "Contrastar qué soluciones documentadas serían útiles para otros predios y bajo qué condiciones podrían ofrecerse.",
+        "linea": "MOD-MER",
+        "pregunta": "¿Qué necesidades de usuarios o predios pequeños pueden atender las soluciones de Iwagé que ya tengan evidencia y condiciones de entrega definidas?",
+        "hipotesis": "Una oferta vinculada a un problema concreto, resultados observables, límites y costo de implementación genera señales de interés más interpretables que presentar el modelo completo como una solución genérica.",
+        "protocolo": "Inventariar soluciones candidatas y el nivel de evidencia que cada una tiene. Delimitar los usuarios y problemas a los que podrían responder. Preparar descripciones breves con condiciones, costos conocidos y asuntos por confirmar. Contrastar esas propuestas mediante conversaciones exploratorias consentidas y registrar objeciones, interés y condiciones de compra o uso. No cobrar, prometer resultados ni llamar validación de mercado a una exploración inicial.",
+        "criterioExito": "Cartera corta de soluciones candidatas vinculadas a evidencia, usuario, condiciones de entrega y siguiente prueba de demanda.",
+        "indicadores": [
+          "Soluciones candidatas con respaldo, usuario, condiciones y brecha de demanda descritos"
+        ],
+        "evidenciaResumen": "Tipo de evidencia previsto: registros de entrevistas consentidas, observaciones de uso, costos de entrega, solicitudes recibidas y ventas efectivamente confirmadas. Aún no se ha documentado aquí una prueba de demanda.",
+        "limitaciones": "Las conversaciones exploratorias no representan por sí solas un mercado ni pronostican ventas. La oferta debe respetar el alcance y las limitaciones de la evidencia disponible.",
+        "bitacoras": []
+      },
+      {
+        "codigo": "EXP-P0-05",
+        "slug": "participacion-alianzas-reciprocidad-iwage",
+        "titulo": "Participación, alianzas y reciprocidad",
+        "extracto": "Definir formas de colaboración seguras y útiles para participantes, aliados e Iwagé.",
+        "linea": "MOD-SOC",
+        "pregunta": "¿Qué formas de participación aportan al aprendizaje del laboratorio y ofrecen responsabilidades, condiciones y beneficios recíprocos comprensibles?",
+        "hipotesis": "Delimitar por escrito la pregunta, tareas, tiempos, acompañamiento, seguridad, tratamiento de datos y publicación reduce ambigüedades entre Iwagé y quienes colaboran.",
+        "protocolo": "Mapear participantes y tipos de colaboración posibles, incluidos prácticas, investigación, minga, alianzas y aportes. Revisar qué capacidad de supervisión y seguridad existe antes de ofrecer cupos o convocatorias. Contrastar el reglamento con conversaciones exploratorias y documentar consentimiento, responsabilidades, protección de datos, reconocimiento y mecanismos de cierre. No anunciar cupos o acuerdos antes de confirmarlos.",
+        "criterioExito": "Protocolo de participación con propósito, responsabilidades, consentimiento, seguridad, uso de datos y devolución para cada vía.",
+        "indicadores": [
+          "Vías de participación con condiciones y responsable por definir expresados de forma clara"
+        ],
+        "evidenciaResumen": "Tipo de evidencia previsto: reglamento institucional, acuerdos firmados cuando existan y notas de consultas consentidas. El reglamento publicado es el punto de partida que se revisará, no prueba de que una alianza o participación haya ocurrido.",
+        "limitaciones": "La participación está sujeta a consentimiento, capacidad real de acompañamiento y requisitos institucionales o de seguridad aplicables. Una invitación no equivale a un acuerdo.",
+        "bitacoras": [
+          "reglamento-laboratorio-vivo"
+        ]
+      },
+      {
+        "codigo": "EXP-P0-06",
+        "slug": "metodologia-gobernanza-cartera-iwage",
+        "titulo": "Metodología y gobernanza de la cartera",
+        "extracto": "Acordar cómo se formulan, revisan y cierran experimentos y cómo sus hallazgos cambian la cartera.",
+        "linea": "MOD-GOB",
+        "pregunta": "¿Qué reglas mínimas permiten distinguir una propuesta de un ensayo en curso, sostener conclusiones con evidencia y decidir qué pregunta sigue?",
+        "hipotesis": "Una ficha metodológica ligera, con pregunta, protocolo, criterio, evidencia, limitaciones y decisión explícitos, hace más legible y revisable la cartera sin imponer indicadores que no ayuden a decidir.",
+        "protocolo": "Auditar las guías y fichas existentes. Comparar los campos usados por bitácoras, proyectos, experimentos y evidencias. Definir criterios de ingreso, seguimiento y cierre; reglas para autoría, publicación abierta, revisión, actualización, seguridad y datos personales; y una revisión periódica de recursos y preguntas abiertas. Probar las reglas en el Proyecto 0 y ajustar según fricciones observadas.",
+        "criterioExito": "Guía de cartera aplicada a los seis experimentos iniciales con estados y tipos de evidencia inequívocos y decisiones de seguimiento registrables.",
+        "indicadores": [
+          "Fichas con pregunta, método, criterio, fuente, limitaciones y próxima decisión trazables"
+        ],
+        "evidenciaResumen": "Tipo de evidencia previsto: guías actuales, registros de decisiones, fichas de cartera y revisión con participantes pertinentes. Los documentos existentes son material de análisis, no evidencia de que el proceso ya haya sido validado.",
+        "limitaciones": "La guía es una primera versión operativa y debe revisarse con el uso. La consistencia documental no demuestra por sí sola viabilidad técnica, social, legal o económica.",
+        "bitacoras": [
+          "que-es-un-experimento-en-una-granja-autosustentable",
+          "como-se-deben-documentar-los-experimentos",
+          "cuaderno-campo",
+          "diario-sistema-autosustentable"
+        ]
+      }
+    ]
+  }
+}

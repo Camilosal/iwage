@@ -41,6 +41,8 @@ scripts/
 strapi/scripts/*
 !strapi/scripts/capas-investigacion.manifest.json
 !strapi/scripts/migrar-capas-investigacion.mjs
+!strapi/scripts/proyecto-000-modelo-iwage.manifest.json
+!strapi/scripts/publicar-proyecto-000-modelo-iwage.cjs
 /.superpowers/
 
 # Andamios de trabajo de este proyecto (116 MB): capturas, renders y PNG sin procesar que el
