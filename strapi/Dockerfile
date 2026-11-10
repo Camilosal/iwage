@@ -12,5 +12,8 @@ RUN npm run build
 # (production) loads them from dist/src/api/*/content-types/*/schema.json.
 # Copy them over, preserving the directory structure.
 RUN cd src && find . -name "schema.json" -exec sh -c 'mkdir -p "$(dirname "../dist/src/$1")" && cp "$1" "../dist/src/$1"' _ {} \;
+# Strapi's TypeScript build also omits component definitions. Copy their JSON
+# schemas so production metadata can resolve component attributes on startup.
+RUN cd src && find components -type f -name "*.json" -exec sh -c 'mkdir -p "$(dirname "../dist/src/$1")" && cp "$1" "../dist/src/$1"' _ {} \;
 EXPOSE 1337
 CMD ["npm", "run", "start"]
