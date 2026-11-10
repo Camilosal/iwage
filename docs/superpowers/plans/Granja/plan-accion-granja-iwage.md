@@ -180,14 +180,14 @@ Registro de avance. Actualizar el estado de cada tarea y la fecha de cierre.
 | F1-A1 | agente | hecha | 2026-10-08 | Stats reemplazados por conteos vivos (H). |
 | F1-A2 | | pendiente | | |
 | F1-A3 | H | hecha | 2026-10-08 | H eligió conteos Strapi en vivo en vez de tabla HA. |
-| F1-A4 | | pendiente | | |
+| F1-A4 | agente | lista | 2026-11-09 | Conteos derivados de Strapi en la solicitud y animados al entrar en vista; requiere rebuild del frontend para llegar a producción. |
 | F2-A1 | | pendiente | | |
 | F2-A2 | | pendiente | | |
 | F2-A3 | agente | hecha | 2026-10-08 | Sección data-driven (solo con descartados). |
 | F3-A1 | agente | hecha | 2026-10-08 | Tipos subsistema + flujo-granja en Strapi. |
 | F3-A2 | agente | hecha | 2026-10-08 | 6 subsistemas + 9 flujos publicados; H aprobó flujos. |
 | F3-A3 | agente | hecha | 2026-10-08 | MapaOrganismo SSR + filtros progresivos en /granja. |
-| F3-A4 | | pendiente | | |
+| F3-A4 | agente | lista | 2026-11-09 | Colores semánticos, tipografía del sitio, foco visible y controles táctiles del mapa; falta actualizar la imagen frontend en producción. |
 | F3-A5 | agente | hecha | 2026-10-08 | Eventos mapa_organo/mapa_filtro a Swetrix (blindados); H los ve en reportes. |
 | F3-A6 | | pendiente | | |
 | F4-A1 | agente+H | parcial | 2026-10-08 | Estructural implementado (marcado+resultado+lección); falta el fino agronómico (H). |
@@ -197,11 +197,11 @@ Registro de avance. Actualizar el estado de cada tarea y la fecha de cierre.
 | F4-A5 | | pendiente | | |
 | F4-A6 | agente | hecha | 2026-10-08 | Barra X/Y con enum estado_experimento (H usa el enum). |
 | F5-A1 | agente | hecha | 2026-10-08 | Caja artículo→experimento→pilar en bitácora. |
-| F5-A2 | | pendiente | | |
+| F5-A2 | agente | parcial | 2026-11-09 | `Article.about` ya sale en el esquema; `citation` necesita referencias estructuradas y `Dataset` depende de CSV reales (F5-A3). |
 | F5-A3 | agente | lista | 2026-10-08 | Cableado verificado ida y vuelta; faltan los CSV reales de HA (A-Datos). |
-| F5-A4 | | pendiente | | |
+| F5-A4 | agente | lista | 2026-11-09 | BreadcrumbList en BrandLayout y sitemap dinámico con rutas de Strapi; falta actualizar la imagen frontend en producción. |
 | F5-A5 | | pendiente | | |
-| F6-A1 | | pendiente | | |
-| F6-A2 | | pendiente | | |
-| F6-A3 | | pendiente | | |
+| F6-A1 | agente | lista | 2026-11-09 | Movimiento reducido y contenido visible sin JavaScript; mapa con foco, contraste y objetivos táctiles. Falta actualizar la imagen frontend en producción. |
+| F6-A2 | agente | lista | 2026-11-09 | Accesos directos para leer y suscribirse; la página de Servicios ordena visita, taller e implementación. Falta actualizar la imagen frontend en producción. |
+| F6-A3 | agente | lista | 2026-11-09 | La ficha de Servicios enlaza el taller al experimento real del meliponario. Falta actualizar la imagen frontend en producción. |
 | F6-A4 | — | hecha | 2026-10-08 | Ya existía en bitácora/experimentos (verificado). |

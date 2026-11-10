@@ -9,7 +9,7 @@ Documentos de diseño: `PARCHE-orden-unificada-reservas.md` (paso 1) y
 Aplicar `PARCHE-orden-unificada-reservas.md`: líneas `aporte-<slug>` en
 `POST /api/ordenes` (edits 2a-2g) + `GET /api/aportes/suma?experimento=<slug>`.
 Reglas: la suma cuenta solo `pago.estado === 'aprobado'`; sin IVA en el aporte
-hasta el concepto del contador. Sin esto no hay barra verificada ni códigos.
+(concepto contador 2026-10-09: patrocinio). Sin esto no hay barra verificada ni códigos.
 
 ## 2. Emisión del Código Amigo en el webhook
 
@@ -36,8 +36,9 @@ descuenta de la suma y del tramo.
 ## 4. Reporte mensual para el contador
 
 Agregado por mes: reconocimientos entregados por tipo y costo. Soporte del gasto
-de atención/cortesía. Bloqueado además por el concepto del contador (pregunta 3:
-cómo se declara el ingreso del aporte; pregunta 5 si se activa Código Valor).
+de atención/cortesía. Concepto del contador recibido 2026-10-09: (1) el aporte
+es patrocinio; (2) el detalle va como gasto de atención, sin factura de venta;
+(3) no es donación certificada, sin deducción; (4) Código Valor no se activa.
 
 ## 5. Claves Bold sandbox + prueba de punta a punta
 
