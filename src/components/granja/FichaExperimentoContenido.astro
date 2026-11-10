@@ -1,0 +1,107 @@
+---
+import MediaGallery from '@/components/shared/MediaGallery.astro';
+import { renderMarkdown } from '@/lib/render-markdown';
+import { SECTIONS, formatFecha, type Experimento } from '@/lib/granja-experimentos';
+
+interface Props {
+  experimento: Experimento;
+  marca: 'granja' | 'meliponas';
+  estado?: { label: string; class: string } | null;
+  proyecto?: { titulo: string; href: string; subsistema?: string } | null;
+  lineas?: { codigo: string; titulo: string; href: string }[];
+}
+
+const { experimento: exp, marca, estado = null, proyecto = null, lineas = [] } = Astro.props;
+const markdown = (value?: string | null) => value?.trim() ? renderMarkdown(value, { marca }) : '';
+const evidencias = exp.evidencias ?? [];
+const indicadores = (exp.indicadores ?? []).filter(Boolean);
+const documentos = [
+  { titulo: 'Fuentes documentales', items: exp.documentos_fuente ?? [] },
+  { titulo: 'Documentación generada', items: exp.documentos_generados ?? [] },
+  { titulo: 'Archivos relacionados', items: exp.documentos ?? [] },
+];
+const campoEstado = estado?.label || (exp.estado ? exp.estado.replace(/-/g, ' ') : 'Sin registrar');
+const camposDiseno = [
+  { titulo: 'Protocolo', contenido: exp.protocolo },
+  { titulo: 'Criterio de éxito', contenido: exp.criterio_exito },
+  { titulo: 'Indicadores', lista: indicadores },
+  { titulo: 'Período', contenido: exp.periodo },
+  { titulo: 'Limitaciones', contenido: exp.limitaciones },
+  { titulo: 'Resumen de evidencia', contenido: exp.evidencia_resumen },
+  { titulo: 'Criterio de validación', contenido: exp.criterio_validacion },
+  { titulo: 'Contexto de campo', contenido: exp.contexto_campo },
+  { titulo: 'Nivel de evidencia', contenido: exp.nivel_evidencia?.replace(/_/g, ' ') },
+];
+const emptyText = 'Aún no documentado en el CMS.';
+const safeHref = (value?: string | null) => !!value && (/^\/(?!\/)/.test(value) || /^https?:\/\//i.test(value));
+---
+
+<div class="space-y-8">
+  <section id="en-una-mirada" aria-labelledby="titulo-en-una-mirada" class="scroll-mt-24 overflow-hidden rounded-2xl border border-brand/20 bg-brand-muted/25">
+    <div class="border-b border-brand/10 px-5 py-4 md:px-6"><p class="text-xs font-semibold uppercase tracking-widest text-brand">En una mirada</p><h2 id="titulo-en-una-mirada" class="mt-1 text-lg font-bold text-text-primary">Estado y datos clave</h2></div>
+    <dl class="grid grid-cols-2 divide-x divide-y divide-brand/10 sm:grid-cols-3 lg:grid-cols-5">
+      <div class="p-4"><dt class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Estado</dt><dd class="mt-2"><span class:list={['inline-flex rounded-full px-2.5 py-1 text-xs font-semibold', estado?.class || 'bg-surface-raised text-text-secondary']}>{campoEstado}</span></dd></div>
+      <div class="p-4"><dt class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Período</dt><dd class="mt-2 text-sm font-semibold text-text-primary">{exp.periodo || 'Sin definir'}</dd></div>
+      <div class="p-4"><dt class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Indicadores</dt><dd class="mt-2 text-sm font-semibold text-text-primary">{indicadores.length ? `${indicadores.length} registrados` : 'Pendientes'}</dd></div>
+      <div class="p-4"><dt class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Evidencias</dt><dd class="mt-2 text-sm font-semibold text-text-primary">{evidencias.length ? `${evidencias.length} registros` : exp.evidencia_resumen ? 'Resumen registrado' : 'Pendientes'}</dd></div>
+      <div class="p-4"><dt class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Líneas</dt><dd class="mt-2 text-sm font-semibold text-text-primary">{lineas.length || 'Pendientes'}</dd></div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="titulo-contexto-experimento" class="rounded-2xl border border-border bg-surface-raised p-5 md:p-6">
+    <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Contexto</p><h2 id="titulo-contexto-experimento" class="mt-1 text-xl font-bold text-text-primary">Proyecto y líneas de investigación</h2></div></div>
+    <div class="mt-4 grid gap-4 md:grid-cols-2">
+      <div class="rounded-xl border border-border bg-surface p-4"><p class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Proyecto padre</p>{proyecto ? <a href={proyecto.href} class="mt-2 inline-block font-semibold text-brand underline-offset-4 hover:underline">{proyecto.titulo} →</a> : <p class="mt-2 text-sm text-text-muted">{emptyText}</p>}{proyecto?.subsistema && <p class="mt-1 text-xs text-text-muted">Subsistema: {proyecto.subsistema}</p>}</div>
+      <div class="rounded-xl border border-border bg-surface p-4"><p class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Líneas vinculadas</p>{lineas.length ? <ul class="mt-2 flex flex-wrap gap-2">{lineas.map((linea) => <li><a href={linea.href} class="inline-flex rounded-full border border-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:border-brand hover:text-brand">{linea.titulo}</a></li>)}</ul> : <p class="mt-2 text-sm text-text-muted">{emptyText}</p>}</div>
+    </div>
+  </section>
+
+  <section aria-labelledby="titulo-pregunta-experimento" class="rounded-2xl border border-brand/20 bg-brand-muted/20 p-5 md:p-6">
+    <p class="text-xs font-semibold uppercase tracking-widest text-brand">Pregunta de investigación</p><h2 id="titulo-pregunta-experimento" class="sr-only">Pregunta de investigación</h2>
+    {exp.pregunta ? <div class="article-body mt-3 text-lg font-medium leading-relaxed text-text-primary" set:html={markdown(exp.pregunta)} /> : <p class="mt-3 text-sm text-text-muted">{emptyText}</p>}
+  </section>
+
+  <section aria-labelledby="titulo-diseno-experimento" class="scroll-mt-24">
+    <div class="mb-4"><p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Diseño y seguimiento</p><h2 id="titulo-diseno-experimento" class="mt-1 text-2xl font-bold text-text-primary">Protocolo, indicadores y período</h2></div>
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {camposDiseno.map((campo) => <article class="rounded-xl border border-border bg-surface-raised p-4">
+        <h3 class="text-sm font-semibold text-text-primary">{campo.titulo}</h3>
+        {campo.lista?.length ? <ul class="mt-2 flex flex-wrap gap-1.5">{campo.lista.map((item) => <li class="rounded-md bg-brand-muted/60 px-2.5 py-1.5 text-xs text-text-secondary">{item}</li>)}</ul>
+          : campo.contenido ? <div class="article-body mt-2 text-sm leading-relaxed text-text-secondary" set:html={markdown(campo.contenido)} />
+          : <p class="mt-2 text-sm text-text-muted">{emptyText}</p>}
+      </article>)}
+    </div>
+  </section>
+
+  <section aria-labelledby="titulo-relato-experimento" class="scroll-mt-24">
+    <div class="mb-4"><p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Proceso y aprendizaje</p><h2 id="titulo-relato-experimento" class="mt-1 text-2xl font-bold text-text-primary">Registro de la experiencia</h2></div>
+    <div class="grid gap-3 md:grid-cols-2">
+      {SECTIONS.map((section, index) => {
+        const contenido = (exp as any)[section.field] as string | null;
+        return <article id={`ficha-${section.key}`} class="scroll-mt-24 rounded-xl border border-border bg-surface-raised p-4 md:p-5">
+          <div class="flex items-center gap-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-muted font-mono text-xs font-bold text-brand">{String(index + 1).padStart(2, '0')}</span><div><h3 class="font-semibold text-text-primary">{section.heading}</h3><p class="text-xs text-text-muted">{section.desc}</p></div></div>
+          {contenido?.trim() ? <div class="article-body mt-4 text-sm leading-relaxed text-text-secondary" set:html={markdown(contenido)} /> : <p class="mt-4 rounded-lg bg-surface-sunken p-3 text-sm text-text-muted">{emptyText}</p>}
+        </article>;
+      })}
+    </div>
+  </section>
+
+  <section id="evidencias-experimento" class="scroll-mt-24" aria-labelledby="titulo-evidencias-experimento">
+    <div class="mb-4"><p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Respaldo</p><h2 id="titulo-evidencias-experimento" class="mt-1 text-2xl font-bold text-text-primary">Evidencias de ejecución y hallazgos</h2></div>
+    {evidencias.length ? <div class="grid gap-3 md:grid-cols-2">{evidencias.map((evidencia) => <article class="rounded-xl border border-border bg-surface-raised p-4">
+      <div class="flex flex-wrap gap-2 text-xs text-text-muted">{evidencia.codigo && <span class="font-mono font-semibold">{evidencia.codigo}</span>}{evidencia.tipo && <span>{evidencia.tipo}</span>}{evidencia.fecha && <time>{formatFecha(evidencia.fecha)}</time>}</div>
+      <h3 class="mt-2 font-semibold text-text-primary">{safeHref(evidencia.enlace) ? <a class="text-brand underline-offset-4 hover:underline" href={evidencia.enlace} target={evidencia.enlace?.startsWith('http') ? '_blank' : undefined} rel={evidencia.enlace?.startsWith('http') ? 'noopener noreferrer' : undefined}>{evidencia.titulo}</a> : evidencia.titulo}</h3>
+      {evidencia.descripcion && <div class="article-body mt-2 text-sm leading-relaxed text-text-secondary" set:html={markdown(evidencia.descripcion)} />}
+      {evidencia.archivo?.length ? <ul class="mt-3 space-y-1">{evidencia.archivo.filter(a => safeHref(a.url)).map((archivo) => <li><a class="text-sm text-brand underline-offset-4 hover:underline" href={archivo.url} target="_blank" rel="noopener noreferrer">{archivo.name || 'Abrir evidencia'} ↗</a></li>)}</ul> : null}
+    </article>)}</div> : <p class="rounded-xl border border-dashed border-border bg-surface-raised p-4 text-sm text-text-muted">{emptyText} No hay registros de evidencia asociados todavía.</p>}
+  </section>
+
+  <section id="galeria-experimento" class="scroll-mt-24" aria-label="Galería audiovisual del experimento">
+    {exp.galeria?.length ? <MediaGallery items={exp.galeria} title={`Galería audiovisual · ${exp.titulo}`} columns={3} /> : <div class="rounded-xl border border-dashed border-border bg-surface-raised p-4"><h2 class="font-semibold text-text-primary">Galería audiovisual</h2><p class="mt-2 text-sm text-text-muted">{emptyText} Las imágenes y videos aparecerán aquí cuando estén asociados desde el CMS.</p></div>}
+  </section>
+
+  <section id="documentos-experimento" class="scroll-mt-24" aria-labelledby="titulo-documentos-experimento">
+    <div class="mb-4"><p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Archivo asociado</p><h2 id="titulo-documentos-experimento" class="mt-1 text-2xl font-bold text-text-primary">Fuentes y documentos</h2></div>
+    <div class="grid gap-3 md:grid-cols-3">{documentos.map((grupo) => <article class="rounded-xl border border-border bg-surface-raised p-4"><div class="flex items-center justify-between gap-2"><h3 class="font-semibold text-text-primary">{grupo.titulo}</h3><span class="rounded-full bg-surface-sunken px-2 py-1 text-xs text-text-muted">{grupo.items.length}</span></div>{grupo.items.length ? <ul class="mt-3 space-y-2">{grupo.items.map((documento) => safeHref(documento.url) ? <li><a href={documento.url} target={documento.url.startsWith('http') ? '_blank' : undefined} rel={documento.url.startsWith('http') ? 'noopener noreferrer' : undefined} class="break-words text-sm text-brand underline-offset-4 hover:underline">{documento.name || 'Abrir documento'} ↗</a></li> : null)}</ul> : <p class="mt-3 text-sm text-text-muted">{emptyText}</p>}</article>)}</div>
+  </section>
+</div>

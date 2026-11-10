@@ -5,135 +5,156 @@ interface Props {
   entidad: 'proyecto' | 'experimento';
   slug: string;
   titulo: string;
+  marca?: 'granja' | 'meliponas';
   tieneCostoDocumentado?: boolean;
 }
 
-const { entidad, slug, titulo, tieneCostoDocumentado = false } = Astro.props;
+const { entidad, slug, titulo, marca = 'granja', tieneCostoDocumentado = false } = Astro.props;
 const idSeguro = `${entidad}-${slug}`.replace(/[^a-zA-Z0-9_-]/g, '-');
-const contacto = (tipo: string, modalidad?: string) => {
-  const params = new URLSearchParams({
-    tipo,
-    referencia_tipo: entidad,
-    referencia_slug: slug,
-    referencia_titulo: titulo,
-  });
-  if (modalidad) params.set('modalidad', modalidad);
-  return `/granja/contacto?${params.toString()}#formulario`;
-};
-
 const opciones = [
-  {
-    id: 'apadrinar', titulo: 'Financiar esta pregunta', resumen: tieneCostoDocumentado ? 'Aporte directo con costo publicado.' : 'Conversar sobre financiación o recursos.', icono: 'heart-handshake',
-    condicion: tieneCostoDocumentado
-      ? 'El valor y el período están documentados en esta ficha. El aporte es voluntario y desinteresado; no compra un producto, servicio ni resultado. Iwagé no lo ofrece como donación certificada ni promete beneficios tributarios. Publicamos el avance y el resultado, sea cual sea.'
-      : 'Esta ficha todavía no tiene un costo publicado, así que no recibe aportes directos. Puedes proponer financiación o recursos; la solicitud no es un cobro ni confirma que el apoyo haya sido aceptado.',
-    cta: tieneCostoDocumentado ? 'Ver costo y elegir aporte' : 'Proponer financiación o recursos',
-    href: tieneCostoDocumentado ? '#apoyo-experimento' : contacto('alianza', 'financiacion'),
-  },
-  {
-    id: 'practicas', titulo: 'Proponer una práctica', resumen: 'Una persona, una pregunta y un entregable publicable.', icono: 'graduation-cap',
-    condicion: 'La propuesta se revisa antes de acordar un cupo. El inicio requiere institución, convenio, tutoría y condiciones de seguridad aplicables. El entregable y sus resultados se publican en abierto; enviar la solicitud no reserva una práctica.',
-    cta: 'Presentar propuesta de práctica', href: contacto('practicas'),
-  },
-  {
-    id: 'investigar', titulo: 'Investigar o colaborar técnicamente', resumen: 'Acordar pregunta, alcance, recursos y entregable.', icono: 'flask-conical',
-    condicion: 'Primero revisamos pregunta, datos disponibles, alcance, tiempo de acompañamiento y costos. Si procede, enviamos una propuesta escrita antes de iniciar. No hay tarifa publicada para esta ficha ni se cobra por solicitar información. El informe se publica en abierto: puede acordarse una revisión previa breve, nunca un veto.',
-    cta: 'Describir una colaboración', href: contacto('investigacion'),
-  },
-  {
-    id: 'minga', titulo: 'Sumarte a una minga', resumen: 'Dejar interés para una tarea y fecha por definir.', icono: 'users',
-    condicion: 'No hay voluntariado permanente ni cupos abiertos por defecto. Este formulario solo registra interés; no confirma jornada ni asistencia. Cada convite requiere tarea, fecha, cupo, inducción y medidas de bioseguridad definidas antes de invitar.',
-    cta: 'Dejar mi interés', href: contacto('voluntariado'),
-  },
-  {
-    id: 'alianza', titulo: 'Ofrecer recursos, financiación o inversión', resumen: 'Equipos, materiales, conocimiento, convocatorias o capital.', icono: 'handshake',
-    condicion: 'La conversación es exploratoria. No implica aceptación, exclusividad, participación societaria, rentabilidad ni devolución. Antes de cualquier compromiso se revisan objetivos, uso de recursos, independencia de resultados, publicación abierta y condiciones por escrito. No se prometen retornos.',
-    cta: 'Describir una propuesta de alianza', href: contacto('alianza'),
-  },
+  { id: 'apadrinar', tipo: 'alianza', modalidad: 'financiacion', titulo: 'Financiar esta pregunta', resumen: tieneCostoDocumentado ? 'Aporte asociado a un costo y período documentados.' : 'Conversar sobre financiación o recursos.', icono: 'heart-handshake', condicion: tieneCostoDocumentado ? 'El valor y el período están documentados en esta ficha. El aporte es voluntario y desinteresado; no compra un producto, servicio ni resultado. Iwagé no lo ofrece como donación certificada ni promete beneficios tributarios. Publicamos el avance y el resultado, sea cual sea.' : 'Esta ficha todavía no publica un costo, por lo que no recibe aportes directos. Puedes presentar una propuesta exploratoria de financiación o recursos; enviarla no constituye un cobro ni confirma su aceptación.' },
+  { id: 'practicas', tipo: 'practicas', titulo: 'Proponer una práctica', resumen: 'Una persona, una pregunta y un entregable publicable.', icono: 'graduation-cap', condicion: 'La propuesta se revisa antes de acordar un cupo. El inicio requiere institución, convenio, tutoría y condiciones de seguridad aplicables. El entregable y sus resultados se publican en abierto; enviar la solicitud no reserva una práctica.' },
+  { id: 'investigar', tipo: 'investigacion', titulo: 'Investigar o colaborar técnicamente', resumen: 'Acordar pregunta, alcance, recursos y entregable.', icono: 'flask-conical', condicion: 'Primero revisamos pregunta, datos disponibles, alcance, tiempo de acompañamiento y costos. Si procede, enviamos una propuesta escrita antes de iniciar. No hay tarifa publicada para esta ficha ni se cobra por solicitar información. El informe se publica en abierto: puede acordarse una revisión previa breve, nunca un veto.' },
+  { id: 'minga', tipo: 'voluntariado', titulo: 'Sumarte a una minga', resumen: 'Dejar interés para una tarea y fecha por definir.', icono: 'users', condicion: 'No hay voluntariado permanente ni cupos abiertos por defecto. Este formulario solo registra interés; no confirma jornada ni asistencia. Cada convite requiere tarea, fecha, cupo, inducción y medidas de bioseguridad definidas antes de invitar.' },
+  { id: 'alianza', tipo: 'alianza', titulo: 'Ofrecer recursos, financiación o inversión', resumen: 'Equipos, materiales, conocimiento, convocatorias o capital.', icono: 'handshake', condicion: 'La conversación es exploratoria. No implica aceptación, exclusividad, participación societaria, rentabilidad ni devolución. Antes de cualquier compromiso se revisan objetivos, uso de recursos, independencia de resultados, publicación abierta y condiciones por escrito. No se prometen retornos.' },
 ];
 ---
 
 <section id="formas-apoyo" class="scroll-mt-28 rounded-2xl border border-brand/20 bg-brand-muted/25 p-5 md:p-7" aria-labelledby={`formas-apoyo-titulo-${idSeguro}`}>
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-      <p class="text-xs font-semibold uppercase tracking-widest text-brand">Participa en esta investigación</p>
-      <h2 id={`formas-apoyo-titulo-${idSeguro}`} class="mt-1 text-xl font-bold text-text-primary">¿Cómo te quieres sumar?</h2>
-      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">Elige una vía para ver qué implica y qué queda pendiente de acordar.</p>
-    </div>
-    <button type="button" data-abrir-formas-apoyo class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" aria-haspopup="dialog" aria-controls={`dialogo-formas-apoyo-${idSeguro}`}>
-      Ver formas de apoyo <span aria-hidden="true">→</span>
-    </button>
+    <div><p class="text-xs font-semibold uppercase tracking-widest text-brand">Participa en esta investigación</p><h2 id={`formas-apoyo-titulo-${idSeguro}`} class="mt-1 text-xl font-bold text-text-primary">¿Cómo te quieres sumar?</h2><p class="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">Elige una vía para revisar qué implica y qué queda pendiente de acordar.</p></div>
+    <button type="button" data-abrir-formas-apoyo class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" aria-haspopup="dialog" aria-controls={`dialogo-formas-apoyo-${idSeguro}`}>Ver formas de apoyo <span aria-hidden="true">→</span></button>
   </div>
 </section>
 
-<dialog id={`dialogo-formas-apoyo-${idSeguro}`} class="m-auto w-[min(94vw,46rem)] max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-slate-950/60" aria-labelledby={`dialogo-titulo-${idSeguro}`}>
-  <div class="flex items-start justify-between gap-4 border-b border-border p-5 md:p-6">
-    <div>
-      <p class="text-xs font-semibold uppercase tracking-widest text-brand">{entidad === 'proyecto' ? 'Proyecto experimental' : 'Experimento'}</p>
-      <h2 id={`dialogo-titulo-${idSeguro}`} class="mt-1 text-xl font-bold">Súmate a {titulo}</h2>
-      <p class="mt-2 text-sm text-text-secondary">Las condiciones de cada vía se muestran antes de enviar una solicitud.</p>
-    </div>
-    <button type="button" data-cerrar-formas-apoyo aria-label="Cerrar" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border text-xl text-text-secondary hover:border-brand hover:text-brand">×</button>
+<dialog id={`dialogo-formas-apoyo-${idSeguro}`} data-dialogo-apoyo data-tipo-base={entidad} data-slug-base={slug} data-titulo-base={titulo} data-marca-base={marca} class="m-auto max-h-[90dvh] w-[min(94vw,44rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-0 text-text-primary shadow-2xl backdrop:bg-slate-950/60" aria-labelledby={`dialogo-titulo-${idSeguro}`}>
+  <div class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-border bg-surface/95 p-5 backdrop-blur md:p-6">
+    <div><p class="text-xs font-semibold uppercase tracking-widest text-brand">{entidad === 'proyecto' ? 'Proyecto experimental' : 'Experimento'}</p><h2 id={`dialogo-titulo-${idSeguro}`} class="mt-1 text-xl font-bold">Súmate a {titulo}</h2><p class="mt-2 text-sm text-text-secondary">Las condiciones se muestran antes de enviar una solicitud.</p></div>
+    <button type="button" data-cerrar-formas-apoyo aria-label="Cerrar" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border text-xl text-text-secondary hover:border-brand hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">×</button>
   </div>
-
   <div class="p-5 md:p-6">
-    <p data-paso-formas-apoyo class="mb-3 text-xs font-semibold uppercase tracking-wide text-text-muted" aria-live="polite">Paso 1 de 2 · Elige una vía</p>
+    <p data-paso-formas-apoyo class="mb-3 text-xs font-semibold uppercase tracking-wide text-text-muted" aria-live="polite">Paso 1 de 3 · Elige una vía</p>
     <div data-lista-formas-apoyo class="grid gap-3 sm:grid-cols-2">
-      {opciones.map(opcion => <button type="button" data-opcion-apoyo={opcion.id} class="group flex h-full items-start gap-3 rounded-xl border border-border bg-surface-raised p-4 text-left transition hover:border-brand/50 hover:bg-brand-muted/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-muted text-brand"><Icon name={opcion.icono} class="h-5 w-5" /></span>
-        <span><span class="block font-semibold text-text-primary group-hover:text-brand">{opcion.titulo}</span><span class="mt-1 block text-sm leading-relaxed text-text-secondary">{opcion.resumen}</span></span>
+      {opciones.map((opcion) => <button type="button" data-opcion-apoyo={opcion.id} class="group flex min-h-24 items-start gap-3 rounded-xl border border-border bg-surface-raised p-4 text-left transition hover:border-brand/50 hover:bg-brand-muted/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-muted text-brand"><Icon name={opcion.icono} class="h-5 w-5" /></span><span><span class="block font-semibold text-text-primary group-hover:text-brand">{opcion.titulo}</span><span class="mt-1 block text-sm leading-relaxed text-text-secondary">{opcion.resumen}</span></span>
       </button>)}
     </div>
-    {opciones.map(opcion => <section data-detalle-apoyo={opcion.id} class="hidden rounded-xl border border-border bg-surface-raised p-4 md:p-5" aria-live="polite" hidden>
-      <h3 tabindex="-1" class="text-lg font-bold">{opcion.titulo}</h3>
-      <p class="mt-3 text-sm leading-relaxed text-text-secondary">{opcion.condicion}</p>
+
+    {opciones.map((opcion) => <section data-detalle-apoyo={opcion.id} class="hidden rounded-xl border border-border bg-surface-raised p-4 md:p-5" aria-live="polite" hidden>
+      <h3 tabindex="-1" class="text-lg font-bold">{opcion.titulo}</h3><p class="mt-3 text-sm leading-relaxed text-text-secondary">{opcion.condicion}</p>
       <div class="mt-5 flex flex-wrap gap-3">
-        <a data-cta-apoyo href={opcion.href} class="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-light">{opcion.cta} <span aria-hidden="true">→</span></a>
-        <button type="button" data-volver-formas-apoyo class="rounded-full border border-border px-5 py-3 text-sm font-semibold text-text-secondary hover:border-brand hover:text-brand">Elegir otra vía</button>
+        {opcion.id === 'apadrinar' && tieneCostoDocumentado
+          ? <a data-cta-costo href="#apoyo-experimento" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-light">Ver costo y elegir aporte <span aria-hidden="true">→</span></a>
+          : <button type="button" data-continuar-formulario data-tipo={opcion.tipo} data-modalidad={opcion.modalidad || ''} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-light">Continuar al formulario <span aria-hidden="true">→</span></button>}
+        <button type="button" data-volver-formas-apoyo class="min-h-11 rounded-full border border-border px-5 py-3 text-sm font-semibold text-text-secondary hover:border-brand hover:text-brand">Elegir otra vía</button>
       </div>
     </section>)}
-    <p class="mt-5 border-t border-border pt-4 text-xs leading-relaxed text-text-muted">En todos los casos, la solicitud está sujeta a revisión y acuerdo escrito. Los datos se usarán para responder esta consulta; las novedades por correo requieren consentimiento separado.</p>
+
+    <form data-formulario-apoyo class="hidden rounded-xl border border-border bg-surface-raised p-4 md:p-5" hidden novalidate>
+      <h3 class="text-lg font-bold">Cuéntanos tu propuesta</h3><p class="mt-1 text-sm text-text-secondary">La consulta no reserva cupo ni implica aceptación. Te contactaremos para revisar el alcance.</p>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        <label class="grid gap-1 text-sm font-medium">Nombre<input name="nombre" autocomplete="name" required minlength="2" class="min-h-11 rounded-lg border border-border bg-surface px-3" /></label>
+        <label class="grid gap-1 text-sm font-medium">WhatsApp<input name="whatsapp" autocomplete="tel" required minlength="7" class="min-h-11 rounded-lg border border-border bg-surface px-3" /></label>
+        <label class="grid gap-1 text-sm font-medium sm:col-span-2">Correo electrónico <span class="font-normal text-text-muted">(opcional)</span><input name="email" type="email" autocomplete="email" class="min-h-11 rounded-lg border border-border bg-surface px-3" /></label>
+        <div data-campos-apoyo="practicas" class="hidden grid gap-3 sm:col-span-2 sm:grid-cols-2" hidden>
+          <label class="grid gap-1 text-sm font-medium">Institución<input name="institucion" required disabled class="min-h-11 rounded-lg border border-border bg-surface px-3" /></label>
+          <label class="grid gap-1 text-sm font-medium">Período propuesto<input name="periodo_propuesto" disabled class="min-h-11 rounded-lg border border-border bg-surface px-3" /></label>
+          <label class="grid gap-1 text-sm font-medium sm:col-span-2">Pregunta de trabajo<textarea name="pregunta" required disabled rows="3" class="rounded-lg border border-border bg-surface px-3 py-2"></textarea></label>
+        </div>
+        <div data-campos-apoyo="investigacion" class="hidden grid gap-3 sm:col-span-2 sm:grid-cols-2" hidden>
+          <label class="grid gap-1 text-sm font-medium">Organización<input name="organizacion" required disabled class="min-h-11 rounded-lg border border-border bg-surface px-3" /></label>
+          <label class="grid gap-1 text-sm font-medium">Período propuesto<input name="periodo_propuesto" disabled class="min-h-11 rounded-lg border border-border bg-surface px-3" /></label>
+          <label class="grid gap-1 text-sm font-medium sm:col-span-2">Pregunta de investigación<textarea name="pregunta" required disabled rows="3" class="rounded-lg border border-border bg-surface px-3 py-2"></textarea></label>
+          <label class="grid gap-1 text-sm font-medium sm:col-span-2">Alcance y recursos<textarea name="alcance" disabled rows="2" class="rounded-lg border border-border bg-surface px-3 py-2"></textarea></label>
+        </div>
+        <div data-campos-apoyo="voluntariado" class="hidden grid gap-3 sm:col-span-2 sm:grid-cols-2" hidden>
+          <label class="grid gap-1 text-sm font-medium">Habilidades o tarea de interés<textarea name="habilidades" disabled rows="2" class="rounded-lg border border-border bg-surface px-3 py-2"></textarea></label>
+          <label class="grid gap-1 text-sm font-medium">Disponibilidad<textarea name="disponibilidad" disabled rows="2" class="rounded-lg border border-border bg-surface px-3 py-2"></textarea></label>
+        </div>
+        <div data-campos-apoyo="alianza" class="hidden grid gap-3 sm:col-span-2 sm:grid-cols-2" hidden>
+          <label class="grid gap-1 text-sm font-medium">Modalidad<select name="modalidad" required disabled class="min-h-11 rounded-lg border border-border bg-surface px-3"><option value="">Elige una</option><option value="financiacion">Financiación</option><option value="especie">Equipos o materiales</option><option value="conocimiento">Conocimiento técnico</option><option value="convocatoria">Convocatoria</option><option value="inversion">Conversación de inversión</option></select></label>
+          <label class="grid gap-1 text-sm font-medium">Valor estimado en COP <span class="font-normal text-text-muted">(opcional)</span><input name="monto_estimado" inputmode="numeric" disabled class="min-h-11 rounded-lg border border-border bg-surface px-3" /></label>
+          <label class="grid gap-1 text-sm font-medium sm:col-span-2">Propuesta, recursos y condiciones<textarea name="propuesta" required disabled rows="3" class="rounded-lg border border-border bg-surface px-3 py-2"></textarea></label>
+        </div>
+      </div>
+      <div class="mt-4 space-y-3 border-t border-border pt-4 text-sm">
+        <label data-consent-publicacion class="hidden flex items-start gap-2" hidden><input type="checkbox" name="acepta_publicacion" required disabled class="mt-1" /><span>Acepto que el trabajo y sus resultados se publiquen en abierto, incluso si no respaldan la hipótesis.</span></label>
+        <label data-consent-minga class="hidden flex items-start gap-2" hidden><input type="checkbox" name="acepta_minga" required disabled class="mt-1" /><span>Entiendo que este formulario registra interés y no reserva cupo ni jornada.</span></label>
+        <label data-consent-alianza class="hidden flex items-start gap-2" hidden><input type="checkbox" name="acepta_alianza" required disabled class="mt-1" /><span>Entiendo que la conversación es exploratoria y no implica aceptación, exclusividad, rentabilidad ni devolución.</span></label>
+        <label class="flex items-start gap-2"><input type="checkbox" name="acepta_datos" required class="mt-1" /><span>Autorizo el tratamiento de mis datos para responder esta solicitud. <a href="/legal/privacidad" target="_blank" rel="noopener noreferrer" class="text-brand underline">Ver política de datos</a>.</span></label>
+      </div>
+      <p data-error-apoyo class="mt-3 text-sm font-medium text-red-700" role="alert" hidden></p>
+      <div class="mt-5 flex flex-wrap gap-3"><button type="submit" class="min-h-11 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-light">Enviar solicitud</button><button type="button" data-volver-detalle class="min-h-11 rounded-full border border-border px-5 py-3 text-sm font-semibold text-text-secondary hover:border-brand hover:text-brand">Volver a condiciones</button><button type="button" data-volver-formas-apoyo class="min-h-11 rounded-full border border-border px-5 py-3 text-sm font-semibold text-text-secondary hover:border-brand hover:text-brand">Elegir otra vía</button></div>
+    </form>
+    <section data-confirmacion-apoyo class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950" role="status" aria-live="polite" hidden><h3 class="text-lg font-bold">Solicitud enviada</h3><p class="mt-2 text-sm leading-relaxed">Gracias. El equipo recibió tu propuesta y revisará las condiciones antes de acordar cualquier actividad o recurso.</p><button type="button" data-cerrar-confirmacion class="mt-4 min-h-11 rounded-full bg-emerald-800 px-5 py-3 text-sm font-semibold text-white">Cerrar</button></section>
+    <p class="mt-5 border-t border-border pt-4 text-xs leading-relaxed text-text-muted">En todos los casos, la solicitud está sujeta a revisión y acuerdo escrito. Los datos se usarán para responder esta consulta; no se agregan a novedades comerciales.</p>
   </div>
 </dialog>
 
 <script>
-  const dialogos = [...document.querySelectorAll('dialog[id^="dialogo-formas-apoyo-"]')] as HTMLDialogElement[];
-  dialogos.forEach((dialogo) => {
-    const trigger = document.querySelector(`[aria-controls="${dialogo.id}"]`) as HTMLButtonElement | null;
-    const lista = dialogo.querySelector('[data-lista-formas-apoyo]') as HTMLElement | null;
-    const paso = dialogo.querySelector('[data-paso-formas-apoyo]') as HTMLElement | null;
-    const detalles = [...dialogo.querySelectorAll('[data-detalle-apoyo]')] as HTMLElement[];
-    let opcionElegida: HTMLButtonElement | null = null;
-    const mostrarLista = () => {
-      detalles.forEach((detalle) => { detalle.hidden = true; detalle.classList.add('hidden'); });
-      if (lista) lista.hidden = false;
-      if (lista) lista.classList.remove('hidden');
-      if (paso) paso.textContent = 'Paso 1 de 2 · Elige una vía';
+  const dialogosApoyo = [...document.querySelectorAll<HTMLDialogElement>('dialog[data-dialogo-apoyo]')];
+  const show = (element: HTMLElement | null, visible: boolean) => { if (!element) return; element.hidden = !visible; element.classList.toggle('hidden', !visible); };
+  dialogosApoyo.forEach((dialogo) => {
+    const trigger = document.querySelector<HTMLButtonElement>(`[aria-controls="${dialogo.id}"]`);
+    const lista = dialogo.querySelector<HTMLElement>('[data-lista-formas-apoyo]');
+    const detalles = [...dialogo.querySelectorAll<HTMLElement>('[data-detalle-apoyo]')];
+    const formulario = dialogo.querySelector<HTMLFormElement>('[data-formulario-apoyo]');
+    const confirmacion = dialogo.querySelector<HTMLElement>('[data-confirmacion-apoyo]');
+    const paso = dialogo.querySelector<HTMLElement>('[data-paso-formas-apoyo]');
+    let elegido = '';
+    let botonElegido: HTMLButtonElement | null = null;
+    const mostrarLista = () => { show(lista, true); detalles.forEach(d => show(d, false)); show(formulario, false); show(confirmacion, false); if (paso) paso.textContent = 'Paso 1 de 3 · Elige una vía'; };
+    const mostrarDetalle = () => { show(lista, false); detalles.forEach(d => show(d, d.dataset.detalleApoyo === elegido)); show(formulario, false); show(confirmacion, false); if (paso) paso.textContent = 'Paso 2 de 3 · Revisa condiciones'; };
+    const prepararFormulario = (tipo: string, modalidad: string) => {
+      if (!formulario) return;
+      show(lista, false); detalles.forEach(d => show(d, false)); show(formulario, true); show(confirmacion, false);
+      if (paso) paso.textContent = 'Paso 3 de 3 · Completa la solicitud';
+      formulario.dataset.tipo = tipo; formulario.dataset.modalidad = modalidad;
+      const grupo = tipo === 'practicas' ? 'practicas' : tipo === 'investigacion' ? 'investigacion' : tipo === 'voluntariado' ? 'voluntariado' : 'alianza';
+      formulario.querySelectorAll<HTMLElement>('[data-campos-apoyo], [data-consent-publicacion], [data-consent-minga], [data-consent-alianza]').forEach((el) => show(el, el.dataset.camposApoyo === grupo || (el.hasAttribute('data-consent-publicacion') && ['practicas', 'investigacion', 'alianza'].includes(tipo)) || (el.hasAttribute('data-consent-minga') && tipo === 'voluntariado') || (el.hasAttribute('data-consent-alianza') && tipo === 'alianza')));
+      formulario.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-campos-apoyo] input, [data-campos-apoyo] textarea, [data-campos-apoyo] select, [data-consent-publicacion] input, [data-consent-minga] input, [data-consent-alianza] input').forEach((field) => { const parent = field.closest<HTMLElement>('[data-campos-apoyo], [data-consent-publicacion], [data-consent-minga], [data-consent-alianza]'); field.disabled = Boolean(parent?.hidden); });
+      const select = formulario.querySelector<HTMLSelectElement>('[name="modalidad"]'); if (select && modalidad) select.value = modalidad;
+      const error = formulario.querySelector<HTMLElement>('[data-error-apoyo]'); show(error, false);
+      formulario.querySelector<HTMLInputElement>('[name="nombre"]')?.focus();
     };
     trigger?.addEventListener('click', () => { mostrarLista(); dialogo.showModal(); });
     dialogo.querySelector('[data-cerrar-formas-apoyo]')?.addEventListener('click', () => dialogo.close());
-    dialogo.querySelectorAll('[data-opcion-apoyo]').forEach((boton) => boton.addEventListener('click', () => {
-      opcionElegida = boton as HTMLButtonElement;
-      const id = (boton as HTMLElement).dataset.opcionApoyo;
-      const detalle = detalles.find((elemento) => elemento.dataset.detalleApoyo === id);
-      if (!detalle) return;
-      if (lista) { lista.hidden = true; lista.classList.add('hidden'); }
-      detalles.forEach((elemento) => { const activo = elemento === detalle; elemento.hidden = !activo; elemento.classList.toggle('hidden', !activo); });
-      if (paso) paso.textContent = 'Paso 2 de 2 · Revisa las condiciones';
-      (detalle.querySelector('h3') as HTMLElement | null)?.focus?.();
-    }));
-    dialogo.querySelector('[data-volver-formas-apoyo]')?.addEventListener('click', () => {
-      mostrarLista();
-      opcionElegida?.focus();
+    dialogo.addEventListener('click', (event) => {
+      const target = event.target as Element;
+      const opcion = target.closest<HTMLButtonElement>('[data-opcion-apoyo]');
+      if (opcion) { elegido = opcion.dataset.opcionApoyo || ''; botonElegido = opcion; mostrarDetalle(); detalles.find(d => d.dataset.detalleApoyo === elegido)?.querySelector<HTMLElement>('h3')?.focus(); return; }
+      if (target.closest('[data-volver-formas-apoyo]')) { mostrarLista(); botonElegido?.focus(); return; }
+      if (target.closest('[data-volver-detalle]')) { mostrarDetalle(); return; }
+      const continuar = target.closest<HTMLButtonElement>('[data-continuar-formulario]');
+      if (continuar) { prepararFormulario(continuar.dataset.tipo || 'alianza', continuar.dataset.modalidad || ''); return; }
+      if (target.closest('[data-cerrar-confirmacion]')) { dialogo.close(); return; }
+      if (target === dialogo) dialogo.close();
     });
-    dialogo.querySelector('[data-cta-apoyo]')?.addEventListener('click', (event) => {
-      const link = event.currentTarget as HTMLAnchorElement;
-      const mismaPagina = link.pathname === window.location.pathname && link.search === window.location.search;
-      if (!link.hash || !mismaPagina) return;
+    dialogo.querySelector<HTMLAnchorElement>('[data-cta-costo]')?.addEventListener('click', (event) => { event.preventDefault(); dialogo.close(); window.setTimeout(() => document.querySelector('#apoyo-experimento')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); });
+    formulario?.addEventListener('submit', async (event) => {
       event.preventDefault();
-      dialogo.close();
-      window.setTimeout(() => document.querySelector(link.hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+      const error = formulario.querySelector<HTMLElement>('[data-error-apoyo]');
+      if (!formulario.reportValidity()) return;
+      if (error) { error.textContent = ''; show(error, false); }
+      const boton = formulario.querySelector<HTMLButtonElement>('button[type="submit"]'); if (boton) { boton.disabled = true; boton.textContent = 'Enviando…'; }
+      const datos = Object.fromEntries(new FormData(formulario).entries());
+      const payload = {
+        ...datos,
+        tipo_proyecto: formulario.dataset.tipo,
+        modalidad: formulario.dataset.modalidad || datos.modalidad,
+        marca: dialogo.dataset.marcaBase,
+        referencia_tipo: dialogo.dataset.tipoBase,
+        referencia_slug: dialogo.dataset.slugBase,
+        referencia_titulo: dialogo.dataset.tituloBase,
+      };
+      try {
+        const respuesta = await fetch('/api/contacto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const resultado = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) throw new Error(resultado.error || 'No fue posible enviar la solicitud. Inténtalo de nuevo.');
+        show(formulario, false); show(confirmacion, true); if (paso) paso.textContent = 'Solicitud registrada';
+      } catch (err) {
+        if (error) { error.textContent = err instanceof Error ? err.message : 'No fue posible enviar la solicitud. Inténtalo de nuevo.'; show(error, true); }
+      } finally { if (boton) { boton.disabled = false; boton.textContent = 'Enviar solicitud'; } }
     });
-    dialogo.addEventListener('click', (event) => { if (event.target === dialogo) dialogo.close(); });
   });
 </script>

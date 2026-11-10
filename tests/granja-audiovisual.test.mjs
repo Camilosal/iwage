@@ -22,6 +22,9 @@ const lee = (p) => readFileSync(join(RAIZ, p), 'utf8');
 const BITACORA_IDX = lee('src/pages/granja/bitacora/index.astro');
 const EXP_IDX = lee('src/pages/granja/experimentos/index.astro');
 const EXP_FICHA = lee('src/pages/granja/experimentos/[slug].astro');
+const EXP_CONTENIDO = lee('src/components/granja/FichaExperimentoContenido.astro');
+const EXP_CABECERA = lee('src/components/granja/CabeceraExperimento.astro');
+const GALERIA = lee('src/components/shared/MediaGallery.astro');
 const HOME = lee('src/pages/granja/index.astro');
 const NOSOTROS = lee('src/pages/granja/nosotros/index.astro');
 const SCHEMA_EXP = JSON.parse(lee('strapi/src/api/experimento/content-types/experimento/schema.json'));
@@ -37,9 +40,10 @@ describe('audiovisual granja + iconos', () => {
   });
 
   it('el video adjunto se reproduce en la ficha, no solo se descarga', () => {
-    assert.ok(EXP_FICHA.includes("mime?.startsWith('video/')"), 'no se detecta el mime de video');
-    assert.ok(EXP_FICHA.includes('<video controls'), 'el video necesita reproductor propio');
-    assert.ok(EXP_FICHA.includes('preload="none"'), 'el video no debe precargar datos');
+    assert.ok(EXP_FICHA.includes('<FichaExperimentoContenido'), 'la ficha no monta el contenido compartido');
+    assert.ok(EXP_CONTENIDO.includes('<MediaGallery items={exp.galeria}'), 'la ficha no muestra la galería audiovisual del CMS');
+    assert.ok(GALERIA.includes("item.kind === 'video' ? 'video'"), 'la galería no reconoce videos propios');
+    assert.ok(GALERIA.includes('video.controls = true') && GALERIA.includes("video.preload = 'metadata'"), 'el reproductor debe habilitar controles y carga diferida');
   });
 
   it('cero emojis en granja: iconos Lucide del sitio', () => {
@@ -50,10 +54,11 @@ describe('audiovisual granja + iconos', () => {
   });
 
   it('destacado con estrella del sitio, no con ★ de texto', () => {
-    for (const [nombre, fuente] of [['bitácora', BITACORA_IDX], ['experimentos', EXP_IDX], ['ficha', EXP_FICHA]]) {
+    for (const [nombre, fuente] of [['bitácora', BITACORA_IDX], ['experimentos', EXP_IDX], ['ficha', EXP_CABECERA]]) {
       assert.ok(!fuente.includes('★'), `★ de texto en ${nombre}`);
       assert.ok(fuente.includes('name="star"'), `falta Icon star en ${nombre}`);
     }
+    assert.ok(EXP_FICHA.includes('destacado={exp.destacado}'), 'la ficha debe pasar el estado destacado a la cabecera compartida');
   });
 
   it('sin foto propia: retrato del proyecto o subsistema desde CMS, luego marcador', () => {

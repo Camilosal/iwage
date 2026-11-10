@@ -5,17 +5,17 @@ import EcosistemaInvita from '@/components/brand/EcosistemaInvita.astro';
 import ApoyoExperimento from '@/components/granja/ApoyoExperimento.astro';
 import ModalFormasApoyo from '@/components/granja/ModalFormasApoyo.astro';
 import BannerApoyo from '@/components/granja/BannerApoyo.astro';
-import MediaGallery from '@/components/shared/MediaGallery.astro';
-import { costoDocumentado, ENLACE_APOYO_FICHA } from '@/lib/granja-experimentos';
+import { costoDocumentado, ENLACE_APOYO_FICHA, getExperimentos } from '@/lib/granja-experimentos';
 import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
 import { getSumaAportes, resolverAportesVerificados } from '@/lib/aportes';
 import { getExperimentoBySlug, getExperimentoResultBySlug, getExperimentosBySubsistema, ESTADO_EXPERIMENTO, SECTIONS, formatFecha, rutaExperimento } from '@/lib/granja-experimentos';
-import { renderMarkdown } from '@/lib/render-markdown';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
 import type { Experimento } from '@/lib/granja-experimentos';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
 import { destinoDocumental } from '@/lib/granja-rutas-documentales.mjs';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
+import FichaExperimentoContenido from '@/components/granja/FichaExperimentoContenido.astro';
+import CabeceraExperimento from '@/components/granja/CabeceraExperimento.astro';
 import { getSubsistemas } from '@/lib/granja-sistema';
 
 const BRAND = 'granja';
@@ -31,8 +31,9 @@ const exp = granja || (meliponas?.tipo_contenido && meliponas.tipo_contenido !==
 if (!exp) {
   return Astro.redirect('/granja/experimentos');
 }
-const [cartera, subsistemasCMS] = await Promise.all([getProyectos(), getSubsistemas()]);
+const [cartera, subsistemasCMS, arbolExperimentos] = await Promise.all([getProyectos(), getSubsistemas(), getExperimentos({ pageSize: 100 })]);
 const proyectoPadre = exp.proyecto_experimental ? cartera.data.find(p => p.slug === exp.proyecto_experimental?.slug) : undefined;
+const arbol = subsistemasCMS.map(s => ({ nombre: s.nombre, href: `/granja/sistema/${s.slug}`, proyectos: cartera.data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: arbolExperimentos.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
 
 // Redirige solo cuando el proyecto destino ya está publicado y conserva un
 // enlace a la ficha íntegra en /granja/documentacion. La lectura legada sigue
@@ -66,10 +67,6 @@ const estadoMeta = exp.estado && estadosProyecto[exp.estado]
 // retrato contextual cuando la ficha todavía no tiene portada propia.
 const heroImg = exp.imagen?.url ?? proyectoPadre?.imagen?.url ?? subsistemaActual?.imagen?.url ?? null;
 const heroAlt = exp.imagen?.alt ?? proyectoPadre?.imagen?.alt ?? subsistemaActual?.imagen?.alt ?? exp.titulo;
-const urlSegura = (url?: string | null) => !!url && (/^\/(?!\/)/.test(url) || /^https?:\/\//i.test(url));
-const archivosAdjuntos = [...(exp.documentos || []), ...(exp.documentos_fuente || []), ...(exp.documentos_generados || [])]
-  .filter(doc => urlSegura(doc.url));
-const documentosUnicos = [...new Map(archivosAdjuntos.map(doc => [doc.url, doc] as const)).values()];
 
 // Parse tags
 const tags = exp.tags ? exp.tags.split(',').map(t => t.trim()).filter(Boolean) : [];
@@ -111,177 +108,53 @@ const periodoBanner = exp.periodo_apoyo?.trim() || obtenerCostoDocumentado(exp.s
 // vale el manual. Nunca se suman (ver lib/aportes.ts). Best-effort: no bloquea.
 const suma = hayCostoApadrinable ? await getSumaAportes(exp.slug).catch(() => null) : null;
 const verificadoBarra = resolverAportesVerificados(exp, suma);
-const tieneEnUnaMirada = Boolean(exp.proyecto_experimental || exp.pregunta || exp.periodo || exp.criterio_exito || exp.indicadores?.length || exp.protocolo || exp.limitaciones || exp.evidencia_resumen || exp.evidencias?.length);
 const indiceFicha = [
-  ...(tieneEnUnaMirada ? [{ id: 'en-una-mirada', etiqueta: 'En una mirada' }] : []),
   { id: 'formas-apoyo', etiqueta: 'Cómo colaborar' },
-  ...activeSections.map((section) => ({ id: `ficha-${section.key}`, etiqueta: section.heading })),
-  ...(exp.evidencias?.length ? [{ id: 'evidencias-experimento', etiqueta: 'Evidencias' }] : []),
-  ...(exp.galeria?.length ? [{ id: 'galeria-experimento', etiqueta: 'Galería' }] : []),
+  { id: 'en-una-mirada', etiqueta: 'En una mirada' },
+  { id: 'titulo-contexto-experimento', etiqueta: 'Proyecto y líneas' },
+  { id: 'titulo-diseno-experimento', etiqueta: 'Diseño e indicadores' },
+  ...SECTIONS.map((section) => ({ id: `ficha-${section.key}`, etiqueta: section.heading })),
+  { id: 'evidencias-experimento', etiqueta: 'Evidencias' },
+  { id: 'galeria-experimento', etiqueta: 'Galería' },
   ...(hayCostoApadrinable ? [{ id: 'apoyo-experimento', etiqueta: 'Apoyo' }] : []),
   ...(exp.bitacoras?.length ? [{ id: 'documentacion-soporte', etiqueta: 'Bitácora' }] : []),
-  ...(documentosUnicos.length ? [{ id: 'documentos-adjuntos', etiqueta: 'Archivos' }] : []),
+  { id: 'documentos-experimento', etiqueta: 'Fuentes y documentos' },
   ...(related.length ? [{ id: 'experimentos-relacionados', etiqueta: 'Relacionados' }] : []),
 ];
 ---
 
 <BrandLayout brand={BRAND} title={`${exp.titulo} · Laboratorio Vivo · ${BRAND_NAME}`} description={exp.extracto || exp.titulo} ogType="article" article={articleMeta} ogImage={exp.imagen?.url}>
-  <NavegacionInvestigacion activa="experimentos" ruta={ruta} indice={indiceFicha}>
+  <div class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:pt-8">
+    <CabeceraExperimento
+      titulo={exp.titulo}
+      extracto={exp.extracto}
+      imagen={heroImg || '/images/hero-granja.webp'}
+      imagenAlt={heroAlt}
+      estado={estadoMeta ? { label: estadoMeta.label, class: estadoMeta.class } : null}
+      fecha={exp.fecha}
+      fechaLabel={formatFecha(exp.fecha)}
+      autor={AUTHOR}
+      identificador={exp.codigo || 'Experimento'}
+      destacado={exp.destacado}
+    >
+      {hayCostoApadrinable && <div class="mt-5 max-w-xl"><BannerApoyo variante="ficha" costo={costoBanner} periodo={periodoBanner} /></div>}
+    </CabeceraExperimento>
+  </div>
+  <NavegacionInvestigacion activa="experimentos" ruta={ruta} indice={indiceFicha} arbol={arbol}>
   <article class="min-w-0">
-    <!-- Header -->
-    <header class="mb-10">
-      <div class="flex items-center gap-2 mb-4 flex-wrap">
-        {subsistemaActual && (
-          <span class="inline-flex items-center gap-1.5 bg-brand-muted text-brand text-xs font-semibold rounded-full px-3 py-1">
-            <Icon name={subsistemaActual.icon} class="w-3.5 h-3.5" /> {subsistemaActual.nombre}
-          </span>
-        )}
-        {estadoMeta && (
-          <span class={`inline-block text-[10px] font-bold uppercase tracking-wide rounded-full px-2.5 py-0.5 ${estadoMeta.class}`}>
-            {estadoMeta.label}
-          </span>
-        )}
-        {exp.destacado && (
-          <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5">
-            <Icon name="star" class="w-3 h-3" /> Destacado
-          </span>
-        )}
-      </div>
-
-      <h1 class="text-3xl md:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-text-primary leading-tight mb-5">
-        {exp.titulo}
-      </h1>
-      {hayCostoApadrinable && (
-        <div class="mb-6">
-          <BannerApoyo variante="ficha" costo={costoBanner} periodo={periodoBanner} />
-        </div>
-      )}
-      {exp.extracto && (
-        <p class="text-lg text-text-secondary leading-relaxed mb-6">{exp.extracto}</p>
-      )}
-      <div class="flex flex-wrap items-center gap-4 text-sm text-text-muted pb-6 border-b border-border">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full bg-brand-muted flex items-center justify-center"><Icon name="sprout" class="w-4 h-4 text-brand" /></div>
-          <span class="font-medium text-text-secondary">{AUTHOR}</span>
-        </div>
-        <span class="w-1 h-1 rounded-full bg-text-muted"></span>
-        <time>{formatFecha(exp.fecha)}</time>
-        {exp.tiempo_lectura && (
-          <>
-            <span class="w-1 h-1 rounded-full bg-text-muted"></span>
-            <span>{exp.tiempo_lectura} min lectura</span>
-          </>
-        )}
-        <span class="w-1 h-1 rounded-full bg-text-muted"></span>
-        <span>{wordCount.toLocaleString('es-CO')} palabras</span>
-      </div>
-    </header>
-
-    <ModalFormasApoyo entidad="experimento" slug={exp.slug} titulo={exp.titulo} tieneCostoDocumentado={hayCostoApadrinable} />
-
-    {tieneEnUnaMirada && <section id="en-una-mirada" aria-labelledby="titulo-en-una-mirada" class="mb-8 scroll-mt-28 rounded-2xl border border-brand/20 bg-brand-muted/30 p-5 md:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="titulo-en-una-mirada" class="text-xs font-semibold uppercase tracking-widest text-text-muted">En una mirada</h2>
-        {estadoMeta && <span class={`rounded-full px-3 py-1 text-xs font-semibold ${estadoMeta.class}`}>{estadoMeta.label}</span>}
-      </div>
-      {exp.proyecto_experimental && <div class="mt-3">
-        <p class="text-sm text-text-muted">Este experimento forma parte del proyecto</p>
-        <a class="text-lg font-semibold text-brand underline-offset-4 hover:underline" href={'/granja/proyectos/' + exp.proyecto_experimental.slug}>{exp.proyecto_experimental.titulo} →</a>
-      </div>}
-      {exp.lineas_investigacion?.length && <div class="mt-4">
-        <p class="text-sm font-medium text-text-secondary">Líneas de investigación</p>
-        <ul class="mt-2 flex flex-wrap gap-2">{exp.lineas_investigacion.map(id => {
-          const linea = proyectoPadre?.lineas_investigacion?.find(l => l.codigo === id);
-          const hrefProyecto = `/granja/proyectos/${exp.proyecto_experimental!.slug}`;
-          return <li><a class="inline-flex rounded-full border border-border bg-surface-raised px-3 py-1.5 text-sm text-text-secondary hover:border-brand hover:text-brand" href={linea ? `${hrefProyecto}#${idLinea(id)}` : hrefProyecto}>{linea?.titulo || id} ↗</a></li>;
-        })}</ul>
-      </div>}
-      {exp.pregunta && <div class="mt-5 rounded-xl border border-border bg-surface-raised p-4 md:p-5">
-        <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Pregunta de investigación</p>
-        <div class="article-body mt-2 text-lg font-medium leading-relaxed text-text-primary" set:html={renderMarkdown(exp.pregunta, { registro, marca: 'granja' })}></div>
-      </div>}
-      {(exp.periodo || exp.criterio_exito || exp.indicadores?.length) && <dl class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {exp.periodo && <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-xs font-semibold uppercase tracking-wide text-text-muted">Período</dt><dd class="mt-1 font-semibold text-text-primary">{exp.periodo}</dd></div>}
-        {exp.criterio_exito && <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-xs font-semibold uppercase tracking-wide text-text-muted">Criterio de éxito</dt><dd><div class="article-body mt-1 text-sm font-medium text-text-primary" set:html={renderMarkdown(exp.criterio_exito, { registro, marca: 'granja' })}></div></dd></div>}
-        {exp.indicadores?.length && <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-xs font-semibold uppercase tracking-wide text-text-muted">Indicadores</dt><dd class="mt-1 text-sm font-medium text-text-primary">{exp.indicadores.join(' · ')}</dd></div>}
-      </dl>}
-      {(exp.protocolo || exp.limitaciones || exp.evidencia_resumen || exp.evidencias?.length) && <details class="mt-4 rounded-xl border border-border bg-surface-raised p-4">
-        <summary class="cursor-pointer font-semibold text-text-primary">Protocolo, límites y evidencia</summary>
-        {exp.protocolo && <div class="mt-4"><h3 class="text-sm font-semibold">Protocolo</h3><div class="article-body mt-1 text-sm text-text-secondary" set:html={renderMarkdown(exp.protocolo, { registro, marca: 'granja' })}></div></div>}
-        {exp.limitaciones && <div class="mt-4"><h3 class="text-sm font-semibold">Limitaciones</h3><div class="article-body mt-1 text-sm text-text-secondary" set:html={renderMarkdown(exp.limitaciones, { registro, marca: 'granja' })}></div></div>}
-        {exp.evidencia_resumen && <div class="mt-4"><h3 class="text-sm font-semibold">Evidencia disponible</h3><div class="article-body mt-1 text-sm text-text-secondary" set:html={renderMarkdown(exp.evidencia_resumen, { registro, marca: 'granja' })}></div></div>}
-      </details>}
-    </section>}
-
-    <!-- Hero Image -->
-    {heroImg ? (
-      <figure class="mb-10">
-        <img
-          src={heroImg}
-          alt={heroAlt}
-          class="w-full h-64 md:h-80 object-cover rounded-xl md:rounded-2xl shadow-sm"
-        />
-      </figure>
-    ) : (
-      <div class="mb-10 h-48 md:h-56 rounded-xl md:rounded-2xl bg-surface-sunken flex items-center justify-center">
-        <Icon name="flask-conical" class="w-16 h-16 opacity-40 text-brand" />
-      </div>
-    )}
-
-    <!-- Structured experiment sections -->
-    {activeSections.length > 0 ? (
-      <div class="space-y-6">
-        {activeSections.map((section, index) => {
-          const content = (exp as any)[section.field] as string;
-          return (
-            <section id={`ficha-${section.key}`} class="scroll-mt-28 bg-surface-raised rounded-xl border border-border overflow-hidden">
-              <div class="flex items-center gap-3 px-5 py-3 border-b border-border bg-surface-sunken">
-                <div class="w-8 h-8 rounded-lg bg-brand-muted flex items-center justify-center text-brand shrink-0">
-                  <Icon name={section.icon} class="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 class="text-sm font-semibold text-text-primary"><span class="mr-2 font-mono text-xs text-text-muted">{String(index + 1).padStart(2, '0')}</span>{section.heading}</h3>
-                  <p class="text-[11px] text-text-muted">{section.desc}</p>
-                </div>
-              </div>
-              <div class="px-5 py-4 article-body" set:html={renderMarkdown(content, { registro, marca: "granja" })}></div>
-            </section>
-          );
+    <div class="space-y-8">
+      <ModalFormasApoyo entidad="experimento" slug={exp.slug} titulo={exp.titulo} marca="granja" tieneCostoDocumentado={hayCostoApadrinable} />
+      <FichaExperimentoContenido
+        experimento={exp}
+        marca="granja"
+        estado={estadoMeta ? { label: estadoMeta.label, class: estadoMeta.class } : null}
+        proyecto={proyectoPadre ? { titulo: proyectoPadre.titulo, href: `/granja/proyectos/${proyectoPadre.slug}`, subsistema: proyectoPadre.subsistema_principal?.nombre } : null}
+        lineas={(exp.lineas_investigacion || []).map((codigo) => {
+          const linea = proyectoPadre?.lineas_investigacion?.find((item) => item.codigo === codigo);
+          return { codigo, titulo: linea?.titulo || codigo, href: proyectoPadre ? `/granja/proyectos/${proyectoPadre.slug}#${idLinea(codigo)}` : '/granja/proyectos' };
         })}
-      </div>
-    ) : (
-      <div class="text-center py-12 bg-surface-raised rounded-2xl border border-border">
-        <Icon name="file-text" class="w-10 h-10 block mx-auto mb-4 text-text-muted" />
-        <p class="text-text-secondary">Las secciones de este experimento estarán disponibles próximamente.</p>
-      </div>
-    )}
-
-    {exp.evidencias?.length ? <section id="evidencias-experimento" class="mt-10 scroll-mt-28">
-      <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div><p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Registro verificable</p><h2 class="mt-1 text-2xl font-bold text-text-primary">Evidencias</h2></div>
-        <span class="rounded-full bg-brand-muted px-3 py-1 text-xs font-semibold text-brand">{exp.evidencias.length} {exp.evidencias.length === 1 ? 'registro' : 'registros'}</span>
-      </div>
-      <div class="grid gap-4 md:grid-cols-2">
-        {exp.evidencias.map(evidencia => <article class="rounded-2xl border border-border bg-surface-raised p-5">
-          <div class="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-            {evidencia.codigo && <span class="font-mono font-semibold">{evidencia.codigo}</span>}
-            {evidencia.tipo && <span class="rounded-full bg-surface-sunken px-2.5 py-1">{evidencia.tipo}</span>}
-            {evidencia.estado && <span>{evidencia.estado}</span>}
-            {evidencia.fecha && <time>{formatFecha(evidencia.fecha)}</time>}
-          </div>
-          <h3 class="mt-3 text-lg font-semibold text-text-primary">{urlSegura(evidencia.enlace) ? <a class="underline decoration-brand/40 underline-offset-4 hover:text-brand" href={evidencia.enlace}>{evidencia.titulo}</a> : evidencia.titulo}</h3>
-          {evidencia.descripcion && <div class="article-body mt-2 text-sm text-text-secondary" set:html={renderMarkdown(evidencia.descripcion, { registro, marca: 'granja' })}></div>}
-          {evidencia.archivo?.some(archivo => urlSegura(archivo.url)) && <ul class="mt-4 flex flex-wrap gap-2">
-            {evidencia.archivo.filter(archivo => urlSegura(archivo.url)).map(archivo => <li><a class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-brand hover:border-brand" href={archivo.url} target="_blank" rel="noopener noreferrer"><Icon name={archivo.mime?.startsWith('image/') ? 'image' : archivo.mime?.startsWith('video/') ? 'video' : 'paperclip'} class="h-4 w-4" />{archivo.name}</a></li>)}
-          </ul>}
-        </article>)}
-      </div>
-    </section> : null}
-
-    {exp.galeria?.length ? <section id="galeria-experimento" class="mt-10 scroll-mt-28"><MediaGallery items={exp.galeria} title={`Galería audiovisual · ${exp.titulo}`} columns={3} /></section> : null}
-
-    <ApoyoExperimento experimento={exp} verificadoExterno={verificadoBarra} />
-
+      />
+    </div>
     <!-- Supporting bitácora articles -->
     {exp.bitacoras && exp.bitacoras.length > 0 && (
       <div id="documentacion-soporte" class="mt-10 scroll-mt-28">
@@ -333,60 +206,6 @@ const indiceFicha = [
               </a>
             </article>
           ))}
-        </div>
-      </div>
-    )}
-
-    <!-- Attached documents -->
-    {documentosUnicos.length > 0 && (
-      <div id="documentos-adjuntos" class="mt-10 scroll-mt-28">
-        <h2 class="text-lg font-bold text-text-primary mb-4 flex items-center gap-2">
-          <Icon name="paperclip" class="w-5 h-5 text-brand" />
-          Archivos y documentos
-          <span class="text-sm font-normal text-text-muted">({documentosUnicos.length})</span>
-        </h2>
-        <div class="grid sm:grid-cols-2 gap-3">
-          {documentosUnicos.map(doc => {
-            const isImage = doc.mime?.startsWith('image/');
-            const isVideo = doc.mime?.startsWith('video/');
-            const isPdf = doc.mime === 'application/pdf';
-            const fileIcon = isPdf ? 'file-text' : isImage ? 'image' : isVideo ? 'video' : 'file';
-            const fileSize = doc.size >= 1048576 ? `${(doc.size / 1048576).toFixed(1)} MB` : `${Math.round(doc.size / 1024)} KB`;
-            if (isVideo) {
-              return (
-                <div class="sm:col-span-2 rounded-xl border border-border overflow-hidden bg-surface-raised">
-                  <video controls preload="none" src={doc.url} class="w-full max-h-[420px] bg-black" aria-label={doc.name}>
-                    Tu navegador no reproduce video. Descárgalo acá: <a href={doc.url} download>{doc.name}</a>
-                  </video>
-                  <div class="flex items-center justify-between gap-3 p-3">
-                    <p class="text-sm font-medium text-text-primary truncate">{doc.name} <span class="text-[11px] font-normal text-text-muted">· {fileSize}</span></p>
-                    <a href={doc.url} download class="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline shrink-0">
-                      <Icon name="download" class="w-4 h-4" /> Descargar
-                    </a>
-                  </div>
-                </div>
-              );
-            }
-            return (
-              <a
-                href={doc.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="group flex items-center gap-3 p-3.5 bg-surface-raised rounded-xl border border-border hover:border-brand/30 hover:shadow-sm transition-all"
-              >
-                <div class="w-10 h-10 rounded-lg bg-brand-muted flex items-center justify-center shrink-0">
-                  <Icon name={fileIcon} class="w-5 h-5 text-brand" />
-                </div>
-                <div class="flex-1 min-w-0">
-                  <p class="text-sm font-medium text-text-primary group-hover:text-brand transition-colors truncate">
-                    {doc.name}
-                  </p>
-                  <p class="text-[11px] text-text-muted mt-0.5">{fileSize}</p>
-                </div>
-                <Icon name="download" class="w-4 h-4 text-text-muted group-hover:text-brand transition-colors shrink-0" />
-              </a>
-            );
-          })}
         </div>
       </div>
     )}

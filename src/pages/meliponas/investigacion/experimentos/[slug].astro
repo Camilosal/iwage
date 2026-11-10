@@ -3,16 +3,16 @@ export const prerender = false;
 
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
-import CicloConocimiento from '@/components/meliponas/CicloConocimiento.astro';
-import MediaGallery from '@/components/shared/MediaGallery.astro';
-import { ESTADO_CARTERA_EXPERIMENTO, SECTIONS, formatFecha, getExperimentoResultBySlug, rutaExperimento } from '@/lib/granja-experimentos';
-import { renderMarkdown } from '@/lib/render-markdown';
-import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
-import { getBrand } from '@/config/brands';
+import { ESTADO_CARTERA_EXPERIMENTO, formatFecha, getExperimentoResultBySlug, rutaExperimento } from '@/lib/granja-experimentos';
 import { getProyectos } from '@/lib/granja-proyectos';
 import { destinoDocumental } from '@/lib/granja-rutas-documentales.mjs';
+import FichaExperimentoContenido from '@/components/granja/FichaExperimentoContenido.astro';
+import ModalFormasApoyo from '@/components/granja/ModalFormasApoyo.astro';
+import CabeceraExperimento from '@/components/granja/CabeceraExperimento.astro';
+import { getBrand } from '@/config/brands';
 
 const { slug = '' } = Astro.params;
+const wa = getBrand('meliponas').whatsapp;
 const resultado = await getExperimentoResultBySlug(slug, 'meliponas');
 const exp = resultado.data;
 const cartera = exp?.proyecto_experimental ? await getProyectos() : { data: [], fallo: false };
@@ -33,13 +33,6 @@ if (exp) {
 if (resultado.fallo || resultado.esquemaPendiente) Astro.response.status = 503;
 else if (!exp) Astro.response.status = 404;
 
-const sections = exp ? SECTIONS.filter((section) => {
-  const value = (exp as any)[section.field];
-  return typeof value === 'string' && value.trim().length > 0;
-}) : [];
-const evidencias = exp?.evidencias ?? [];
-const tieneMetodologia = Boolean(exp?.pregunta || exp?.protocolo || exp?.criterio_exito || exp?.indicadores?.length || exp?.periodo || exp?.limitaciones || exp?.evidencia_resumen);
-const registro = await obtenerRegistroDeEnlaces();
 const estado = exp?.estado ? ESTADO_CARTERA_EXPERIMENTO[exp.estado] : null;
 const nivel = exp?.nivel_evidencia ? ({
   fuente_documental: 'Fuente documental',
@@ -54,11 +47,6 @@ const lineasRelacionadas = (exp?.lineas_investigacion ?? []).map((codigo) => ({
 const idLinea = (codigo: string) => `linea-${codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 const bitacoras = exp?.bitacoras ?? exp?.bitacoras_relacionadas ?? [];
 const enlacesBitacora = bitacoras.filter((entry) => entry.slug && entry.marca && ['meliponas', 'granja', 'cafe', 'tierras', 'naturaleza', 'gestion'].includes(entry.marca));
-const documentos = [
-  { titulo: 'Fuentes consultadas', elementos: exp?.documentos_fuente ?? [] },
-  { titulo: 'Documentación generada', elementos: exp?.documentos_generados ?? [] },
-  { titulo: 'Archivos relacionados', elementos: exp?.documentos ?? [] },
-].filter((grupo) => grupo.elementos.length > 0);
 const relacionesAplicadas = [
   { titulo: 'Proyectos relacionados', base: '/meliponas/proyectos', elementos: exp?.proyectos_relacionados ?? [] },
   { titulo: 'Cultivos relacionados', base: '/meliponas/polinizacion', elementos: exp?.cultivos_relacionados ?? [] },
@@ -69,12 +57,11 @@ const relacionesAplicadas = [
     item?.slug && item.publishedAt && (grupo.titulo !== 'Productos relacionados' || item.marca === 'meliponas'),
   ),
 })).filter((grupo) => grupo.elementos.length > 0);
-const wa = getBrand('meliponas').whatsapp;
 ---
 
 <BrandLayout brand="meliponas" noindex={Boolean(resultado.fallo || resultado.esquemaPendiente || !exp)} title={exp ? `${exp.titulo} · Experimentos Iwagé` : 'Ficha de experimento · Iwagé Meliponario'} description={exp?.extracto ?? 'Ficha de experimento, bitácoras y documentos del meliponario.'} ogType="article">
   <article class="mx-auto max-w-6xl px-6 py-10 md:py-16">
-    <nav aria-label="Ruta de navegación" class="mb-8 flex flex-wrap items-center gap-2 text-sm text-text-muted"><a href="/meliponas/" class="hover:text-brand">Meliponario</a><span aria-hidden="true">/</span><a href="/meliponas/investigacion" class="hover:text-brand">Proyecto {proyecto?.codigo ?? 'experimental'} · {proyecto?.titulo ?? 'Meliponario Iwagé'}</a><span aria-hidden="true">/</span><a href="/meliponas/investigacion/experimentos" class="hover:text-brand">Experimentos</a>{exp && <><span aria-hidden="true">/</span><span class="font-medium text-text-secondary">{exp.titulo}</span></>}</nav>
+    <nav aria-label="Ruta de navegación" class="mb-4 flex flex-wrap items-center gap-2 text-xs text-text-muted"><a href="/meliponas/" class="hover:text-brand">Meliponario</a><span aria-hidden="true">/</span><a href="/meliponas/investigacion" class="hover:text-brand">Proyecto {proyecto?.codigo ?? 'experimental'} · {proyecto?.titulo ?? 'Meliponario Iwagé'}</a><span aria-hidden="true">/</span><a href="/meliponas/investigacion/experimentos" class="hover:text-brand">Experimentos</a>{exp && <><span aria-hidden="true">/</span><span class="font-medium text-text-secondary">{exp.titulo}</span></>}</nav>
 
     {resultado.esquemaPendiente ? (
       <section class="rounded-3xl border border-accent/30 bg-accent/5 p-8 md:p-12" role="status"><span class="grid h-12 w-12 place-items-center rounded-2xl bg-accent/10 text-accent"><Icon name="database-zap" class="h-6 w-6" /></span><h1 class="mt-5 text-3xl font-bold text-text-primary">El archivo se está preparando</h1><p class="mt-3 max-w-2xl leading-relaxed text-text-secondary">El CMS todavía no tiene activa la clasificación de experimentos del meliponario. Esta ficha aparecerá cuando el registro esté clasificado y publicado.</p><a href="/meliponas/contacto?tipo=meliponario" class="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white">Consultar un servicio <Icon name="arrow-right" class="h-4 w-4" /></a></section>
@@ -84,74 +71,33 @@ const wa = getBrand('meliponas').whatsapp;
       <section class="rounded-3xl border border-border bg-surface-raised p-8 md:p-12"><span class="grid h-12 w-12 place-items-center rounded-2xl bg-brand-muted text-brand"><Icon name="file-question" class="h-6 w-6" /></span><h1 class="mt-5 text-3xl font-bold text-text-primary">No encontramos esta ficha</h1><p class="mt-3 max-w-2xl leading-relaxed text-text-secondary">Puede que haya cambiado de dirección o que ya no esté publicada.</p><a href="/meliponas/investigacion/experimentos" class="mt-6 inline-flex items-center gap-2 font-semibold text-brand">Ver experimentos publicados <Icon name="arrow-right" class="h-4 w-4" /></a></section>
     ) : (
       <>
-        <header class="relative overflow-hidden rounded-3xl bg-dark-bg px-6 py-8 text-dark-text md:px-10 md:py-12">
-          {exp.imagen?.url && <img src={exp.imagen.url} alt="" class="absolute inset-0 h-full w-full object-cover opacity-25" loading="eager" />}
-          <div class="absolute inset-0 bg-gradient-to-br from-dark-bg/95 via-dark-bg/90 to-brand/80" aria-hidden="true"></div>
-          <div class="relative max-w-4xl">
-            <div class="mb-4 flex flex-wrap gap-2">
-              {estado && <span class={`rounded-full px-3 py-1 text-xs font-semibold ${estado.class}`}>{estado.label}</span>}
-              {nivel && <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white">Evidencia: {nivel}</span>}
-            </div>
-            <h1 class="text-3xl font-bold leading-tight tracking-tight md:text-5xl">{exp.titulo}</h1>
-            {exp.extracto && <p class="mt-4 max-w-3xl text-base leading-relaxed text-white/75 md:text-lg">{exp.extracto}</p>}
-            <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/65">{exp.fecha && <time datetime={exp.fecha}>{formatFecha(exp.fecha)}</time>}{exp.contexto_campo && <span class="inline-flex items-center gap-1.5"><Icon name="map-pin" class="h-4 w-4" />{exp.contexto_campo.replace(/<[^>]*>/g, ' ').trim()}</span>}</div>
-          </div>
-        </header>
+        <CabeceraExperimento
+          titulo={exp.titulo}
+          extracto={exp.extracto}
+          imagen={exp.imagen?.url || proyecto?.imagen?.url || '/images/hero-meliponas.webp'}
+          imagenAlt={exp.imagen?.alt || proyecto?.imagen?.alt || ''}
+          estado={estado}
+          nivelEvidencia={nivel}
+          fecha={exp.fecha}
+          fechaLabel={formatFecha(exp.fecha)}
+          contexto={exp.contexto_campo?.replace(/<[^>]*>/g, ' ').trim() || proyecto?.subsistema_principal?.nombre}
+          identificador={exp.codigo || 'Experimento'}
+        destacado={exp.destacado}
+        />
 
-        <section class="mt-5 rounded-2xl border border-border bg-surface-raised p-5 md:p-6" aria-label="Proyecto y líneas de investigación">
-          {proyecto?.subsistema_principal && <p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Subsistema principal · {proyecto.subsistema_principal.nombre}</p>}
-          <p class="mt-3 text-xs font-semibold uppercase tracking-widest text-text-muted">Este experimento pertenece al proyecto</p>
-          <a href="/meliponas/investigacion" class="mt-2 inline-flex flex-wrap items-center gap-2 font-semibold text-brand hover:underline"><span>{proyecto?.codigo ?? 'PRO-001'} · {proyecto?.titulo ?? exp.proyecto_experimental?.titulo}</span><Icon name="arrow-up-right" class="h-4 w-4" /></a>
-          <div class="mt-4 border-t border-border pt-4">
-            <p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Líneas del proyecto relacionadas con este ensayo</p>
-            {lineasRelacionadas.length > 0 ? <ul class="mt-2 flex flex-wrap gap-2">{lineasRelacionadas.map((linea) => <li><a href={`/meliponas/investigacion#${idLinea(linea.codigo)}`} class="inline-flex rounded-full bg-brand-muted px-3 py-1.5 text-xs font-medium text-brand hover:underline">{linea.codigo} · {linea.titulo}</a></li>)}</ul> : <p class="mt-2 text-sm text-text-secondary">La ficha aún no tiene líneas de investigación asociadas.</p>}
-          </div>
-        </section>
-
-        {tieneMetodologia && <section class="mt-5 rounded-2xl border border-brand/20 bg-brand-muted/30 p-5 md:p-6" aria-labelledby="titulo-metodologia">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="titulo-metodologia" class="text-xs font-semibold uppercase tracking-widest text-text-muted">Ficha metodológica</h2>
-            {estado && <span class={`rounded-full px-3 py-1 text-xs font-semibold ${estado.class}`}>{estado.label}</span>}
-          </div>
-          {exp.pregunta && <div class="mt-4 rounded-xl border border-border bg-surface-raised p-4 md:p-5">
-            <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Pregunta de investigación</p>
-            <div class="prose prose-sm mt-2 max-w-none text-lg font-medium leading-relaxed text-text-primary dark:prose-invert"><Fragment set:html={renderMarkdown(exp.pregunta, { registro, marca: 'meliponas' })} /></div>
-          </div>}
-          {(exp.periodo || exp.criterio_exito || exp.indicadores?.length) && <dl class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {exp.periodo && <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-xs font-semibold uppercase tracking-wide text-text-muted">Período</dt><dd class="mt-1 font-semibold text-text-primary">{exp.periodo}</dd></div>}
-            {exp.criterio_exito && <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-xs font-semibold uppercase tracking-wide text-text-muted">Criterio de éxito</dt><dd><div class="prose prose-sm mt-1 max-w-none font-medium text-text-primary dark:prose-invert"><Fragment set:html={renderMarkdown(exp.criterio_exito, { registro, marca: 'meliponas' })} /></div></dd></div>}
-            {exp.indicadores?.length && <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-xs font-semibold uppercase tracking-wide text-text-muted">Indicadores</dt><dd class="mt-1 text-sm font-medium text-text-primary">{exp.indicadores.join(' · ')}</dd></div>}
-          </dl>}
-          {(exp.protocolo || exp.limitaciones || exp.evidencia_resumen) && <details class="mt-4 rounded-xl border border-border bg-surface-raised p-4">
-            <summary class="cursor-pointer font-semibold text-text-primary">Protocolo, límites y respaldo</summary>
-            {exp.protocolo && <div class="mt-4"><h3 class="text-sm font-semibold text-text-primary">Protocolo</h3><div class="prose prose-sm mt-1 max-w-none text-text-secondary dark:prose-invert"><Fragment set:html={renderMarkdown(exp.protocolo, { registro, marca: 'meliponas' })} /></div></div>}
-            {exp.limitaciones && <div class="mt-4"><h3 class="text-sm font-semibold text-text-primary">Limitaciones</h3><div class="prose prose-sm mt-1 max-w-none text-text-secondary dark:prose-invert"><Fragment set:html={renderMarkdown(exp.limitaciones, { registro, marca: 'meliponas' })} /></div></div>}
-            {exp.evidencia_resumen && <div class="mt-4"><h3 class="text-sm font-semibold text-text-primary">Evidencia disponible</h3><div class="prose prose-sm mt-1 max-w-none text-text-secondary dark:prose-invert"><Fragment set:html={renderMarkdown(exp.evidencia_resumen, { registro, marca: 'meliponas' })} /></div></div>}
-          </details>}
-        </section>}
-
-        <div class="my-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <div class="rounded-2xl border border-border bg-surface-raised p-5 md:p-6">
-            <p class="mb-4 text-xs font-semibold uppercase tracking-widest text-text-muted">Cómo se transforma la experiencia</p><CicloConocimiento compacto />
-          </div>
-          <aside class="rounded-2xl bg-brand p-5 text-white"><p class="text-xs font-semibold uppercase tracking-widest text-white/65">Del conocimiento al servicio</p><h2 class="mt-2 text-lg font-bold">¿Tienes un reto parecido?</h2><p class="mt-2 text-sm leading-relaxed text-white/75">Cuéntanos qué necesitas resolver en tu cultivo, espacio o proyecto.</p><a href="/meliponas/contacto?tipo=meliponario" class="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-brand">Hablemos <Icon name="arrow-right" class="h-4 w-4" /></a></aside>
+        <div class="mt-8 space-y-8">
+          <ModalFormasApoyo entidad="experimento" slug={exp.slug} titulo={exp.titulo} marca="meliponas" />
+          <FichaExperimentoContenido
+            experimento={exp}
+            marca="meliponas"
+            estado={estado}
+            proyecto={proyecto ? { titulo: `${proyecto.codigo} · ${proyecto.titulo}`, href: "/meliponas/investigacion", subsistema: proyecto.subsistema_principal?.nombre } : null}
+            lineas={lineasRelacionadas.map((linea) => ({ codigo: linea.codigo, titulo: linea.titulo, href: `/meliponas/investigacion#${idLinea(linea.codigo)}` }))}
+          />
         </div>
-
-        {sections.length > 0 ? <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_17rem]">
-          <div class="space-y-10">
-            {sections.map((section, i) => <section class="scroll-mt-24" id={section.key}><div class="mb-3 flex items-center gap-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-muted text-sm font-bold text-brand">{String(i + 1).padStart(2, '0')}</span><h2 class="text-xl font-bold text-text-primary md:text-2xl">{section.heading}</h2></div><p class="mb-4 text-sm text-text-muted">{section.desc}</p><div class="prose prose-sm max-w-none text-text-secondary dark:prose-invert"><Fragment set:html={renderMarkdown((exp as any)[section.field], { registro, marca: 'meliponas' })} /></div></section>)}
-            {exp.criterio_validacion && <section class="rounded-2xl border border-brand/20 bg-brand-muted/30 p-5"><h2 class="flex items-center gap-2 font-bold text-text-primary"><Icon name="clipboard-check" class="h-5 w-5 text-brand" /> Criterio de validación</h2><div class="prose prose-sm mt-3 max-w-none text-text-secondary dark:prose-invert"><Fragment set:html={renderMarkdown(exp.criterio_validacion, { registro, marca: 'meliponas' })} /></div></section>}
-          </div>
-          <aside class="h-fit rounded-2xl border border-border bg-surface-raised p-5 lg:sticky lg:top-24"><h2 class="text-xs font-semibold uppercase tracking-widest text-text-muted">En esta ficha</h2><nav class="mt-3 space-y-1">{sections.map((section) => <a href={`#${section.key}`} class="block rounded-lg px-3 py-2 text-sm text-text-secondary hover:bg-brand-muted/50 hover:text-brand">{section.heading}</a>)}</nav><a href="/meliponas/contacto?tipo=meliponario" class="mt-5 flex items-center justify-center gap-2 rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white">Consultar servicio <Icon name="arrow-right" class="h-4 w-4" /></a></aside>
-        </div> : <div class="my-10 rounded-2xl border border-border bg-surface-raised p-6"><h2 class="font-semibold text-text-primary">Ficha en construcción</h2><p class="mt-2 text-sm text-text-secondary">El equipo publicará cada apartado cuando haya información documentada para compartir.</p></div>}
-
-        {evidencias.length > 0 && <section class="mt-14" aria-labelledby="titulo-evidencias"><p class="text-xs font-semibold uppercase tracking-widest text-accent">Registros de respaldo</p><h2 id="titulo-evidencias" class="mt-1 text-2xl font-bold text-text-primary">Evidencias</h2><p class="mt-2 max-w-2xl text-sm text-text-secondary">Registros fechados que respaldan la ejecución y los hallazgos publicados.</p><div class="mt-5 grid gap-4 md:grid-cols-2">{evidencias.map((evidencia) => <article class="rounded-2xl border border-border bg-surface-raised p-5"><div class="flex flex-wrap items-center gap-2 text-xs text-text-muted">{evidencia.codigo && <span class="font-mono font-semibold text-accent">{evidencia.codigo}</span>}{evidencia.tipo && <span class="rounded-full bg-brand-muted px-2.5 py-1 font-medium text-brand">{evidencia.tipo}</span>}{evidencia.fecha && <time datetime={evidencia.fecha}>{formatFecha(evidencia.fecha)}</time>}</div><h3 class="mt-3 font-semibold text-text-primary">{evidencia.titulo}</h3>{evidencia.descripcion && <div class="prose prose-sm mt-2 max-w-none text-text-secondary dark:prose-invert"><Fragment set:html={renderMarkdown(evidencia.descripcion, { registro, marca: 'meliponas' })} /></div>}{(evidencia.enlace || evidencia.archivo?.length) && <ul class="mt-4 space-y-2">{evidencia.enlace && <li><a href={evidencia.enlace} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"><Icon name="external-link" class="h-4 w-4" />Abrir registro</a></li>}{evidencia.archivo?.map((archivo) => <li><a href={archivo.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"><Icon name="paperclip" class="h-4 w-4" />{archivo.name || 'Abrir archivo'}</a></li>)}</ul>}</article>)}</div></section>}
-
-        {exp.galeria?.length ? <section class="mt-12"><MediaGallery items={exp.galeria} title={`Galería audiovisual · ${exp.titulo}`} columns={3} /></section> : null}
 
         {enlacesBitacora.length > 0 && <section class="mt-14"><div class="mb-5"><p class="text-xs font-semibold uppercase tracking-widest text-accent">Trazabilidad del aprendizaje</p><h2 class="mt-1 text-2xl font-bold text-text-primary">Bitácoras relacionadas</h2><p class="mt-2 text-sm text-text-secondary">Notas que amplían el proceso y los hallazgos.</p></div><div class="grid gap-3 md:grid-cols-2">{enlacesBitacora.map((entry) => <a href={`/${entry.marca}/bitacora/${encodeURIComponent(entry.slug)}`} class="group flex items-start gap-3 rounded-xl border border-border bg-surface-raised p-4 transition hover:border-brand/40"><Icon name="notebook-pen" class="mt-0.5 h-5 w-5 shrink-0 text-brand" /><span><span class="block font-semibold text-text-primary group-hover:text-brand">{entry.titulo}</span>{entry.extracto && <span class="mt-1 block text-sm text-text-secondary">{entry.extracto}</span>}</span></a>)}</div></section>}
 
-        {documentos.length > 0 && <section class="mt-12"><h2 class="text-2xl font-bold text-text-primary">Documentos y archivos</h2><div class="mt-4 grid gap-4 md:grid-cols-3">{documentos.map((grupo) => <div class="rounded-2xl border border-border bg-surface-raised p-5"><h3 class="mb-3 font-semibold text-text-primary">{grupo.titulo}</h3><ul class="space-y-2">{grupo.elementos.map((doc) => <li><a href={doc.url} target="_blank" rel="noopener noreferrer" class="flex items-start gap-2 text-sm text-brand hover:underline"><Icon name="paperclip" class="mt-0.5 h-4 w-4 shrink-0" /><span>{doc.name || 'Abrir documento'}</span></a></li>)}</ul></div>)}</div></section>}
 
         {relacionesAplicadas.length > 0 && <section class="mt-12"><p class="text-xs font-semibold uppercase tracking-widest text-accent">Aplicación registrada</p><h2 class="mt-1 text-2xl font-bold text-text-primary">Dónde se conecta este aprendizaje</h2><div class="mt-4 grid gap-4 md:grid-cols-3">{relacionesAplicadas.map((grupo) => <div class="rounded-2xl border border-border bg-surface-raised p-5"><h3 class="mb-3 font-semibold text-text-primary">{grupo.titulo}</h3><ul class="space-y-2">{grupo.elementos.map((item) => <li><a href={`${grupo.base}/${encodeURIComponent(item.slug)}`} class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium text-brand hover:bg-brand-muted/40"><span>{item.nombre || item.titulo || item.slug}</span><Icon name="arrow-up-right" class="h-4 w-4 shrink-0" /></a></li>)}</ul></div>)}</div></section>}
 
