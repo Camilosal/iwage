@@ -12,10 +12,14 @@ import { strapiFetch, CACHE_TTL } from './strapi';
 import { PERFILES_COMPRADOR } from './tierras';
 import { getCultivos } from './polinizacion';
 import { getProveedores, proveedorSlug } from './cafe';
+import { rutaExperimento } from './granja-experimentos';
+import { getProyectos } from './granja-proyectos';
+import { destinoDocumental } from './granja-rutas-documentales.mjs';
 import {
   indicesDeBitacora,
   MARCAS_BITACORA,
   STATIC_PAGES,
+  VERSION_SITEMAP,
   type SlugEntry,
   type SitemapUrl,
 } from './sitemap-bitacora';
@@ -36,7 +40,7 @@ async function fetchAllSlugs(
     while (true) {
       const res = await strapiFetch<any>(endpoint, {
         ttl: CACHE_TTL.list,
-        cacheKey: `strapi:sitemap:${endpoint}:${page}`,
+        cacheKey: `strapi:sitemap:v${VERSION_SITEMAP}:${endpoint}:${page}`,
         filters,
         sort: 'updatedAt:desc',
         pagination: { page, pageSize },
@@ -44,7 +48,15 @@ async function fetchAllSlugs(
       const items = res.data || [];
       for (const item of items) {
         if (item?.slug) {
-          out.push({ slug: item.slug, marca: item.marca, updatedAt: item.updatedAt });
+          out.push({
+            slug: item.slug,
+            marca: item.marca,
+            ambito: item.ambito ?? null,
+            marca_canonica: item.marca_canonica ?? null,
+            tipo_contenido: item.tipo_contenido ?? null,
+            ruta_canonica: item.ruta_canonica ?? null,
+            updatedAt: item.updatedAt,
+          });
         }
       }
       const total = res.meta?.pagination?.total ?? items.length;
@@ -86,6 +98,7 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
   const [
     bitacoras,
     experimentos,
+    proyectosExperimentales,
     productos,
     proyectos,
     cultivos,
@@ -97,6 +110,7 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
   ] = await Promise.all([
     fetchAllSlugs('bitacoras', { publicado: { $eq: true } }, failed),
     fetchAllSlugs('experimentos', void 0, failed),
+    fetchAllSlugs('proyectos-experimentales', void 0, failed),
     fetchAllSlugs('productos', void 0, failed),
     fetchAllSlugs('proyecto-meliponarios', void 0, failed),
     // Cultivos: lo que devuelva Strapi (F1 ya no tiene datos semilla); sin `slug` no nace URL.
@@ -124,6 +138,8 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
     priority,
     changefreq,
   }));
+  const proyectosCompletos = await getProyectos();
+  if (proyectosCompletos.fallo) failed.push('proyectos-experimentales-relaciones');
 
   // Perfiles de comprador (rutas prerenderizadas desde datos locales)
   for (const perfil of PERFILES_COMPRADOR) {
@@ -143,6 +159,7 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
     // Productos: la tienda depende de la marca (default meliponas)
     ...toUrls(productos, (e) => (e.marca === 'granja' ? '/granja/tienda' : '/meliponas/tienda'), 0.8),
     ...toUrls(proyectos, '/meliponas/proyectos', 0.7),
+    ...toUrls(proyectosExperimentales, '/granja/proyectos', 0.7),
     ...toUrls(cultivos, '/meliponas/polinizacion', 0.7),
     ...toUrls(propiedades, '/tierras/propiedades', 0.8),
     ...toUrls(propiedadesGestion, '/gestion/alojamientos', 0.7),
@@ -159,9 +176,24 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
     // como lastmod. Las cuatro marcas sin filas publicadas no emiten: su `/bitacora`
     // responde `noindex, follow` y declararlo era una señal cruzada.
     ...indicesDeBitacora(bitacoras),
-    // Experimentos Granja
-    ...toUrls(experimentos, '/granja/experimentos', 0.7),
+    // Experimentos: el mismo resolver que usan las tarjetas mantiene una sola URL canónica.
+    ...experimentos.flatMap((entry) => {
+      const proyectoPublicado = proyectosCompletos.data.some(p => entry.ruta_canonica === `/granja/proyectos/${p.slug}` && p.experimentos?.some(e => e.slug === entry.slug && e.tipo_contenido !== 'experimento'));
+      if (destinoDocumental(entry, null) || (entry.tipo_contenido && entry.tipo_contenido !== 'experimento' && proyectoPublicado)) {
+        return [{ loc: `/granja/documentacion/${encodeURIComponent(entry.slug)}`, lastmod: entry.updatedAt?.slice(0, 10), changefreq: 'monthly' as const, priority: 0.6 }];
+      }
+      const loc = rutaExperimento(entry);
+      return loc ? [{ loc, lastmod: entry.updatedAt?.slice(0, 10), changefreq: 'monthly' as const, priority: 0.7 }] : [];
+    }),
   );
+
+  const hayExperimentosMeliponario = experimentos.some((entry) =>
+    (entry.ambito === 'meliponas' && entry.marca_canonica === 'meliponas')
+    || (entry.ambito === 'compartido' && (entry.marca_canonica === 'granja' || entry.marca_canonica === 'meliponas')),
+  );
+  if (hayExperimentosMeliponario) {
+    urls.push({ loc: '/meliponas/investigacion/experimentos', priority: 0.7, changefreq: 'monthly' });
+  }
 
   // Deduplicar por loc conservando la primera aparición
   const seen = new Set<string>();

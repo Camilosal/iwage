@@ -4,6 +4,7 @@ export const gestion: BrandConfig = {
   slug: 'gestion',
   name: 'Gestión',
   tagline: 'Alojamientos & Gestión de Fincas',
+  slogan: 'Alojamientos rurales únicos y gestión profesional de propiedades en el Tolima.',
   colors: {
     brand: '#1e3a5f',
     brandLight: '#2d5a8f',

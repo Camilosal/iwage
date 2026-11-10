@@ -1,9 +1,13 @@
 import type { BrandConfig } from './types';
+import { TALLER, tallerVigente } from '@/lib/taller-meliponicultura';
+
+const tallerDisponible = tallerVigente();
 
 export const granja: BrandConfig = {
   slug: 'granja',
   name: 'Granja',
   tagline: 'Agroecosistema & Laboratorio Vivo',
+  slogan: 'Agroecosistema autosustentable documentado subsistema por subsistema desde Ambalá.',
   colors: {
     brand: '#5b4a2f',
     brandLight: '#7a6340',
@@ -18,15 +22,35 @@ export const granja: BrandConfig = {
     mono: "'JetBrains Mono', ui-monospace, monospace",
   },
   nav: [
-    { label: 'Experimentos', href: '/granja/experimentos' },
-    { label: 'Visitas', href: '/granja/visitas' },
-    { label: 'Servicios', href: '/granja/servicios' },
+    {
+      label: 'Investigación',
+      href: '/granja/subsistemas',
+      children: [
+        { label: 'Subsistemas', href: '/granja/subsistemas' },
+        { label: 'Proyectos', href: '/granja/proyectos' },
+        { label: 'Experimentos', href: '/granja/experimentos' },
+      ],
+    },
+    { label: 'Bitácora', href: '/granja/bitacora' },
+    {
+      label: 'Servicios',
+      href: '/granja/servicios',
+      children: [
+        { label: 'Visitas guiadas', href: '/granja/visitas', estado: 'disponible' },
+        {
+          label: 'Talleres',
+          href: tallerDisponible ? TALLER.url : TALLER.contacto,
+          estado: tallerDisponible ? 'disponible' : 'planificado',
+        },
+        { label: 'Implementación', href: '/granja/servicios#servicio-implementacion', estado: 'planificado' },
+        { label: 'Curso estructurado', href: '/granja/servicios#servicio-curso-estructurado', estado: 'planificado' },
+      ],
+    },
     { label: 'Tienda', href: '/granja/tienda' },
     {
-      label: 'Recursos',
-      href: '/granja/bitacora',
+      label: 'Más',
+      href: '/granja/nosotros',
       children: [
-        { label: 'Bitácora', href: '/granja/bitacora' },
         { label: 'Quiénes Somos', href: '/granja/nosotros' },
         { label: 'Ayuda', href: '/granja/ayuda' },
         { label: 'Contacto', href: '/granja/contacto' },

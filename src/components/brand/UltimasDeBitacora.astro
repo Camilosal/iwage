@@ -7,9 +7,11 @@ interface Props {
 }
 
 const { marca } = Astro.props;
+// La portada de la granja tiene más contenido de campo para conectar; las demás marcas conservan tres.
+const cantidad = marca === 'granja' ? 4 : 3;
 // Las filas ya salen normalizadas de `getResumenBitacora` (`imagen: MediaItem | null`),
 // y `BitacoraCard` resuelve la ruta con `mediaSrc()` y prefiere el `alt` del admin.
-const resumen = await getResumenBitacora();
+const resumen = await getResumenBitacora({ porMarca: cantidad });
 const ultimas = resumen.porMarca[marca]?.ultimas ?? [];
 ---
 
@@ -28,7 +30,7 @@ const ultimas = resumen.porMarca[marca]?.ultimas ?? [];
           Ver todo <span aria-hidden="true">→</span>
         </a>
       </div>
-      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div class:list={['grid gap-6 sm:grid-cols-2', cantidad === 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3']}>
         {ultimas.map((post) => (
           <BitacoraCard
             title={post.titulo}

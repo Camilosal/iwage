@@ -25,6 +25,13 @@ export interface OpcionesBlog {
  * La Organización madre. Las páginas de marca referencian su `@id` en
  * `parentOrganization`, `worksFor` y en el `publisher` del WebSite, pero solo el hub
  * la declaraba: el validador de grafo midió 12 referencias colgadas.
+ *
+ * Espacios Plus se declara como entidad propia (`#taller`) para transferir autoridad:
+ * es el taller de fabricación que construye casi todo lo que Iwagé usa (alojamientos,
+ * cajas de meliponas, mobiliario del café, elementos de experimentos). Iwagé es a su
+ * vez el escenario donde se exhibe y vive el trabajo del taller. La relación bidireccional
+ * (`member` / `foundingOrganization`) le dice a Google que son dos entidades reales
+ * conectadas, no un dominio fantasma.
  */
 export function organizacionMadre(): Record<string, unknown> {
   return {
@@ -33,7 +40,7 @@ export function organizacionMadre(): Record<string, unknown> {
     '@id': `${SITIO}/#organization`,
     name: 'Iwagé Ecosistema',
     url: `${SITIO}/`,
-    description: 'Ecosistema de desarrollo rural en el Tolima, Colombia',
+    description: 'Ecosistema de desarrollo rural en el Tolima, Colombia. Escenario vivo del taller Espacios Plus, donde se fabrican los alojamientos, las cajas de meliponas, el mobiliario del café y los elementos de los experimentos de la granja.',
     founder: { '@id': `${SITIO}/#founder` },
     address: {
       '@type': 'PostalAddress',
@@ -46,6 +53,33 @@ export function organizacionMadre(): Record<string, unknown> {
       'https://camilosaldarriaga.com',
       'https://www.instagram.com/iwage.meliponario',
     ],
+    // Espacios Plus es el taller de fabricación; Iwagé es el escenario de exhibición.
+    member: tallerEspaciosPlus(),
+  };
+}
+
+/**
+ * Entidad propia para Espacios Plus en el grafo de Iwagé. No es un `sameAs` plano:
+ * es una Organization con su propio `@id` que Google puede reconocer como nodo
+ * independiente. Cuando Espacios Plus declare a su vez un `sameAs` hacia iwage.co
+ * en su propio sitio, el enlace bidireccional transfiere autoridad de dominio.
+ */
+export function tallerEspaciosPlus(): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': 'https://espaciosplus.com/#organization',
+    name: 'Espacios Plus',
+    url: 'https://espaciosplus.com',
+    description: 'Taller de carpintería a medida, fabricación de alojamientos, cajas tecnificadas para meliponas, mobiliario para café de especialidad y elementos para experimentos de granja regenerativa. Ibagué, Tolima.',
+    founder: { '@id': `${SITIO}/#founder` },
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Ibagué',
+      addressRegion: 'Tolima',
+      addressCountry: 'CO',
+    },
+    sameAs: ['https://camilosaldarriaga.com'],
   };
 }
 
@@ -68,7 +102,7 @@ export function founderPersona(): Record<string, unknown> {
     jobTitle: 'Fundador',
     worksFor: [
       { '@id': `${SITIO}/#organization` },
-      { '@type': 'Organization', name: 'Espacios Plus', url: 'https://espaciosplus.com' },
+      { '@id': 'https://espaciosplus.com/#organization' },
     ],
     knowsAbout: [
       'Meliponicultura', 'Desarrollo rural', 'Turismo regenerativo',

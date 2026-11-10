@@ -5,6 +5,7 @@ export const meliponas: BrandConfig = {
   slug: 'meliponas',
   name: 'Meliponario',
   tagline: 'Miel Nativa & Biotecnología',
+  slogan: 'Miel nativa, polinización gestionada y cajas para meliponas del corredor Ambalá.',
   colors: {
     brand: '#2d4a3e',
     brandLight: '#3d6354',
@@ -18,18 +19,23 @@ export const meliponas: BrandConfig = {
     sans: "'Inter', system-ui, sans-serif",
     mono: "'JetBrains Mono', ui-monospace, monospace",
   },
-  // Mismo despiece que `NAV_LINKS` en config/site.ts: el grupo «Herramientas» se disolvió y los
-  // dos accesos externos pasaron a «Recursos», con ↗ en ambos para que se lean como lo que son.
   nav: [
-    { label: 'Tienda', href: '/meliponas/tienda' },
-    { label: 'Polinización', href: '/meliponas/polinizacion' },
-    { label: 'Proyectos', href: '/meliponas/proyectos' },
-    { label: 'I+D', href: '/meliponas/investigacion' },
     {
-      label: 'Recursos',
-      href: '/meliponas/bitacora',
+      label: 'Conocimiento',
+      href: '/meliponas/investigacion',
       children: [
+        { label: 'I+D', href: '/meliponas/investigacion' },
+        { label: 'Experimentos', href: '/meliponas/investigacion/experimentos' },
         { label: 'Bitácora', href: '/meliponas/bitacora' },
+      ],
+    },
+    {
+      label: 'Más',
+      href: '/meliponas/tienda',
+      children: [
+        { label: 'Tienda', href: '/meliponas/tienda' },
+        { label: 'Polinización', href: '/meliponas/polinizacion' },
+        { label: 'Proyectos', href: '/meliponas/proyectos' },
         { label: 'Quiénes Somos', href: '/meliponas/nosotros' },
         { label: 'Ayuda', href: '/meliponas/ayuda' },
         { label: 'Legal y Políticas', href: '/legal/' },

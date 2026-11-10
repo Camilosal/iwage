@@ -11,7 +11,7 @@ import { getExperiencias, getAnfitriones, getPaquetes, getIniciativas } from '..
 import { getMenuItems, getProveedores, getHistoriasVisitantes } from '../cafe';
 import { getPropiedadesGestion } from '../gestion';
 import { getBitacoraByMarca, type Marca } from '../bitacora';
-import { getExperimentos, type Experimento } from '../granja-experimentos';
+import { getExperimentos, rutaExperimento, type Experimento } from '../granja-experimentos';
 import { strapiFetch, CACHE_TTL } from '../strapi';
 
 // ── Index Builders ───────────────────────────────────────
@@ -60,7 +60,7 @@ async function indexExperiencias(): Promise<KnowledgeChunk[]> {
     const seen = new Set<string>();
     return data
       .filter((e) => {
-        if (!e.slug || seen.has(e.slug)) return false;
+        if (!e.slug || !rutaExperimento(e) || seen.has(e.slug)) return false;
         seen.add(e.slug);
         return true;
       })
@@ -301,7 +301,7 @@ async function indexExperimentos(): Promise<KnowledgeChunk[]> {
       .map((e) => ({
         id: `experimento:${e.slug}`,
         type: 'experimento' as const,
-        brand: 'granja' as const,
+        brand: (e.marca_canonica || 'granja') as 'granja' | 'meliponas',
         title: e.titulo,
         summary: e.extracto || (e.origen || '').slice(0, 150),
         keywords: [
@@ -309,7 +309,7 @@ async function indexExperimentos(): Promise<KnowledgeChunk[]> {
           e.subsistema || '', e.estado_experimento || '',
           ...e.titulo.toLowerCase().split(/\s+/).slice(0, 5),
         ].filter(Boolean),
-        url: `/granja/experimentos/${e.slug}`,
+        url: rutaExperimento(e)!,
         metadata: {
           subsistema: e.subsistema,
           estado: e.estado_experimento,

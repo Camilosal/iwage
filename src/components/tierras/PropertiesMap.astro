@@ -23,7 +23,7 @@ const geoProps = properties.filter(p => p.ubicacion_latitud && p.ubicacion_longi
 ---
 
 {geoProps.length > 0 && (
-  <div class="properties-map rounded-2xl overflow-hidden border border-gray-200 h-[420px] md:h-[520px] w-full relative">
+  <div class="properties-map rounded-2xl overflow-hidden border border-gray-200 h-[350px] sm:h-[420px] md:h-[520px] w-full relative">
     <div id="leaflet-map" class="absolute inset-0 w-full h-full"></div>
     <script type="application/json" id="map-data" set:html={JSON.stringify(geoProps.map(p => ({
       slug: p.slug,
@@ -48,7 +48,13 @@ const geoProps = properties.filter(p => p.ubicacion_latitud && p.ubicacion_longi
     const props = JSON.parse(dataEl.textContent || '[]');
     if (props.length === 0) return;
 
-    const map = L.map('leaflet-map', { scrollWheelZoom: false }).setView([4.4389, -75.2322], 9);
+    const map = L.map('leaflet-map', {
+      scrollWheelZoom: false,
+      // Mobile: permitir arrastre con un solo dedo sin bloquear el scroll de la página
+      dragging: !L.Browser.mobile,
+      tap: true,
+      touchZoom: true,
+    }).setView([4.4601, -75.2039], 10);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',

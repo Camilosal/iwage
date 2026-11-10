@@ -14,6 +14,10 @@ export interface SitemapUrl {
 export interface SlugEntry {
   slug: string;
   marca?: string;
+  ambito?: 'granja' | 'meliponas' | 'compartido' | null;
+  marca_canonica?: 'granja' | 'meliponas' | null;
+  tipo_contenido?: string | null;
+  ruta_canonica?: string | null;
   updatedAt?: string;
 }
 
@@ -100,8 +104,8 @@ export const STATIC_PAGES: Array<[path: string, priority: number, changefreq: Si
 
   // Granja
   ['/granja/', 0.9, 'daily'],
-  // Los subsistemas se enlazan desde /granja con 200 medido
-  // (2026-10-04) pero faltaban del índice: sin entrada no hay crawl.
+  ['/granja/subsistemas', 0.8, 'weekly'],
+  // Las fichas de subsistema conservan sus rutas históricas.
   ['/granja/sistema/agroecosistema-productivo', 0.7, 'monthly'],
   ['/granja/sistema/bioarquitectura', 0.7, 'monthly'],
   ['/granja/sistema/biorefineria-domestica', 0.7, 'monthly'],
@@ -112,6 +116,7 @@ export const STATIC_PAGES: Array<[path: string, priority: number, changefreq: Si
   ['/granja/tienda', 0.9, 'daily'],
   ['/granja/visitas', 0.8, 'weekly'],
   ['/granja/experimentos', 0.8, 'daily'],
+  ['/granja/proyectos', 0.8, 'weekly'],
   ['/granja/nosotros', 0.6, 'monthly'],
   ['/granja/ayuda', 0.5, 'monthly'],
   ['/granja/contacto', 0.6, 'monthly'],
@@ -184,7 +189,7 @@ export function indicesDeBitacora(entries: SlugEntry[]): SitemapUrl[] {
  * proceso nuevo escribe en una clave que todavía nadie pobló. La v1 (sin sufijo) quedó
  * envenenada en producción y no se vuelve a leer.
  */
-export const VERSION_SITEMAP = 3;
+export const VERSION_SITEMAP = 6;
 
 export function claveSitemap(): string {
   return `sitemap:xml:v${VERSION_SITEMAP}`;

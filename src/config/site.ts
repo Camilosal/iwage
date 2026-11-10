@@ -75,7 +75,7 @@ export const SEO = {
   investigacion: {
     title: 'Investigación y Desarrollo en Meliponicultura · Iwagé',
     description:
-      'Estándares de registro, automatización e IoT aplicados a la meliponicultura. Cajas, cadena de frío, jardines de néctar y perfilación de la miel por lote.',
+      'Proyecto de investigación aplicada del Meliponario Iwagé. Sus líneas conectan biología, manejo, producción, viabilidad, transferencia y estándares con experimentos y evidencia documentada.',
   },
   trazabilidadMiel: {
     title: 'Estándar de Miel · Trazabilidad por lote y análisis · Iwagé',
@@ -100,6 +100,6 @@ export const SEO = {
   contacto: {
     title: 'Contacto · Hablemos de tu proyecto · Iwagé',
     description:
-      'Cuéntanos qué tienes en mente. Respondemos en menos de 24 horas por WhatsApp o en 48 horas por formulario.',
+      'Cuéntanos qué tienes en mente y qué necesitas resolver. El equipo revisará tu solicitud por el canal indicado.',
   },
 } as const;

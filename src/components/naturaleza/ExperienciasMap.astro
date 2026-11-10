@@ -31,7 +31,7 @@ const { experiencias } = Astro.props;
 const withCoords = experiencias.filter((e) => e.latitud && e.longitud);
 ---
 
-<div id="experiencias-map" class="w-full h-[500px] rounded-2xl overflow-hidden border border-[#EDE5D4] shadow-sm"></div>
+<div id="experiencias-map" class="w-full h-[350px] sm:h-[420px] md:h-[500px] rounded-2xl overflow-hidden border border-[#EDE5D4] shadow-sm"></div>
 
 <script type="application/json" id="exp-map-data" set:html={JSON.stringify(withCoords.map((e) => ({
   slug: e.slug,
@@ -66,7 +66,13 @@ const withCoords = experiencias.filter((e) => e.latitud && e.longitud);
         const L = (window as any).L;
         if (!L) { setTimeout(initMap, 200); return; }
 
-        const map = L.map('experiencias-map', { scrollWheelZoom: false }).setView([4.4389, -75.2322], 11);
+        const map = L.map('experiencias-map', {
+          scrollWheelZoom: false,
+          // Mobile: permitir arrastre con un solo dedo sin bloquear el scroll de la página
+          dragging: !L.Browser.mobile,
+          tap: true,
+          touchZoom: true,
+        }).setView([4.4601, -75.2039], 12);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '© OpenStreetMap',
         }).addTo(map);

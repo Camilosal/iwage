@@ -4,6 +4,7 @@ export const tierras: BrandConfig = {
   slug: 'tierras',
   name: 'Tierras',
   tagline: 'Inmobiliaria Rural & Valoración VAP',
+  slogan: 'Propiedades rurales con verificación técnica y valoración algorítmica en el Tolima.',
   colors: {
     brand: '#1B4332',
     brandLight: '#52B788',

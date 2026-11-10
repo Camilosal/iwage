@@ -20,12 +20,12 @@ export const brands: Record<string, BrandConfig> = {
 
 /** Ordered list for ecosystem hub display */
 export const brandList: BrandConfig[] = [
+  granja,
   meliponas,
   cafe,
   tierras,
   naturaleza,
   gestion,
-  granja,
 ];
 
 /** Get brand config by slug */

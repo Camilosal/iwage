@@ -4,6 +4,7 @@ export const naturaleza: BrandConfig = {
   slug: 'naturaleza',
   name: 'Naturaleza',
   tagline: 'Turismo Regenerativo & Anfitriones',
+  slogan: 'Experiencias de turismo regenerativo con anfitriones locales del corredor Ambalá.',
   colors: {
     brand: '#2d5016',
     brandLight: '#4a7c23',

@@ -24,6 +24,20 @@ interface StrapiResponse<T> {
   meta: { pagination?: { total: number; page: number; pageSize: number } };
 }
 
+/** Error HTTP de Strapi con detalle limitado para distinguir esquemas antiguos. */
+export class StrapiFetchError extends Error {
+  readonly status: number;
+  readonly detail: string;
+
+  constructor(status: number, statusText: string, detail: string, endpoint: string) {
+    const safeDetail = detail.replace(/\s+/g, ' ').slice(0, 500);
+    super(`Strapi error: ${status} ${statusText} — ${endpoint}${safeDetail ? ` (${safeDetail})` : ''}`);
+    this.name = 'StrapiFetchError';
+    this.status = status;
+    this.detail = safeDetail;
+  }
+}
+
 interface StrapiFetchOptions {
   /** Cache TTL in seconds (0 = no cache) */
   ttl?: number;
@@ -50,6 +64,8 @@ interface StrapiFetchOptions {
    * Leave undefined to return all records (default Strapi behavior).
    */
   publicationState?: 'live' | 'preview';
+  /** Strapi v5 REST status for published or draft documents. */
+  status?: 'published' | 'draft';
 }
 
 /**
@@ -88,6 +104,7 @@ export async function strapiFetch<T = any>(
     pagination,
     fields,
     publicationState,
+    status,
   } = options;
 
   // Build URL with query params
@@ -110,6 +127,7 @@ export async function strapiFetch<T = any>(
     if (pagination.pageSize) params.set('pagination[pageSize]', String(pagination.pageSize));
   }
   if (publicationState) params.set('publicationState', publicationState);
+  if (status) params.set('status', status);
 
   const queryString = params.toString();
   const url = `${STRAPI_URL}/api/${endpoint}${queryString ? `?${queryString}` : ''}`;
@@ -146,7 +164,14 @@ export async function strapiFetch<T = any>(
       });
 
       if (!res.ok) {
-        throw new Error(`Strapi error: ${res.status} ${res.statusText} — ${url}`);
+        let detail = '';
+        try {
+          const body = await res.clone().json();
+          detail = typeof body?.error?.message === 'string' ? body.error.message : '';
+        } catch {
+          // Some proxies return an HTML body or no body. Keep the status usable.
+        }
+        throw new StrapiFetchError(res.status, res.statusText, detail, endpoint);
       }
 
       const data: StrapiResponse<T> = await res.json();

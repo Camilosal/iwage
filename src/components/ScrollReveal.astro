@@ -11,6 +11,15 @@ const { class: className = '', delay = 0 } = Astro.props;
 </div>
 
 <script>
+  const revealElements = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Without JavaScript, without IntersectionObserver, or with reduced motion,
+  // content stays visible and does not depend on scroll animation.
+  if (!('IntersectionObserver' in window) || reduceMotion) {
+    revealElements.forEach((el) => el.classList.add('visible'));
+  } else {
+    document.documentElement.classList.add('supports-scroll-reveal');
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -22,5 +31,6 @@ const { class: className = '', delay = 0 } = Astro.props;
     },
     { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
   );
-  document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+    revealElements.forEach((el) => observer.observe(el));
+  }
 </script>

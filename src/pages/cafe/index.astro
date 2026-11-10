@@ -376,30 +376,32 @@ const whatsapp = config?.whatsapp ?? '573026693366';
     </div>
   </Section>
 
-  <!-- Mapa de ubicación a ancho completo -->
-  <div class="w-full">
-    {config?.mapa_url ? (
+  <!-- Mapa de ubicación a ancho completo (OpenStreetMap, mismo formato que /meliponas/) -->
+  <Section width="7xl" compact>
+    <div class="relative rounded-2xl overflow-hidden bg-surface-sunken border border-border aspect-[4/3] sm:aspect-[16/9]">
       <iframe
-        src={config.mapa_url.replace('/place', '/embed').replace(/&output=.*$/, '')}
-        width="100%"
-        height="450"
-        style="border:0; display:block;"
-        allowfullscreen
+        src="https://www.openstreetmap.org/export/embed.html?bbox=-75.2189%2C4.4481%2C-75.1889%2C4.4721&layer=mapnik&marker=4.4601%2C-75.2039"
+        class="absolute inset-0 w-full h-full border-0"
         loading="lazy"
         referrerpolicy="no-referrer-when-downgrade"
-        title="Ubicación Café Iwagé"
-        class="w-full"
+        title="Ubicación Café Iwagé — Corredor Ambalá, Ibagué"
+        allowfullscreen
       ></iframe>
-    ) : (
-      <div class="w-full h-[450px] flex items-center justify-center bg-brand-muted/30">
-        <div class="text-center">
-          <Icon name="map-pin" class="w-12 h-12 text-brand/40 mx-auto mb-3" />
-          <p class="text-sm text-text-muted font-medium">Corredor Ambalá, Ibagué — Tolima</p>
-          <p class="text-xs text-text-muted mt-1">Configura la URL del mapa en Strapi</p>
+      <div class="absolute bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4 bg-white/95 dark:bg-dark-bg/95 backdrop-blur-sm rounded-lg sm:rounded-xl p-3 sm:p-4 shadow-lg">
+        <h3 class="font-semibold text-text-primary text-sm sm:text-base">Café Iwagé</h3>
+        <p class="text-xs sm:text-sm text-text-secondary mt-1">Corredor Ambalá, Vereda El Carmen, Ibagué, Tolima</p>
+        <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+          <span>📍 4.4601, -75.2039</span>
+          <a href="https://www.openstreetmap.org/?mlat=4.4601&mlon=-75.2039#map=15/4.4601/-75.2039" target="_blank" rel="noopener" class="text-brand hover:underline">
+            Ver en OpenStreetMap →
+          </a>
+          <a href="https://www.google.com/maps/search/?api=1&query=4.4601,-75.2039" target="_blank" rel="noopener" class="text-brand hover:underline">
+            Google Maps →
+          </a>
         </div>
       </div>
-    )}
-  </div>
+    </div>
+  </Section>
 
   <!-- Cómo se conecta con el ecosistema Iwagé -->
   <Section bg="sunken" class="!py-12">

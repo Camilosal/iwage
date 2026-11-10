@@ -21,6 +21,8 @@ export interface BrandNavItem {
   children?: BrandNavItem[];
   /** External link — opens in a new tab with rel=noopener */
   external?: boolean;
+  /** Public availability state for submenu entries such as planned services. */
+  estado?: 'disponible' | 'planificado';
 }
 
 export interface BrandSEO {
@@ -35,6 +37,8 @@ export interface BrandConfig {
   name: string;
   /** Short tagline shown in navbar/footer */
   tagline: string;
+  /** Slogan for the home card — una frase que describe la marca */
+  slogan?: string;
   /** Brand color palette */
   colors: BrandColors;
   /** Font families */
@@ -48,5 +52,5 @@ export interface BrandConfig {
   /** Instagram handle */
   instagram?: string;
   /** Lucide icon name for the brand */
-  icon?: string;
+  icon: string;
 }

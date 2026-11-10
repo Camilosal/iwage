@@ -4,6 +4,7 @@ export const cafe: BrandConfig = {
   slug: 'cafe',
   name: 'Café',
   tagline: 'Café de Origen & Menú Local',
+  slogan: 'Café de origen, menú local y proveedores a menos de 4 km en el piedemonte tolimense.',
   colors: {
     brand: '#5c3d2e',
     brandLight: '#7a5540',

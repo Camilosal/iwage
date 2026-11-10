@@ -28,3 +28,12 @@ test('la ruta del sitemap usa claveSitemap() y no reincroduce el literal', () =>
     'un literal sin versión en la ruta revive el bug de la caché vieja',
   );
 });
+
+test('las colecciones del sitemap usan una clave de caché versionada', () => {
+  const fuente = readFileSync('src/lib/sitemap.ts', 'utf-8');
+  assert.match(
+    fuente,
+    /cacheKey:\s*`strapi:sitemap:v\$\{VERSION_SITEMAP\}:/,
+    'al actualizar el modelo, debe consultar las colecciones sin reutilizar slugs antiguos de Redis',
+  );
+});

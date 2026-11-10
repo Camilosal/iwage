@@ -6,7 +6,8 @@
  * de 3 enlaces y sin banners ni precios—. Contrato:
  *  1. Todo href del mapa existe y resolvió 200 (verificado 2026-10-08).
  *  2. Máximo 3 invitaciones por contexto.
- *  3. Cableado en la ficha de experimento y en las 6 bitácoras de marca.
+ *  3. Cableado en la ficha de experimento y en las otras bitácoras de marca;
+ *     Granja prioriza una única invitación a su tienda.
  *
  * Correr: `npm test`.
  */
@@ -61,10 +62,16 @@ describe('invitaciones sutiles al ecosistema', () => {
       lee('src/pages/granja/experimentos/[slug].astro').includes('EcosistemaInvita'),
       'la ficha no invita',
     );
-    for (const marca of ['café', 'gestión', 'granja', 'meliponas', 'naturaleza', 'tierras']) {
+    for (const marca of ['café', 'gestión', 'meliponas', 'naturaleza', 'tierras']) {
       const dir = { café: 'cafe', gestión: 'gestion' }[marca] || marca;
       const fuente = lee(`src/pages/${dir}/bitacora/[slug].astro`);
       assert.ok(fuente.includes('EcosistemaInvita'), `bitácora ${marca} no invita`);
     }
+  });
+
+  it('la bitácora de Granja dirige a la tienda sin añadir el bloque de múltiples destinos', () => {
+    const fuente = lee('src/pages/granja/bitacora/[slug].astro');
+    assert.ok(fuente.includes('href="/granja/tienda"'));
+    assert.ok(!fuente.includes('<EcosistemaInvita'));
   });
 });

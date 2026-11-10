@@ -264,12 +264,14 @@ function consumeBitacora(contenido) {
  */
 function archivosDeBitacora() {
   const paginas = caminar(join(RAIZ, 'src/pages')).filter((f) => `${relative(RAIZ, f)}`.split('/').includes('bitacora'));
-  const componentes = [
+  const consumidoresRelacionados = [
     'src/components/BitacoraCard.astro',
     'src/components/brand/UltimasDeBitacora.astro',
+    // La ficha recibe bitácoras por la relación tipada del subsistema.
+    'src/pages/granja/sistema/[subsistema].astro',
   ].map((r) => join(RAIZ, r)).filter((f) => existsSync(f));
   const importadores = caminar(join(RAIZ, 'src')).filter((f) => consumeBitacora(readFileSync(f, 'utf8')));
-  return [...new Set([...paginas, ...componentes, ...importadores])].sort();
+  return [...new Set([...paginas, ...consumidoresRelacionados, ...importadores])].sort();
 }
 
 
