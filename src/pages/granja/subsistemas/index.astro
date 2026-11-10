@@ -33,10 +33,11 @@ const experimentosPorSubsistema = new Map(subsistemas.map(s => {
 }));
 const totalExperimentos = [...experimentosPorSubsistema.values()].reduce((suma, cantidad) => suma + cantidad, 0);
 const q = Astro.url.searchParams.get('q')?.trim() || '';
-const estado = Astro.url.searchParams.get('estado') || '';
-const estados = Object.keys(estadoConfig);
-const estadoFiltro = estados.includes(estado) ? estado : '';
-const visibles = subsistemas.filter(s => (!estadoFiltro || s.estado === estadoFiltro) && (!q || `${s.nombre} ${s.resumen || ''} ${s.descripcion || ''}`.toLocaleLowerCase('es').includes(q.toLocaleLowerCase('es'))));
+const normalizarBusqueda = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+const visibles = subsistemas.filter(s => {
+  const titulosProyectos = (proyectosPorSubsistema.get(s.slug) || []).map(p => p.titulo).join(' ');
+  return !q || normalizarBusqueda(`${s.nombre} ${s.organo || ''} ${s.resumen || ''} ${s.descripcion || ''} ${titulosProyectos}`).includes(normalizarBusqueda(q));
+});
 const arbol = subsistemas.map(s => ({
   nombre: s.nombre, href: s.href,
   proyectos: cartera.data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({
@@ -59,11 +60,11 @@ const arbol = subsistemas.map(s => ({
   />
 
   <NavegacionInvestigacion activa="subsistemas" ruta={[]} arbol={arbol}>
-    <form id="filtros-subsistemas" slot="filtros" method="get" class="mt-4 grid gap-3 border-t border-border pt-4">
-      <p class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar y filtrar</p>
-      <label class="grid gap-1 text-xs font-medium text-text-secondary">Buscar<input type="search" name="q" value={q} placeholder="Subsistema" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" /></label>
-      <label class="grid gap-1 text-xs font-medium text-text-secondary">Estado<select name="estado" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"><option value="">Todos</option>{Object.entries(estadoConfig).map(([id, item]) => <option value={id} selected={estadoFiltro === id}>{item.etiqueta}</option>)}</select></label>
-      <button class="min-h-10 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white" type="submit">Aplicar filtros</button><a href="/granja/subsistemas" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar</a>
+    <form id="buscar-subsistemas" slot="buscar" method="get" class="mt-4 grid gap-2 border-t border-border pt-4">
+      <label for="q-subsistemas" class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar subsistemas</label>
+      <input id="q-subsistemas" type="search" name="q" value={q} placeholder="Subsistema o proyecto…" autocomplete="off" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" />
+      <button class="min-h-10 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" type="submit">Buscar</button>
+      {q && <a href="/granja/subsistemas" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar búsqueda</a>}
     </form>
     <main class="min-w-0">
       <section aria-labelledby="guia-subsistemas" class="mb-8">
@@ -91,7 +92,7 @@ const arbol = subsistemas.map(s => ({
           <p class="text-sm text-text-muted">{visibles.length} de {subsistemas.length} subsistemas · {cartera.data.length} proyectos · {totalExperimentos} experimentos</p>
         </div>
 
-        {visibles.length > 0 ? <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {visibles.length > 0 ? <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visibles.map(subsistema => {
             const estado = estadoConfig[subsistema.estado] || estadoConfig.diseno;
             const proyectos = proyectosPorSubsistema.get(subsistema.slug) || [];
@@ -115,7 +116,7 @@ const arbol = subsistemas.map(s => ({
               </div>
             </a>;
           })}
-        </div> : <p role="status" class="rounded-xl border border-dashed border-border p-6 text-text-secondary">No hay subsistemas que coincidan con esta búsqueda y selección.</p>}
+        </div> : <p role="status" class="rounded-xl border border-dashed border-border p-6 text-text-secondary">No hay subsistemas que coincidan con la búsqueda.</p>}
       </section>
     </main>
   </NavegacionInvestigacion>

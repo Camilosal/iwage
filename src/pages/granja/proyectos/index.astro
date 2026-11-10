@@ -13,13 +13,9 @@ const [{ data: proyectos, fallo }, antecedentes, subsistemasInfo, ensayosCMS] = 
   getExperimentos({ pageSize: 100 }),
 ]);
 const hero = await getHeroBySlug('/granja/proyectos');
-const subsistemas = [...new Map(proyectos.flatMap(p => [p.subsistema_principal, ...(p.subsistemas_relacionados || [])].filter((s): s is { slug: string; nombre: string } => !!s).map(s => [s.slug, s.nombre] as const))).entries()];
-const sub = Astro.url.searchParams.get('subsistema') || '';
-const estado = Astro.url.searchParams.get('estado') || '';
 const q = Astro.url.searchParams.get('q')?.trim() || '';
-const subFiltro = subsistemas.some(([id]) => id === sub) ? sub : '';
-const estadoFiltro = Object.hasOwn(estadosProyecto, estado) ? estado : '';
-const visibles = proyectos.filter(p => (!subFiltro || p.subsistema_principal?.slug === subFiltro || p.subsistemas_relacionados?.some(s => s.slug === subFiltro)) && (!estadoFiltro || p.estado === estadoFiltro) && (!q || `${p.titulo} ${p.resumen || ''} ${p.reto || ''} ${p.objetivo || ''}`.toLocaleLowerCase('es').includes(q.toLocaleLowerCase('es'))));
+const normalizarBusqueda = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+const visibles = proyectos.filter(p => !q || normalizarBusqueda(`${p.titulo} ${p.resumen || ''} ${p.reto || ''} ${p.objetivo || ''} ${p.subsistema_principal?.nombre || ''} ${(p.subsistemas_relacionados || []).map(s => s.nombre).join(' ')}`).includes(normalizarBusqueda(q)));
 const resumenEstados = Object.entries(estadosProyecto).map(([estado, etiqueta]) => ({ etiqueta, cantidad: visibles.filter(p => p.estado === estado).length }));
 const textoPlano = (texto: string) => texto.replace(/<[^>]*>/g, ' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim();
 const variablesProyecto = [
@@ -42,31 +38,30 @@ const arbol = subsistemasInfo.map(s => ({
     imagen={hero?.imagen || null}
     label="Laboratorio vivo · Granja Iwagé"
     cta_primario_texto="Explorar proyectos"
-    cta_primario_url="#filtros-proyectos"
+    cta_primario_url="#buscar-proyectos"
     cta_secundario_texto="Ver experimentos"
     cta_secundario_url="/granja/experimentos"
   />
   <NavegacionInvestigacion activa="proyectos" ruta={[]} arbol={arbol}>
-  <form id="filtros-proyectos" slot="filtros" method="get" class="mt-4 grid gap-3 border-t border-border pt-4">
-    <p class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar y filtrar</p>
-    <label class="grid gap-1 text-xs font-medium text-text-secondary">Buscar<input type="search" name="q" value={q} placeholder="Proyecto o reto" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" /></label>
-    <label class="grid gap-1 text-xs font-medium text-text-secondary">Subsistema<select name="subsistema" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"><option value="">Todos</option>{subsistemas.map(([id, nombre]) => <option value={id} selected={subFiltro === id}>{nombre}</option>)}</select></label>
-    <label class="grid gap-1 text-xs font-medium text-text-secondary">Estado<select name="estado" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"><option value="">Todos</option>{Object.entries(estadosProyecto).map(([id, nombre]) => <option value={id} selected={estadoFiltro === id}>{nombre}</option>)}</select></label>
-    <button class="min-h-10 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white" type="submit">Aplicar filtros</button><a href="/granja/proyectos" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar</a>
+  <form id="buscar-proyectos" slot="buscar" method="get" class="mt-4 grid gap-2 border-t border-border pt-4">
+    <label for="q-proyectos" class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar proyectos</label>
+    <input id="q-proyectos" type="search" name="q" value={q} placeholder="Proyecto o reto…" autocomplete="off" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" />
+    <button class="min-h-10 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" type="submit">Buscar</button>
+    {q && <a href="/granja/proyectos" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar búsqueda</a>}
   </form>
   <main class="min-w-0">
     <section aria-labelledby="guia-proyectos" class="mb-8">
       <div class="max-w-3xl"><p class="text-xs font-semibold uppercase tracking-widest text-brand">Cómo leer la cartera</p><h2 id="guia-proyectos" class="mt-2 text-2xl font-bold text-text-primary">Del reto amplio a una prueba concreta</h2><p class="mt-2 text-sm leading-relaxed text-text-secondary">Un proyecto puede tener líneas de investigación y seguir visible aunque todavía no publique experimentos.</p></div>
       <dl class="mt-5 grid gap-3 md:grid-cols-3">{variablesProyecto.map(([campo, descripcion]) => <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-sm font-semibold text-text-primary">{campo}</dt><dd class="mt-1 text-sm leading-relaxed text-text-secondary">{descripcion}</dd></div>)}</dl>
       <div class="mt-4 rounded-xl border border-border bg-surface-sunken p-4">
-        <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Cartera en la selección actual</p>
+        <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Estado de la cartera</p>
         <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{[
           ['Proyectos', visibles.length],
           ...resumenEstados.map(item => [item.etiqueta, item.cantidad] as [string, number]),
         ].map(([etiqueta, cantidad]) => <div><dt class="text-xs text-text-muted">{etiqueta}</dt><dd class="mt-1 text-xl font-bold text-text-primary">{cantidad}</dd></div>)}</dl>
       </div>
     </section>
-    {fallo ? <p role="status">No fue posible cargar los proyectos en este momento.</p> : visibles.length === 0 ? <p role="status">No hay proyectos para los filtros seleccionados.</p> : <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">{visibles.map(p => {
+    {fallo ? <p role="status">No fue posible cargar los proyectos en este momento.</p> : visibles.length === 0 ? <p role="status">No hay proyectos que coincidan con la búsqueda.</p> : <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">{visibles.map(p => {
       const cantidadExperimentos = ensayosCMS.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental?.slug === p.slug).length;
       const cantidadLineas = p.lineas_investigacion?.length || 0;
       const imagenSubsistema = subsistemasInfo.find(s => s.slug === p.subsistema_principal?.slug)?.imagen;

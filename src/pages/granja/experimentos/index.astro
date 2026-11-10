@@ -12,13 +12,13 @@ import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion
 const [resultado, cartera, subsistemasCMS] = await Promise.all([getExperimentos({ pageSize: 100 }), getProyectos(), getSubsistemas()]);
 const proyectos = new Map(cartera.data.map(p => [p.slug, p]));
 const ensayos = resultado.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental && proyectos.has(e.proyecto_experimental.slug));
-const subsistemas = [...new Map(cartera.data.flatMap(p => p.subsistema_principal ? [[p.subsistema_principal.slug, p.subsistema_principal.nombre] as const] : [])).entries()];
-const sub = Astro.url.searchParams.get('subsistema') || '';
-const estado = Astro.url.searchParams.get('estado') || '';
 const q = Astro.url.searchParams.get('q')?.trim() || '';
-const subFiltro = subsistemas.some(([id]) => id === sub) ? sub : '';
-const estadoFiltro = Object.hasOwn(estadosProyecto, estado) ? estado : '';
-const visibles = ensayos.filter(e => (!estadoFiltro || e.estado === estadoFiltro) && (!subFiltro || proyectos.get(e.proyecto_experimental!.slug)?.subsistema_principal?.slug === subFiltro) && (!q || `${e.titulo} ${e.extracto || ''} ${e.pregunta || ''} ${e.proyecto_experimental?.titulo || ''}`.toLocaleLowerCase('es').includes(q.toLocaleLowerCase('es'))));
+const normalizarBusqueda = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+const visibles = ensayos.filter(e => {
+  const proyecto = e.proyecto_experimental ? proyectos.get(e.proyecto_experimental.slug) : undefined;
+  const contenido = `${e.titulo} ${e.extracto || ''} ${e.pregunta || ''} ${proyecto?.titulo || ''} ${proyecto?.subsistema_principal?.nombre || ''} ${(e.lineas_investigacion || []).join(' ')}`;
+  return !q || normalizarBusqueda(contenido).includes(normalizarBusqueda(q));
+});
 const resumenEstados = Object.entries(estadosProyecto).map(([estado, etiqueta]) => ({ etiqueta, cantidad: visibles.filter(e => e.estado === estado).length }));
 const hero = await getHeroBySlug('/granja/experimentos');
 const arbol = subsistemasCMS.map(s => ({
@@ -72,7 +72,7 @@ const viasApoyo = [
       ['Aporte y pago', 'Al apadrinar, agregas tu aporte al carro y pagas junto con los demás artículos. Solo un pago confirmado mueve la barra; una promesa o consulta no cuenta como aporte.'],
       ['Condición', 'Es voluntario y desinteresado; no es una donación certificada ni compra un bien, servicio o resultado. Iwagé no promete beneficios tributarios. Un Código Amigo puede reconocer el aporte verificado; sus cortesías no son un precio.'],
     ],
-    href: '#filtros-experimentos', cta: 'Elegir una ficha y revisar su costo',
+    href: '#buscar-experimentos', cta: 'Elegir una ficha y revisar su costo',
   },
   {
     titulo: 'Prácticas',
@@ -119,22 +119,21 @@ const viasApoyo = [
     imagen={hero?.imagen || '/images/hero-granja.webp'}
     label="Laboratorio vivo · Granja Iwagé"
     cta_primario_texto="Explorar experimentos"
-    cta_primario_url="#filtros-experimentos"
+    cta_primario_url="#buscar-experimentos"
     cta_secundario_texto="Ver proyectos"
     cta_secundario_url="/granja/proyectos"
   />
   <NavegacionInvestigacion activa="experimentos" ruta={[]} arbol={arbol}>
-  <form id="filtros-experimentos" slot="filtros" method="get" class="mt-4 grid gap-3 border-t border-border pt-4">
-    <p class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar y filtrar</p>
-    <label class="grid gap-1 text-xs font-medium text-text-secondary">Buscar<input type="search" name="q" value={q} placeholder="Experimento o pregunta" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" /></label>
-    <label class="grid gap-1 text-xs font-medium text-text-secondary">Subsistema<select name="subsistema" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"><option value="">Todos</option>{subsistemas.map(([id, nombre]) => <option value={id} selected={subFiltro === id}>{nombre}</option>)}</select></label>
-    <label class="grid gap-1 text-xs font-medium text-text-secondary">Estado<select name="estado" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"><option value="">Todos</option>{Object.entries(estadosProyecto).map(([id, nombre]) => <option value={id} selected={estadoFiltro === id}>{nombre}</option>)}</select></label>
-    <button class="min-h-10 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white" type="submit">Aplicar filtros</button><a href="/granja/experimentos" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar filtros</a>
+  <form id="buscar-experimentos" slot="buscar" method="get" class="mt-4 grid gap-2 border-t border-border pt-4">
+    <label for="q-experimentos" class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar experimentos</label>
+    <input id="q-experimentos" type="search" name="q" value={q} placeholder="Experimento o pregunta…" autocomplete="off" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" />
+    <button class="min-h-10 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" type="submit">Buscar</button>
+    {q && <a href="/granja/experimentos" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar búsqueda</a>}
   </form>
   <main class="min-w-0">
     <p class="mt-4 max-w-3xl text-sm leading-relaxed text-text-secondary">Este índice reúne ensayos con pregunta y proyecto padre definidos. Los estudios documentales aparecen como antecedentes en las fichas relacionadas.</p>
     <section aria-label="Resumen de experimentos de la selección actual" class="mt-5 rounded-xl border border-border bg-surface-raised p-4">
-      <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Cartera en la selección actual</p>
+      <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Resultados de la búsqueda</p>
       <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{[
         ['Experimentos', visibles.length],
         ...resumenEstados.map(item => [item.etiqueta, item.cantidad] as [string, number]),
@@ -187,7 +186,7 @@ const viasApoyo = [
         </div>
       </details>
     </div>
-    {(resultado.fallo || cartera.fallo) ? <p role="status">No fue posible cargar los experimentos en este momento.</p> : visibles.length === 0 ? <p role="status">No hay experimentos publicados para los filtros seleccionados.</p> : <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-6">{visibles.map(exp => {
+    {(resultado.fallo || cartera.fallo) ? <p role="status" class="mt-8">No fue posible cargar los experimentos en este momento.</p> : visibles.length === 0 ? <p role="status" class="mt-8">No hay experimentos publicados que coincidan con la búsqueda.</p> : <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">{visibles.map(exp => {
       const proyectoPadre = exp.proyecto_experimental && proyectos.get(exp.proyecto_experimental.slug);
       const subNombre = proyectoPadre?.subsistema_principal?.nombre;
       const subsistemaInfo = subsistemasCMS.find(s => s.slug === proyectoPadre?.subsistema_principal?.slug);

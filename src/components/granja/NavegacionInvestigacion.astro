@@ -8,16 +8,19 @@ interface Props {
   ruta?: { nivel: string; etiqueta: string; href?: string; actual?: boolean }[];
   indice?: { id: string; etiqueta: string }[];
   arbol?: ArbolSubsistema[];
+  mostrarCatalogos?: boolean;
 }
 
-const { activa, ruta = [], indice = [], arbol = [] } = Astro.props;
+const { activa, ruta = [], indice = [], arbol = [], mostrarCatalogos = true } = Astro.props;
 const actual = Astro.url.pathname;
-const catalogos: { id: Seccion; etiqueta: string; href: string; detalle: string }[] = [
-  { id: 'subsistemas', etiqueta: 'Subsistemas', href: '/granja/subsistemas', detalle: 'Funciones de la granja' },
-  { id: 'proyectos', etiqueta: 'Proyectos', href: '/granja/proyectos', detalle: 'Retos que organizan el trabajo' },
-  { id: 'experimentos', etiqueta: 'Experimentos', href: '/granja/experimentos', detalle: 'Ensayos, datos y aprendizajes' },
+const catalogos: { id: Seccion; etiqueta: string; href: string }[] = [
+  { id: 'subsistemas', etiqueta: 'Subsistemas', href: '/granja/subsistemas' },
+  { id: 'proyectos', etiqueta: 'Proyectos', href: '/granja/proyectos' },
+  { id: 'experimentos', etiqueta: 'Experimentos', href: '/granja/experimentos' },
 ];
 const ramaActiva = (s: ArbolSubsistema) => actual === s.href || s.proyectos?.some(p => actual === p.href || p.experimentos?.some(e => actual === e.href));
+const proyectoActivo = (p: ArbolProyecto) => actual === p.href;
+const experimentoActivo = (e: ArbolExperimento) => actual === e.href;
 ---
 
 <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 md:py-8">
@@ -31,27 +34,30 @@ const ramaActiva = (s: ArbolSubsistema) => actual === s.href || s.proyectos?.som
   <div class="grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
     <aside class="sticky top-16 z-30 h-fit lg:top-20 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto">
       <nav aria-label="Navegación global de investigación" class="rounded-2xl border border-border bg-surface-raised p-3 lg:p-4">
-        <p class="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Investigación</p>
-        <ul class="grid grid-cols-3 gap-1.5 lg:grid-cols-1">
-          {catalogos.map((item) => <li><a href={item.href} aria-current={item.id === activa ? 'page' : undefined} class:list={['flex min-h-10 items-center rounded-lg px-2.5 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand', item.id === activa ? 'bg-brand text-white' : 'text-text-secondary hover:bg-brand-muted hover:text-brand']}><span>{item.etiqueta}</span><span class="ml-auto hidden text-[11px] font-normal opacity-75 lg:block">{item.detalle}</span></a></li>)}
-        </ul>
+        {mostrarCatalogos && <>
+          <p class="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Investigación</p>
+          <ul class="grid grid-cols-3 gap-1.5 lg:grid-cols-1">
+            {catalogos.map((item) => <li><a href={item.href} aria-current={item.id === activa ? 'page' : undefined} class:list={['flex min-h-10 items-center rounded-lg px-2.5 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand', item.id === activa ? 'bg-brand text-white' : 'text-text-secondary hover:bg-brand-muted hover:text-brand']}>{item.etiqueta}</a></li>)}
+          </ul>
+          <slot name="buscar" />
+        </>}
 
-        <slot name="filtros" />
+        {!mostrarCatalogos && <slot name="buscar" />}
 
-        {arbol.length > 0 && <div class="mt-4 border-t border-border pt-3">
+        {arbol.length > 0 && <div class:list={['mt-4 border-t border-border pt-3', !mostrarCatalogos && 'mt-0 border-t-0 pt-0']}>
           <p class="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-text-muted">Explorar estructura</p>
           <div class="space-y-1">
             {arbol.map((subsistema) => <details class="group rounded-lg" open={ramaActiva(subsistema)}>
-              <summary class="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold text-text-primary hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+              <summary class:list={['flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand', ramaActiva(subsistema) ? 'bg-brand-muted/50 text-brand' : 'text-text-primary']}>
                 <span aria-hidden="true" class="text-brand transition-transform group-open:rotate-90">›</span><span class="min-w-0 flex-1 truncate">{subsistema.nombre}</span>
               </summary>
               {subsistema.proyectos?.length ? <ul class="ml-3 border-l border-border pl-2">
-                <li><a href={subsistema.href} aria-current={actual === subsistema.href ? 'page' : undefined} class="block rounded-lg px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand-muted/50">Abrir subsistema →</a></li>
+                <li><a href={subsistema.href} aria-current={actual === subsistema.href ? 'page' : undefined} class:list={['block rounded-lg px-2 py-1.5 text-xs font-semibold hover:bg-brand-muted/50', actual === subsistema.href ? 'bg-brand text-white' : 'text-brand']}>Abrir subsistema →</a></li>
                 {subsistema.proyectos.map((proyecto) => <li class="py-0.5">
-                  <a href={proyecto.href} aria-current={actual === proyecto.href ? 'page' : undefined} class="block rounded-lg px-2 py-1.5 text-sm font-medium leading-snug text-text-secondary hover:bg-brand-muted/50 hover:text-brand">{proyecto.titulo}</a>
-                  <details class="group/proyecto ml-1 rounded-lg" open={proyecto.experimentos?.some(e => e.href === actual)}>
+                  <a href={proyecto.href} aria-current={proyectoActivo(proyecto) ? 'page' : undefined} class:list={['block rounded-lg px-2 py-1.5 text-sm font-medium leading-snug hover:bg-brand-muted/50 hover:text-brand', proyectoActivo(proyecto) ? 'bg-brand-muted text-brand font-semibold' : 'text-text-secondary']}>{proyecto.titulo}</a>
+                  <details class="group/proyecto ml-1 rounded-lg" open={proyectoActivo(proyecto) || proyecto.experimentos?.some(experimentoActivo)}>
                     <summary class="flex min-h-8 cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-1 text-xs text-text-muted hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"><span aria-hidden="true" class="text-brand transition-transform group-open/proyecto:rotate-90">›</span>Experimentos ({proyecto.experimentos?.length || 0})</summary>
-                    {proyecto.experimentos?.length ? <ul class="ml-3 border-l border-border pl-2">{proyecto.experimentos.map((experimento) => <li><a href={experimento.href} aria-current={actual === experimento.href ? 'page' : undefined} class="block rounded-lg px-2 py-1.5 text-xs leading-snug text-text-muted hover:bg-brand-muted/50 hover:text-brand">{experimento.titulo}</a></li>)}</ul> : <p class="px-7 pb-2 text-xs text-text-muted">Sin experimentos publicados</p>}
+                    {proyecto.experimentos?.length ? <ul class="ml-3 border-l border-border pl-2">{proyecto.experimentos.map((experimento) => <li><a href={experimento.href} aria-current={experimentoActivo(experimento) ? 'page' : undefined} class:list={['block rounded-lg px-2 py-1.5 text-xs leading-snug hover:bg-brand-muted/50 hover:text-brand', experimentoActivo(experimento) ? 'bg-brand text-white font-semibold' : 'text-text-muted']}>{experimento.titulo}</a></li>)}</ul> : <p class="px-7 pb-2 text-xs text-text-muted">Sin experimentos publicados</p>}
                   </details>
                 </li>)}
               </ul> : <><a href={subsistema.href} class="block rounded-lg px-7 pb-2 text-xs font-semibold text-brand">Abrir subsistema</a><p class="px-7 pb-2 text-xs text-text-muted">Sin proyectos publicados</p></>}

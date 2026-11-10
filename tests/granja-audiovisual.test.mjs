@@ -92,8 +92,8 @@ describe('audiovisual granja + iconos', () => {
     );
   });
 
-  it('las retículas de contenido van a cuatro por fila en escritorio', () => {
-    assert.ok(EXP_IDX.includes('xl:grid-cols-4'), 'experimentos no va a cuatro por fila');
+  it('el catálogo de experimentos va a tres por fila y las otras retículas se mantienen', () => {
+    assert.ok(EXP_IDX.includes('lg:grid-cols-3'), 'experimentos debe ir a tres por fila');
     assert.ok(BITACORA_IDX.includes('xl:grid-cols-4'), 'bitácora no va a cuatro por fila');
     assert.ok(HOME.includes('xl:grid-cols-4'), 'el home no va a cuatro por fila');
   });

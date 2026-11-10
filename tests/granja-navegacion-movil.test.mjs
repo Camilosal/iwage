@@ -5,7 +5,8 @@
  *  2. El aside de experimentos era `hidden lg:block` sin clases de drawer, así
  *     que el botón móvil no abría nada (openDrawer quitaba una clase que no
  *     existía). Ahora es drawer en móvil y fijo colapsable en PC.
- *  3. Al elegir filtro en móvil el drawer se cierra solo (no tapa la rejilla).
+ *  3. Los catálogos usan búsqueda en la barra lateral y el árbol marca la ruta activa.
+ *  4. Las relaciones experimentales quedan en retículas de tres tarjetas.
  *
  * Correr: `npm test`.
  */
@@ -19,6 +20,11 @@ const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const lee = (p) => readFileSync(join(RAIZ, p), 'utf8');
 const NAV = lee('src/config/brands/granja.ts');
 const EXP_IDX = lee('src/pages/granja/experimentos/index.astro');
+const PROY_IDX = lee('src/pages/granja/proyectos/index.astro');
+const SUBS_IDX = lee('src/pages/granja/subsistemas/index.astro');
+const PROY_FICHA = lee('src/pages/granja/proyectos/[slug].astro');
+const SUBS_FICHA = lee('src/pages/granja/sistema/[subsistema].astro');
+const EXP_FICHA = lee('src/pages/granja/experimentos/[slug].astro');
 const NAV_RESEARCH = lee('src/components/granja/NavegacionInvestigacion.astro');
 const EXP_JS = lee('src/lib/experimento-filters.ts');
 const BIT_JS = lee('src/lib/bitacora-filters.ts');
@@ -31,20 +37,40 @@ describe('navegación granja + sidebars móvil/PC', () => {
     assert.ok(!NAV.includes("label: 'El sistema'"), 'el grupo El sistema ya no aplica');
   });
 
-  it('los filtros de experimentos están en el flujo y se pueden usar en móvil', () => {
-    assert.ok(EXP_IDX.includes('slot="filtros"') && EXP_IDX.includes('method="get"'));
-    assert.ok(NAV_RESEARCH.includes('<slot name="filtros"'), 'el componente global debe montar los filtros en la barra lateral');
-    assert.ok(EXP_IDX.includes('min-h-10') && EXP_IDX.includes('name="subsistema"') && EXP_IDX.includes('name="estado"'));
+  it('los catálogos muestran solo búsqueda en la barra lateral', () => {
+    for (const [nombre, fuente] of [['subsistemas', SUBS_IDX], ['proyectos', PROY_IDX], ['experimentos', EXP_IDX]]) {
+      assert.ok(fuente.includes('slot="buscar"') && fuente.includes('method="get"'), `${nombre}: búsqueda con GET en la barra lateral`);
+      assert.ok(fuente.includes('type="search"') && fuente.includes('name="q"'), `${nombre}: caja de búsqueda accesible`);
+      assert.ok(!fuente.includes('<select') && !fuente.includes('name="estado"') && !fuente.includes('name="subsistema"'), `${nombre}: no debe ofrecer filtros`);
+    }
+    assert.ok(NAV_RESEARCH.includes('<slot name="buscar"'), 'el componente global debe montar la búsqueda en la barra lateral');
   });
 
-  it('los filtros conservan sus valores en la URL', () => {
-    assert.ok(EXP_IDX.includes("Astro.url.searchParams.get('subsistema')"));
-    assert.ok(EXP_IDX.includes("Astro.url.searchParams.get('estado')"));
-    assert.ok(EXP_IDX.includes('selected={subFiltro === id}') && EXP_IDX.includes('selected={estadoFiltro === id}'));
+  it('la búsqueda conserva la consulta en la URL y ofrece limpiar', () => {
+    for (const [nombre, fuente] of [['subsistemas', SUBS_IDX], ['proyectos', PROY_IDX], ['experimentos', EXP_IDX]]) {
+      assert.ok(fuente.includes("Astro.url.searchParams.get('q')"), `${nombre}: lee q desde la URL`);
+      assert.ok(fuente.includes('Limpiar búsqueda'), `${nombre}: permite limpiar la búsqueda`);
+    }
   });
 
-  it('los filtros permiten limpiar y gestionar resultados vacíos', () => {
-    assert.ok(EXP_IDX.includes('Limpiar filtros') && EXP_IDX.includes('No hay experimentos publicados'));
+  it('las fichas quitan el selector repetido de catálogos y conservan el árbol global', () => {
+    for (const [nombre, fuente] of [['subsistema', SUBS_FICHA], ['proyecto', PROY_FICHA], ['experimento', EXP_FICHA]]) {
+      assert.ok(fuente.includes('mostrarCatalogos={false}'), `${nombre}: elimina los enlaces redundantes del encabezado lateral`);
+    }
+    assert.ok(NAV_RESEARCH.includes('ramaActiva(subsistema)'), 'el árbol debe abrir la rama actual');
+    assert.ok(NAV_RESEARCH.includes('bg-brand-muted text-brand'), 'el proyecto activo debe quedar resaltado');
+    assert.ok(NAV_RESEARCH.includes('aria-current={experimentoActivo(experimento) ? \'page\' : undefined}'), 'el experimento activo debe anunciarse como página actual');
+    assert.ok(NAV_RESEARCH.includes('open={proyectoActivo(proyecto) || proyecto.experimentos?.some(experimentoActivo)}'), 'la rama del proyecto activo debe abrirse');
+  });
+
+  it('las listas de experimentos y subsistemas usan tres columnas en escritorio', () => {
+    assert.ok(EXP_IDX.includes('md:grid-cols-2 lg:grid-cols-3'), 'el catálogo de experimentos debe usar tres columnas');
+    assert.ok(SUBS_FICHA.includes('grid gap-4 sm:grid-cols-2 lg:grid-cols-3'), 'la relación de experimentos del subsistema debe usar tres columnas');
+    assert.ok(PROY_FICHA.includes('grid gap-3 sm:grid-cols-2 lg:grid-cols-3'), 'la relación por línea debe usar tres columnas');
+  });
+
+  it('separa las tarjetas explicativas de la galería de experimentos', () => {
+    assert.ok(EXP_IDX.includes('class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3"'));
   });
 
   it('al elegir filtro en móvil el drawer se cierra solo', () => {
