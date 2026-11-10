@@ -3,22 +3,34 @@ export const prerender = false;
 
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { ESTADO_CARTERA_EXPERIMENTO, formatFecha, getExperimentoResultBySlug, rutaExperimento } from '@/lib/granja-experimentos';
+import { ESTADO_CARTERA_EXPERIMENTO, formatFecha, getExperimentoResultBySlug, getExperimentos, PROYECTO_MELIPONARIO_SLUG, rutaExperimento } from '@/lib/granja-experimentos';
 import { getProyectos } from '@/lib/granja-proyectos';
 import { destinoDocumental } from '@/lib/granja-rutas-documentales.mjs';
 import FichaExperimentoContenido from '@/components/granja/FichaExperimentoContenido.astro';
 import ModalFormasApoyo from '@/components/granja/ModalFormasApoyo.astro';
 import CabeceraExperimento from '@/components/granja/CabeceraExperimento.astro';
-import { getBrand } from '@/config/brands';
+import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 
 const { slug = '' } = Astro.params;
-const wa = getBrand('meliponas').whatsapp;
 const resultado = await getExperimentoResultBySlug(slug, 'meliponas');
 const exp = resultado.data;
 const cartera = exp?.proyecto_experimental ? await getProyectos() : { data: [], fallo: false };
 const proyecto = exp?.proyecto_experimental
   ? cartera.data.find((item) => item.slug === exp.proyecto_experimental?.slug)
   : undefined;
+const listaProyecto = proyecto ? await getExperimentos({ ambito: 'meliponas', proyectoExperimental: PROYECTO_MELIPONARIO_SLUG, tipoContenido: 'experimento', pageSize: 100 }) : null;
+const experimentosProyecto = (listaProyecto?.data || []).filter((item) => item.tipo_contenido === 'experimento');
+const subsistemaSlug = proyecto?.subsistema_principal?.slug;
+const arbolMeliponario = proyecto ? [{
+  nombre: proyecto.subsistema_principal?.nombre || 'Agroecosistema productivo',
+  href: subsistemaSlug ? `/granja/sistema/${subsistemaSlug}` : '/granja/subsistemas',
+  proyectos: [{
+    titulo: `${proyecto.codigo} · ${proyecto.titulo}`,
+    href: '/meliponas/investigacion',
+    activa: true,
+    experimentos: experimentosProyecto.map((item) => ({ titulo: item.titulo, href: rutaExperimento(item) || `/meliponas/investigacion/experimentos/${encodeURIComponent(item.slug)}` })),
+  }],
+}] : [];
 
 if (exp) {
   if (exp.tipo_contenido && exp.tipo_contenido !== 'experimento' && exp.proyecto_experimental) {
@@ -60,8 +72,7 @@ const relacionesAplicadas = [
 ---
 
 <BrandLayout brand="meliponas" noindex={Boolean(resultado.fallo || resultado.esquemaPendiente || !exp)} title={exp ? `${exp.titulo} · Experimentos Iwagé` : 'Ficha de experimento · Iwagé Meliponario'} description={exp?.extracto ?? 'Ficha de experimento, bitácoras y documentos del meliponario.'} ogType="article">
-  <article class="mx-auto max-w-6xl px-6 py-10 md:py-16">
-    <nav aria-label="Ruta de navegación" class="mb-4 flex flex-wrap items-center gap-2 text-xs text-text-muted"><a href="/meliponas/" class="hover:text-brand">Meliponario</a><span aria-hidden="true">/</span><a href="/meliponas/investigacion" class="hover:text-brand">Proyecto {proyecto?.codigo ?? 'experimental'} · {proyecto?.titulo ?? 'Meliponario Iwagé'}</a><span aria-hidden="true">/</span><a href="/meliponas/investigacion/experimentos" class="hover:text-brand">Experimentos</a>{exp && <><span aria-hidden="true">/</span><span class="font-medium text-text-secondary">{exp.titulo}</span></>}</nav>
+  <article class="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12">
 
     {resultado.esquemaPendiente ? (
       <section class="rounded-3xl border border-accent/30 bg-accent/5 p-8 md:p-12" role="status"><span class="grid h-12 w-12 place-items-center rounded-2xl bg-accent/10 text-accent"><Icon name="database-zap" class="h-6 w-6" /></span><h1 class="mt-5 text-3xl font-bold text-text-primary">El archivo se está preparando</h1><p class="mt-3 max-w-2xl leading-relaxed text-text-secondary">El CMS todavía no tiene activa la clasificación de experimentos del meliponario. Esta ficha aparecerá cuando el registro esté clasificado y publicado.</p><a href="/meliponas/contacto?tipo=meliponario" class="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white">Consultar un servicio <Icon name="arrow-right" class="h-4 w-4" /></a></section>
@@ -85,13 +96,22 @@ const relacionesAplicadas = [
         destacado={exp.destacado}
         />
 
+        <NavegacionInvestigacion
+          activa="experimentos"
+          ruta={[
+            { nivel: 'Subsistema', etiqueta: proyecto?.subsistema_principal?.nombre || 'Agroecosistema productivo', href: subsistemaSlug ? `/granja/sistema/${subsistemaSlug}` : '/granja/subsistemas' },
+            { nivel: 'Proyecto', etiqueta: proyecto ? `${proyecto.codigo} · ${proyecto.titulo}` : 'Proyecto Meliponario Iwagé', href: '/meliponas/investigacion' },
+            { nivel: 'Experimento', etiqueta: exp.titulo, actual: true },
+          ]}
+          arbol={arbolMeliponario}
+          mostrarCatalogos={false}
+        >
         <div class="mt-8 space-y-8">
-          <ModalFormasApoyo entidad="experimento" slug={exp.slug} titulo={exp.titulo} marca="meliponas" />
           <FichaExperimentoContenido
             experimento={exp}
             marca="meliponas"
             estado={estado}
-            proyecto={proyecto ? { titulo: `${proyecto.codigo} · ${proyecto.titulo}`, href: "/meliponas/investigacion", subsistema: proyecto.subsistema_principal?.nombre } : null}
+            proyecto={proyecto ? { titulo: `${proyecto.codigo} · ${proyecto.titulo}`, href: "/meliponas/investigacion", subsistema: proyecto.subsistema_principal?.nombre, subsistemaHref: subsistemaSlug ? `/granja/sistema/${subsistemaSlug}` : undefined } : null}
             lineas={lineasRelacionadas.map((linea) => ({ codigo: linea.codigo, titulo: linea.titulo, href: `/meliponas/investigacion#${idLinea(linea.codigo)}` }))}
           />
         </div>
@@ -101,7 +121,8 @@ const relacionesAplicadas = [
 
         {relacionesAplicadas.length > 0 && <section class="mt-12"><p class="text-xs font-semibold uppercase tracking-widest text-accent">Aplicación registrada</p><h2 class="mt-1 text-2xl font-bold text-text-primary">Dónde se conecta este aprendizaje</h2><div class="mt-4 grid gap-4 md:grid-cols-3">{relacionesAplicadas.map((grupo) => <div class="rounded-2xl border border-border bg-surface-raised p-5"><h3 class="mb-3 font-semibold text-text-primary">{grupo.titulo}</h3><ul class="space-y-2">{grupo.elementos.map((item) => <li><a href={`${grupo.base}/${encodeURIComponent(item.slug)}`} class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium text-brand hover:bg-brand-muted/40"><span>{item.nombre || item.titulo || item.slug}</span><Icon name="arrow-up-right" class="h-4 w-4 shrink-0" /></a></li>)}</ul></div>)}</div></section>}
 
-        <footer class="mt-14 flex flex-col gap-4 rounded-3xl bg-surface-sunken p-6 sm:flex-row sm:items-center sm:justify-between md:p-8"><div><p class="text-xs font-semibold uppercase tracking-widest text-accent">¿Quieres aplicar algo de esto?</p><h2 class="mt-1 text-xl font-bold text-text-primary">Conversemos sobre tu servicio</h2><p class="mt-1 text-sm text-text-secondary">Comparte tu necesidad y el contexto de tu proyecto.</p></div><div class="flex flex-wrap gap-3"><a href="/meliponas/contacto?tipo=meliponario" class="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white">Contactar <Icon name="arrow-right" class="h-4 w-4" /></a><a href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hola, leí el experimento “${exp.titulo}” y quiero consultar un servicio relacionado.`)}`} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-semibold text-text-primary">WhatsApp <Icon name="arrow-up-right" class="h-4 w-4" /></a></div></footer>
+        <footer id="formas-apoyo" class="mt-14"><ModalFormasApoyo entidad="experimento" slug={exp.slug} titulo={exp.titulo} marca="meliponas" /></footer>
+        </NavegacionInvestigacion>
       </>
     )}
   </article>
