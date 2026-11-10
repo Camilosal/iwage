@@ -5,9 +5,9 @@ import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import FeatureCard from '@/components/FeatureCard.astro';
 import StatGrid from '@/components/StatGrid.astro';
-import TestimonialCard from '@/components/TestimonialCard.astro';
 import BitacoraCard from '@/components/BitacoraCard.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
+import CicloConocimiento from '@/components/meliponas/CicloConocimiento.astro';
 import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { SEO } from '@/config/site';
@@ -77,27 +77,6 @@ const features = [
   },
 ];
 
-const testimonials = [
-  {
-    quote: 'Las colmenas de Iwagé transformaron nuestro proyecto PRAE. Los estudiantes ahora entienden la biodiversidad desde la observación directa.',
-    name: 'María Fernanda Gutiérrez',
-    role: 'Coordinadora Académica',
-    location: 'I.E. Ambalá',
-  },
-  {
-    quote: 'La miel de Angelita tiene un perfil de cata que no encontramos en ningún otro proveedor. Trazabilidad impecable.',
-    name: 'Andrés Restrepo',
-    role: 'Chef Ejecutivo',
-    location: 'Restaurante Origen, Bogotá',
-  },
-  {
-    quote: 'Instalaron 8 colmenas en nuestra finca y la polinización del café mejoró notablemente en una temporada.',
-    name: 'Jorge Iván Cardona',
-    role: 'Caficultor',
-    location: 'Vereda El Carmen, Ibagué',
-  },
-];
-
 const { data: bitacoraPosts } = await getBitacoraByMarca('meliponas', { pageSize: 4 });
 
 // Proyectos: 4 priorizados (destacados) o los últimos 4
@@ -128,13 +107,14 @@ const laminasCentral = meliponarioCentral
 const bandaMeliponario =
   meliponarioCentral?.slug && laminasCentral.length > 0 ? { ...meliponarioCentral, laminas: laminasCentral } : null;
 
-// Coordenadas del meliponario base (Ibagué, Tolima) - gestionables desde Strapi en futuro
+// Coordenadas reales del meliponario base (Ibagué, Tolima)
+// 4°27'36.2"N 75°12'14.2"W → decimal 4.4601, -75.2039
 const meliponarioLocation = {
-  lat: 4.4389,
-  lng: -75.2322,
+  lat: 4.4601,
+  lng: -75.2039,
   nombre: 'Meliponario Base Iwagé',
   direccion: 'Vereda El Carmen, Ibagué, Tolima',
-  zoom: 14,
+  zoom: 15,
 };
 ---
 
@@ -165,6 +145,20 @@ const meliponarioLocation = {
       </div>
     </section>
   )}
+
+  <Section bg="dark" width="7xl" compact class="!py-7 md:!py-9">
+    <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-widest text-accent">Proyectos · polinización · tienda</p>
+        <h2 class="mt-1 text-xl font-bold text-dark-text md:text-2xl">¿Qué necesitas resolver?</h2>
+        <p class="mt-1 max-w-xl text-sm text-dark-text/65">Cuéntanos el contexto de tu cultivo, espacio o iniciativa y revisamos contigo el siguiente paso.</p>
+      </div>
+      <div class="flex shrink-0 flex-wrap gap-3">
+        <a href="/meliponas/contacto?tipo=meliponario" data-iwage-event="meliponario_servicio_cta" data-iwage-front="servicios" data-iwage-location="inicio_hero" class="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white transition hover:bg-accent-light">Consultar un servicio <Icon name="arrow-right" class="h-4 w-4" /></a>
+        <a href="/meliponas/proyectos" class="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-3 text-sm font-semibold text-dark-text transition hover:bg-white/10">Ver proyectos</a>
+      </div>
+    </div>
+  </Section>
 
   <!-- Trust bar - ancho completo como header, compacto -->
   <Section bg="sunken" width="7xl" compact class="!py-6 md:!py-8">
@@ -244,17 +238,13 @@ const meliponarioLocation = {
     </Section>
   )}
 
-  <!-- Testimonials -->
-  <Section bg="dark" width="7xl" compact>
+  <!-- Ciclo del conocimiento. Reemplaza citas sin fuente editorial por el proceso verificable. -->
+  <Section bg="sunken" width="7xl" compact>
     <ScrollReveal>
-      <SectionHeader label="Testimonios" title="Lo que dicen de nosotros" dark align="center" />
+      <SectionHeader label="Método abierto" title="La experiencia se convierte en aprendizaje compartido" subtitle="Aplicamos, observamos, documentamos y compartimos. Cada resultado vuelve a los proyectos y al territorio." align="center" />
     </ScrollReveal>
-    <div class="grid md:grid-cols-3 gap-6">
-      {testimonials.map((t, i) => (
-        <ScrollReveal delay={i * 100}>
-          <TestimonialCard quote={t.quote} name={t.name} role={t.role} location={t.location} />
-        </ScrollReveal>
-      ))}
+    <div class="mx-auto max-w-4xl rounded-3xl border border-border bg-surface-raised p-4 md:p-7">
+      <CicloConocimiento />
     </div>
   </Section>
 
@@ -321,22 +311,25 @@ const meliponarioLocation = {
     <ScrollReveal>
       <SectionHeader label="Ubicación" title="Dónde estamos" subtitle="Visítanos en el piedemonte tolimense. Coordenadas gestionables desde Strapi." align="center" />
     </ScrollReveal>
-    <div class="relative rounded-2xl overflow-hidden bg-surface-sunken border border-border aspect-[16/9]">
+    <div class="relative rounded-2xl overflow-hidden bg-surface-sunken border border-border aspect-[4/3] sm:aspect-[16/9]">
       <iframe
-        src={`https://www.openstreetmap.org/export/embed.html?bbox=${meliponarioLocation.lng - 0.02}%2C${meliponarioLocation.lat - 0.015}%2C${meliponarioLocation.lng + 0.02}%2C${meliponarioLocation.lat + 0.015}&layer=mapnik&marker=${meliponarioLocation.lat}%2C${meliponarioLocation.lng}`}
+        src={`https://www.openstreetmap.org/export/embed.html?bbox=${meliponarioLocation.lng - 0.015}%2C${meliponarioLocation.lat - 0.012}%2C${meliponarioLocation.lng + 0.015}%2C${meliponarioLocation.lat + 0.012}&layer=mapnik&marker=${meliponarioLocation.lat}%2C${meliponarioLocation.lng}`}
         class="absolute inset-0 w-full h-full border-0"
         loading="lazy"
         referrerpolicy="no-referrer-when-downgrade"
         title={`Ubicación: ${meliponarioLocation.nombre}`}
         allowfullscreen
       ></iframe>
-      <div class="absolute bottom-4 left-4 right-4 bg-white/95 dark:bg-dark-bg/95 backdrop-blur-sm rounded-xl p-4 shadow-lg">
-        <h3 class="font-semibold text-text-primary">{meliponarioLocation.nombre}</h3>
-        <p class="text-sm text-text-secondary mt-1">{meliponarioLocation.direccion}</p>
-        <div class="mt-2 flex flex-wrap gap-2 text-xs text-text-muted">
+      <div class="absolute bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4 bg-white/95 dark:bg-dark-bg/95 backdrop-blur-sm rounded-lg sm:rounded-xl p-3 sm:p-4 shadow-lg">
+        <h3 class="font-semibold text-text-primary text-sm sm:text-base">{meliponarioLocation.nombre}</h3>
+        <p class="text-xs sm:text-sm text-text-secondary mt-1">{meliponarioLocation.direccion}</p>
+        <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
           <span>📍 {meliponarioLocation.lat.toFixed(4)}, {meliponarioLocation.lng.toFixed(4)}</span>
           <a href={`https://www.openstreetmap.org/?mlat=${meliponarioLocation.lat}&mlon=${meliponarioLocation.lng}#map=${meliponarioLocation.zoom}/${meliponarioLocation.lat}/${meliponarioLocation.lng}`} target="_blank" rel="noopener" class="text-brand hover:underline">
             Ver en OpenStreetMap →
+          </a>
+          <a href={`https://www.google.com/maps/search/?api=1&query=${meliponarioLocation.lat},${meliponarioLocation.lng}`} target="_blank" rel="noopener" class="text-brand hover:underline">
+            Google Maps →
           </a>
         </div>
       </div>
@@ -351,9 +344,9 @@ const meliponarioLocation = {
           ¿Listo para empezar?
         </h2>
         <p class="text-dark-text/60 mb-8 max-w-lg mx-auto">
-          Cuéntanos qué tienes en mente. Respondemos en menos de 24 horas.
+          Cuéntanos qué tienes en mente y qué quieres construir o mejorar.
         </p>
-        <a href="/meliponas/contacto" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-8 py-3.5 font-medium hover:bg-accent-light hover:scale-[1.02] transition-all">
+        <a href="/meliponas/contacto?tipo=meliponario" data-iwage-event="meliponario_servicio_cta" data-iwage-front="servicios" data-iwage-location="cierre_inicio" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-8 py-3.5 font-medium hover:bg-accent-light hover:scale-[1.02] transition-all">
           Hablemos →
         </a>
       </div>

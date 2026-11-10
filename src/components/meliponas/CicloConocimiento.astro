@@ -1,0 +1,47 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+
+interface Props {
+  compacto?: boolean;
+}
+
+const { compacto = false } = Astro.props;
+const pasos = [
+  { icono: 'sprout', titulo: 'Aplicar', texto: 'En proyectos y predios' },
+  { icono: 'activity', titulo: 'Observar', texto: 'En la colonia y el cultivo' },
+  { icono: 'notebook-pen', titulo: 'Documentar', texto: 'Qué se hizo y qué pasó' },
+  { icono: 'share-2', titulo: 'Compartir', texto: 'Lo útil vuelve al territorio' },
+];
+---
+
+<div class:list={['ciclo-conocimiento', compacto && 'ciclo-conocimiento--compacto']} aria-label="Ciclo de aprendizaje: aplicar, observar, documentar y compartir">
+  <ol class="ciclo-conocimiento__pasos">
+    {pasos.map((paso, indice) => (
+      <li class="ciclo-conocimiento__paso" style={`--paso: ${indice}`}>
+        <span class="ciclo-conocimiento__icono"><Icon name={paso.icono} class="w-5 h-5" /></span>
+        <span class="ciclo-conocimiento__titulo">{paso.titulo}</span>
+        {!compacto && <span class="ciclo-conocimiento__texto">{paso.texto}</span>}
+      </li>
+    ))}
+  </ol>
+  {!compacto && <p class="ciclo-conocimiento__nota">Cada ficha enlaza el experimento con sus bitácoras y documentos disponibles.</p>}
+</div>
+
+<style>
+  .ciclo-conocimiento { --ciclo: #2d4a3e; }
+  .ciclo-conocimiento__pasos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; list-style: none; margin: 0; padding: 0; }
+  .ciclo-conocimiento__paso { position: relative; display: flex; min-height: 9.25rem; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; border: 1px solid rgb(45 74 62 / .15); border-radius: 1rem; background: rgb(255 255 255 / .72); padding: 1rem; text-align: center; }
+  .ciclo-conocimiento__paso:not(:last-child)::after { position: absolute; z-index: 1; top: 2rem; right: -.75rem; width: .75rem; border-top: 2px solid rgb(212 146 10 / .55); content: ''; }
+  .ciclo-conocimiento__icono { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 999px; background: #e8efe8; color: var(--ciclo); animation: ciclo-respirar 4.8s ease-in-out infinite; animation-delay: calc(var(--paso) * .32s); }
+  .ciclo-conocimiento__titulo { color: #21372d; font-size: .9rem; font-weight: 700; }
+  .ciclo-conocimiento__texto,.ciclo-conocimiento__nota { color: #5b675f; font-size: .75rem; line-height: 1.45; }
+  .ciclo-conocimiento__nota { margin: 1rem 0 0; text-align: center; }
+  .ciclo-conocimiento--compacto .ciclo-conocimiento__pasos { gap: .35rem; }
+  .ciclo-conocimiento--compacto .ciclo-conocimiento__paso { min-height: 0; gap: .35rem; padding: .65rem .35rem; }
+  .ciclo-conocimiento--compacto .ciclo-conocimiento__paso:not(:last-child)::after { top: 1.4rem; right: -.35rem; width: .35rem; }
+  .ciclo-conocimiento--compacto .ciclo-conocimiento__icono { width: 2rem; height: 2rem; }
+  .ciclo-conocimiento--compacto .ciclo-conocimiento__titulo { font-size: .75rem; }
+  @keyframes ciclo-respirar { 0%, 82%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(45 74 62 / 0%); } 10% { transform: scale(1.07); box-shadow: 0 0 0 .35rem rgb(45 74 62 / .1); } }
+  @media (max-width: 640px) { .ciclo-conocimiento__pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ciclo-conocimiento__paso:not(:last-child)::after { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .ciclo-conocimiento__icono { animation: none; } }
+</style>

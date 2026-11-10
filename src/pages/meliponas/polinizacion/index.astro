@@ -10,8 +10,11 @@ import { SEO } from '@/config/site';
 import { getCultivos, MESES_LABELS } from '@/lib/polinizacion';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
+import { getExperimentos } from '@/lib/granja-experimentos';
+import ExperimentoCard from '@/components/meliponas/ExperimentoCard.astro';
 
 const cultivos = await getCultivos();
+const experimentosRelacionados = await getExperimentos({ ambito: 'meliponas', tipoContenido: 'experimento', aplicacion: 'polinizacion', pageSize: 3 });
 const destacados = cultivos.filter((c) => c.destacado);
 const conFicha = cultivos.filter((c) => c.ficha).length;
 
@@ -59,7 +62,7 @@ const planes = [
     price: 'Gratis',
     features: ['Visita técnica al predio', 'Evaluación de flora', 'Recomendación inicial', 'Sin compromiso'],
     cta: 'Agendar diagnóstico',
-    href: '/meliponas/contacto',
+    href: '/meliponas/contacto?tipo=polinizacion',
   },
   {
     tier: 'Polinización Estándar',
@@ -67,7 +70,7 @@ const planes = [
     period: '/mes',
     features: ['4-8 colmenas según área', 'Instalación incluida', 'Monitoreo quincenal', 'Reporte mensual', 'Ajustes de densidad'],
     cta: 'Solicitar servicio',
-    href: '/meliponas/contacto',
+    href: '/meliponas/contacto?tipo=polinizacion',
     featured: true,
   },
   {
@@ -76,7 +79,7 @@ const planes = [
     period: '/mes',
     features: ['8-20 colmenas', 'Instalación + diseño paisajístico', 'Monitoreo semanal', 'Reporte con datos IoT', 'Asesoría de flora complementaria', 'Prioridad en cosecha de miel'],
     cta: 'Cotizar proyecto',
-    href: '/meliponas/contacto',
+    href: '/meliponas/contacto?tipo=polinizacion',
   },
 ];
 ---
@@ -103,7 +106,7 @@ const planes = [
           </h1>
           <p class="text-lg text-dark-text/60 leading-relaxed mb-8">
             Servicio de polinización con abejas sin aguijón (meliponas) para café, aguacate, mora, cítricos y más en el Tolima.
-            No son apis — son nativas, seguras y más eficientes en cultivos tropicales.
+            Son polinizadores nativos. La pertinencia del servicio se revisa según el cultivo, el predio y las condiciones de cada colonia.
           </p>
           <div class="flex flex-wrap gap-4">
             <a href="#cultivos" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-8 py-4 font-medium hover:bg-accent-light transition-all">
@@ -252,6 +255,12 @@ const planes = [
     )}
   </Section>
 
+  {experimentosRelacionados.data.length > 0 && <Section>
+    <ScrollReveal><SectionHeader label="Aprendizaje aplicado" title="Ensayos y observaciones en campo" subtitle="Fichas con procesos, resultados y aprendizajes que se han documentado en torno a la polinización." /></ScrollReveal>
+    <div class="grid gap-5 md:grid-cols-3">{experimentosRelacionados.data.map((exp) => <ExperimentoCard experimento={exp} compacto />)}</div>
+    <div class="mt-6 text-center"><a href="/meliponas/investigacion/experimentos" class="inline-flex items-center gap-2 text-sm font-semibold text-brand">Ver los experimentos del proyecto Meliponario Iwagé <Icon name="arrow-right" class="h-4 w-4" /></a></div>
+  </Section>}
+
   <!-- Proceso + Beneficios -->
   <Section>
     <div class="grid md:grid-cols-2 gap-12 items-start">
@@ -311,15 +320,15 @@ const planes = [
   <Section>
     <ScrollReveal>
       <div class="max-w-xl mx-auto text-center">
-        <h2 class="text-2xl font-bold text-text-primary mb-4">Solicita tu diagnóstico gratuito</h2>
-        <p class="text-text-secondary mb-8">Déjanos tus datos y te contactamos en menos de 24 horas.</p>
+        <h2 class="text-2xl font-bold text-text-primary mb-4">Solicita una evaluación de tu predio</h2>
+        <p class="text-text-secondary mb-8">Comparte el cultivo, el área y la ubicación para iniciar la consulta.</p>
 
         <!-- Estado de éxito -->
         <div id="polinizacion-ok" class="hidden rounded-2xl border border-green-200 bg-green-50 p-8 text-center">
           <Icon name="hexagon" class="w-8 h-8 mx-auto text-green-600" />
           <h3 class="mt-2 text-lg font-bold text-green-800">Solicitud registrada</h3>
           <p class="mt-1 text-green-700">Código: <strong id="polinizacion-codigo"></strong></p>
-          <p class="mt-1 text-sm text-green-600">Te contactaremos por WhatsApp en menos de 24 horas.</p>
+          <p class="mt-1 text-sm text-green-600">El equipo recibió tu solicitud y revisará la información del predio.</p>
         </div>
 
         <!-- Formulario -->
@@ -339,7 +348,7 @@ const planes = [
             <input type="number" name="area_ha" placeholder="Área aproximada (hectáreas)" min="0.1" step="0.1" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
             <input type="text" name="municipio" placeholder="Municipio / Vereda" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
           </div>
-          <p id="polinizacion-error" class="hidden rounded-lg bg-red-50 p-3 text-sm text-red-700"></p>
+          <p id="polinizacion-error" role="alert" class="hidden rounded-lg bg-red-50 p-3 text-sm text-red-700"></p>
           <button type="submit" id="polinizacion-btn" class="w-full bg-brand text-white rounded-full px-6 py-3 font-medium hover:bg-brand-light transition-all">
             Enviar solicitud
           </button>
@@ -350,7 +359,7 @@ const planes = [
         </form>
 
         <p class="mt-4 text-xs text-text-muted">
-          ¿Prefieres WhatsApp? <a href="https://wa.me/573026693366?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20polinizaci%C3%B3n%20con%20meliponas" target="_blank" rel="noopener" class="text-brand underline underline-offset-2">Escríbenos aquí</a>
+          ¿Prefieres WhatsApp? <a href="https://wa.me/573026693366?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20polinizaci%C3%B3n%20con%20meliponas" target="_blank" rel="noopener" data-iwage-event="meliponario_whatsapp_click" data-iwage-front="polinizacion" data-iwage-location="formulario_polinizacion" class="text-brand underline underline-offset-2">Escríbenos aquí</a>
         </p>
       </div>
     </ScrollReveal>
@@ -368,6 +377,13 @@ const planes = [
     if (!form) return;
 
     const apiUrl = import.meta.env.PUBLIC_RESERVAS_API || '';
+    const analyticsWindow = window as typeof window & { swetrix?: { track?: (event: Record<string, string>) => void } };
+    let inicioRegistrado = false;
+    form.addEventListener('focusin', () => {
+      if (inicioRegistrado) return;
+      inicioRegistrado = true;
+      analyticsWindow.swetrix?.track?.({ ev: 'meliponario_contacto_inicio', front: 'polinizacion' });
+    }, { once: true });
 
     // Add to unified itinerary (cart) — free item
     document.getElementById('polinizacion-itinerario')?.addEventListener('click', () => {
@@ -433,6 +449,7 @@ const planes = [
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'Error');
 
+        analyticsWindow.swetrix?.track?.({ ev: 'meliponario_solicitud_aceptada', front: 'polinizacion' });
         (document.getElementById('polinizacion-codigo') as HTMLElement).textContent = json.data?.codigo || 'RECIBIDA';
         form.classList.add('hidden');
         okDiv?.classList.remove('hidden');

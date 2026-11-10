@@ -5,6 +5,8 @@ import Icon from '@/components/shared/Icon.astro';
 import { getCultivoBySlug, getCultivos, MESES_LABELS } from '@/lib/polinizacion';
 import { renderMarkdown } from '@/lib/render-markdown';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
+import { getExperimentos } from '@/lib/granja-experimentos';
+import ExperimentoCard from '@/components/meliponas/ExperimentoCard.astro';
 
 const { slug } = Astro.params;
 const cultivo = await getCultivoBySlug(slug!);
@@ -25,6 +27,7 @@ const relacionados = todosCultivos.filter((c) => c.slug !== cultivo.slug).slice(
 const diasTotales = (cultivo.dias_alistamiento ?? 0) + (cultivo.dias_en_campo ?? 0) + (cultivo.dias_recuperacion ?? 0);
 
 const registro = await obtenerRegistroDeEnlaces();
+const experimentosRelacionados = await getExperimentos({ ambito: 'meliponas', tipoContenido: 'experimento', relacion: { tipo: 'cultivo', slug: cultivo.slug }, pageSize: 3 });
 ---
 
 <BrandLayout title={pageTitle} description={pageDesc}>
@@ -360,6 +363,13 @@ const registro = await obtenerRegistroDeEnlaces();
       </section>
     )}
 
+    {experimentosRelacionados.data.length > 0 && <section class="mb-8 rounded-2xl border border-border bg-surface-sunken p-6 md:p-8">
+      <p class="font-mono text-xs uppercase tracking-widest text-accent">Evidencia vinculada al cultivo</p>
+      <h2 class="mt-2 text-2xl font-bold text-text-primary">Experimentos y bitácoras</h2>
+      <p class="mb-5 mt-2 text-sm text-text-secondary">Consulta las fichas que el equipo relacionó con este cultivo.</p>
+      <div class="grid gap-4 md:grid-cols-3">{experimentosRelacionados.data.map((exp) => <ExperimentoCard experimento={exp} compacto />)}</div>
+    </section>}
+
     <!-- Cierre: el productor ya tiene los números del servicio; falta el camino para contratarlo -->
     <section class="bg-dark-bg text-dark-text rounded-2xl px-6 py-10 md:py-12 text-center">
       <h2 class="text-2xl font-bold">Contratar polinización para {cultivo.nombre}</h2>
@@ -368,7 +378,7 @@ const registro = await obtenerRegistroDeEnlaces();
         con densidad de cajas, cronograma y tarifa.
       </p>
       <div class="mt-7 flex flex-wrap justify-center gap-3">
-        <a href="/meliponas/contacto" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-7 py-3.5 text-sm font-medium hover:bg-accent-light transition-all">
+        <a href="/meliponas/contacto?tipo=polinizacion" data-iwage-event="meliponario_servicio_cta" data-iwage-front="polinizacion" data-iwage-location="ficha_cultivo" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-7 py-3.5 text-sm font-medium hover:bg-accent-light transition-all">
           <Icon name="file-text" class="w-4 h-4" /> Solicitar propuesta
         </a>
         <a href="/meliponas/polinizacion#planes" class="inline-flex items-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-7 py-3.5 text-sm font-medium hover:border-accent hover:text-accent transition-all">

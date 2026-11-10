@@ -1,0 +1,84 @@
+---
+export const prerender = false;
+
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import Section from '@/components/Section.astro';
+import SectionHeader from '@/components/SectionHeader.astro';
+import Icon from '@/components/shared/Icon.astro';
+import CicloConocimiento from '@/components/meliponas/CicloConocimiento.astro';
+import ExperimentoCard from '@/components/meliponas/ExperimentoCard.astro';
+import { ESTADO_CARTERA_EXPERIMENTO, getExperimentos, PROYECTO_MELIPONARIO_SLUG } from '@/lib/granja-experimentos';
+import { getProyectos } from '@/lib/granja-proyectos';
+
+const url = Astro.url;
+const estado = Object.hasOwn(ESTADO_CARTERA_EXPERIMENTO, url.searchParams.get('estado') ?? '')
+  ? url.searchParams.get('estado')!
+  : undefined;
+const q = (url.searchParams.get('q') ?? '').trim().slice(0, 80);
+const pageParam = Number.parseInt(url.searchParams.get('pagina') ?? '1', 10);
+const page = Number.isInteger(pageParam) && pageParam > 0 ? Math.min(pageParam, 1000) : 1;
+const pageSize = 9;
+const [resultado, cartera] = await Promise.all([
+  getExperimentos({ ambito: 'meliponas', tipoContenido: 'experimento', estadoCartera: estado, q, page, pageSize }),
+  getProyectos(),
+]);
+const proyecto = cartera.data.find((item) => item.slug === PROYECTO_MELIPONARIO_SLUG);
+const totalPaginas = Math.max(1, Math.ceil(resultado.total / pageSize));
+const baseParams = new URLSearchParams();
+if (estado) baseParams.set('estado', estado);
+if (q) baseParams.set('q', q);
+const urlPagina = (numero: number) => {
+  const params = new URLSearchParams(baseParams);
+  if (numero > 1) params.set('pagina', String(numero));
+  const query = params.toString();
+  return `/meliponas/investigacion/experimentos${query ? `?${query}` : ''}`;
+};
+---
+
+<BrandLayout brand="meliponas" title={`Experimentos del proyecto · ${proyecto?.titulo ?? 'Iwagé Meliponario'}`} description="Ensayos publicados del proyecto experimental de meliponicultura Iwagé, con sus líneas, métodos y aprendizajes.">
+  <header class="relative overflow-hidden bg-dark-bg text-dark-text">
+    <div class="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand/35 blur-3xl" aria-hidden="true"></div>
+    <div class="relative mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-[1.2fr_.8fr] md:items-center md:py-20">
+      <div>
+        <a href="/meliponas/investigacion" class="mb-4 inline-flex font-mono text-xs uppercase tracking-[.18em] text-accent hover:underline">{proyecto?.codigo ?? 'Proyecto experimental'} · {proyecto?.titulo ?? 'Meliponario Iwagé'} <Icon name="arrow-up-right" class="ml-1 h-3.5 w-3.5" /></a>
+        <h1 class="max-w-3xl text-4xl font-bold leading-tight tracking-tight md:text-6xl">Experimentos del proyecto</h1>
+        <p class="mt-5 max-w-2xl text-base leading-relaxed text-dark-text/75 md:text-lg">Cada ficha pertenece al proyecto Meliponario Iwagé y declara las líneas de investigación a las que aporta. Aquí aparecen ensayos publicados, sin mezclar antecedentes documentales ni propuestas.</p>
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a href="#explorar" class="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white transition hover:translate-y-[-1px] hover:bg-accent-light">Explorar fichas <Icon name="arrow-down" class="h-4 w-4" /></a>
+          <a href="/meliponas/contacto?tipo=meliponario" class="inline-flex items-center gap-2 rounded-full border border-white/30 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">Consultar un servicio <Icon name="arrow-up-right" class="h-4 w-4" /></a>
+        </div>
+      </div>
+      <div class="rounded-3xl border border-white/10 bg-white/[.06] p-5 backdrop-blur-sm md:p-7">
+        <p class="mb-4 text-xs font-semibold uppercase tracking-widest text-dark-text/55">Del trabajo al aprendizaje abierto</p>
+        <CicloConocimiento />
+      </div>
+    </div>
+  </header>
+
+  <Section id="explorar" bg="sunken">
+    <SectionHeader label={proyecto?.codigo ?? 'Archivo del proyecto'} title="Buscar en los experimentos" subtitle="El proyecto y sus líneas forman el contexto de cada ficha. Puedes buscar por tema o filtrar por estado." />
+    <form action="/meliponas/investigacion/experimentos" method="get" class="mb-8 grid gap-3 rounded-2xl border border-border bg-surface-raised p-4 md:grid-cols-[minmax(12rem,1.6fr)_minmax(10rem,1fr)_auto] md:items-end md:p-5">
+      <label class="block text-xs font-semibold text-text-secondary">Buscar
+        <span class="mt-1.5 flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5"><Icon name="search" class="h-4 w-4 text-text-muted" /><input name="q" value={q} maxlength="80" placeholder="Tema o palabra clave" class="w-full bg-transparent text-sm text-text-primary outline-none placeholder:text-text-muted" /></span>
+      </label>
+      <label class="block text-xs font-semibold text-text-secondary">Estado
+        <select name="estado" class="mt-1.5 block w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text-primary"><option value="">Todos</option>{Object.entries(ESTADO_CARTERA_EXPERIMENTO).map(([key, value]) => <option value={key} selected={estado === key}>{value.label}</option>)}</select>
+      </label>
+      <button class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-light"><Icon name="sliders-horizontal" class="h-4 w-4" /> Filtrar</button>
+    </form>
+
+    {resultado.esquemaPendiente ? (
+      <div class="rounded-2xl border border-accent/30 bg-accent/5 p-6 text-text-secondary" role="status"><h2 class="font-semibold text-text-primary">El archivo se está preparando</h2><p class="mt-2 text-sm leading-relaxed">El CMS aún no tiene activa la relación entre experimentos y el proyecto Meliponario Iwagé. Cuando el esquema esté disponible y las fichas estén vinculadas, aparecerán aquí.</p></div>
+    ) : resultado.fallo ? (
+      <div class="rounded-2xl border border-border bg-surface-raised p-6 text-sm text-text-secondary" role="status"><h2 class="font-semibold text-text-primary">No pudimos consultar el archivo</h2><p class="mt-2">Prueba de nuevo más tarde o cuéntanos qué información necesitas.</p><a href="/meliponas/contacto?tipo=meliponario" class="mt-4 inline-flex items-center gap-2 font-semibold text-brand">Hablar con el equipo <Icon name="arrow-right" class="h-4 w-4" /></a></div>
+    ) : resultado.data.length > 0 ? (
+      <>
+        <p class="mb-4 text-sm text-text-muted" aria-live="polite">{resultado.total} {resultado.total === 1 ? 'ficha publicada' : 'fichas publicadas'}</p>
+        <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{resultado.data.map((exp) => <ExperimentoCard experimento={exp} />)}</div>
+        {totalPaginas > 1 && <nav class="mt-9 flex items-center justify-center gap-3" aria-label="Paginación de experimentos"><a aria-disabled={page <= 1} class:list={['rounded-full border border-border px-4 py-2 text-sm', page <= 1 ? 'pointer-events-none opacity-40' : 'hover:border-brand hover:text-brand']} href={urlPagina(page - 1)}>Anterior</a><span class="text-sm text-text-muted">Página {page} de {totalPaginas}</span><a aria-disabled={page >= totalPaginas} class:list={['rounded-full border border-border px-4 py-2 text-sm', page >= totalPaginas ? 'pointer-events-none opacity-40' : 'hover:border-brand hover:text-brand']} href={urlPagina(page + 1)}>Siguiente</a></nav>}
+      </>
+    ) : (
+      <div class="rounded-2xl border border-border bg-surface-raised px-6 py-12 text-center"><span class="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-muted text-brand"><Icon name="search-x" class="h-6 w-6" /></span><h2 class="mt-4 text-lg font-semibold text-text-primary">Aún no hay fichas para esta búsqueda</h2><p class="mx-auto mt-2 max-w-lg text-sm text-text-secondary">Prueba con otros filtros. Si buscas una práctica o un servicio concreto, podemos orientarte.</p><a href="/meliponas/contacto?tipo=meliponario" class="mt-5 inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white">Consultar al equipo <Icon name="arrow-right" class="h-4 w-4" /></a></div>
+    )}
+  </Section>
+</BrandLayout>

@@ -8,6 +8,8 @@ import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
 import { getCatalogo, resolveRecurso } from '@/lib/catalogo';
 import { SITE } from '@/config/site';
 import { absUrl, type MediaItem } from '@/lib/media';
+import { getExperimentos } from '@/lib/granja-experimentos';
+import ExperimentoCard from '@/components/meliponas/ExperimentoCard.astro';
 
 const { slug } = Astro.params;
 const producto = await getProductoBySlug(slug!);
@@ -31,6 +33,7 @@ const rec = resolveRecurso(catalogo, producto.slug, producto.nombre);
 // Productos relacionados de la misma categoría
 const todosProductos = await getProductos({ categoria: producto.categoria });
 const relacionados = todosProductos.filter((p) => p.slug !== producto.slug).slice(0, 3);
+const experimentosRelacionados = await getExperimentos({ ambito: 'meliponas', tipoContenido: 'experimento', relacion: { tipo: 'producto', slug: producto.slug }, pageSize: 3 });
 
 // ── Variaciones del producto (productos de la misma familia) ──
 const variaciones = producto.familia ? await getProductosPorFamilia(producto.familia) : [];
@@ -469,6 +472,13 @@ const registro = await obtenerRegistroDeEnlaces();
         </div>
       </section>
     )}
+
+    {experimentosRelacionados.data.length > 0 && <section class="mt-10 rounded-2xl border border-border bg-surface-sunken p-6 md:p-8">
+      <p class="font-mono text-xs uppercase tracking-widest text-accent">Origen y aprendizaje</p>
+      <h2 class="mt-2 text-2xl font-bold text-text-primary">Experimentos relacionados con este producto</h2>
+      <p class="mb-5 mt-2 text-sm text-text-secondary">Consulta las fichas de trabajo que se han vinculado a este producto.</p>
+      <div class="grid gap-4 md:grid-cols-3">{experimentosRelacionados.data.map((exp) => <ExperimentoCard experimento={exp} compacto />)}</div>
+    </section>}
   </div>
 
   <!-- Datos de las variaciones para el cambio dinámico -->

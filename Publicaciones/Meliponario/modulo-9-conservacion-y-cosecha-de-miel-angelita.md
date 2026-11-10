@@ -291,7 +291,7 @@ _¿Recibiste tu frasco y tienes dudas sobre su estado? Mándanos una foto por Wh
 
 * * *
 
-**→ Ver gotero Angelita 20ml — lote L25-05-001 disponible** **→ Ver frasco premium 60ml** **→ Leer: Miel Angelita en la cocina — la regla del calor explicada** **→ Leer: Propiedades medicinales documentadas de la miel de Angelita** **→ Leer: Cosecha Mayo 2025 — crónica del lote L25-05-001**
+**→ Ver gotero Angelita 20ml — lote L25-05-001 disponible** **→ Ver frasco premium 60ml** **→ Leer: Miel Angelita en la cocina — la regla del calor explicada** **→ Leer: Propiedades medicinales documentadas de la miel de Angelita** **→ Leer: Cosecha Mayo 2026 — crónica del lote L25-05-001**
 
 * * *
 

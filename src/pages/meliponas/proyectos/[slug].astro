@@ -5,6 +5,8 @@ import Icon from '@/components/shared/Icon.astro';
 import { getProyectoBySlug, TIPO_LABELS, ESTADO_LABELS, MODELO_CAJA_LABELS, SALUD_LABELS } from '@/lib/proyectos';
 import { renderMarkdown } from '@/lib/render-markdown';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
+import { getExperimentos } from '@/lib/granja-experimentos';
+import ExperimentoCard from '@/components/meliponas/ExperimentoCard.astro';
 
 const { slug } = Astro.params;
 const proyecto = await getProyectoBySlug(slug!);
@@ -32,6 +34,7 @@ const iwageScore = iwageFeatures.filter((f) => f.active).length;
 const fmtDate = (d: string | null) => d ? new Date(d + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
 const registro = await obtenerRegistroDeEnlaces();
+const experimentosRelacionados = await getExperimentos({ ambito: 'meliponas', tipoContenido: 'experimento', relacion: { tipo: 'proyecto', slug: proyecto.slug }, pageSize: 3 });
 ---
 
 <BrandLayout title={pageTitle} description={pageDesc}>
@@ -321,13 +324,20 @@ const registro = await obtenerRegistroDeEnlaces();
       </div>
     )}
 
+    {experimentosRelacionados.data.length > 0 && <section class="mb-10 rounded-2xl bg-surface-sunken p-6 md:p-8">
+      <p class="font-mono text-xs uppercase tracking-widest text-accent">Aprendizajes de este proyecto</p>
+      <h2 class="mt-2 text-2xl font-bold text-text-primary">Experimentos relacionados</h2>
+      <p class="mb-5 mt-2 text-sm text-text-secondary">Fichas enlazadas explícitamente a este meliponario.</p>
+      <div class="grid gap-4 md:grid-cols-3">{experimentosRelacionados.data.map((exp) => <ExperimentoCard experimento={exp} compacto />)}</div>
+    </section>}
+
     <!-- CTA -->
     <div class="bg-surface-sunken rounded-2xl p-8 text-center mb-10">
       <h2 class="text-xl font-bold text-text-primary mb-3">¿Quieres un proyecto similar?</h2>
       <p class="text-sm text-text-secondary mb-6 max-w-lg mx-auto">
         Diseñamos meliponarios a la medida para tu contexto. Diagnóstico gratuito y acompañamiento integral.
       </p>
-      <a href="/meliponas/contacto" class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-8 py-3.5 font-medium hover:bg-brand-light transition-all">
+      <a href="/meliponas/contacto?tipo=meliponario" data-iwage-event="meliponario_servicio_cta" data-iwage-front="proyectos" data-iwage-location="ficha_proyecto" class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-8 py-3.5 font-medium hover:bg-brand-light transition-all">
         Iniciar conversación
         <Icon name="arrow-right" class="w-5 h-5" />
       </a>

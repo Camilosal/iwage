@@ -7,9 +7,9 @@ import Icon from '@/components/shared/Icon.astro';
 import { SEO, SITE } from '@/config/site';
 
 const opciones = [
-  { icon: 'message-circle', title: 'WhatsApp directo', desc: 'Respuesta en menos de 2 horas en horario laboral.', href: `https://wa.me/${SITE.whatsapp.replace(/\+/g, '')}`, cta: 'Escribir ahora' },
-  { icon: 'file-text', title: 'Cotización formal', desc: 'Para empresas e instituciones. Respuesta en 48h con propuesta detallada.', href: `mailto:${SITE.email}`, cta: 'Enviar correo' },
-  { icon: 'clipboard-check', title: 'Diagnóstico de predio', desc: 'Visita técnica gratuita para evaluar tu espacio.', href: '#formulario', cta: 'Agendar visita' },
+  { icon: 'message-circle', title: 'WhatsApp directo', desc: 'Cuéntanos qué tienes en mente y conversemos sobre tu espacio.', href: `https://wa.me/${SITE.whatsapp.replace(/\+/g, '')}`, cta: 'Escribir por WhatsApp' },
+  { icon: 'file-text', title: 'Cotización formal', desc: 'Para empresas, instituciones y proyectos que necesitan una propuesta.', href: `mailto:${SITE.email}`, cta: 'Enviar correo' },
+  { icon: 'clipboard-check', title: 'Diagnóstico de predio', desc: 'Un primer acercamiento para conocer tu espacio y sus necesidades.', href: '#formulario', cta: 'Solicitar diagnóstico' },
 ];
 ---
 
@@ -22,7 +22,7 @@ const opciones = [
         Hablemos de tu proyecto
       </h1>
       <p class="text-lg text-text-secondary leading-relaxed max-w-2xl mx-auto">
-        Cuéntanos qué tienes en mente. Respondemos en menos de 24 horas por WhatsApp o en 48 horas por formulario.
+        Cuéntanos qué tienes en mente y buscaremos contigo el camino para empezar.
       </p>
     </div>
   </section>
@@ -32,7 +32,7 @@ const opciones = [
     <div class="grid md:grid-cols-3 gap-6">
       {opciones.map((o, i) => (
         <ScrollReveal delay={i * 100}>
-          <a href={o.href} target={o.href.startsWith('http') ? '_blank' : undefined} rel={o.href.startsWith('http') ? 'noopener' : undefined} class="group block bg-surface-raised rounded-2xl border border-border p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 h-full">
+          <a href={o.href} target={o.href.startsWith('http') ? '_blank' : undefined} rel={o.href.startsWith('http') ? 'noopener' : undefined} data-iwage-event={o.title === 'WhatsApp directo' ? 'meliponario_whatsapp_click' : undefined} data-iwage-front="servicios" data-iwage-location="contacto_opciones" class="group block bg-surface-raised rounded-2xl border border-border p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 h-full">
             <div class="w-12 h-12 rounded-xl bg-brand-muted flex items-center justify-center text-brand mb-4 group-hover:bg-brand group-hover:text-white transition-colors">
               <Icon name={o.icon} class="w-6 h-6" />
             </div>
@@ -61,8 +61,8 @@ const opciones = [
           <div class="flex items-start gap-3">
             <Icon name="clock" class="w-5 h-5 text-brand mt-0.5 shrink-0" />
             <div>
-              <p class="text-sm font-medium text-text-primary">Tiempo de respuesta</p>
-              <p class="text-sm text-text-secondary">WhatsApp: &lt; 2h · Formulario: &lt; 48h</p>
+              <p class="text-sm font-medium text-text-primary">Conversemos</p>
+              <p class="text-sm text-text-secondary">Te responderemos por el canal que nos compartas.</p>
             </div>
           </div>
           <div class="flex items-start gap-3">
@@ -125,7 +125,7 @@ const opciones = [
           <button type="submit" class="w-full bg-brand text-white rounded-full px-6 py-3 font-medium hover:bg-brand-light transition-all">
             Enviar mensaje
           </button>
-          <p id="form-status" class="text-sm text-center hidden"></p>
+          <p id="form-status" role="status" aria-live="polite" class="text-sm text-center hidden"></p>
         </form>
       </ScrollReveal>
     </div>
@@ -135,6 +135,19 @@ const opciones = [
 <script>
   const form = document.getElementById('contact-form') as HTMLFormElement;
   const status = document.getElementById('form-status') as HTMLElement;
+  const tipo = document.getElementById('tipo_proyecto') as HTMLSelectElement | null;
+  const tipoSolicitado = new URLSearchParams(window.location.search).get('tipo');
+  if (tipo && tipoSolicitado && Array.from(tipo.options).some((opcion) => opcion.value === tipoSolicitado)) {
+    tipo.value = tipoSolicitado;
+  }
+
+  const analyticsWindow = window as typeof window & { swetrix?: { track?: (event: Record<string, string>) => void } };
+  let inicioRegistrado = false;
+  form?.addEventListener('focusin', () => {
+    if (inicioRegistrado) return;
+    inicioRegistrado = true;
+    analyticsWindow.swetrix?.track?.({ ev: 'meliponario_contacto_inicio', front: tipo?.value || 'sin_clasificar' });
+  }, { once: true });
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -151,8 +164,9 @@ const opciones = [
       });
       const result = await res.json();
       if (res.ok) {
-        status.textContent = '¡Mensaje enviado! Te contactaremos pronto.';
+        status.textContent = 'Recibimos tu solicitud. El equipo revisará tu mensaje.';
         status.className = 'text-sm text-center text-brand';
+        analyticsWindow.swetrix?.track?.({ ev: 'meliponario_solicitud_aceptada', front: tipo?.value || 'sin_clasificar' });
         form.reset();
       } else {
         status.textContent = result.error || 'Error al enviar. Intenta de nuevo.';

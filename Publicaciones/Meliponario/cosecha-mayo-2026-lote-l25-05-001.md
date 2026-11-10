@@ -3,7 +3,7 @@ title: "Cosecha Mayo 2026 - Lote L25-05-001"
 date: 2026-05-21
 slug: lote-l25-05-001-cosecha-mayo-2026
 categories: ["Noticias del meliponario"]
-tags: ["meliponario Ambalá mayo", "miel Tetragonisca angustula Tolima", "lote L25-05-001", "cosecha miel angelita 2025", "primera cosecha año"]
+tags: ["meliponario Ambalá mayo", "miel Tetragonisca angustula Tolima", "lote L25-05-001", "cosecha miel angelita 2026", "primera cosecha año"]
 source: wordpress
 ---
 
@@ -15,11 +15,11 @@ source: wordpress
 **Slug:** /blog/noticias-meliponario/cosecha-mayo-2025-primera-miel-del-ano/  
 **Tiempo de lectura:** 7 minutos  
 **Autor:** Camilo A. · Meliponicultor, corredor Ambalá, Ibagué, Tolima  
-**Etiquetas:** cosecha miel angelita 2025, meliponario Ambalá mayo, lote L25-05-001, miel Tetragonisca angustula Tolima, primera cosecha año
+**Etiquetas:** cosecha miel angelita 2026, meliponario Ambalá mayo, lote L25-05-001, miel Tetragonisca angustula Tolima, primera cosecha año
 
 * * *
 
-> **Disponibilidad:** Esta cosecha produce aproximadamente 600 ml de miel distribuidos en frascos gotero de 20ml y frasco premium de 60ml. Stock limitado. Lote L25-05-001 · Colmenas #1, #2 y #3 · Mayo 2025.
+> **Disponibilidad:** Esta cosecha produce aproximadamente 600 ml de miel distribuidos en frascos gotero de 20ml y frasco premium de 60ml. Stock limitado. Lote L25-05-001 · Colmenas #1, #2 y #3 · Mayo 2026.
 
 * * *
 
@@ -39,7 +39,7 @@ Tres colmenas. Colmenas #1, #2 y #3 del meliponario de Ambalá. 600 ml de miel q
 
 ## Lo que estaba floreciendo
 
-El corredor Ambalá en mayo de 2025 tiene una diversidad floral que no siempre se ve así de completa. La transición de la temporada lluviosa de marzo-abril hacia el período de café en flor de mayo-junio coincidió este año con una abundancia inusual de especies simultáneas.
+El corredor Ambalá en mayo de 2026 tiene una diversidad floral que no siempre se ve así de completa. La transición de la temporada lluviosa de marzo-abril hacia el período de café en flor de mayo-junio coincidió este año con una abundancia inusual de especies simultáneas.
 
 Lo que las colmenas #1, #2 y #3 tuvieron disponible en su radio de pecoreo durante las semanas previas a la cosecha:
 
@@ -128,7 +128,7 @@ De las tres colmenas, después de la cosecha:
   * **Colmena #3:** reservas al 42%. Primera vez que queda en este estado post-cosecha. La colonia tiene la experiencia de una temporada completa — debería manejar bien el período de recuperación.
 
 
-La siguiente revisión de las tres colmenas: en 30 días. La siguiente cosecha posible: octubre 2025, si la segunda temporada lluviosa es tan generosa como esta.
+La siguiente revisión de las tres colmenas: en 30 días. La siguiente cosecha posible: octubre 2026, si la segunda temporada lluviosa es tan generosa como esta.
 
 * * *
 
@@ -136,7 +136,7 @@ La siguiente revisión de las tres colmenas: en 30 días. La siguiente cosecha p
 
 Este es el primer lote del año del meliponario Iwagé.
 
-Cada frasco de esta cosecha lleva en la etiqueta: **Colmenas #1, #2 y #3 · Corredor Ambalá, Ibagué · Mayo 2025 · Lote L25-05-001 · Flora: Café · Guamo · Morales · Cacao · Flores silvestres**.
+Cada frasco de esta cosecha lleva en la etiqueta: **Colmenas #1, #2 y #3 · Corredor Ambalá, Ibagué · Mayo 2026 · Lote L25-05-001 · Flora: Café · Guamo · Morales · Cacao · Flores silvestres**.
 
 El QR de la etiqueta lleva a esta página — la crónica completa de la cosecha, las colmenas que la produjeron y el corredor que la hizo posible.
 
@@ -161,10 +161,10 @@ _La siguiente cosecha será en octubre. Si quieres que te avisemos cuando esté 
 ### Descripción de imágenes para el editor
 
 **Imagen 1 — Los tres frascos (apertura y destacada)**  
-Gotero 10ml, gotero 20ml y frasco 60ml del lote L25-05-001 sobre superficie de madera del taller Espacios Plus. Etiqueta visible. Luz natural de mañana lateral. Vegetación del corredor desenfocada al fondo. Pie de foto: _"Lote L25-05-001 · Colmenas #1, #2 y #3 · Mayo 2025 · 600 ml · Primera cosecha del año."_
+Gotero 10ml, gotero 20ml y frasco 60ml del lote L25-05-001 sobre superficie de madera del taller Espacios Plus. Etiqueta visible. Luz natural de mañana lateral. Vegetación del corredor desenfocada al fondo. Pie de foto: _"Lote L25-05-001 · Colmenas #1, #2 y #3 · Mayo 2026 · 600 ml · Primera cosecha del año."_
 
 **Imagen 2 — Flora en flor del corredor (sección: lo que estaba floreciendo)**  
-Collage o imagen única de dos o tres de las especies en flor durante la cosecha — flor de café blanca, inflorescencia de guamo, flores silvestres del corredor. Luz natural. Pie de foto: _"Lo que las Angelitas convirtieron en miel: café en flor, guamo, morales, cacao y decenas de flores silvestres del corredor Ambalá en mayo de 2025."_
+Collage o imagen única de dos o tres de las especies en flor durante la cosecha — flor de café blanca, inflorescencia de guamo, flores silvestres del corredor. Luz natural. Pie de foto: _"Lo que las Angelitas convirtieron en miel: café en flor, guamo, morales, cacao y decenas de flores silvestres del corredor Ambalá en mayo de 2026."_
 
 **Imagen 3 — El proceso de cosecha (sección: el proceso)**  
 Manos con jeringa de punta roma extrayendo miel de los potes de una gaveta AF abierta. Los potes de cerumen dorado visibles, algunos perforados. Luz de linterna o natural suave. Pie de foto: _"De los potes al frasco en menos de dos horas. Sin pasteurización, sin tratamiento térmico. La miel que entra al frasco es exactamente la miel que la abeja produjo."_
