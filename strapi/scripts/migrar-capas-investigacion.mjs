@@ -8,7 +8,7 @@
  * usa los códigos estables del manifiesto como llave de cada upsert.
  *
  * Uso:
- *   STRAPI_URL=http://localhost:1337 STRAPI_API_TOKEN=... \
+ *   STRAPI_URL=http://localhost:1337 \
  *     node scripts/migrar-capas-investigacion.mjs
  *
  *   STRAPI_URL=... STRAPI_API_TOKEN=... \
@@ -36,7 +36,7 @@ function fail(message) {
 }
 
 function help() {
-  console.log(`Uso:\n  STRAPI_URL=... STRAPI_API_TOKEN=... node scripts/migrar-capas-investigacion.mjs [--manifest=archivo]\n\nOpciones:\n  --apply                 Escribe únicamente borradores; nunca publica ni borra.\n  --backup-id=referencia  Obligatorio con --apply. Debe referir al respaldo revisado.\n`);
+  console.log(`Uso:\n  STRAPI_URL=... node scripts/migrar-capas-investigacion.mjs [--manifest=archivo]\n  STRAPI_URL=... STRAPI_API_TOKEN=... node scripts/migrar-capas-investigacion.mjs --apply --backup-id=...\n\nOpciones:\n  --apply                 Escribe únicamente borradores; nunca publica ni borra.\n  --backup-id=referencia  Obligatorio con --apply. Debe referir al respaldo revisado.\n`);
 }
 
 if (args.has('--help') || args.has('-h')) {
@@ -44,7 +44,7 @@ if (args.has('--help') || args.has('-h')) {
   process.exit(0);
 }
 
-if (!TOKEN) {
+if (APPLY && !TOKEN) {
   console.error('Falta STRAPI_API_TOKEN. Se requiere un token con acceso a borradores.');
   process.exit(2);
 }
@@ -57,7 +57,7 @@ async function api(pathname, init = {}) {
   const response = await fetch(`${STRAPI_URL}${pathname}`, {
     ...init,
     headers: {
-      Authorization: `Bearer ${TOKEN}`,
+      ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}),
       'Content-Type': 'application/json',
       ...init.headers,
     },
