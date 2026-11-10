@@ -33,16 +33,16 @@ interface Props {
 const { subsistemas, flujos, conteos = {} } = Astro.props;
 
 const ESTADO: Record<string, { label: string; color: string }> = {
-  operando: { label: 'Operando', color: '#059669' },
-  construccion: { label: 'En construcción', color: '#d97706' },
-  diseno: { label: 'Diseño', color: '#2563eb' },
-  idea: { label: 'Idea', color: '#6b7280' },
+  operando: { label: 'Operando', color: 'var(--mapa-estado-operando)' },
+  construccion: { label: 'En construcción', color: 'var(--mapa-estado-construccion)' },
+  diseno: { label: 'Diseño', color: 'var(--mapa-estado-diseno)' },
+  idea: { label: 'Idea', color: 'var(--mapa-estado-idea)' },
 };
 
 const TIPO_FLUJO: Record<string, { label: string; color: string }> = {
-  agua: { label: 'Agua', color: '#0284c7' },
-  nutrientes: { label: 'Nutrientes', color: '#65a30d' },
-  energia: { label: 'Energía', color: '#d97706' },
+  agua: { label: 'Agua', color: 'var(--mapa-flujo-agua)' },
+  nutrientes: { label: 'Nutrientes', color: 'var(--mapa-flujo-nutrientes)' },
+  energia: { label: 'Energía', color: 'var(--mapa-flujo-energia)' },
   datos: { label: 'Datos', color: 'var(--color-brand)' },
 };
 
@@ -109,8 +109,34 @@ const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
   </div>
 
   <div class="grid lg:grid-cols-[1fr_280px] gap-4 items-start">
-    <div class="rounded-2xl border border-border bg-surface-raised p-2 sm:p-4 overflow-x-auto">
-      <svg viewBox="0 0 780 440" class="w-full min-w-[520px] h-auto" role="img" aria-label="Mapa de los seis subsistemas de la Granja Iwagé y sus flujos">
+    <div class="rounded-2xl border border-border bg-surface-raised p-3 sm:p-4">
+      <div class="grid gap-2 sm:grid-cols-2 lg:hidden" role="group" aria-label="Flujos entre subsistemas">
+        {flujos.map((f) => {
+          const desde = porSlug.get(f.desde);
+          const hasta = porSlug.get(f.hasta);
+          if (!desde || !hasta) return null;
+          return (
+            <a
+              href={desde.href}
+              data-nodo={f.desde}
+              data-mapa-flujo
+              data-tipo={f.tipo}
+              data-desde={f.desde}
+              data-hasta={f.hasta}
+              aria-label={`Ver conexiones de ${desde.nombre}. Flujo hacia ${hasta.nombre}: ${f.etiqueta}`}
+              class="mapa-nodo mapa-flujo-movil flex min-h-16 flex-col items-start justify-center rounded-xl border border-border bg-surface px-3 py-2.5 text-left transition-[border-color,background-color,opacity] duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              <span class="text-[10px] font-bold uppercase tracking-wider" style={`color:${TIPO_FLUJO[f.tipo]?.color || '#555'}`}>{TIPO_FLUJO[f.tipo]?.label || f.tipo}</span>
+              <span class="mt-0.5 text-sm font-semibold text-text-primary">{desde.nombre} <span aria-hidden="true" class="text-text-muted">→</span> {hasta.nombre}</span>
+              <span class="mt-0.5 text-xs text-text-secondary">{f.etiqueta}</span>
+            </a>
+          );
+        })}
+        <p data-mapa-vacio hidden class="col-span-full rounded-xl bg-surface-sunken px-4 py-5 text-center text-sm text-text-secondary" aria-live="polite">No hay conexiones registradas para este filtro.</p>
+      </div>
+
+      <div class="hidden lg:block">
+      <svg viewBox="0 0 780 440" class="w-full h-auto" role="img" aria-label="Mapa de los seis subsistemas de la Granja Iwagé y sus flujos">
         <defs>
           {Object.entries(TIPO_FLUJO).map(([k, v]) => (
             <marker id={`${compId}-m-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -122,6 +148,7 @@ const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
           const d = trazo(f.desde, f.hasta);
           if (!d) return null;
           return (
+            <>
             <path
               d={d}
               fill="none"
@@ -135,6 +162,19 @@ const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
             >
               <title>{f.etiqueta} ({porSlug.get(f.desde)?.nombre} → {porSlug.get(f.hasta)?.nombre})</title>
             </path>
+            <path
+              d={d}
+              fill="none"
+              stroke={TIPO_FLUJO[f.tipo]?.color || '#999'}
+              stroke-width="4"
+              stroke-linecap="round"
+              class="mapa-particulas"
+              data-tipo={f.tipo}
+              data-desde={f.desde}
+              data-hasta={f.hasta}
+              aria-hidden="true"
+            />
+            </>
           );
         })}
         {gemelo && (
@@ -159,11 +199,12 @@ const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
           );
         })}
       </svg>
+      </div>
     </div>
 
     <aside class="rounded-2xl border border-border bg-surface-raised p-5 min-h-[200px]" aria-live="polite" data-panel-box>
-      <h3 class="text-base font-semibold text-text-primary">Elige un órgano</h3>
-      <p class="text-sm text-text-secondary mt-1">Toca un subsistema del mapa para ver qué recibe, qué entrega y dónde está documentado.</p>
+      <h3 class="text-base font-semibold text-text-primary">Explora una conexión</h3>
+      <p class="text-sm text-text-secondary mt-1">Selecciona un nodo o flujo para ver qué recibe, qué entrega y dónde está documentado.</p>
     </aside>
   </div>
 
@@ -171,19 +212,33 @@ const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
 </div>
 
 <style>
+  .mapa-organismo {
+    --mapa-estado-operando: #047857;
+    --mapa-estado-construccion: #a16207;
+    --mapa-estado-diseno: #1d4ed8;
+    --mapa-estado-idea: #4b5563;
+    --mapa-flujo-agua: #0369a1;
+    --mapa-flujo-nutrientes: #4d7c0f;
+    --mapa-flujo-energia: #a16207;
+  }
   .mapa-filtro {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     font-size: 0.8rem;
     font-weight: 500;
-    padding: 0.35rem 0.8rem;
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
     border-radius: 9999px;
     border: 1px solid var(--color-border);
     color: var(--color-text-secondary);
     background: var(--color-surface-raised);
     cursor: pointer;
+    touch-action: manipulation;
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
   }
+  .mapa-filtro:hover { border-color: var(--color-brand); color: var(--color-brand); }
+  .mapa-filtro:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
   .mapa-filtro[aria-pressed="true"] {
     border-color: var(--color-brand);
     color: var(--color-brand);
@@ -196,11 +251,23 @@ const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
     border: 2px solid;
     display: inline-block;
   }
-  .mapa-arista { opacity: 1; transition: opacity 0.2s; }
+  .mapa-arista { opacity: 1; transition: opacity 0.2s, stroke-width 0.2s; }
   .mapa-arista.atenuada { opacity: 0.12; }
+  .mapa-arista.realzada { stroke-width: 3; }
+  .mapa-particulas { opacity: 0; stroke-dasharray: 1 16; stroke-dashoffset: 0; pointer-events: none; }
+  .mapa-particulas.activa { opacity: 0.95; animation: mapa-corriente 1.6s linear infinite; }
+  @keyframes mapa-corriente { to { stroke-dashoffset: -34; } }
+  @media (prefers-reduced-motion: reduce) { .mapa-particulas.activa { animation: none; opacity: 0.65; } }
   .mapa-nodo { cursor: pointer; }
+  .mapa-nodo:focus-visible { outline: none; }
+  .mapa-nodo:focus-visible .mapa-nodo-recto,
+  .mapa-nodo:focus-visible .mapa-bus { stroke: var(--color-brand); stroke-width: 3; }
   .mapa-nodo.atenuado { opacity: 0.35; }
   .mapa-nodo.seleccionado .mapa-nodo-recto { stroke: var(--color-brand); stroke-width: 2.5; }
+  .mapa-nodo.previsualizado .mapa-nodo-recto,
+  .mapa-nodo.previsualizado .mapa-bus { stroke: var(--color-brand); stroke-width: 2.5; fill: var(--color-brand-muted); }
+  .mapa-flujo-movil.previsualizado,
+  .mapa-flujo-movil.seleccionado { border-color: var(--color-brand); background: var(--color-brand-muted); }
   .mapa-nodo-recto {
     fill: var(--color-surface);
     stroke: var(--color-border);
@@ -209,12 +276,12 @@ const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
   .mapa-nodo:hover .mapa-nodo-recto { stroke: var(--color-brand); }
   .mapa-nodo:hover .mapa-bus { stroke: var(--color-brand); }
   .mapa-nodo.seleccionado .mapa-bus { stroke: var(--color-brand); stroke-width: 2.5; }
-  .mapa-nodo-nombre { font-size: 15px; font-weight: 700; fill: var(--color-text-primary); }
-  .mapa-nodo-organo { font-size: 12px; font-style: italic; fill: var(--color-text-secondary); }
-  .mapa-nodo-estado { font-size: 11px; fill: var(--color-text-muted); }
+  .mapa-nodo-nombre { font: 700 15px/1 var(--font-sans); fill: var(--color-text-primary); }
+  .mapa-nodo-organo { font: italic 12px/1 var(--font-sans); fill: var(--color-text-secondary); }
+  .mapa-nodo-estado { font: 500 11px/1 var(--font-sans); fill: var(--color-text-secondary); }
   .mapa-bus { fill: var(--color-surface-sunken); stroke: var(--color-border); }
-  .mapa-bus-t { font-size: 15px; font-weight: 700; fill: var(--color-text-primary); }
-  .mapa-bus-s { font-size: 12px; fill: var(--color-text-secondary); }
+  .mapa-bus-t { font: 700 15px/1 var(--font-sans); fill: var(--color-text-primary); }
+  .mapa-bus-s { font: 500 12px/1 var(--font-sans); fill: var(--color-text-secondary); }
 </style>
 
 <script>
@@ -231,10 +298,14 @@ const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
 
     var filtro = 'todo';
     var sel: string | null = null;
+    var hover: string | null = null;
     var box = el.querySelector('[data-panel-box]') as HTMLElement | null;
     var botones = Array.from(el.querySelectorAll<HTMLButtonElement>('[data-filtro]'));
     var aristas = Array.from(el.querySelectorAll<SVGPathElement>('.mapa-arista'));
-    var nodos = Array.from(el.querySelectorAll<SVGAElement | SVGElement>('.mapa-nodo'));
+    var particulas = Array.from(el.querySelectorAll<SVGPathElement>('.mapa-particulas'));
+    var nodos = Array.from(el.querySelectorAll<Element>('.mapa-nodo'));
+    var flujosMovil = Array.from(el.querySelectorAll<HTMLAnchorElement>('[data-mapa-flujo]'));
+    var avisoFlujosMovil = el.querySelector<HTMLElement>('[data-mapa-vacio]');
 
     function toca(id: string): boolean {
       return aristas.some((a) => {
@@ -260,12 +331,13 @@ const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
 
     function pintarPanel() {
       if (!box) return;
-      if (!sel || !panel[sel]) {
+      var id = hover || sel;
+      if (!id || !panel[id]) {
         box.innerHTML = '<h3 class="text-base font-semibold text-text-primary">Elige un órgano</h3>'
-          + '<p class="text-sm text-text-secondary mt-1">Toca un subsistema del mapa para ver qué recibe, qué entrega y dónde está documentado.</p>';
+          + '<p class="text-sm text-text-secondary mt-1">Selecciona un nodo o una conexión para ver qué recibe, qué entrega y dónde está documentado.</p>';
         return;
       }
-      var d = panel[sel];
+      var d = panel[id];
       function filas(items: Array<{ de?: string; a?: string; etiqueta: string }>, clave: 'de' | 'a'): string {
         if (items.length === 0) return '<li class="text-sm text-text-muted">Aún no registrado</li>';
         return items.map((x) => '<li class="text-sm text-text-secondary"><strong>' + escapar(x[clave] || '') + ':</strong> ' + escapar(x.etiqueta) + '</li>').join('');
@@ -279,19 +351,33 @@ const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
     }
 
     function pintar() {
+      var ancla = hover || sel;
       botones.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filtro === filtro)));
       aristas.forEach((a) => {
         var on = filtro === 'todo' || a.dataset.tipo === filtro;
-        if (sel) on = on && (a.dataset.desde === sel || a.dataset.hasta === sel);
+        if (ancla) on = on && (a.dataset.desde === ancla || a.dataset.hasta === ancla);
         a.classList.toggle('atenuada', !on);
+        a.classList.toggle('realzada', Boolean(ancla && on));
+      });
+      particulas.forEach((p) => {
+        var activa = (filtro === 'todo' || p.dataset.tipo === filtro)
+          && (!ancla || p.dataset.desde === ancla || p.dataset.hasta === ancla);
+        p.classList.toggle('activa', activa);
       });
       nodos.forEach((n) => {
-        var id = (n as Element).getAttribute('data-nodo') || '';
-        var on = (filtro === 'todo' || toca(id)) && (!sel || id === sel || aristas.some((a) =>
-          (a.dataset.desde === sel && a.dataset.hasta === id) || (a.dataset.hasta === sel && a.dataset.desde === id)));
+        var nodeId = n.getAttribute('data-nodo') || '';
+        var on = (filtro === 'todo' || toca(nodeId)) && (!ancla || nodeId === ancla || aristas.some((a) =>
+          (a.dataset.desde === ancla && a.dataset.hasta === nodeId) || (a.dataset.hasta === ancla && a.dataset.desde === nodeId)));
         n.classList.toggle('atenuado', !on);
-        n.classList.toggle('seleccionado', id === sel);
+        n.classList.toggle('seleccionado', nodeId === sel);
+        n.classList.toggle('previsualizado', nodeId === hover);
       });
+      flujosMovil.forEach((f) => {
+        var tipoVisible = filtro === 'todo' || f.dataset.tipo === filtro;
+        var nodoVisible = !ancla || f.dataset.desde === ancla || f.dataset.hasta === ancla;
+        f.hidden = !tipoVisible || !nodoVisible;
+      });
+      if (avisoFlujosMovil) avisoFlujosMovil.hidden = flujosMovil.some((f) => !f.hidden);
       pintarPanel();
     }
 
@@ -307,11 +393,20 @@ const compId = `mapa-${Math.random().toString(36).slice(2, 8)}`;
       pintar();
     }
     nodos.forEach((n) => {
-      // Un clic muestra el detalle; el enlace sigue disponible en el panel ("Ver ficha").
-      n.addEventListener('click', (e) => { e.preventDefault(); elegir(n as Element); });
+      // En móvil son conexiones listadas; en escritorio son nodos del SVG.
+      // Ambos abren el mismo panel y la ficha conserva un enlace explícito.
+      n.addEventListener('click', (e) => { e.preventDefault(); elegir(n); });
       n.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(n as Element); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(n); }
       });
+      n.addEventListener('pointerenter', (e) => {
+        if ((e as PointerEvent).pointerType === 'touch') return;
+        hover = n.getAttribute('data-nodo');
+        pintar();
+      });
+      n.addEventListener('pointerleave', () => { hover = null; pintar(); });
+      n.addEventListener('focus', () => { hover = n.getAttribute('data-nodo'); pintar(); });
+      n.addEventListener('blur', () => { hover = null; pintar(); });
     });
     pintar();
   })();

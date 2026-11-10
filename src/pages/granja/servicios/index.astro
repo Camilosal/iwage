@@ -7,15 +7,18 @@ import Icon from '@/components/shared/Icon.astro';
 import { getBrand } from '@/config/brands';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
+import { TALLER, precioFormateado, tallerVigente } from '@/lib/taller-meliponicultura';
 
 const brand = getBrand('granja')!;
 const waPhone = brand.whatsapp;
 
 const hero = await getHeroBySlug('/granja/servicios');
+const tallerActivo = tallerVigente();
 
 const servicios = [
   {
     step: '1',
+    anchor: 'visitas-guiadas',
     icon: 'map-pin',
     title: 'Visita guiada al proceso',
     description: 'Recorrido guiado por la granja: verás cada subsistema en funcionamiento, los datos del gemelo digital en vivo y probarás lo que produce el sistema. Servicio de menor fricción, disponible incluso con subsistemas en construcción.',
@@ -25,21 +28,27 @@ const servicios = [
     cta: 'Reservar visita',
     modelo: 'Modelo Gaviotas / Open Source Ecology',
     precio: '$45.000 / persona',
+    origen: null,
   },
   {
     step: '2',
+    anchor: 'taller-meliponicultura',
     icon: 'presentation',
     title: 'Taller de meliponicultura básica',
-    description: 'Dos días de práctica en el meliponario validado: biología de meliponas, especies regionales y manejo básico. Próxima fecha: 21–22 de noviembre de 2026, cupo de 15 personas.',
-    estado: 'disponible',
-    estadoClass: 'bg-emerald-100 text-emerald-700',
-    href: `/granja/servicios/taller-meliponicultura-basica`,
-    cta: 'Ver taller y reservar',
+    description: tallerActivo
+      ? `Dos días de práctica en el meliponario validado: biología de meliponas, especies regionales y manejo básico. Fecha: ${TALLER.dias}, cupo de ${TALLER.cupo} personas.`
+      : `La fecha de ${TALLER.dias} ya pasó. Escríbenos para consultar la próxima edición del taller.`,
+    estado: tallerActivo ? 'disponible' : 'finalizado',
+    estadoClass: tallerActivo ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-700',
+    href: tallerActivo ? TALLER.url : TALLER.contacto,
+    cta: tallerActivo ? 'Ver taller y reservar' : 'Consultar próxima fecha',
     modelo: 'Modelo Wheaton Labs / Milkwood',
-    precio: '$60.000 / persona',
+    precio: tallerActivo ? `${precioFormateado} / persona` : null,
+    origen: { href: TALLER.experimento, label: 'Ver el experimento que dio origen al taller' },
   },
   {
     step: '3',
+    anchor: 'implementacion',
     icon: 'settings',
     title: 'Servicio de implementación',
     description: 'Acompañamiento directo a terceros que quieran replicar un subsistema completo en su predio. Incluye diagnóstico del territorio, diseño adaptado y seguimiento durante la implementación. Se activa cuando hay al menos un subsistema completamente validado y documentado.',
@@ -49,9 +58,11 @@ const servicios = [
     cta: 'Contar tu proyecto',
     modelo: 'Implementación asistida',
     precio: null,
+    origen: null,
   },
   {
     step: '4',
+    anchor: 'curso-estructurado',
     icon: 'graduation-cap',
     title: 'Curso estructurado',
     description: 'Programa formativo que consolida múltiples talleres validados en un currículo coherente. Se activa cuando existen al menos 3 talleres con demanda recurrente. Modelo de comunidad y archivo de contenido como activo principal.',
@@ -61,6 +72,7 @@ const servicios = [
     cta: 'Registrar interés',
     modelo: 'Modelo Milkwood / Wheaton Labs',
     precio: null,
+    origen: null,
   },
 ];
 
@@ -82,7 +94,7 @@ const jsonLd = {
 <BrandLayout
   brand="granja"
   title="Servicios · Iwagé Granja Autosustentable"
-  description="Servicios derivados del laboratorio vivo Iwagé: visitas guiadas, talleres puntuales, implementación de subsistemas y cursos estructurados. Cada servicio se deriva de experimentos validados en campo."
+  description="Servicios del laboratorio vivo Iwagé: visitas guiadas, talleres, implementación de subsistemas y cursos."
 >
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
@@ -105,7 +117,7 @@ const jsonLd = {
           Del experimento al servicio
         </h1>
         <p class="text-lg text-text-secondary leading-relaxed max-w-2xl mx-auto">
-          Los servicios de Granja no se ofrecen por adelantado: se derivan de experimentos ya validados en campo. Cada nivel de servicio requiere un nivel de validación previo.
+          Los servicios de Granja comparten conocimientos y experiencias del proyecto. Cada propuesta se presenta con su alcance y evidencia disponible.
         </p>
       </div>
     </header>
@@ -123,7 +135,7 @@ const jsonLd = {
     <div class="max-w-3xl mx-auto">
       {servicios.map((s, i) => (
         <ScrollReveal delay={i * 100}>
-          <div class={`relative flex gap-6 mb-6 ${i < servicios.length - 1 ? 'pb-6' : ''} ${i < servicios.length - 1 ? 'border-b border-border' : ''}`}>
+          <div id={`servicio-${s.anchor}`} class={`relative flex scroll-mt-28 gap-6 mb-6 ${i < servicios.length - 1 ? 'pb-6' : ''} ${i < servicios.length - 1 ? 'border-b border-border' : ''}`}>
             <!-- Step number + connector -->
             <div class="flex flex-col items-center shrink-0">
               <div class={`w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold shrink-0 ${s.estado === 'disponible' ? 'bg-brand text-white' : 'bg-brand-muted text-brand'}`}>
@@ -144,6 +156,13 @@ const jsonLd = {
                 </span>
               </div>
               <p class="text-sm text-text-secondary leading-relaxed mb-3">{s.description}</p>
+              {s.origen && (
+                <p class="mb-3">
+                  <a href={s.origen.href} class="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                    {s.origen.label} <Icon name="arrow-up-right" class="w-4 h-4" />
+                  </a>
+                </p>
+              )}
               <div class="flex flex-wrap items-center gap-4 text-xs text-text-muted mb-4">
                 <span class="font-mono">{s.modelo}</span>
                 {s.precio && <span class="font-semibold text-text-secondary">{s.precio}</span>}

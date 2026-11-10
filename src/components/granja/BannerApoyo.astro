@@ -5,7 +5,7 @@ import { TALLER, precioFormateado, tallerVigente, enlaceWhatsApp } from '@/lib/t
 // La franja combinada solo ofrece el taller mientras está vigente.
 const hayTaller = tallerVigente();
 
-type Variante = 'completa' | 'compacta' | 'ficha' | 'combinada';
+type Variante = 'completa' | 'compacta' | 'ficha' | 'taller' | 'combinada';
 
 interface Props {
   variante?: Variante;
@@ -49,6 +49,26 @@ const costoTxt = typeof costo === 'number' ? `$${costo.toLocaleString('es-CO')}/
   </div>
 )}
 
+{variante === 'taller' && hayTaller && (
+  <aside data-expira={TALLER.expiraISO} data-banner-taller aria-label="Próximo taller" class="border-y border-accent/20 bg-accent/5">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-3 text-center sm:flex-row sm:text-left">
+      <p class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-text-primary sm:justify-start">
+        <Icon name="calendar-days" class="h-4 w-4 shrink-0 text-accent" />
+        <strong class="font-semibold">Taller: {TALLER.nombreCorto}</strong>
+        <span class="text-text-secondary">21–22 nov · {precioFormateado} · cupo {TALLER.cupo}</span>
+      </p>
+      <a
+        href={enlaceWhatsApp()}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        Reservar cupo
+      </a>
+    </div>
+  </aside>
+)}
+
 {variante === 'combinada' && (
   <div class="bg-brand text-white">
     <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-center gap-y-2 text-center text-sm sm:divide-x sm:divide-white/30">
@@ -85,7 +105,7 @@ const costoTxt = typeof costo === 'number' ? `$${costo.toLocaleString('es-CO')}/
   </div>
 )}
 
-{variante === 'combinada' && hayTaller && (
+{(variante === 'combinada' || variante === 'taller') && hayTaller && (
   <script>
     // Segunda red: si el build es anterior al fin del taller, su mitad se retira sola.
     const el = document.querySelector('[data-banner-taller]');

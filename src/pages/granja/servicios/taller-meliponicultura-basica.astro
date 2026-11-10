@@ -4,7 +4,7 @@ import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { TALLER, precioFormateado, tallerVigente, enlaceWhatsApp } from '@/lib/taller-meliponicultura';
+import { TALLER, precioFormateado, tallerVigente, enlaceWhatsApp, fechaDiaTaller } from '@/lib/taller-meliponicultura';
 
 const vigente = tallerVigente();
 const wa = enlaceWhatsApp();
@@ -43,8 +43,8 @@ const jsonLd = {
   '@type': 'EducationEvent',
   name: TALLER.nombre,
   description: 'Taller básico de meliponicultura derivado del experimento validado del meliponario Iwagé: biología, especies regionales y práctica en campo.',
-  startDate: '2026-11-21T08:00:00-05:00',
-  endDate: '2026-11-22T15:00:00-05:00',
+  startDate: `${TALLER.inicioISO}T08:00:00-05:00`,
+  endDate: `${TALLER.finISO}T15:00:00-05:00`,
   eventStatus: 'https://schema.org/EventScheduled',
   location: { '@type': 'Place', name: TALLER.lugar },
   offers: {
@@ -61,9 +61,9 @@ const jsonLd = {
 <BrandLayout
   brand="granja"
   title={`${TALLER.nombre} · Granja Iwagé`}
-  description="Taller de 2 días en la Granja Iwagé: biología de meliponas, especies regionales y práctica en el meliponario validado. 21–22 de noviembre de 2026, $60.000, cupo 15."
+  description={`Taller de 2 días en la Granja Iwagé: biología de meliponas, especies regionales y práctica en el meliponario validado. ${TALLER.dias}, ${precioFormateado}, cupo ${TALLER.cupo}.`}
 >
-  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  {vigente && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 
   <!-- Hero -->
   <section class="relative overflow-hidden bg-surface">
@@ -109,7 +109,7 @@ const jsonLd = {
       <ScrollReveal>
         <article class="rounded-xl border border-border bg-surface-raised p-6 h-full">
           <h2 class="text-lg font-semibold text-text-primary mb-1">Día 1 · Fundamento</h2>
-          <p class="text-xs text-text-muted mb-4">Sábado 21 de noviembre</p>
+          <p class="text-xs text-text-muted mb-4">{fechaDiaTaller(TALLER.inicioISO)}</p>
           <ol class="space-y-4">
             {dia1.map((b) => (
               <li>
@@ -126,7 +126,7 @@ const jsonLd = {
       <ScrollReveal delay={100}>
         <article class="rounded-xl border border-border bg-surface-raised p-6 h-full">
           <h2 class="text-lg font-semibold text-text-primary mb-1">Día 2 · Práctica</h2>
-          <p class="text-xs text-text-muted mb-4">Domingo 22 de noviembre</p>
+          <p class="text-xs text-text-muted mb-4">{fechaDiaTaller(TALLER.finISO)}</p>
           <ol class="space-y-4">
             {dia2.map((b) => (
               <li>

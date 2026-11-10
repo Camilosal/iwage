@@ -1,0 +1,103 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
+import { rutaExperimento, formatFecha } from '@/lib/granja-experimentos';
+import { renderMarkdown } from '@/lib/render-markdown';
+import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
+import MediaGallery from '@/components/shared/MediaGallery.astro';
+import ModalFormasApoyo from '@/components/granja/ModalFormasApoyo.astro';
+const { data, fallo } = await getProyectos();
+const proyecto = data.find(p => p.slug === Astro.params.slug);
+if (!proyecto) return new Response(fallo ? 'No fue posible cargar el proyecto.' : 'Proyecto no encontrado.', { status: fallo ? 503 : 404 });
+const lineas = [...(proyecto.lineas_investigacion || [])].sort((a, b) => a.orden - b.orden);
+const experimentos = (proyecto.experimentos || []).filter(e => e.tipo_contenido === 'experimento');
+const antecedentes = (proyecto.experimentos || []).filter(e => e.tipo_contenido !== 'experimento' && e.slug);
+const urlSegura = (url?: string) => !!url && (/^\/(?!\/)/.test(url) || /^https?:\/\//i.test(url));
+const enlacesDerivados = (proyecto.enlaces_derivados || []).filter(e => urlSegura(e.url));
+const idLinea = (codigo: string) => `linea-${codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const cantidadExperimentos = experimentos.length;
+const cantidadEvidencias = proyecto.evidencias?.length || 0;
+const ruta = [
+  ...(proyecto.subsistema_principal ? [{ nivel: 'Nivel 1 · Subsistema', etiqueta: proyecto.subsistema_principal.nombre, href: '/granja/sistema/' + proyecto.subsistema_principal.slug }] : []),
+  { nivel: 'Nivel 2 · Proyecto', etiqueta: proyecto.titulo, actual: true },
+  { nivel: 'Nivel 3 · Experimentos', etiqueta: `${cantidadExperimentos} ${cantidadExperimentos === 1 ? 'experimento' : 'experimentos'}`, href: lineas.length ? '#lineas-investigacion' : '/granja/experimentos' },
+];
+const indiceProyecto = [
+  { id: 'reto-objetivo', etiqueta: 'Reto y objetivo' },
+  { id: 'criterios-compartidos', etiqueta: 'Criterios' },
+  { id: 'formas-apoyo', etiqueta: 'Cómo colaborar' },
+  ...(lineas.length ? [{ id: 'lineas-investigacion', etiqueta: 'Líneas y experimentos' }] : []),
+  ...(proyecto.aprendizaje_sintesis ? [{ id: 'aprendizajes', etiqueta: 'Aprendizajes' }] : []),
+  ...(antecedentes.length || proyecto.bitacoras_relacionadas?.length || proyecto.evidencias?.length || proyecto.documentos_fuente?.length || proyecto.documentos_generados?.length ? [{ id: 'evidencias-proyecto', etiqueta: 'Bitácoras y evidencias' }] : []),
+  ...(proyecto.galeria?.length ? [{ id: 'galeria-proyecto', etiqueta: 'Galería' }] : []),
+  ...(proyecto.subsistemas_relacionados?.length ? [{ id: 'subsistemas-relacionados', etiqueta: 'Conexiones' }] : []),
+  ...(enlacesDerivados.length ? [{ id: 'productos-derivados', etiqueta: 'Productos y servicios' }] : []),
+];
+---
+<BrandLayout brand="granja" title={proyecto.titulo + ' · Iwagé Granja'} description={proyecto.resumen || proyecto.reto}>
+  <NavegacionInvestigacion activa="proyectos" ruta={ruta} indice={indiceProyecto}>
+  <main class="space-y-10">
+    <header>
+      <div class="flex flex-wrap gap-2 text-sm">
+        <a class="rounded-full border border-border px-3 py-1.5 text-brand hover:border-brand" href="/granja/proyectos">← Todos los proyectos</a>
+        {proyecto.subsistema_principal && <a class="rounded-full border border-border px-3 py-1.5 text-text-secondary hover:border-brand hover:text-brand" href={'/granja/sistema/' + proyecto.subsistema_principal.slug}>Ver subsistema: {proyecto.subsistema_principal.nombre}</a>}
+      </div>
+      <p class="text-brand mt-5">{proyecto.codigo} · Fase {proyecto.fase} · {estadosProyecto[proyecto.estado]}</p>
+      <h1 class="text-4xl font-bold mt-3">{proyecto.titulo}</h1>
+      {proyecto.resumen && <p class="mt-4 max-w-3xl text-lg leading-relaxed text-text-secondary">{proyecto.resumen}</p>}
+      {proyecto.imagen?.url && <img src={proyecto.imagen.url} alt={proyecto.imagen.alt || proyecto.titulo} class="mt-6 aspect-[16/7] w-full rounded-2xl object-cover" />}
+      <dl class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-xs uppercase tracking-wide text-text-muted">Subsistema</dt><dd class="mt-1 font-semibold">{proyecto.subsistema_principal?.nombre || 'Sin asignar'}</dd></div>
+        <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-xs uppercase tracking-wide text-text-muted">Líneas</dt><dd class="mt-1 font-semibold">{lineas.length}</dd></div>
+        <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-xs uppercase tracking-wide text-text-muted">Experimentos</dt><dd class="mt-1 font-semibold">{cantidadExperimentos}</dd></div>
+        <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-xs uppercase tracking-wide text-text-muted">Evidencias</dt><dd class="mt-1 font-semibold">{cantidadEvidencias}</dd></div>
+      </dl>
+    </header>
+    <ModalFormasApoyo entidad="proyecto" slug={proyecto.slug} titulo={proyecto.titulo} />
+    <section id="reto-objetivo" class="scroll-mt-28 grid gap-4 md:grid-cols-2">
+      <article class="rounded-2xl border border-border bg-surface-raised p-5 md:p-6"><h2 class="text-xl font-bold">Reto</h2><div class="article-body mt-3 leading-relaxed text-text-secondary" set:html={renderMarkdown(proyecto.reto)}></div></article>
+      <article class="rounded-2xl border border-border bg-surface-raised p-5 md:p-6"><h2 class="text-xl font-bold">Objetivo</h2><div class="article-body mt-3 leading-relaxed text-text-secondary" set:html={renderMarkdown(proyecto.objetivo)}></div></article>
+    </section>
+    <section id="criterios-compartidos" class="scroll-mt-28"><h2 class="text-2xl font-bold">Criterios compartidos</h2><ul class="mt-3 grid gap-3 sm:grid-cols-2">{(proyecto.criterios_exito || []).map(c => <li class="rounded-xl border border-border bg-surface-raised p-4 font-medium">{c}</li>)}</ul></section>
+    {lineas.length > 1 && <nav aria-label="Líneas de investigación de este proyecto" class="rounded-xl border border-border bg-surface-raised p-4">
+      <p class="text-sm font-semibold">Ir a una línea</p>
+      <ul class="mt-3 flex flex-wrap gap-2">{lineas.map(linea => <li><a class="inline-flex rounded-full bg-brand-muted px-3 py-1.5 text-sm text-brand hover:bg-brand hover:text-white" href={'#' + idLinea(linea.codigo)}>{linea.titulo}</a></li>)}</ul>
+    </nav>}
+    {lineas.length > 0 && <section id="lineas-investigacion" aria-labelledby="titulo-lineas-investigacion" class="scroll-mt-28"><h2 id="titulo-lineas-investigacion" class="text-2xl font-bold">Líneas de investigación</h2>
+      {lineas.map(linea => {
+        const experimentosLinea = experimentos.filter(e => e.lineas_investigacion?.includes(linea.codigo));
+        return <section id={idLinea(linea.codigo)} class="mt-5 scroll-mt-24 rounded-xl border border-border p-5 md:p-6">
+          <h3 class="text-xl font-semibold">{linea.titulo}</h3>
+          <p class="mt-2 text-text-secondary">{linea.descripcion}</p>
+          {experimentosLinea.length > 0 ? <ul class="mt-4 grid gap-3 sm:grid-cols-2">{experimentosLinea.map(e => <li>
+            <a class="group block h-full rounded-lg border border-border p-4 transition-colors hover:border-brand/50" href={rutaExperimento(e) || undefined}>
+              <span class="flex items-start justify-between gap-3 font-semibold text-text-primary group-hover:text-brand"><span>{e.titulo}</span><span aria-hidden="true">→</span></span>
+              <span class="mt-2 inline-block rounded-full bg-brand-muted px-2.5 py-1 text-xs text-brand">{estadosProyecto[e.estado] || e.estado}</span>
+            </a>
+          </li>)}</ul> : <p class="mt-4 text-sm text-text-muted">Aún no hay experimentos publicados en esta línea.</p>}
+        </section>;
+      })}
+    </section>}
+    {lineas.length === 0 && <section><h2 class="text-2xl font-bold">Experimentos</h2><p class="mt-3 text-text-secondary">Este proyecto aún no tiene líneas de investigación publicadas.</p></section>}
+    {experimentos.length === 0 && <p role="status" class="rounded-xl border border-dashed border-border p-5 text-text-secondary">Aún no hay experimentos publicados para este proyecto. Cuando se documenten, aparecerán aquí agrupados por línea.</p>}
+    {proyecto.aprendizaje_sintesis && <section id="aprendizajes" class="scroll-mt-28"><h2 class="text-2xl font-bold">Aprendizajes</h2><div class="article-body mt-3 leading-relaxed text-text-secondary" set:html={renderMarkdown(proyecto.aprendizaje_sintesis)}></div></section>}
+    {proyecto.galeria?.length ? <section id="galeria-proyecto" class="scroll-mt-28"><MediaGallery items={proyecto.galeria} title={`Galería de ${proyecto.titulo}`} columns={3} /></section> : null}
+    {(antecedentes.length > 0 || (proyecto.bitacoras_relacionadas || []).length > 0 || (proyecto.evidencias || []).length > 0 || (proyecto.documentos_fuente || []).length > 0 || (proyecto.documentos_generados || []).length > 0) && <section id="evidencias-proyecto" class="scroll-mt-28">
+      <h2 class="text-2xl font-bold">Antecedentes, bitácoras y evidencias</h2>
+      <ul class="list-disc pl-6 mt-3 space-y-2">
+        {antecedentes.map(a => <li><a class="text-brand underline" href={'/granja/documentacion/' + a.slug}>{a.titulo}</a> · antecedente documental</li>)}
+        {proyecto.bitacoras_relacionadas?.map(b => <li><a class="text-brand underline" href={'/granja/bitacora/' + b.slug}>{b.titulo}</a></li>)}
+        {proyecto.evidencias?.map(e => <li class="rounded-xl border border-border bg-surface-raised p-4">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">{e.codigo && <span class="font-mono font-semibold">{e.codigo}</span>}{e.tipo && <span>{e.tipo}</span>}{e.fecha && <time>{formatFecha(e.fecha)}</time>}</div>
+          <h3 class="mt-2 font-semibold">{urlSegura(e.enlace) ? <a class="text-brand underline-offset-4 hover:underline" href={e.enlace}>{e.titulo}</a> : e.titulo}</h3>
+          {e.descripcion && <div class="article-body mt-1 text-sm leading-relaxed text-text-secondary" set:html={renderMarkdown(e.descripcion)}></div>}
+          {e.archivo?.filter(a => urlSegura(a.url)).map(a => <a class="mt-3 mr-3 inline-block text-sm text-brand underline" href={a.url} target="_blank" rel="noopener noreferrer">{a.name}</a>)}
+        </li>)}
+        {[...(proyecto.documentos_fuente || []), ...(proyecto.documentos_generados || [])].filter(d => urlSegura(d.url)).map(d => <li><a class="text-brand underline" href={d.url}>{d.name}</a></li>)}
+      </ul>
+    </section>}
+    {(proyecto.subsistemas_relacionados || []).length > 0 && <section id="subsistemas-relacionados" class="scroll-mt-28"><h2 class="text-2xl font-bold">Subsistemas relacionados</h2><ul class="mt-3">{proyecto.subsistemas_relacionados?.map(s => <li><a class="underline text-brand" href={'/granja/sistema/' + s.slug}>{s.nombre}</a></li>)}</ul></section>}
+    {enlacesDerivados.length > 0 && <section id="productos-derivados" class="scroll-mt-28"><h2 class="text-2xl font-bold">Productos, servicios y soluciones</h2><ul class="list-disc pl-6 mt-3">{enlacesDerivados.map(e => <li><a class="underline text-brand" href={e.url}>{e.titulo}</a></li>)}</ul></section>}
+  </main>
+  </NavegacionInvestigacion>
+</BrandLayout>

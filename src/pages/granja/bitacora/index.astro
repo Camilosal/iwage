@@ -6,12 +6,17 @@ import { getBitacoraByMarca, formatFecha } from '@/lib/bitacora';
 import { mediaSrc } from '@/lib/media';
 import { noindexDeIndice } from '@/lib/bitacora-noindex';
 import type { EntradaBitacora } from '@/lib/bitacora';
+import { getAntecedentesParaDestino } from '@/lib/granja-experimentos';
+import Hero from '@/components/Hero.astro';
+import { getHeroBySlug } from '@/lib/heroes';
 
 const BRAND = 'granja';
 const BRAND_TITLE = 'Bitácora · Iwagé Granja Autosustentable';
 const BRAND_DESC = 'Diario técnico del sistema autosustentable: agua, energía solar, bio-refinería, agroecosistema, gemelo digital y modelo financiero.';
 
 const { data: articulos, fallo } = await getBitacoraByMarca(BRAND as any, { pageSize: 100 });
+const antecedentes = await getAntecedentesParaDestino('/granja/bitacora');
+const hero = await getHeroBySlug('/granja/bitacora');
 
 // Dynamic categories with counts (no hardcoding)
 const catMap = new Map<string, number>();
@@ -22,6 +27,12 @@ articulos.forEach((a) => {
 const categories = Array.from(catMap.entries())
   .map(([name, count]) => ({ name, count }))
   .sort((a, b) => b.count - a.count);
+const variablesArticulo = [
+  ['Tema', 'La categoría orienta sobre el subsistema o asunto que trata la nota.'],
+  ['Fecha', 'Ubica cuándo se publicó la observación o el avance documentado.'],
+  ['Extracto', 'Resume el contenido para que decidas si abrir el artículo completo.'],
+  ['Lectura', 'Estimación del tiempo necesario para recorrer el texto.'],
+];
 
 function normalizeSearch(a: EntradaBitacora): string {
   return ((a.titulo || '') + ' ' + (a.extracto || '') + ' ' + (a.categoria || ''))
@@ -32,22 +43,32 @@ function normalizeSearch(a: EntradaBitacora): string {
 ---
 
 <BrandLayout brand={BRAND} title={BRAND_TITLE} description={BRAND_DESC} noindex={noindexDeIndice({ total: articulos.length, fallo })} bitacora={articulos}>
-  <!-- Header -->
-  <section class="bg-surface pt-12 pb-8">
-    <div class="max-w-7xl mx-auto px-6">
-      <span class="text-xs font-bold uppercase tracking-[0.25em] text-brand block mb-3">Bitácora</span>
-      <h1 class="text-3xl md:text-4xl font-serif text-text-primary mb-3">Diario del sistema</h1>
-      <p class="text-text-secondary max-w-xl">Decisiones, datos y aprendizajes reales de construir una granja autosustentable en el corredor Ambalá.</p>
+  <Hero
+    titulo={hero?.titulo || 'Bitácora de la granja'}
+    subtitulo={hero?.subtitulo || 'Notas de campo, decisiones, datos y aprendizajes de construir un sistema productivo en Ambalá.'}
+    imagen={hero?.imagen || null}
+    label="Diario técnico · Iwagé Granja"
+    cta_primario_texto="Explorar artículos"
+    cta_primario_url="#articulos"
+    cta_secundario_texto="Recibir la bitácora"
+    cta_secundario_url="#suscripcion"
+  />
+
+  <section class="bg-surface py-8 md:py-10" aria-labelledby="guia-bitacora">
+    <div class="mx-auto max-w-7xl px-6">
+      <div class="max-w-3xl"><p class="text-xs font-semibold uppercase tracking-widest text-brand">Cómo recorrerla</p><h2 id="guia-bitacora" class="mt-2 text-2xl font-bold text-text-primary">Observaciones y aprendizajes documentados</h2><p class="mt-2 text-sm leading-relaxed text-text-secondary">Usa la búsqueda, las categorías y el orden para encontrar notas por tema o fecha. Cada tarjeta adelanta los datos necesarios para elegir qué leer.</p></div>
+      <dl class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{variablesArticulo.map(([campo, descripcion]) => <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-sm font-semibold text-text-primary">{campo}</dt><dd class="mt-1 text-sm leading-relaxed text-text-secondary">{descripcion}</dd></div>)}</dl>
+      {antecedentes.map(a => <p class="mt-4 text-sm"><a class="font-medium text-brand underline-offset-4 hover:underline" href={'/granja/documentacion/' + a.slug}>{a.titulo} · guía de apoyo →</a></p>)}
     </div>
   </section>
 
   {articulos.length === 0 ? (
-    <section class="max-w-7xl mx-auto px-6 py-20 text-center">
+    <section id="articulos" class="max-w-7xl mx-auto px-6 py-20 text-center">
       <Icon name="pencil" class="w-10 h-10 block mx-auto mb-4 text-brand" />
       <p class="text-text-secondary max-w-md mx-auto">Pronto publicaremos nuevos artículos. Vuelve pronto.</p>
     </section>
   ) : (
-    <section class="max-w-7xl mx-auto px-6 pb-16">
+    <section id="articulos" class="max-w-7xl mx-auto px-6 pb-16">
       <!-- Sidebar + Grid layout -->
       <div class="flex flex-wrap lg:flex-nowrap items-start gap-x-8 gap-y-4">
         <BitacoraSidebar categories={categories} totalArticles={articulos.length} />
@@ -121,27 +142,23 @@ function normalizeSearch(a: EntradaBitacora): string {
   <!-- Cierre: del índice a la acción -->
   <section class="py-14">
     <div class="max-w-3xl mx-auto px-6 text-center rounded-2xl border border-border bg-surface-raised py-10">
-      <h2 class="text-xl md:text-2xl font-bold text-text-primary mb-3">La bitácora se puede recorrer</h2>
-      <p class="text-text-secondary mb-6">Agenda una visita a la granja, llévate lo que ya produce o replica el modelo en tu predio.</p>
-      <div class="flex flex-wrap justify-center gap-3">
-        <a href="/granja/visitas" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-accent-light transition-all">Agendar visita</a>
-        <a href="/granja/tienda" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">Ver la tienda</a>
-        <a href="/granja/servicios" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">Servicios y asesoría</a>
-        <a href="/granja/contacto" class="inline-flex items-center gap-2 text-text-muted text-sm font-medium hover:text-accent transition-colors">Escribirnos</a>
-      </div>
+      <h2 class="text-xl md:text-2xl font-bold text-text-primary mb-3">Lleva un poco de la granja contigo</h2>
+      <p class="text-text-secondary mb-6">Cada compra en la tienda ayuda a sostener el trabajo diario de la granja.</p>
+      <a href="/granja/tienda" class="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Icon name="shopping-bag" class="h-4 w-4" /> Explorar la tienda</a>
     </div>
   </section>
 
   <!-- Newsletter -->
-  <section class="bg-surface-sunken py-16">
+  <section id="suscripcion" class="bg-surface-sunken py-16">
     <div class="max-w-xl mx-auto px-6 text-center">
       <h2 class="text-2xl font-bold text-text-primary mb-3">Recibe la bitácora</h2>
       <p class="text-text-secondary mb-6">Un correo mensual con avances del sistema, datos y aprendizajes de la granja autosustentable.</p>
       <form class="flex gap-3" data-suscripcion="granja">
-        <input type="email" placeholder="tu@correo.com" required class="flex-1 rounded-full border border-border bg-surface px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
+        <label for="bitacora-email" class="sr-only">Correo electrónico</label>
+        <input id="bitacora-email" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required class="flex-1 rounded-full border border-border bg-surface px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
         <button type="submit" class="bg-brand text-white rounded-full px-6 py-3 font-medium hover:bg-brand-light transition-all shrink-0">Suscribir</button>
       </form>
-      <p data-suscripcion-status class="mt-3 text-sm text-center hidden"></p>
+      <p data-suscripcion-status role="status" aria-live="polite" class="mt-3 text-sm text-center hidden"></p>
     </div>
   </section>
 </BrandLayout>

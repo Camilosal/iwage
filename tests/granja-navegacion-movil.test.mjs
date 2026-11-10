@@ -30,27 +30,19 @@ describe('navegación granja + sidebars móvil/PC', () => {
     assert.ok(!NAV.includes("label: 'El sistema'"), 'el grupo El sistema ya no aplica');
   });
 
-  it('el aside de experimentos abre como bottom-sheet en móvil', () => {
-    const aside = EXP_IDX.match(/<aside[^>]*id="filter-sidebar"[^>]*>/);
-    assert.ok(aside, 'falta el aside de filtros');
-    assert.ok(aside[0].includes('bottom-3'), 'en móvil debe anclarse abajo, no a toda la altura');
-    assert.ok(aside[0].includes('max-h-[75dvh]'), 'abierto no puede pasar el 75% del alto visible');
-    assert.ok(aside[0].includes('translate-y-[calc(100%+1rem)]'), 'sin clase oculta el botón móvil no abre nada');
-    assert.ok(aside[0].includes('lg:static'), 'en PC debe volver a flujo normal');
-    assert.ok(!/class="hidden lg:block/.test(aside[0]), 'hidden permanente = drawer muerto en móvil');
-    assert.ok(EXP_IDX.includes('id="filter-close"'), 'el drawer necesita su cerrar');
+  it('los filtros de experimentos están en el flujo y se pueden usar en móvil', () => {
+    assert.ok(EXP_IDX.includes('<form method="get"'));
+    assert.ok(EXP_IDX.includes('flex-wrap') && EXP_IDX.includes('name="subsistema"') && EXP_IDX.includes('name="estado"'));
   });
 
-  it('experimentos tiene píldora de filtros en flujo (el flotante lo tapaba el chat)', () => {
-    assert.ok(EXP_IDX.includes('data-abrir-filtros'), 'falta el gancho de apertura en flujo');
-    assert.ok(!EXP_IDX.includes('id="filter-toggle-mobile"'), 'el FAB tapado por el chat debe irse');
-    assert.ok(EXP_JS.includes('data-abrir-filtros'), 'el JS no cablea la píldora en flujo');
+  it('los filtros conservan sus valores en la URL', () => {
+    assert.ok(EXP_IDX.includes("Astro.url.searchParams.get('subsistema')"));
+    assert.ok(EXP_IDX.includes("Astro.url.searchParams.get('estado')"));
+    assert.ok(EXP_IDX.includes('selected={subFiltro === id}') && EXP_IDX.includes('selected={estadoFiltro === id}'));
   });
 
-  it('colapso en PC con reapertura (rejilla más ancha)', () => {
-    assert.ok(EXP_IDX.includes('id="sidebar-collapse"'), 'falta el botón ocultar filtros');
-    assert.ok(EXP_IDX.includes('id="sidebar-reopen"'), 'falta el botón reabrir');
-    assert.ok(EXP_JS.includes('sidebar-collapse') && EXP_JS.includes('sidebar-reopen'), 'el JS no cablea colapso/reapertura');
+  it('los filtros permiten limpiar y gestionar resultados vacíos', () => {
+    assert.ok(EXP_IDX.includes('Limpiar filtros') && EXP_IDX.includes('No hay experimentos publicados'));
   });
 
   it('al elegir filtro en móvil el drawer se cierra solo', () => {

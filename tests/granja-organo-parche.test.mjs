@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODULO = readFileSync(join(RAIZ, 'src/lib/granja-sistema.ts'), 'utf8');
 const HOME = readFileSync(join(RAIZ, 'src/pages/granja/index.astro'), 'utf8');
+const MAPA = readFileSync(join(RAIZ, 'src/components/granja/MapaOrganismo.astro'), 'utf8');
 
 describe('organismo Granja: módulo + home', () => {
   it('el módulo lee Strapi sin versionar relleno', () => {
@@ -37,8 +38,8 @@ describe('organismo Granja: módulo + home', () => {
     assert.ok(HOME.includes('getSubsistemas'), 'el home no usa el módulo');
     assert.ok(!/const subsistemas = \[/.test(HOME), 'el home volvió a hardcodear el arreglo');
     assert.ok(HOME.includes('subsistemas.length > 0'), 'sin Strapi las secciones deben ocultarse');
-    assert.ok(HOME.includes('{s.organo}'), 'la tarjeta no pinta el órgano');
-    assert.ok(HOME.includes('experimentosPorSubsistema.get('), 'la tarjeta no lee el conteo de su slug');
-    assert.ok(HOME.includes('Documentación en curso'), 'sin experimentos debe decirlo, no mostrar 0');
+    assert.ok(HOME.includes('<MapaOrganismo') && MAPA.includes('{s.organo}'), 'el mapa no pinta el órgano recibido desde Strapi');
+    assert.ok(HOME.includes('experimentosPorSubsistema') && MAPA.includes('conteos[s.slug]'), 'el mapa no recibe el conteo calculado para cada subsistema');
+    assert.ok(MAPA.includes("' experimento'") || MAPA.includes("' experimentos'"), 'el detalle del mapa no expresa un conteo honesto');
   });
 });

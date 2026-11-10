@@ -1,529 +1,204 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import { getExperimentos, rutaExperimento, costoDocumentado } from '@/lib/granja-experimentos';
+import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
+import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
+import { getSubsistemas } from '@/lib/granja-sistema';
 import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getExperimentos, SUBSISTEMA_META, ESTADO_EXPERIMENTO, SECTIONS, formatFecha, estaValidado, costoDocumentado } from '@/lib/granja-experimentos';
-import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
 import { getHeroBySlug } from '@/lib/heroes';
-import { IMAGEN_SUBSISTEMA } from '@/lib/subsistemas';
-import type { Experimento } from '@/lib/granja-experimentos';
+import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 
-const BRAND = 'granja';
-const BRAND_TITLE = 'Experimentos · Laboratorio Vivo · Iwagé Granja';
-const BRAND_DESC = 'Fichas de experimento del laboratorio vivo: origen, hipótesis, proceso, resultado y lección de cada experimento documentado en la granja autosustentable.';
-
-const { data: experimentos } = await getExperimentos({ pageSize: 100 });
-
-// Hero propio (Strapi-primero, como el home): hoy no existe «Granja — Experimentos»
-// en hero-configuracions, así que pinta el respaldo estático hasta que se cargue.
+const [resultado, cartera, subsistemasCMS] = await Promise.all([getExperimentos({ pageSize: 100 }), getProyectos(), getSubsistemas()]);
+const proyectos = new Map(cartera.data.map(p => [p.slug, p]));
+const ensayos = resultado.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental && proyectos.has(e.proyecto_experimental.slug));
+const subsistemas = [...new Map(cartera.data.flatMap(p => p.subsistema_principal ? [[p.subsistema_principal.slug, p.subsistema_principal.nombre] as const] : [])).entries()];
+const sub = Astro.url.searchParams.get('subsistema') || '';
+const estado = Astro.url.searchParams.get('estado') || '';
+const subFiltro = subsistemas.some(([id]) => id === sub) ? sub : '';
+const estadoFiltro = Object.hasOwn(estadosProyecto, estado) ? estado : '';
+const visibles = ensayos.filter(e => (!estadoFiltro || e.estado === estadoFiltro) && (!subFiltro || proyectos.get(e.proyecto_experimental!.slug)?.subsistema_principal?.slug === subFiltro));
+const resumenEstados = Object.entries(estadosProyecto).map(([estado, etiqueta]) => ({ etiqueta, cantidad: visibles.filter(e => e.estado === estado).length }));
 const hero = await getHeroBySlug('/granja/experimentos');
-
-// Counts per subsistema
-const subCounts = new Map<string, number>();
-experimentos.forEach((e) => {
-  const sub = e.subsistema || 'sin-subsistema';
-  subCounts.set(sub, (subCounts.get(sub) || 0) + 1);
-});
-
-// Counts per estado
-const estadoCounts = new Map<string, number>();
-experimentos.forEach((e) => {
-  const est = e.estado_experimento || 'sin-estado';
-  estadoCounts.set(est, (estadoCounts.get(est) || 0) + 1);
-});
-
-// F4-A6: avance de validación, calculado con datos reales (hoy 0 validados: la barra
-// lo muestra tal cual y se mueve sola cuando H clasifique; nunca un número quemado).
-const validados = experimentos.filter(estaValidado).length;
-const pctValidados = experimentos.length > 0 ? Math.round((validados / experimentos.length) * 100) : 0;
-
-// F2-A3: lo que no funcionó. Solo existe si hay descartados con lección; con cero
-// la sección no se pinta (no hay nada que contar todavía, y decirlo sería relleno).
-const descartados = experimentos.filter((e) => e.estado_experimento === 'descartado' && e.leccion?.trim());
-const textoPlano = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-
-function normalizeSearch(e: Experimento): string {
-  return ((e.titulo || '') + ' ' + (e.extracto || '') + ' ' + (e.subsistema || '') + ' ' + (e.tags || ''))
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
+const ruta = [
+  { nivel: 'Nivel 1', etiqueta: 'Subsistemas', href: '/granja/subsistemas' },
+  { nivel: 'Nivel 2', etiqueta: 'Proyectos experimentales', href: '/granja/proyectos' },
+  { nivel: 'Nivel 3', etiqueta: 'Experimentos', actual: true },
+];
+const gruposFicha = [
+  {
+    titulo: 'Contexto y pregunta',
+    campos: [
+      ['Proyecto experimental', 'Reto amplio que reúne experimentos relacionados; permite entender por qué se hace esta prueba.'],
+      ['Línea de investigación', 'Dimensión del proyecto a la que aporta el experimento. Una ficha puede relacionarse con más de una línea.'],
+      ['Origen', 'Necesidad, observación o antecedente que dio lugar a la pregunta. No equivale a evidencia de ejecución.'],
+      ['Pregunta', 'Qué aspecto concreto se busca responder con esta prueba.'],
+    ],
+  },
+  {
+    titulo: 'Diseño del ensayo',
+    campos: [
+      ['Hipótesis', 'Qué se espera observar y que se contrastará; todavía no es un resultado.'],
+      ['Protocolo', 'Cómo se hará o se hizo: tratamiento, comparación, observaciones, responsables y pasos.'],
+      ['Criterio de éxito', 'Qué resultado observable permitiría considerar que la prueba cumple su propósito.'],
+      ['Indicadores', 'Medidas indispensables para responder la pregunta y contrastar el criterio.'],
+      ['Período', 'Fechas o intervalo documentado de la prueba; no se completa por suposición.'],
+    ],
+  },
+  {
+    titulo: 'Hallazgos y respaldo',
+    campos: [
+      ['Resultado', 'Qué se observó realmente, en qué condiciones y durante qué período; también puede ser desfavorable o inconcluso.'],
+      ['Retos y limitaciones', 'Qué dificultó la ejecución y qué condiciones limitan el alcance de la conclusión.'],
+      ['Lección', 'Interpretación del resultado y decisión operativa que se deriva.'],
+      ['Evidencias', 'Registros fechados, datos, fotografías, bitácoras o archivos que respaldan lo afirmado.'],
+      ['Fuentes', 'Referencias documentales que dan contexto; no sustituyen los registros de campo.'],
+    ],
+  },
+];
+const estadosFicha = [
+  ['Planificado', 'La pregunta, hipótesis, protocolo previsto y criterio están definidos. Aún no se afirma ejecución de campo.'],
+  ['En campo', 'Hay ejecución, observación o medición en curso. La ficha debe indicar el período y enlazar evidencia de esa ejecución.'],
+  ['Concluido', 'El ensayo terminó y presenta resultado, lección, limitaciones y evidencia; el resultado no tiene que ser favorable.'],
+];
+const viasApoyo = [
+  {
+    titulo: 'Apadrinar',
+    campos: [
+      ['Costo y período', 'Solo se habilita el aporte en línea si la ficha publica el costo y la ventana de necesidad.'],
+      ['Aporte y pago', 'Al apadrinar, agregas tu aporte al carro y pagas junto con los demás artículos. Solo un pago confirmado mueve la barra; una promesa o consulta no cuenta como aporte.'],
+      ['Condición', 'Es voluntario y desinteresado; no es una donación certificada ni compra un bien, servicio o resultado. Iwagé no promete beneficios tributarios. Un Código Amigo puede reconocer el aporte verificado; sus cortesías no son un precio.'],
+    ],
+    href: '#filtros-experimentos', cta: 'Elegir una ficha y revisar su costo',
+  },
+  {
+    titulo: 'Prácticas',
+    campos: [
+      ['Solicitud', 'Institución, una pregunta delimitada y período tentativo.'],
+      ['Antes de iniciar', 'Se revisan tutoría disponible, convenio y condiciones de seguridad y aseguramiento aplicables.'],
+      ['Entregable', 'El trabajo y sus resultados se publican en abierto, incluso si no respaldan la hipótesis.'],
+    ],
+    href: '/granja/contacto?tipo=practicas#formulario', cta: 'Presentar una propuesta de práctica',
+  },
+  {
+    titulo: 'Investigación o apoyo técnico',
+    campos: [
+      ['Solicitud', 'Organización, pregunta, alcance, datos o recursos que se proponen.'],
+      ['Antes de iniciar', 'Se revisan evidencia, disponibilidad y costos; cualquier cotización se envía por escrito. Solicitar información no genera cobro.'],
+      ['Publicación', 'Métodos y resultados quedan abiertos. Puede haber revisión previa breve, sin veto editorial.'],
+    ],
+    href: '/granja/contacto?tipo=investigacion#formulario', cta: 'Proponer una colaboración',
+  },
+  {
+    titulo: 'Minga acotada',
+    campos: [
+      ['Interés', 'Se pueden compartir habilidades y disponibilidad; el formulario no reserva cupo.'],
+      ['Antes de invitar', 'Deben existir tarea y fecha concretas, cupos, inducción y medidas de seguridad y bioseguridad.'],
+      ['Alcance', 'No es un programa de voluntariado abierto ni una promesa de jornada.'],
+    ],
+    href: '/granja/contacto?tipo=voluntariado#formulario', cta: 'Dejar interés en una minga',
+  },
+  {
+    titulo: 'Alianzas, recursos e inversión',
+    campos: [
+      ['Modalidad', 'Financiación, convocatoria, materiales/equipos, conocimiento técnico o conversación de inversión.'],
+      ['Propuesta', 'Se describen recursos, valor estimado opcional, tiempos y condiciones esperadas.'],
+      ['Compromiso', 'La consulta es exploratoria: no confirma aceptación, exclusividad, devolución ni rentabilidad. Cualquier acuerdo se define por escrito y protege la publicación abierta.'],
+    ],
+    href: '/granja/contacto?tipo=alianza#formulario', cta: 'Describir una propuesta de alianza',
+  },
+];
 ---
-
-<BrandLayout brand={BRAND} title={BRAND_TITLE} description={BRAND_DESC}>
-  <!-- Hero propio, como las demás páginas (Strapi-primero con respaldo estático) -->
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Laboratorio Vivo · Granja Autosustentable"
-    />
-  ) : (
-    <section class="relative overflow-hidden bg-surface">
-      <img src="/images/hero-granja.webp" alt="" class="absolute inset-0 h-full w-full object-cover" loading="eager" />
-      <div class="absolute inset-0 bg-surface/80"></div>
-      <div class="relative max-w-4xl mx-auto px-6 py-20 md:py-28 text-center">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Laboratorio Vivo · Granja Autosustentable</p>
-        <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-text-primary leading-tight">Experimentos</h1>
-        <p class="mt-4 text-lg text-text-secondary max-w-2xl mx-auto">Fichas abiertas del laboratorio vivo: lo que funciona y lo que no, con evidencia de campo.</p>
-      </div>
+<BrandLayout brand="granja" title="Experimentos · Iwagé Granja" description="Experimentos de investigación aplicada de la Granja Iwagé.">
+  <Hero
+    titulo={hero?.titulo || 'Experimentos'}
+    subtitulo={hero?.subtitulo || 'Ensayos concretos para responder preguntas de los proyectos experimentales.'}
+    imagen={hero?.imagen || '/images/hero-granja.webp'}
+    label="Laboratorio vivo · Granja Iwagé"
+    cta_primario_texto="Explorar experimentos"
+    cta_primario_url="#filtros-experimentos"
+    cta_secundario_texto="Ver proyectos"
+    cta_secundario_url="/granja/proyectos"
+  />
+  <NavegacionInvestigacion activa="experimentos" ruta={ruta}>
+  <main class="min-w-0">
+    <p class="mt-4 max-w-3xl text-sm leading-relaxed text-text-secondary">Este índice reúne ensayos con pregunta y proyecto padre definidos. Los estudios documentales aparecen como antecedentes en las fichas relacionadas.</p>
+    <section aria-label="Resumen de experimentos de la selección actual" class="mt-5 rounded-xl border border-border bg-surface-raised p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Cartera en la selección actual</p>
+      <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{[
+        ['Experimentos', visibles.length],
+        ...resumenEstados.map(item => [item.etiqueta, item.cantidad] as [string, number]),
+      ].map(([etiqueta, cantidad]) => <div><dt class="text-xs text-text-muted">{etiqueta}</dt><dd class="mt-1 text-xl font-bold text-text-primary">{cantidad}</dd></div>)}</dl>
     </section>
-  )}
-
-  <!-- Entrada: el párrafo del organismo se conserva, las guías viven en tarjetas -->
-  <section class="bg-surface py-10">
-    <div class="max-w-7xl mx-auto px-6">
-      <div class="space-y-4 text-text-secondary leading-relaxed">
-        <p>
-          El laboratorio vivo de esta granja se trabaja como un <strong class="text-text-primary">organismo vivo</strong>: el agua, el suelo,
-          la energía y los cultivos son órganos que dependen entre sí, y lo que se interviene en uno se siente en los
-          demás. Cada experimento es una pregunta concreta que se le hace a ese organismo —¿y si el agua gris riega la
-          huerta?, ¿y si otro sustrato acelera el compost?— y su ficha es la historia clínica: qué se preguntó, qué se
-          hizo y qué respondió el sistema.
-        </p>
-      </div>
-
-      <!-- Guías en tarjetas con modal: el bloque de texto no invitaba a leer -->
-      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
-        <button
-          type="button"
-          data-modal-open="modal-leer"
-          class="group flex items-center gap-3 text-left bg-surface-raised rounded-xl border border-border p-4 shadow-sm hover:shadow-md hover:border-brand/40 transition-all"
-        >
-          <Icon name="book-open" class="w-5 h-5 text-brand shrink-0" />
-          <span class="flex-1 min-w-0">
-            <strong class="block text-sm font-semibold text-text-primary">Cómo leer una ficha</strong>
-            <small class="block text-xs text-text-muted mt-0.5">Origen → Hipótesis → Proceso → Resultado → Retos → Lección</small>
-          </span>
-          <Icon name="chevron-right" class="w-4 h-4 text-text-muted group-hover:text-brand transition-colors shrink-0" />
-        </button>
-        <button
-          type="button"
-          data-modal-open="modal-estados"
-          class="group flex items-center gap-3 text-left bg-surface-raised rounded-xl border border-border p-4 shadow-sm hover:shadow-md hover:border-brand/40 transition-all"
-        >
-          <Icon name="activity" class="w-5 h-5 text-brand shrink-0" />
-          <span class="flex-1 min-w-0">
-            <strong class="block text-sm font-semibold text-text-primary">Estados del experimento</strong>
-            <small class="block text-xs text-text-muted mt-0.5">En qué va cada pregunta, con conteos vivos</small>
-          </span>
-          <Icon name="chevron-right" class="w-4 h-4 text-text-muted group-hover:text-brand transition-colors shrink-0" />
-        </button>
-        <button
-          type="button"
-          data-modal-open="modal-apoyo"
-          class="group flex items-center gap-3 text-left bg-surface-raised rounded-xl border border-border p-4 shadow-sm hover:shadow-md hover:border-brand/40 transition-all"
-        >
-          <Icon name="heart-handshake" class="w-5 h-5 text-brand shrink-0" />
-          <span class="flex-1 min-w-0">
-            <strong class="block text-sm font-semibold text-text-primary">Apoyar un experimento</strong>
-            <small class="block text-xs text-text-muted mt-0.5">Apadrina · Practica · Investiga, con reglas</small>
-          </span>
-          <Icon name="chevron-right" class="w-4 h-4 text-text-muted group-hover:text-brand transition-colors shrink-0" />
-        </button>
-      </div>
-
-      <!-- Modal: cómo leer una ficha (pasos del mismo SECTIONS de la ficha) -->
-      <dialog id="modal-leer" aria-labelledby="modal-leer-titulo" class="guia-modal m-auto rounded-2xl border border-border bg-surface text-text-primary p-0 w-[min(32rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto shadow-xl">
-        <div class="flex items-center justify-between gap-4 px-6 py-4 border-b border-border">
-          <h2 id="modal-leer-titulo" class="text-base font-bold">Cómo leer una ficha</h2>
-          <button type="button" data-modal-close class="p-1.5 rounded-lg hover:bg-surface-sunken text-text-muted transition-colors" aria-label="Cerrar">
-            <Icon name="x" class="w-4 h-4" />
-          </button>
-        </div>
-        <div class="px-6 py-5">
-          <ol class="space-y-4">
-            {['origen', 'hipotesis', 'proceso', 'resultado', 'retos', 'leccion'].map((k, i) => {
-              const s = SECTIONS.find((x) => x.key === k)!;
-              return (
-              <li class="flex items-start gap-3">
-                <span class="w-6 h-6 rounded-full bg-brand-muted text-brand text-xs font-bold flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">{i + 1}</span>
-                <div>
-                  <p class="text-sm font-semibold text-text-primary flex items-center gap-1.5">
-                    <Icon name={s.icon} class="w-3.5 h-3.5 text-brand" /> {s.heading}
-                  </p>
-                  <p class="text-sm text-text-secondary mt-0.5">{s.desc}</p>
-                </div>
-              </li>
-              );
-            })}
-          </ol>
-          <p class="text-sm text-text-secondary mt-5 pt-4 border-t border-border">
-            Si vienes por conclusiones, lee primero la <strong class="text-text-primary">lección</strong>; si vienes a replicar, lee el <strong class="text-text-primary">proceso</strong>.
-          </p>
-        </div>
-      </dialog>
-
-      <!-- Modal: estados con conteos vivos del mismo mapa de la ficha -->
-      <dialog id="modal-estados" aria-labelledby="modal-estados-titulo" class="guia-modal m-auto rounded-2xl border border-border bg-surface text-text-primary p-0 w-[min(32rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto shadow-xl">
-        <div class="flex items-center justify-between gap-4 px-6 py-4 border-b border-border">
-          <h2 id="modal-estados-titulo" class="text-base font-bold">Estados del experimento</h2>
-          <button type="button" data-modal-close class="p-1.5 rounded-lg hover:bg-surface-sunken text-text-muted transition-colors" aria-label="Cerrar">
-            <Icon name="x" class="w-4 h-4" />
-          </button>
-        </div>
-        <div class="px-6 py-5">
-          <ul class="space-y-2.5">
-            {Object.entries(ESTADO_EXPERIMENTO).map(([key, meta]) => (
-              <li class="flex items-center justify-between gap-3">
-                <span class={`inline-block text-[11px] font-bold uppercase tracking-wide rounded-full px-2.5 py-1 ${meta.class}`}>{meta.label}</span>
-                <span class="text-sm text-text-muted">{estadoCounts.get(key) ?? 0} {((estadoCounts.get(key) ?? 0) === 1) ? 'experimento' : 'experimentos'}</span>
-              </li>
-            ))}
-          </ul>
-          <p class="text-sm text-text-secondary mt-5 pt-4 border-t border-border">
-            <strong class="text-text-primary">Validado</strong> solo cuenta con resultado y lección publicados —la barra de esta página mide eso—.
-            <strong class="text-text-primary">Descartado</strong> se publica igual: transparencia radical, porque un callejón sin salida documentado le ahorra un año a quien viene detrás.
-          </p>
-        </div>
-      </dialog>
-
-      <!-- Modal: formas de apoyar y sus reglas (plan de financiación, Fase 1 manual) -->
-      <dialog id="modal-apoyo" aria-labelledby="modal-apoyo-titulo" class="guia-modal m-auto rounded-2xl border border-border bg-surface text-text-primary p-0 w-[min(32rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto shadow-xl">
-        <div class="flex items-center justify-between gap-4 px-6 py-4 border-b border-border">
-          <h2 id="modal-apoyo-titulo" class="text-base font-bold">Apoyar un experimento</h2>
-          <button type="button" data-modal-close class="p-1.5 rounded-lg hover:bg-surface-sunken text-text-muted transition-colors" aria-label="Cerrar">
-            <Icon name="x" class="w-4 h-4" />
-          </button>
-        </div>
-        <div class="px-6 py-5">
-          <p class="text-sm text-text-secondary mb-4">Se financia la pregunta, nunca el resultado. Todo apoyo termina publicado, salga lo que salga.</p>
-          <ul class="space-y-4">
-            <li class="flex items-start gap-3">
-              <Icon name="heart-handshake" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
-              <div>
-                <p class="text-sm font-semibold text-text-primary">Apadrina</p>
-                <p class="text-sm text-text-secondary mt-0.5">Solo fichas con costo documentado. Agregas tu aporte al carro, pagas con los demás artículos y la barra se mueve con aportes verificados. Es desinteresado: no es donación certificada y no compras nada. Cada aporte verificado trae un Código Amigo con reconocimientos por tramo —mención, taza, miel cuando hay cosecha, visita personalizada—, detalles de agradecimiento, nunca un precio.</p>
-              </div>
-            </li>
-            <li class="flex items-start gap-3">
-              <Icon name="graduation-cap" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
-              <div>
-                <p class="text-sm font-semibold text-text-primary">Practica</p>
-                <p class="text-sm text-text-secondary mt-0.5">Un estudiante, una pregunta, un entregable que se publica —con convenio y certificación.</p>
-              </div>
-            </li>
-            <li class="flex items-start gap-3">
-              <Icon name="flask-conical" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
-              <div>
-                <p class="text-sm font-semibold text-text-primary">Investiga</p>
-                <p class="text-sm text-text-secondary mt-0.5">Tarifa publicada y publicación abierta innegociable. El informe es público, nunca exclusivo.</p>
-              </div>
-            </li>
-            <li class="flex items-start gap-3">
-              <Icon name="users" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
-              <div>
-                <p class="text-sm font-semibold text-text-primary">Minga acotada</p>
-                <p class="text-sm text-text-secondary mt-0.5">Jornadas puntuales con tarea definida. El voluntariado abierto va último, si alguna vez va.</p>
-              </div>
-            </li>
-          </ul>
-          <p class="text-sm text-text-secondary mt-5 pt-4 border-t border-border flex items-start gap-2">
-            <Icon name="shield-check" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
-            <span>Sin costo documentado no hay botón. Sin aporte verificado no hay barra que avance.</span>
-          </p>
-          <div class="mt-4 flex flex-wrap gap-3">
-            <a href="/granja/bitacora/reglamento-laboratorio-vivo" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">Leer el reglamento</a>
-            <a href="/granja/contacto?tipo=apadrinar" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">Escribirnos</a>
+    <div class="guia-tarjetas grid gap-3 mt-6 md:grid-cols-3" aria-label="Guías del laboratorio">
+      <details class="rounded-xl border border-border bg-surface-raised p-4">
+        <summary class="cursor-pointer font-semibold text-text-primary">Cómo leer una ficha <span class="mt-1 block text-xs font-normal text-text-muted">Contexto · diseño · hallazgos y evidencia</span></summary>
+        <div class="mt-4 border-t border-border pt-4">
+          <p class="mb-4 text-sm leading-relaxed text-text-secondary">Lee la ficha desde la pregunta hacia el respaldo: primero entiende a qué proyecto aporta, luego cómo se contrastará y finalmente qué se observó y con qué evidencia.</p>
+          <div class="grid gap-5 lg:grid-cols-3">
+            {gruposFicha.map(grupo => <section>
+              <h3 class="mb-2 text-sm font-semibold text-brand">{grupo.titulo}</h3>
+              <dl class="space-y-3">{grupo.campos.map(([campo, explicacion]) => <div>
+                <dt class="text-sm font-semibold text-text-primary">{campo}</dt>
+                <dd class="mt-0.5 text-sm leading-relaxed text-text-secondary">{explicacion}</dd>
+              </div>)}</dl>
+            </section>)}
           </div>
+          <p class="mt-4 rounded-lg bg-surface-sunken p-3 text-sm text-text-secondary"><strong class="text-text-primary">Importante:</strong> los campos pueden estar vacíos si todavía no hay datos. En una ficha Planificada no se presenta un resultado como si ya hubiera ocurrido.</p>
         </div>
-      </dialog>
-      <div class="mt-6 max-w-xl">
-        <div class="flex items-baseline justify-between gap-4 mb-2">
-          <p class="text-sm text-text-secondary"><strong class="text-text-primary">{validados} de {experimentos.length}</strong> experimentos validados en campo</p>
-          <p class="text-xs text-text-muted">{pctValidados}%</p>
+      </details>
+
+      <details class="rounded-xl border border-border bg-surface-raised p-4">
+        <summary class="cursor-pointer font-semibold text-text-primary">Qué significan los estados <span class="mt-1 block text-xs font-normal text-text-muted">Planificado · En campo · Concluido</span></summary>
+        <div class="mt-4 border-t border-border pt-4">
+          <p class="mb-4 text-sm leading-relaxed text-text-secondary">El estado indica en qué punto está la ejecución de este experimento. No califica si el resultado fue bueno y no describe por sí solo si una instalación de la granja está operando.</p>
+          <dl class="grid gap-3 md:grid-cols-3">{estadosFicha.map(([estado, explicacion]) => <div class="rounded-lg border border-border bg-surface p-4">
+            <dt class="font-semibold text-text-primary">{estado}</dt>
+            <dd class="mt-2 text-sm leading-relaxed text-text-secondary">{explicacion}</dd>
+          </div>)}</dl>
+          <p class="mt-4 text-sm leading-relaxed text-text-secondary">Un proyecto puede seguir En campo mientras algunos de sus experimentos ya están Concluidos. La cartera distingue proyectos de ensayos.</p>
         </div>
-        <div class="h-2 rounded-full bg-surface-sunken overflow-hidden" role="progressbar" aria-valuenow={validados} aria-valuemin={0} aria-valuemax={experimentos.length} aria-label="Experimentos validados en campo">
-          <div class="h-full rounded-full bg-brand transition-all" style={`width:${pctValidados}%`}></div>
+      </details>
+
+      <details class="rounded-xl border border-border bg-surface-raised p-4">
+        <summary class="cursor-pointer font-semibold text-text-primary">Cómo apoyar o colaborar <span class="mt-1 block text-xs font-normal text-text-muted">Aporte · práctica · investigación · minga · alianza</span></summary>
+        <div class="mt-4 border-t border-border pt-4">
+          <p class="mb-4 text-sm leading-relaxed text-text-secondary">Cada ficha abre su propio menú de colaboración. Estas son las variables que se acuerdan y las condiciones antes de empezar. El costo, el período y el uso del aporte quedan visibles en la ficha antes del pago.</p>
+          <div class="grid gap-3 lg:grid-cols-2">{viasApoyo.map(via => <article class="rounded-lg border border-border bg-surface p-4">
+            <h3 class="font-semibold text-text-primary">{via.titulo}</h3>
+            <dl class="mt-3 space-y-2">{via.campos.map(([campo, explicacion]) => <div>
+              <dt class="text-xs font-semibold uppercase tracking-wide text-text-muted">{campo}</dt>
+              <dd class="mt-0.5 text-sm leading-relaxed text-text-secondary">{explicacion}</dd>
+            </div>)}</dl>
+            <a href={via.href} class="mt-4 inline-flex text-sm font-semibold text-brand underline-offset-4 hover:underline">{via.cta} →</a>
+          </article>)}</div>
+          <p class="mt-4 text-sm text-text-secondary">Enviar una consulta no confirma cupo, jornada, convenio, aceptación de inversión ni resultado. Las prácticas, investigación y alianzas requieren revisión y acuerdo previo; la información de contacto se usa para responder la solicitud. Los experimentos concluidos presentan resultados, lecciones y limitaciones con sus evidencias.</p>
+          <p class="mt-3 text-sm"><a href="/granja/bitacora/reglamento-laboratorio-vivo" class="font-medium text-brand underline-offset-4 hover:underline">Leer el reglamento del laboratorio vivo →</a></p>
         </div>
-      </div>
+      </details>
     </div>
-  </section>
-
-  {experimentos.length === 0 ? (
-    <section class="max-w-7xl mx-auto px-6 py-20 text-center">
-      <Icon name="flask-conical" class="w-10 h-10 block mx-auto mb-4 text-brand" />
-      <p class="text-text-secondary max-w-md mx-auto">Pronto publicaremos las primeras fichas de experimento. Vuelve pronto.</p>
-    </section>
-  ) : (
-    <section class="max-w-7xl mx-auto px-6 pb-16">
-      <div class="flex gap-8 items-start">
-        <!-- Filter sidebar: drawer en móvil, fija en PC -->
-        <aside
-          id="filter-sidebar"
-          class="fixed inset-x-3 bottom-3 z-50 bg-surface border border-border shadow-xl rounded-2xl p-5 overflow-y-auto
-                 max-h-[75dvh] transform translate-y-[calc(100%+1rem)] transition-transform duration-300 ease-out
-                 lg:static lg:z-auto lg:shadow-none lg:border-0 lg:rounded-none lg:bg-transparent lg:w-56 lg:shrink-0 lg:translate-y-0 lg:p-0 lg:sticky lg:top-20 lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto"
-        >
-          <div class="lg:hidden mx-auto mb-3 h-1 w-10 rounded-full bg-text-muted" aria-hidden="true"></div>
-          <div class="flex items-center justify-between mb-4 lg:hidden">
-            <p class="text-sm font-bold uppercase tracking-wider text-text-primary">Filtros</p>
-            <button id="filter-close" type="button" class="p-1.5 rounded-lg hover:bg-surface-sunken text-text-muted transition-colors" aria-label="Cerrar filtros">
-              <Icon name="x" class="w-4 h-4" />
-            </button>
-          </div>
-          <!-- Search -->
-          <div class="relative mb-5">
-            <input id="experimento-search" type="text" placeholder="Buscar experimento..." class="w-full rounded-lg border border-border bg-surface-raised px-4 py-2.5 pl-9 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
-            <Icon name="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-            <button id="search-clear" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-secondary">
-              <Icon name="x" class="w-4 h-4" />
-            </button>
-          </div>
-
-          <!-- Subsistema filter -->
-          <div class="mb-5">
-            <p class="text-[10px] font-bold uppercase tracking-widest text-text-muted mb-2">Subsistema</p>
-            <div class="space-y-1">
-              <button class="filter-btn active w-full text-left px-3 py-1.5 rounded-lg text-sm hover:bg-brand-muted transition-colors flex items-center justify-between" data-group="subsistema" data-value="all">
-                <span>Todos</span>
-                <span class="text-xs text-text-muted">{experimentos.length}</span>
-              </button>
-              {Object.entries(SUBSISTEMA_META).map(([key, meta]) => (
-                subCounts.has(key) && (
-                  <button class="filter-btn w-full text-left px-3 py-1.5 rounded-lg text-sm hover:bg-brand-muted transition-colors flex items-center justify-between" data-group="subsistema" data-value={key}>
-                    <span class="flex items-center gap-2">
-                      <Icon name={meta.icon} class="w-3.5 h-3.5 text-brand" />
-                      <span class="line-clamp-1">{meta.label}</span>
-                    </span>
-                    <span class="text-xs text-text-muted">{subCounts.get(key)}</span>
-                  </button>
-                )
-              ))}
-            </div>
-          </div>
-
-          <!-- Estado filter -->
-          <div class="mb-5">
-            <p class="text-[10px] font-bold uppercase tracking-widest text-text-muted mb-2">Estado</p>
-            <div class="space-y-1">
-              <button class="filter-btn active w-full text-left px-3 py-1.5 rounded-lg text-sm hover:bg-brand-muted transition-colors flex items-center justify-between" data-group="estado" data-value="all">
-                <span>Todos</span>
-              </button>
-              {Object.entries(ESTADO_EXPERIMENTO).map(([key, meta]) => (
-                estadoCounts.has(key) && (
-                  <button class="filter-btn w-full text-left px-3 py-1.5 rounded-lg text-sm hover:bg-brand-muted transition-colors flex items-center justify-between" data-group="estado" data-value={key}>
-                    <span class={`inline-block text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5 ${meta.class}`}>{meta.label}</span>
-                    <span class="text-xs text-text-muted">{estadoCounts.get(key)}</span>
-                  </button>
-                )
-              ))}
-            </div>
-          </div>
-
-          <!-- Clear -->
-          <button id="clear-filters" class="hidden w-full text-center text-xs text-brand hover:underline py-2">Limpiar filtros</button>
-
-          <!-- Results count -->
-          <p id="results-count" class="text-xs text-text-muted mt-3">
-            Mostrando <span class="font-semibold text-text-secondary">{experimentos.length}</span> de {experimentos.length} experimentos
-          </p>
-
-          <!-- Desktop collapse -->
-          <div class="hidden lg:block mt-2">
-            <button
-              id="sidebar-collapse"
-              type="button"
-              class="flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-brand transition-colors"
-              aria-label="Ocultar filtros"
-            >
-              <Icon name="chevrons-left" class="w-3.5 h-3.5" />
-              <span>Ocultar filtros</span>
-            </button>
-          </div>
-        </aside>
-
-        <!-- Floating re-open button (desktop, when collapsed) -->
-        <button
-          id="sidebar-reopen"
-          type="button"
-          class="hidden items-center gap-2 rounded-xl border border-border bg-surface-raised px-3 py-2.5 text-xs font-medium text-text-secondary shadow-sm hover:text-brand hover:border-brand/40 transition-colors self-start sticky top-20"
-          aria-label="Mostrar filtros"
-        >
-          <Icon name="sliders-horizontal" class="w-4 h-4 text-brand" />
-          Filtros
-        </button>
-
-        <!-- Mobile backdrop -->
-        <div id="filter-backdrop" class="fixed inset-0 bg-black/30 z-40 opacity-0 invisible transition-opacity lg:hidden"></div>
-
-        <!-- Experiment grid -->
-        <div class="flex-1 min-w-0">
-          <!-- Mobile filter entry: pill in flow (the floating button hid under the chat bubble) -->
-          <div class="lg:hidden mb-4">
-            <button
-              type="button"
-              data-abrir-filtros
-              class="inline-flex items-center gap-2 rounded-full border border-border bg-surface-raised px-4 py-2.5 text-sm font-medium text-text-primary shadow-sm hover:border-brand/40 transition-colors"
-              aria-label="Mostrar filtros"
-            >
-              <Icon name="sliders-horizontal" class="w-4 h-4 text-brand" />
-              Filtros
-            </button>
-          </div>
-          <div id="experimento-grid" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-6">
-            {experimentos.map((exp: Experimento) => {
-              const subMeta = exp.subsistema ? SUBSISTEMA_META[exp.subsistema] : null;
-              const estadoMeta = exp.estado_experimento ? ESTADO_EXPERIMENTO[exp.estado_experimento] : null;
-              // Marca de apoyo abierto: mismo candado que la ficha (Strapi o
-              // mapa documentado de respaldo).
-              const apoyoAbierto = costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null;
-              // Sin foto propia: retrato del subsistema (misma foto del home, no un invento).
-              const img = exp.imagen?.url ?? (exp.subsistema ? IMAGEN_SUBSISTEMA[exp.subsistema] ?? null : null);
-              return (
-                <article
-                  class="group relative"
-                  data-subsistema={exp.subsistema || ''}
-                  data-estado={exp.estado_experimento || ''}
-                  data-search={normalizeSearch(exp)}
-                >
-                  <a href={`/granja/experimentos/${exp.slug}`} class="block bg-surface-raised rounded-xl border border-border shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-brand/30 transition-all h-full overflow-hidden">
-                    {/* Image */}
-                    {img ? (
-                      <div class="h-40 overflow-hidden">
-                        <img src={img} alt={exp.imagen?.alt || exp.titulo} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
-                      </div>
-                    ) : (
-                      <div class="h-32 bg-surface-sunken flex items-center justify-center">
-                        <Icon name={subMeta?.icon || 'flask-conical'} class="w-10 h-10 opacity-40 text-brand" />
-                      </div>
-                    )}
-                    {/* Content */}
-                    <div class="p-5">
-                      <div class="flex items-center gap-2 mb-3 flex-wrap">
-                        {subMeta && (
-                          <span class="inline-flex items-center gap-1 bg-brand-muted text-brand text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5">
-                            <Icon name={subMeta.icon} class="w-3 h-3" /> {subMeta.label}
-                          </span>
-                        )}
-                        {estadoMeta && (
-                          <span class={`inline-block text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5 ${estadoMeta.class}`}>
-                            {estadoMeta.label}
-                          </span>
-                        )}
-                        {exp.destacado && (
-                          <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5">
-                            <Icon name="star" class="w-3 h-3" /> Destacado
-                          </span>
-                        )}
-                        {apoyoAbierto && (
-                          <span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5">
-                            <Icon name="heart-handshake" class="w-3 h-3" /> Apoyo abierto
-                          </span>
-                        )}
-                      </div>
-                      <h2 class="text-base font-semibold text-text-primary mb-2 group-hover:text-brand transition-colors line-clamp-2">
-                        {exp.titulo}
-                      </h2>
-                      <p class="text-sm text-text-secondary leading-relaxed mb-4 line-clamp-3">{exp.extracto}</p>
-                      <div class="flex items-center gap-2 text-xs text-text-muted mt-auto flex-wrap">
-                        {exp.fecha && <span>{formatFecha(exp.fecha)}</span>}
-                        {exp.tiempo_lectura && (
-                          <>
-                            <span class="w-1 h-1 rounded-full bg-text-muted"></span>
-                            <span>{exp.tiempo_lectura} min</span>
-                          </>
-                        )}
-                        {exp.bitacoras && exp.bitacoras.length > 0 && (
-                          <>
-                            <span class="w-1 h-1 rounded-full bg-text-muted"></span>
-                            <span class="inline-flex items-center gap-1">
-                              <Icon name="file-text" class="w-3 h-3" />
-                              {exp.bitacoras.length} {exp.bitacoras.length === 1 ? 'doc' : 'docs'}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </a>
-                </article>
-              );
-            })}
-          </div>
-
-          <!-- Empty state -->
-          <div id="no-results" class="hidden py-16 text-center">
-            <Icon name="search" class="w-10 h-10 block mx-auto mb-4 text-brand" />
-            <p class="font-medium text-text-primary mb-1">Sin resultados</p>
-            <p class="text-sm text-text-secondary">Ningún experimento coincide con los filtros aplicados.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-  )}
-
-  {/* F2-A3: lo que no funcionó, con la lección de cada descartado. Data-driven:
-      aparece solo cuando hay descartados; hoy no hay ninguno y la sección no existe. */}
-  {descartados.length > 0 && (
-    <section class="max-w-7xl mx-auto px-6 pb-16">
-      <div class="rounded-2xl border border-border bg-surface-raised p-6 md:p-8">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-2">Lo que no funcionó</p>
-        <h2 class="text-xl md:text-2xl font-bold text-text-primary mb-2">Lecciones que costaron trabajo real</h2>
-        <p class="text-sm text-text-secondary mb-6 max-w-2xl">Estos experimentos se descartaron y se publican con su lección: un descarte documentado también es un resultado.</p>
-        <div class="grid md:grid-cols-2 gap-4">
-          {descartados.map((d) => (
-            <a href={`/granja/experimentos/${d.slug}`} class="group block rounded-xl border border-border p-5 hover:border-brand/30 hover:shadow-md transition-all">
-              <h3 class="text-base font-semibold text-text-primary group-hover:text-brand transition-colors mb-2">{d.titulo}</h3>
-              <p class="text-sm text-text-secondary leading-relaxed line-clamp-3">{textoPlano(d.leccion || '').slice(0, 220)}…</p>
-              <span class="inline-flex items-center gap-1 text-sm font-medium text-brand mt-3">Ver la lección completa →</span>
-            </a>
-          ))}
-        </div>
-      </div>
-    </section>
-  )}
-
-  <!-- Cierre: conocer, analizar, apoyar -->
-  <section class="py-14">
-    <div class="max-w-3xl mx-auto px-6 text-center rounded-2xl border border-border bg-surface-raised py-10">
-      <h2 class="text-xl md:text-2xl font-bold text-text-primary mb-3">Conoce, analiza, apoya</h2>
-      <p class="text-text-secondary mb-6">Cada ficha está de pie en el predio: ven a verla, estudia su evidencia y, si te convence la pregunta, apadrínala.</p>
-      <div class="flex flex-wrap justify-center gap-3">
-        <a href="/granja/visitas" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-accent-light transition-all">Conocer la granja</a>
-        <a href="/granja/bitacora" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">Analizar la bitácora</a>
-        <a href="/granja/contacto?tipo=apadrinar" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">Apoyar una pregunta</a>
-      </div>
-      <p class="mt-4 text-sm text-text-muted">Primero lee el <a href="/granja/bitacora/reglamento-laboratorio-vivo" class="text-brand hover:underline">reglamento del laboratorio vivo</a>.</p>
-    </div>
-  </section>
-
-  <!-- Newsletter -->
-  <section class="bg-surface-sunken py-16">
-    <div class="max-w-xl mx-auto px-6 text-center">
-      <h2 class="text-2xl font-bold text-text-primary mb-3">Sigue los experimentos</h2>
-      <p class="text-text-secondary mb-6">Recibe cada nueva ficha de experimento: datos, resultados y lecciones del laboratorio vivo.</p>
-      <form class="flex gap-3" data-suscripcion="granja">
-        <input type="email" placeholder="tu@correo.com" required class="flex-1 rounded-full border border-border bg-surface px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
-        <button type="submit" class="bg-brand text-white rounded-full px-6 py-3 font-medium hover:bg-brand-light transition-all shrink-0">Suscribir</button>
-      </form>
-      <p data-suscripcion-status class="mt-3 text-sm text-center hidden"></p>
-    </div>
-  </section>
+    <form method="get" id="filtros-experimentos" class="flex flex-wrap gap-4 items-end my-8">
+      <label class="grid gap-1">Subsistema<select name="subsistema" class="border rounded p-2"><option value="">Todos</option>{subsistemas.map(([id, nombre]) => <option value={id} selected={subFiltro === id}>{nombre}</option>)}</select></label>
+      <label class="grid gap-1">Estado<select name="estado" class="border rounded p-2"><option value="">Todos</option>{Object.entries(estadosProyecto).map(([id, nombre]) => <option value={id} selected={estadoFiltro === id}>{nombre}</option>)}</select></label>
+      <button class="bg-brand text-white rounded px-4 py-2" type="submit">Filtrar</button><a class="underline" href="/granja/experimentos">Limpiar filtros</a>
+    </form>
+    {(resultado.fallo || cartera.fallo) ? <p role="status">No fue posible cargar los experimentos en este momento.</p> : visibles.length === 0 ? <p role="status">No hay experimentos publicados para los filtros seleccionados.</p> : <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-6">{visibles.map(exp => {
+      const proyectoPadre = exp.proyecto_experimental && proyectos.get(exp.proyecto_experimental.slug);
+      const subNombre = proyectoPadre?.subsistema_principal?.nombre;
+      const subsistemaInfo = subsistemasCMS.find(s => s.slug === proyectoPadre?.subsistema_principal?.slug);
+      const imagen = exp.imagen?.url ?? proyectoPadre?.imagen?.url ?? subsistemaInfo?.imagen?.url;
+      const apoyoAbierto = costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null;
+      const hrefExperimento = rutaExperimento(exp);
+      const hrefProyecto = exp.proyecto_experimental ? `/granja/proyectos/${exp.proyecto_experimental.slug}` : '/granja/proyectos';
+      return <article class="overflow-hidden rounded-xl border border-border transition-colors hover:border-brand/50">{imagen && hrefExperimento ? <a href={hrefExperimento} aria-label={`Abrir experimento: ${exp.titulo}`}><img class="h-40 w-full object-cover" src={imagen} alt={exp.imagen?.alt || proyectoPadre?.imagen?.alt || ''} loading="lazy" /></a> : <div class="flex h-40 items-center justify-center bg-surface-sunken"><Icon name="flask-conical" class="h-10 w-10 text-brand/40" /></div>}<div class="p-6"><p class="text-sm text-brand">{exp.estado ? estadosProyecto[exp.estado] : ''}</p><h2 class="text-xl font-bold mt-2"><a class="underline-offset-4 hover:text-brand hover:underline" href={hrefExperimento || undefined}>{exp.titulo} {exp.destacado && <Icon name="star" class="inline-block w-4 h-4" />}</a></h2>{subNombre && <p class="text-sm mt-2 text-text-muted">{subNombre}</p>}<p class="mt-4"><a class="text-sm font-medium text-brand underline-offset-4 hover:underline" href={hrefProyecto}>Proyecto: {exp.proyecto_experimental?.titulo || 'Ver cartera'} →</a></p>{apoyoAbierto && <p class="text-sm text-brand mt-2">Apoyo abierto</p>}{exp.extracto && <p class="mt-3 text-text-secondary">{exp.extracto}</p>}</div></article>;
+    })}</div>}
+    <p class="mt-10"><a class="underline text-brand" href="/granja/proyectos">Explorar proyectos experimentales</a></p>
+  </main>
+  </NavegacionInvestigacion>
 </BrandLayout>
 
 <style>
-  dialog.guia-modal::backdrop {
-    background: rgb(0 0 0 / 0.45);
-  }
-  dialog.guia-modal[open] {
-    animation: guia-entrada 0.18s ease-out;
-  }
-  @keyframes guia-entrada {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    dialog.guia-modal[open] { animation: none; }
+  .guia-tarjetas > details[open] {
+    grid-column: 1 / -1;
   }
 </style>
-
-<script>
-  import '@/lib/experimento-filters';
-  import '@/lib/modal-guia';
-  import '@/lib/suscripcion';
-</script>

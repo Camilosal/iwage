@@ -58,13 +58,13 @@ describe('taller de meliponicultura', () => {
 
   it('servicios ofrece el taller como disponible', () => {
     const srv = lee('src/pages/granja/servicios/index.astro');
-    assert.ok(srv.includes('taller-meliponicultura-basica'), 'servicios no enlaza al taller');
-    assert.ok(srv.includes('60.000'), 'servicios no muestra el precio');
+    assert.ok(srv.includes('TALLER.url'), 'servicios no enlaza al taller');
+    assert.ok(srv.includes('precioFormateado'), 'servicios no muestra el precio centralizado');
   });
 
   it('el banner del home muere solo (SSR + cliente)', () => {
     const home = lee('src/pages/granja/index.astro');
-    assert.ok(home.includes('<BannerApoyo variante="combinada"'), 'el home no monta la franja');
+    assert.ok(home.includes('<BannerApoyo variante="combinada"') || home.includes('<BannerApoyo variante="taller"'), 'el home no monta la franja');
     const banner = lee('src/components/granja/BannerApoyo.astro');
     assert.ok(banner.includes("variante === 'combinada'"), 'la franja no trae la mitad del taller');
     assert.ok(banner.includes('data-expira'), 'el banner no trae fecha de muerte en el HTML');

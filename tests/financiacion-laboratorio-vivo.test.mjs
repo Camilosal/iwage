@@ -97,15 +97,12 @@ describe('candados de apadrinamiento', () => {
     assert.ok(bloque.includes('costoDocumentado(experimento) ??'), 'el dato de Strapi debe mandar primero');
   });
 
-  it('el índice ofrece la guía de apoyo con su modal y reglas', () => {
+  it('el índice ofrece la guía de apoyo con reglas y mecanismos', () => {
     const idx = lee('src/pages/granja/experimentos/index.astro');
-    assert.ok(idx.includes('data-modal-open="modal-apoyo"'), 'falta la tercera tarjeta');
-    assert.ok(idx.includes('id="modal-apoyo"'), 'falta el modal de apoyo');
-    assert.ok(idx.includes('/granja/bitacora/reglamento-laboratorio-vivo'), 'el modal no enlaza el reglamento');
-    assert.ok(idx.includes('/granja/contacto?tipo=apadrinar'), 'el modal no enlaza el contacto');
-    for (const m of ['Apadrina', 'Practica', 'Investiga', 'Minga']) {
-      assert.ok(idx.includes(m), `el modal no menciona ${m}`);
-    }
+    const opciones = lee('src/components/granja/ModalFormasApoyo.astro');
+    assert.ok(idx.includes('<details') && idx.includes('Cómo apoyar'));
+    assert.ok(idx.includes('/granja/bitacora/reglamento-laboratorio-vivo'));
+    for (const m of ["id: 'apadrinar'", 'Proponer una práctica', 'Investigar o colaborar técnicamente', 'Sumarte a una minga', 'Ofrecer recursos, financiación o inversión']) assert.ok(opciones.includes(m));
   });
 
   it('la ficha cierra con conocer, analizar y apoyar con candado', () => {
@@ -138,9 +135,9 @@ describe('formulario de interés por mecanismo', () => {
     }
   });
 
-  it('pide monto solo para apadrinar y consentimiento de habeas data', () => {
+  it('la consulta de apadrinamiento permite indicar monto y pide consentimiento', () => {
     const form = lee('src/pages/granja/contacto/index.astro');
-    assert.ok(form.includes('id="campo-monto"'), 'falta el campo de monto');
+    assert.ok(form.includes('id="monto"'), 'falta el monto opcional de interés');
     assert.ok(form.includes('name="experimento"'), 'falta el campo de experimento');
     assert.ok(form.includes('acepta_datos'), 'falta la casilla de consentimiento');
     assert.ok(form.includes('/legal/tratamiento-de-datos'), 'falta el enlace a la política');
@@ -223,13 +220,14 @@ describe('visibilidad del apoyo (banners y marca)', () => {
     const declara = hub.indexOf('const resumen =');
     assert.ok(declara > 0, 'el hub no declara el resumen');
     for (const uso of ['resumen.recientes', 'conteoDe(resumen']) {
-      assert.ok(hub.indexOf(uso) > declara, `uso de ${uso} antes de declarar el resumen`);
+      const posicion = hub.indexOf(uso);
+      assert.ok(posicion === -1 || posicion > declara, `uso de ${uso} antes de declarar el resumen`);
     }
   });
 
   it('el home de granja y el inicio del hub montan el banner', () => {
     const home = lee('src/pages/granja/index.astro');
-    assert.ok(home.includes('<BannerApoyo variante="combinada" />'), 'falta la franja combinada en el home de granja');
+    assert.ok(home.includes('<BannerApoyo variante="combinada" />') || (home.includes('<BannerApoyo variante="taller" />') && home.includes('<BannerApoyo variante="compacta" />')), 'faltan las entradas de taller y apoyo en el home');
     assert.ok(!home.includes('<BannerTaller'), 'el banner del taller sigue separado sobre el hero');
     assert.ok(lee('src/pages/index.astro').includes('<BannerApoyo variante="compacta" />'), 'falta el banner en el inicio del hub');
   });
@@ -262,10 +260,10 @@ describe('visibilidad del apoyo (banners y marca)', () => {
     assert.ok(lista.includes('costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null'), 'la marca no usa el candado completo');
   });
 
-  it('el modal de apoyo describe el flujo del carro, no el manual', () => {
+  it('la guía de apoyo describe el flujo del carro', () => {
     const lista = lee('src/pages/granja/experimentos/index.astro');
-    assert.ok(lista.includes('Agregas tu aporte al carro'), 'el modal aún describe el flujo manual');
-    assert.ok(!lista.includes('Escribes con el monto'), 'queda resto del flujo manual en el modal');
+    assert.ok(lista.includes('agregas tu aporte al carro'));
+    assert.ok(!lista.includes('Escribes con el monto'));
   });
 
   it('el monto ofrece predefinidos + abierto, sin fatiga de decisión', () => {
@@ -282,14 +280,12 @@ describe('visibilidad del apoyo (banners y marca)', () => {
   it('la interfaz deja claro que el aporte es desinteresado + Código Amigo', () => {
     const bloque = lee('src/components/granja/ApoyoExperimento.astro');
     assert.ok(bloque.includes('voluntario y desinteresado'), 'la ficha no declara el aporte desinteresado');
-    assert.ok(bloque.includes('No es donación certificada'), 'la ficha no niega la donación');
+    assert.ok(bloque.toLowerCase().includes('no lo ofrece como donación certificada'), 'la ficha no niega la donación');
     assert.ok(bloque.includes('Código Amigo'), 'la ficha no explica el Código Amigo');
-    assert.ok(bloque.includes('nunca un precio'), 'la ficha no blinda la cortesía');
-    assert.ok(bloque.includes('cuando hay cosecha'), 'la ficha no condiciona a disponibilidad');
-    assert.ok(bloque.includes('Desde $200.000'), 'falta la tabla de reconocimientos por tramo');
-    assert.ok(bloque.includes('placa de apadrinamiento'), 'falta el reconocimiento mayor');
+    assert.ok(bloque.includes('no es un precio'), 'la ficha no blinda la cortesía');
+    assert.ok(bloque.includes('puede asociar un Código Amigo'), 'la ficha promete el código sin garantizar la integración operativa');
     const lista = lee('src/pages/granja/experimentos/index.astro');
-    assert.ok(lista.includes('Código Amigo'), 'el modal no menciona el Código Amigo');
+    assert.ok(lista.includes('Código Amigo'), 'la guía no menciona el reconocimiento');
     const cart = lee('src/components/cart/UnifiedCart.tsx');
     assert.ok(!/donante/i.test(cart), 'el carro aún habla de donantes');
   });

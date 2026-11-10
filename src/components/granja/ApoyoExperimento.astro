@@ -48,6 +48,13 @@ const pct = costo && costo > 0 ? Math.min(100, Math.round((aportes / costo) * 10
 const fmtCOP = (n: number) => `$${n.toLocaleString('es-CO')}`;
 const validado = estaValidado(experimento);
 const estadoEtiqueta = experimento.estado_experimento ? ESTADO_EXPERIMENTO[experimento.estado_experimento]?.label ?? null : null;
+const consultaInvestigacion = new URLSearchParams({
+  tipo: 'investigacion',
+  referencia_tipo: 'experimento',
+  referencia_slug: experimento.slug,
+  referencia_titulo: experimento.titulo,
+});
+const enlaceInvestigacion = `/granja/contacto?${consultaInvestigacion.toString()}#formulario`;
 
 const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
 ---
@@ -133,7 +140,7 @@ const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
       <button type="button" data-agregar class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-brand-light transition-all">
         <Icon name="heart-handshake" class="w-4 h-4" /> Agregar aporte al carro
       </button>
-      <a href="/granja/contacto?tipo=investigacion" class="inline-flex items-center gap-2 border border-border text-text-secondary rounded-full px-6 py-3 text-sm font-medium hover:border-brand hover:text-brand transition-all">
+      <a href={enlaceInvestigacion} class="inline-flex items-center gap-2 border border-border text-text-secondary rounded-full px-6 py-3 text-sm font-medium hover:border-brand hover:text-brand transition-all">
         <Icon name="flask-conical" class="w-4 h-4" /> Investigar con nosotros
       </a>
       </div>
@@ -141,28 +148,15 @@ const registro = costo && desglose ? await obtenerRegistroDeEnlaces() : null;
     <div class="mt-5 rounded-xl border border-border bg-surface p-4 text-sm leading-relaxed">
       <p class="text-text-secondary">
         <strong class="text-text-primary">Tu aporte es voluntario y desinteresado.</strong>
-        No es donación certificada, no genera deducción tributaria y no compras ningún bien ni servicio:
+        Iwagé no lo ofrece como donación certificada ni promete beneficios tributarios; tampoco compras ningún bien ni servicio:
         financias la pregunta que se trabaja en Ambalá, salga lo que salga.
       </p>
       <p class="text-text-secondary mt-2">
-        <strong class="text-text-primary">Código Amigo.</strong>
-        Cada aporte verificado trae un código (IVG-XXXXXX): es tu lugar en esta historia, no una compra.
-        Según tu aporte acumulado recibes un reconocimiento —un detalle de agradecimiento, nunca un precio—,
-        que se entrega cuando hay cosecha, visita o taller:
+        <strong class="text-text-primary">Reconocimiento.</strong>
+        El sistema puede asociar un Código Amigo a un aporte verificado para reconocer tu participación en esta historia.
+        El código no es un precio, no da derecho a productos, visitas, talleres ni servicios, y no sustituye una compra:
+        esos bienes y servicios se ofrecen por separado cuando están disponibles.
       </p>
-      <ul class="mt-2 space-y-1.5">
-        {[
-          ['Desde $20.000', 'mención en la ficha + foto del avance'],
-          ['Desde $50.000', 'taza del meliponario + acceso anticipado a cosechas'],
-          ['Desde $100.000', 'frasco de miel de Ambalá cuando hay cosecha, o visita guiada'],
-          ['Desde $200.000', 'visita personalizada + placa de apadrinamiento en el meliponario'],
-        ].map(([tramo, detalle]) => (
-          <li class="flex items-baseline gap-2 text-text-secondary">
-            <Icon name="gift" class="w-3.5 h-3.5 text-brand shrink-0 translate-y-0.5" />
-            <span><strong class="text-text-primary">{tramo}:</strong> {detalle}.</span>
-          </li>
-        ))}
-      </ul>
     </div>
     <p class="text-[11px] text-text-muted mt-4" data-nota>
       El aporte viaja en el carro unificado: suma un café y págalo todo junto por Bold. La barra solo se mueve con aportes verificados.

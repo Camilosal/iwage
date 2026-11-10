@@ -55,7 +55,7 @@ const opciones = [
         <SectionHeader
           label="Formulario"
           title="Cuéntanos tu idea"
-          subtitle="Máximo 6 campos. Sin spam, sin newsletters no solicitados."
+          subtitle="Describe la colaboración que propones. Usaremos tus datos para responder; solo te enviaremos novedades si marcas la casilla opcional."
         />
         <div class="space-y-6">
           <div class="flex items-start gap-3">
@@ -83,6 +83,13 @@ const opciones = [
       </ScrollReveal>
       <ScrollReveal delay={200}>
         <form id="contact-form" class="bg-surface-raised rounded-2xl border border-border p-6 md:p-8 shadow-sm space-y-5">
+          <div id="referencia-ficha" class="hidden rounded-xl border border-brand/20 bg-brand-muted/30 p-4" hidden>
+            <p class="text-xs font-semibold uppercase tracking-wide text-brand">Ficha de origen</p>
+            <p id="referencia-ficha-texto" class="mt-1 text-sm font-medium text-text-primary"></p>
+          </div>
+          <input type="hidden" name="referencia_tipo" id="referencia_tipo" />
+          <input type="hidden" name="referencia_slug" id="referencia_slug" />
+          <input type="hidden" name="referencia_titulo" id="referencia_titulo" />
           <div>
             <label for="nombre" class="block text-sm font-medium text-text-secondary mb-2">Nombre completo *</label>
             <input type="text" id="nombre" name="nombre" required class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Tu nombre" />
@@ -92,7 +99,7 @@ const opciones = [
             <input type="tel" id="whatsapp" name="whatsapp" required class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="+57 300 000 0000" />
           </div>
           <div>
-            <label for="email" class="block text-sm font-medium text-text-secondary mb-2">Email</label>
+            <label for="email" class="block text-sm font-medium text-text-secondary mb-2">Email <span class="font-normal text-text-muted">(requerido para recibir novedades)</span></label>
             <input type="email" id="email" name="email" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="tu@correo.com" />
           </div>
           <div>
@@ -100,7 +107,7 @@ const opciones = [
             <input type="text" id="municipio" name="municipio" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="¿Dónde estás?" />
           </div>
           <div>
-            <label for="tipo_proyecto" class="block text-sm font-medium text-text-secondary mb-2">Tipo de proyecto *</label>
+          <label for="tipo_proyecto" class="block text-sm font-medium text-text-secondary mb-2">Vía de colaboración *</label>
             <select id="tipo_proyecto" name="tipo_proyecto" required class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-secondary focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand">
               <option value="">Selecciona una opción</option>
               <option value="visita">Visita guiada a la granja</option>
@@ -112,22 +119,55 @@ const opciones = [
               <option value="practicas">Prácticas de estudiante</option>
               <option value="investigacion">Investigación con empresa o marca</option>
               <option value="voluntariado">Voluntariado / minga acotada</option>
+              <option value="alianza">Financiación, recursos, convocatoria o inversión</option>
               <option value="otro">Otro</option>
             </select>
           </div>
-          <div id="campo-monto" class="hidden">
-            <label for="monto" class="block text-sm font-medium text-text-secondary mb-2">Monto que quieres apadrinar (COP, opcional)</label>
-            <input type="number" id="monto" name="monto" min="1000" step="1000" inputmode="numeric" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Ej. 150000" />
-            <p class="text-xs text-text-muted mt-1">Fase manual: el aporte se confirma por WhatsApp. Nada se cobra en línea.</p>
-          </div>
-          <div id="campo-experimento" class="hidden">
-            <label for="experimento" class="block text-sm font-medium text-text-secondary mb-2">Experimento</label>
-            <input type="text" id="experimento" name="experimento" readonly class="w-full rounded-xl border border-border bg-surface-sunken px-4 py-3 text-sm text-text-secondary" placeholder="—" />
-          </div>
+          <fieldset data-campos-tipo="apadrinar" class="hidden space-y-4" hidden disabled>
+            <legend class="sr-only">Consulta sobre apadrinamiento</legend>
+            <div>
+              <label for="monto" class="block text-sm font-medium text-text-secondary mb-2">Monto de interés (COP, opcional)</label>
+              <input type="number" id="monto" name="monto" min="1000" step="1000" inputmode="numeric" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Ej. 150000" />
+              <p class="mt-1 text-xs text-text-muted">Este formulario no cobra. El aporte en línea solo se habilita desde una ficha con costo documentado.</p>
+            </div>
+            <div><label for="experimento" class="mb-2 block text-sm font-medium text-text-secondary">Experimento o proyecto</label><input type="text" id="experimento" name="experimento" readonly class="w-full rounded-xl border border-border bg-surface-sunken px-4 py-3 text-sm text-text-secondary" placeholder="Se toma de la ficha cuando aplica" /></div>
+          </fieldset>
+          <fieldset data-campos-tipo="practicas" class="hidden space-y-4" hidden disabled>
+            <legend class="text-sm font-semibold text-text-primary">Propuesta de práctica</legend>
+            <div><label for="institucion" class="mb-2 block text-sm font-medium text-text-secondary">Institución educativa *</label><input data-requerido name="institucion" id="institucion" maxlength="180" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm" placeholder="Universidad, colegio o centro de formación" /></div>
+            <div><label for="pregunta" class="mb-2 block text-sm font-medium text-text-secondary">Pregunta o tema de trabajo *</label><textarea data-requerido name="pregunta" id="pregunta" rows="3" maxlength="800" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm" placeholder="¿Qué pregunta concreta quieres trabajar?"></textarea></div>
+            <div><label for="periodo_propuesto" class="mb-2 block text-sm font-medium text-text-secondary">Período propuesto (opcional)</label><input name="periodo_propuesto" id="periodo_propuesto" maxlength="120" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm" placeholder="Ej. semestre 2027-1" /></div>
+            <label class="flex items-start gap-3 text-xs leading-relaxed text-text-secondary"><input data-requerido type="checkbox" name="acepta_publicacion" value="si" class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand)]" /><span>Acepto que el entregable y los resultados de la práctica se publiquen en abierto, incluso si no apoyan la hipótesis. *</span></label>
+            <p class="text-xs text-text-muted">La solicitud se revisa antes de proponer cupo. Para iniciar se requiere acuerdo con la institución, tutoría y condiciones de seguridad aplicables.</p>
+          </fieldset>
+          <fieldset data-campos-tipo="investigacion" class="hidden space-y-4" hidden disabled>
+            <legend class="text-sm font-semibold text-text-primary">Propuesta de investigación</legend>
+            <div><label for="organizacion" class="mb-2 block text-sm font-medium text-text-secondary">Empresa, organización o institución *</label><input data-requerido name="organizacion" id="organizacion" maxlength="180" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm" placeholder="Nombre de la organización" /></div>
+            <div><label for="pregunta-investigacion" class="mb-2 block text-sm font-medium text-text-secondary">Pregunta de investigación *</label><textarea data-requerido name="pregunta" id="pregunta-investigacion" rows="3" maxlength="800" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm" placeholder="¿Qué necesitas comprender o medir?"></textarea></div>
+            <div><label for="alcance" class="mb-2 block text-sm font-medium text-text-secondary">Datos, recursos o trabajo que propones (opcional)</label><textarea name="alcance" id="alcance" rows="2" maxlength="600" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm" placeholder="Describe el alcance que imaginas"></textarea></div>
+            <label class="flex items-start gap-3 text-xs leading-relaxed text-text-secondary"><input data-requerido type="checkbox" name="acepta_publicacion" value="si" class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand)]" /><span>Acepto la publicación abierta de métodos y resultados. Puede acordarse revisión previa breve, sin veto editorial. *</span></label>
+            <p class="text-xs text-text-muted">No hay tarifa publicada para esta ficha. Primero se revisa el alcance; cualquier costo se presenta por escrito antes de iniciar. Enviar la consulta no genera cobro.</p>
+          </fieldset>
+          <fieldset data-campos-tipo="voluntariado" class="hidden space-y-4" hidden disabled>
+            <legend class="text-sm font-semibold text-text-primary">Interés en una minga</legend>
+            <div><label for="habilidades" class="mb-2 block text-sm font-medium text-text-secondary">Experiencia o habilidades que quieres aportar (opcional)</label><textarea name="habilidades" id="habilidades" rows="2" maxlength="600" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm" placeholder="Ej. registro fotográfico, compostaje, mantenimiento"></textarea></div>
+            <div><label for="disponibilidad" class="mb-2 block text-sm font-medium text-text-secondary">Disponibilidad aproximada (opcional)</label><input name="disponibilidad" id="disponibilidad" maxlength="160" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm" placeholder="Días u horarios posibles" /></div>
+            <label class="flex items-start gap-3 text-xs leading-relaxed text-text-secondary"><input data-requerido type="checkbox" name="acepta_minga" value="si" class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand)]" /><span>Entiendo que esto solo registra mi interés: no confirma cupo ni jornada. Cada minga requiere tarea, fecha, inducción y medidas de bioseguridad definidas. *</span></label>
+          </fieldset>
+          <fieldset data-campos-tipo="alianza" class="hidden space-y-4" hidden disabled>
+            <legend class="text-sm font-semibold text-text-primary">Propuesta de alianza o recursos</legend>
+            <div><label for="modalidad" class="mb-2 block text-sm font-medium text-text-secondary">¿Qué propones? *</label><select data-requerido name="modalidad" id="modalidad" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm"><option value="">Selecciona una modalidad</option><option value="financiacion">Financiación o cofinanciación</option><option value="especie">Equipos, materiales o recursos en especie</option><option value="conocimiento">Conocimiento o apoyo técnico</option><option value="convocatoria">Convocatoria o formulación conjunta</option><option value="inversion">Conversación de inversión</option></select></div>
+            <div><label for="organizacion-alianza" class="mb-2 block text-sm font-medium text-text-secondary">Organización (opcional)</label><input name="organizacion" id="organizacion-alianza" maxlength="180" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm" placeholder="Empresa, fundación, entidad o persona" /></div>
+            <div><label for="monto_estimado" class="mb-2 block text-sm font-medium text-text-secondary">Monto o valor estimado (COP, opcional)</label><input type="number" name="monto_estimado" id="monto_estimado" min="0" step="1000" inputmode="numeric" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm" placeholder="No es una oferta vinculante" /></div>
+            <div><label for="propuesta" class="mb-2 block text-sm font-medium text-text-secondary">Describe la propuesta y sus condiciones esperadas *</label><textarea data-requerido name="propuesta" id="propuesta" rows="3" maxlength="1000" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm" placeholder="Recursos, tiempos, expectativas o restricciones"></textarea></div>
+            <label class="flex items-start gap-3 text-xs leading-relaxed text-text-secondary"><input data-requerido type="checkbox" name="acepta_publicacion" value="si" class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand)]" /><span>Entiendo que cualquier apoyo a investigación debe permitir publicar métodos y resultados en abierto; una revisión previa breve no da derecho a veto. *</span></label>
+            <label class="flex items-start gap-3 text-xs leading-relaxed text-text-secondary"><input data-requerido type="checkbox" name="acepta_alianza" value="si" class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand)]" /><span>Entiendo que esta es una conversación exploratoria: no confirma aceptación, participación, devolución ni rentabilidad. Cualquier condición se define por escrito antes de comprometer recursos. *</span></label>
+          </fieldset>
           <div>
             <label for="mensaje" class="block text-sm font-medium text-text-secondary mb-2">Mensaje</label>
             <textarea id="mensaje" name="mensaje" rows="4" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand resize-none" placeholder="Cuéntanos más sobre tu proyecto..."></textarea>
           </div>
+          <label class="flex items-start gap-3 text-xs leading-relaxed text-text-secondary"><input type="checkbox" name="acepta_novedades" value="si" class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand)]" /><span>Quiero recibir novedades de Iwagé por correo. Es opcional y puedo retirar este consentimiento.</span></label>
           <div class="flex items-start gap-3">
             <input type="checkbox" id="acepta_datos" name="acepta_datos" value="si" required class="mt-1 h-4 w-4 shrink-0 accent-[var(--color-brand)]" />
             <label for="acepta_datos" class="text-xs text-text-secondary leading-relaxed">
@@ -139,7 +179,7 @@ const opciones = [
           <button type="submit" class="w-full bg-brand text-white rounded-full px-6 py-3 font-medium hover:bg-brand-light transition-all">
             Enviar mensaje
           </button>
-          <p id="form-status" class="text-sm text-center hidden"></p>
+          <p id="form-status" class="text-sm text-center hidden" role="status" aria-live="polite"></p>
         </form>
       </ScrollReveal>
     </div>
@@ -165,9 +205,30 @@ const opciones = [
       });
       const result = await res.json();
       if (res.ok) {
-        status.textContent = '¡Mensaje enviado! Te contactaremos pronto.';
+        const tipo = String(data.get('tipo_proyecto') || '');
+        const contextoFicha = {
+          tipo: referenciaTipo?.value || '',
+          slug: referenciaSlug?.value || '',
+          titulo: referenciaTitulo?.value || '',
+        };
+        const confirmaciones: Record<string, string> = {
+          practicas: 'Recibimos tu propuesta. Esto no confirma cupo ni convenio; revisaremos la pregunta y las condiciones antes de responder.',
+          investigacion: 'Recibimos la consulta. No inicia trabajo ni genera cobro; cualquier alcance y costo se acuerda por escrito antes.',
+          voluntariado: 'Registramos tu interés. No reserva jornada ni cupo; te contactaremos solo si se define una minga compatible.',
+          alianza: 'Recibimos la propuesta exploratoria. No confirma aceptación, inversión, retorno ni compromiso de recursos.',
+          apadrinar: 'Recibimos tu consulta. Este formulario no procesa pagos ni confirma un aporte.',
+        };
+        status.textContent = confirmaciones[tipo] || '¡Mensaje recibido! Te contactaremos pronto.';
+        if (data.get('acepta_novedades') === 'si' && result.novedadesSuscritas !== true) {
+          status.textContent += ' La consulta sí llegó, pero no pudimos confirmar la suscripción a novedades.';
+        }
         status.className = 'text-sm text-center text-brand';
         form.reset();
+        if (referenciaTipo) referenciaTipo.value = contextoFicha.tipo;
+        if (referenciaSlug) referenciaSlug.value = contextoFicha.slug;
+        if (referenciaTitulo) referenciaTitulo.value = contextoFicha.titulo;
+        actualizaCamposTipo();
+        actualizaRequisitoCorreo();
       } else {
         status.textContent = result.error || 'Error al enviar. Intenta de nuevo.';
         status.className = 'text-sm text-center text-red-500';
@@ -184,17 +245,33 @@ const opciones = [
 
   const params = new URLSearchParams(window.location.search);
   const select = document.getElementById('tipo_proyecto') as HTMLSelectElement | null;
-  const campoMonto = document.getElementById('campo-monto');
-  const campoExperimento = document.getElementById('campo-experimento');
+  const fieldsets = [...document.querySelectorAll('[data-campos-tipo]')] as HTMLFieldSetElement[];
+  const referenciaPanel = document.getElementById('referencia-ficha');
+  const referenciaTexto = document.getElementById('referencia-ficha-texto');
+  const referenciaTipo = document.getElementById('referencia_tipo') as HTMLInputElement | null;
+  const referenciaSlug = document.getElementById('referencia_slug') as HTMLInputElement | null;
+  const referenciaTitulo = document.getElementById('referencia_titulo') as HTMLInputElement | null;
   const inputMonto = document.getElementById('monto') as HTMLInputElement | null;
   const inputExperimento = document.getElementById('experimento') as HTMLInputElement | null;
+  const inputEmail = document.getElementById('email') as HTMLInputElement | null;
+  const checkboxNovedades = form?.querySelector<HTMLInputElement>('input[name="acepta_novedades"]');
 
-  const muestraCamposApadrinar = () => {
-    const esApadrinar = select?.value === 'apadrinar';
-    campoMonto?.classList.toggle('hidden', !esApadrinar);
-    campoExperimento?.classList.toggle('hidden', !esApadrinar || !inputExperimento?.value);
+  function actualizaCamposTipo() {
+    fieldsets.forEach((fieldset) => {
+      const activo = fieldset.dataset.camposTipo === select?.value;
+      fieldset.disabled = !activo;
+      fieldset.hidden = !activo;
+      fieldset.classList.toggle('hidden', !activo);
+      fieldset.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-requerido]').forEach((campo) => {
+        campo.required = activo;
+      });
+    });
   };
-  select?.addEventListener('change', muestraCamposApadrinar);
+  select?.addEventListener('change', actualizaCamposTipo);
+  const actualizaRequisitoCorreo = () => {
+    if (inputEmail) inputEmail.required = Boolean(checkboxNovedades?.checked);
+  };
+  checkboxNovedades?.addEventListener('change', actualizaRequisitoCorreo);
 
   // Preselect desde ?tipo= / ?experimento= / ?monto= (fichas y servicios enlazan acá)
   const tipoParam = params.get('tipo');
@@ -210,6 +287,7 @@ const opciones = [
       practicas: 'practicas',
       investigacion: 'investigacion',
       voluntariado: 'voluntariado',
+      alianza: 'alianza',
       otro: 'otro',
     };
     const value = mapping[tipoParam];
@@ -227,5 +305,23 @@ const opciones = [
     const n = Math.min(1000000000, Math.max(0, parseInt(montoParam, 10)));
     if (n >= 1000) inputMonto.value = String(n);
   }
-  muestraCamposApadrinar();
+  const referencia = {
+    tipo: params.get('referencia_tipo') || '',
+    slug: params.get('referencia_slug') || '',
+    titulo: params.get('referencia_titulo') || '',
+  };
+  if (['proyecto', 'experimento'].includes(referencia.tipo) && /^[a-z0-9][a-z0-9-]*$/.test(referencia.slug) && referencia.titulo) {
+    if (referenciaTipo) referenciaTipo.value = referencia.tipo;
+    if (referenciaSlug) referenciaSlug.value = referencia.slug;
+    if (referenciaTitulo) referenciaTitulo.value = referencia.titulo.slice(0, 180);
+    if (referenciaTexto) referenciaTexto.textContent = referencia.titulo.slice(0, 180);
+    referenciaPanel?.classList.remove('hidden');
+    if (referenciaPanel) referenciaPanel.hidden = false;
+    if (referencia.tipo === 'experimento' && inputExperimento) inputExperimento.value = referencia.slug;
+  }
+  const modalidadParam = params.get('modalidad');
+  const modalidadSelect = document.getElementById('modalidad') as HTMLSelectElement | null;
+  if (modalidadParam && modalidadSelect && [...modalidadSelect.options].some((option) => option.value === modalidadParam)) modalidadSelect.value = modalidadParam;
+  actualizaCamposTipo();
+  actualizaRequisitoCorreo();
 </script>

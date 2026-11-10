@@ -56,10 +56,10 @@ describe('audiovisual granja + iconos', () => {
     }
   });
 
-  it('sin foto propia: retrato del subsistema, nunca tarjeta vacía', () => {
-    assert.ok(EXP_IDX.includes('IMAGEN_SUBSISTEMA[exp.subsistema]'), 'la tarjeta de experimento no usa el retrato');
-    assert.ok(EXP_FICHA.includes('IMAGEN_SUBSISTEMA[exp.subsistema]'), 'la hero de la ficha no usa el retrato');
-    assert.ok(EXP_FICHA.includes('IMAGEN_SUBSISTEMA[rel.subsistema'), 'las relacionadas no usan el retrato');
+  it('sin foto propia: retrato del proyecto o subsistema desde CMS, luego marcador', () => {
+    assert.ok(EXP_IDX.includes('proyectoPadre?.imagen?.url') && EXP_IDX.includes('subsistemasCMS.find'), 'la tarjeta debe usar portada propia o retrato del subsistema principal desde CMS');
+    assert.ok(EXP_FICHA.includes('proyectoPadre?.imagen?.url') && EXP_FICHA.includes('subsistemaActual?.imagen?.url'), 'la hero de la ficha no usa el retrato del CMS');
+    assert.ok(EXP_FICHA.includes('relSub?.imagen?.url'), 'las relacionadas no usan el retrato del subsistema');
     assert.ok(!EXP_IDX.includes('bg-gradient-to-br') && !EXP_FICHA.includes('bg-gradient-to-br'), 'quedó degradado donde va foto');
   });
 

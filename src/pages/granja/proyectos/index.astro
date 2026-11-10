@@ -1,0 +1,96 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
+import { getAntecedentesParaDestino } from '@/lib/granja-experimentos';
+import { getSubsistemas } from '@/lib/granja-sistema';
+import Hero from '@/components/Hero.astro';
+import { getHeroBySlug } from '@/lib/heroes';
+import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
+import Icon from '@/components/shared/Icon.astro';
+const [{ data: proyectos, fallo }, antecedentes, subsistemasInfo] = await Promise.all([
+  getProyectos(),
+  getAntecedentesParaDestino('/granja/proyectos'),
+  getSubsistemas(),
+]);
+const hero = await getHeroBySlug('/granja/proyectos');
+const subsistemas = [...new Map(proyectos.flatMap(p => [p.subsistema_principal, ...(p.subsistemas_relacionados || [])].filter((s): s is { slug: string; nombre: string } => !!s).map(s => [s.slug, s.nombre] as const))).entries()];
+const conteoProyectosPorSubsistema = new Map(subsistemasInfo.map(s => [s.slug, proyectos.filter(p => p.subsistema_principal?.slug === s.slug || p.subsistemas_relacionados?.some(rel => rel.slug === s.slug)).length]));
+const sub = Astro.url.searchParams.get('subsistema') || '';
+const estado = Astro.url.searchParams.get('estado') || '';
+const subFiltro = subsistemas.some(([id]) => id === sub) ? sub : '';
+const estadoFiltro = Object.hasOwn(estadosProyecto, estado) ? estado : '';
+const visibles = proyectos.filter(p => (!subFiltro || p.subsistema_principal?.slug === subFiltro || p.subsistemas_relacionados?.some(s => s.slug === subFiltro)) && (!estadoFiltro || p.estado === estadoFiltro));
+const resumenEstados = Object.entries(estadosProyecto).map(([estado, etiqueta]) => ({ etiqueta, cantidad: visibles.filter(p => p.estado === estado).length }));
+const textoPlano = (texto: string) => texto.replace(/<[^>]*>/g, ' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim();
+const variablesProyecto = [
+  ['Subsistema principal', 'Función de la granja responsable del reto; las conexiones secundarias se muestran aparte.'],
+  ['Fase y estado', 'La fase ordena la cartera. El estado indica si el proyecto está Planificado, En campo o Concluido.'],
+  ['Líneas y experimentos', 'Las líneas agrupan dimensiones del reto; los experimentos son pruebas concretas y pueden aparecer después.'],
+];
+const ruta = [
+  { nivel: 'Nivel 1', etiqueta: 'Subsistemas', href: '/granja/subsistemas' },
+  { nivel: 'Nivel 2', etiqueta: 'Proyectos experimentales', actual: true },
+  { nivel: 'Nivel 3', etiqueta: 'Experimentos', href: '/granja/experimentos' },
+];
+---
+<BrandLayout brand="granja" title="Proyectos experimentales · Iwagé Granja" description="Cartera de investigación aplicada de la Granja Iwagé.">
+  <Hero
+    titulo={hero?.titulo || 'Proyectos experimentales'}
+    subtitulo={hero?.subtitulo || 'Retos de investigación aplicada organizados por subsistema. Cada proyecto reúne líneas de trabajo y puede contener uno o varios experimentos.'}
+    imagen={hero?.imagen || null}
+    label="Laboratorio vivo · Granja Iwagé"
+    cta_primario_texto="Explorar proyectos"
+    cta_primario_url="#filtros-proyectos"
+    cta_secundario_texto="Ver experimentos"
+    cta_secundario_url="/granja/experimentos"
+  />
+  <NavegacionInvestigacion activa="proyectos" ruta={ruta}>
+  <main class="min-w-0">
+    <section aria-labelledby="guia-proyectos" class="mb-8">
+      <div class="max-w-3xl"><p class="text-xs font-semibold uppercase tracking-widest text-brand">Cómo leer la cartera</p><h2 id="guia-proyectos" class="mt-2 text-2xl font-bold text-text-primary">Del reto amplio a una prueba concreta</h2><p class="mt-2 text-sm leading-relaxed text-text-secondary">Un proyecto puede tener líneas de investigación y seguir visible aunque todavía no publique experimentos.</p></div>
+      <dl class="mt-5 grid gap-3 md:grid-cols-3">{variablesProyecto.map(([campo, descripcion]) => <div class="rounded-xl border border-border bg-surface-raised p-4"><dt class="text-sm font-semibold text-text-primary">{campo}</dt><dd class="mt-1 text-sm leading-relaxed text-text-secondary">{descripcion}</dd></div>)}</dl>
+      <div class="mt-4 rounded-xl border border-border bg-surface-sunken p-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Cartera en la selección actual</p>
+        <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{[
+          ['Proyectos', visibles.length],
+          ...resumenEstados.map(item => [item.etiqueta, item.cantidad] as [string, number]),
+        ].map(([etiqueta, cantidad]) => <div><dt class="text-xs text-text-muted">{etiqueta}</dt><dd class="mt-1 text-xl font-bold text-text-primary">{cantidad}</dd></div>)}</dl>
+      </div>
+    </section>
+    {subsistemasInfo.length > 0 && <section class="mt-8" aria-labelledby="explorar-subsistemas">
+      <h2 id="explorar-subsistemas" class="text-lg font-semibold">Empieza por un subsistema</h2>
+      <p class="mt-1 text-sm text-text-secondary">Cada subsistema reúne sus proyectos; dentro de cada proyecto encontrarás sus líneas y experimentos.</p>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {subsistemasInfo.map(s => <a href={s.href} class="group flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-raised p-4 transition-colors hover:border-brand/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+          <span class="font-medium text-text-primary group-hover:text-brand">{s.nombre}</span>
+          <span class="shrink-0 text-xs text-text-muted">{fallo ? 'Abrir →' : `${conteoProyectosPorSubsistema.get(s.slug) || 0} ${(conteoProyectosPorSubsistema.get(s.slug) || 0) === 1 ? 'proyecto' : 'proyectos'} →`}</span>
+        </a>)}
+      </div>
+    </section>}
+    <form id="filtros-proyectos" method="get" class="flex flex-wrap gap-4 items-end my-8">
+      <label class="grid gap-1">Subsistema<select name="subsistema" class="border rounded p-2"><option value="">Todos</option>{subsistemas.map(([id, nombre]) => <option value={id} selected={subFiltro === id}>{nombre}</option>)}</select></label>
+      <label class="grid gap-1">Estado<select name="estado" class="border rounded p-2"><option value="">Todos</option>{Object.entries(estadosProyecto).map(([id, nombre]) => <option value={id} selected={estadoFiltro === id}>{nombre}</option>)}</select></label>
+      <button class="bg-brand text-white rounded px-4 py-2" type="submit">Filtrar</button><a href="/granja/proyectos" class="underline">Limpiar filtros</a>
+    </form>
+    {fallo ? <p role="status">No fue posible cargar los proyectos en este momento.</p> : visibles.length === 0 ? <p role="status">No hay proyectos para los filtros seleccionados.</p> : <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">{visibles.map(p => {
+      const cantidadExperimentos = (p.experimentos || []).filter(e => e.tipo_contenido === 'experimento').length;
+      const cantidadLineas = p.lineas_investigacion?.length || 0;
+      const imagenSubsistema = subsistemasInfo.find(s => s.slug === p.subsistema_principal?.slug)?.imagen;
+      const imagen = p.imagen?.url ?? imagenSubsistema?.url;
+      return <a class="group block overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" href={'/granja/proyectos/' + p.slug}>
+        {imagen ? <img src={imagen} alt={p.imagen?.alt || imagenSubsistema?.alt || p.titulo} class="h-44 w-full object-cover" loading="lazy" /> : <div class="flex h-28 items-center justify-center bg-brand-muted text-brand"><Icon name="flask-conical" class="h-8 w-8" /></div>}
+        <div class="p-6">
+        <p class="text-sm text-brand">Fase {p.fase} · {estadosProyecto[p.estado]}</p>
+        <h2 class="mt-2 text-xl font-bold text-text-primary group-hover:text-brand">{p.titulo}</h2>
+        <p class="mt-2 text-sm text-text-secondary">{p.subsistema_principal?.nombre}</p>
+        <p class="mt-3 line-clamp-3 text-text-secondary">{p.resumen || textoPlano(p.reto).slice(0, 240)}</p>
+        <p class="mt-4 text-sm text-text-muted">{cantidadLineas} {cantidadLineas === 1 ? 'línea' : 'líneas'} · {cantidadExperimentos} {cantidadExperimentos === 1 ? 'experimento' : 'experimentos'}</p>
+        <span class="mt-3 inline-block text-sm font-medium text-brand">Abrir proyecto →</span>
+        </div>
+      </a>;
+    })}</div>}
+    <p class="mt-10"><a class="underline text-brand" href="/granja/experimentos">Ver índice de experimentos</a></p>
+    {antecedentes.length > 0 && <section class="mt-8"><h2 class="text-xl font-bold">Documentación del proyecto maestro</h2><ul class="mt-3">{antecedentes.map(a => <li><a class="underline text-brand" href={'/granja/documentacion/' + a.slug}>{a.titulo}</a></li>)}</ul></section>}
+  </main>
+  </NavegacionInvestigacion>
+</BrandLayout>
