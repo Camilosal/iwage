@@ -1,85 +1,74 @@
 ---
 type Seccion = 'subsistemas' | 'proyectos' | 'experimentos';
-
+interface ArbolExperimento { titulo: string; href: string }
+interface ArbolProyecto { titulo: string; href: string; experimentos?: ArbolExperimento[] }
+interface ArbolSubsistema { nombre: string; href: string; proyectos?: ArbolProyecto[] }
 interface Props {
   activa: Seccion;
-  ruta: { nivel: string; etiqueta: string; href?: string; actual?: boolean }[];
+  ruta?: { nivel: string; etiqueta: string; href?: string; actual?: boolean }[];
   indice?: { id: string; etiqueta: string }[];
+  arbol?: ArbolSubsistema[];
 }
 
-const { activa, ruta, indice = [] } = Astro.props;
-const secciones: { id: Seccion; etiqueta: string; href: string; detalle: string }[] = [
+const { activa, ruta = [], indice = [], arbol = [] } = Astro.props;
+const actual = Astro.url.pathname;
+const catalogos: { id: Seccion; etiqueta: string; href: string; detalle: string }[] = [
   { id: 'subsistemas', etiqueta: 'Subsistemas', href: '/granja/subsistemas', detalle: 'Funciones de la granja' },
   { id: 'proyectos', etiqueta: 'Proyectos', href: '/granja/proyectos', detalle: 'Retos que organizan el trabajo' },
   { id: 'experimentos', etiqueta: 'Experimentos', href: '/granja/experimentos', detalle: 'Ensayos, datos y aprendizajes' },
 ];
+const ramaActiva = (s: ArbolSubsistema) => actual === s.href || s.proyectos?.some(p => actual === p.href || p.experimentos?.some(e => actual === e.href));
 ---
 
-<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12">
+<div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 md:py-8">
   {indice.length > 0 && <div class="pointer-events-none fixed inset-x-0 top-16 z-40 h-0.5 bg-border/50" role="progressbar" aria-label="Progreso de lectura de la ficha" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div data-reading-progress class="h-full w-0 bg-accent transition-[width] duration-150"></div></div>}
-  <div class="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
-    <aside class="sticky top-16 z-30 h-fit lg:top-24 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-      <nav aria-label="Navegación del laboratorio vivo" class="rounded-2xl border border-border bg-surface-raised p-3 lg:p-4">
-        <p class="hidden px-3 pb-3 text-xs font-semibold uppercase tracking-widest text-text-muted lg:block">Explora la investigación</p>
-        <ul class="grid grid-cols-3 gap-2 lg:grid-cols-1">
-          {secciones.map((seccion) => {
-            const seleccionada = seccion.id === activa;
-            return <li>
-              <a
-                href={seccion.href}
-                aria-current={seleccionada ? 'location' : undefined}
-                class:list={[
-                  'flex min-h-11 items-center justify-center rounded-xl px-2 py-2 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:items-start lg:justify-start lg:px-3 lg:text-left',
-                  seleccionada ? 'bg-brand text-white' : 'text-text-secondary hover:bg-brand-muted hover:text-brand',
-                ]}
-              >
-                <span>
-                  <span class="block text-xs font-semibold sm:text-sm">{seccion.etiqueta}</span>
-                  <span class="mt-0.5 hidden text-xs opacity-80 lg:block">{seccion.detalle}</span>
-                </span>
-              </a>
-            </li>;
-          })}
+  {ruta.length > 0 && <nav aria-label="Ruta de investigación" class="mb-4 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap text-xs text-text-muted">
+    {ruta.map((paso, index) => <span class="inline-flex shrink-0 items-center gap-2">
+      {index > 0 && <span aria-hidden="true" class="text-border">/</span>}
+      {paso.href ? <a class="max-w-[15rem] truncate hover:text-brand hover:underline" href={paso.href}>{paso.etiqueta}</a> : <span aria-current={paso.actual ? 'page' : undefined} class:list={["max-w-[15rem] truncate", paso.actual && 'font-semibold text-text-primary']}>{paso.etiqueta}</span>}
+    </span>)}
+  </nav>}
+  <div class="grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
+    <aside class="sticky top-16 z-30 h-fit lg:top-20 lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto">
+      <nav aria-label="Navegación global de investigación" class="rounded-2xl border border-border bg-surface-raised p-3 lg:p-4">
+        <p class="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Investigación</p>
+        <ul class="grid grid-cols-3 gap-1.5 lg:grid-cols-1">
+          {catalogos.map((item) => <li><a href={item.href} aria-current={item.id === activa ? 'page' : undefined} class:list={['flex min-h-10 items-center rounded-lg px-2.5 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand', item.id === activa ? 'bg-brand text-white' : 'text-text-secondary hover:bg-brand-muted hover:text-brand']}><span>{item.etiqueta}</span><span class="ml-auto hidden text-[11px] font-normal opacity-75 lg:block">{item.detalle}</span></a></li>)}
         </ul>
+
+        <slot name="filtros" />
+
+        {arbol.length > 0 && <div class="mt-4 border-t border-border pt-3">
+          <p class="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-text-muted">Explorar estructura</p>
+          <div class="space-y-1">
+            {arbol.map((subsistema) => <details class="group rounded-lg" open={ramaActiva(subsistema)}>
+              <summary class="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold text-text-primary hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+                <span aria-hidden="true" class="text-brand transition-transform group-open:rotate-90">›</span><span class="min-w-0 flex-1 truncate">{subsistema.nombre}</span>
+              </summary>
+              {subsistema.proyectos?.length ? <ul class="ml-3 border-l border-border pl-2">
+                <li><a href={subsistema.href} aria-current={actual === subsistema.href ? 'page' : undefined} class="block rounded-lg px-2 py-1.5 text-xs font-semibold text-brand hover:bg-brand-muted/50">Abrir subsistema →</a></li>
+                {subsistema.proyectos.map((proyecto) => <li class="py-0.5">
+                  <a href={proyecto.href} aria-current={actual === proyecto.href ? 'page' : undefined} class="block rounded-lg px-2 py-1.5 text-sm font-medium leading-snug text-text-secondary hover:bg-brand-muted/50 hover:text-brand">{proyecto.titulo}</a>
+                  <details class="group/proyecto ml-1 rounded-lg" open={proyecto.experimentos?.some(e => e.href === actual)}>
+                    <summary class="flex min-h-8 cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-1 text-xs text-text-muted hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"><span aria-hidden="true" class="text-brand transition-transform group-open/proyecto:rotate-90">›</span>Experimentos ({proyecto.experimentos?.length || 0})</summary>
+                    {proyecto.experimentos?.length ? <ul class="ml-3 border-l border-border pl-2">{proyecto.experimentos.map((experimento) => <li><a href={experimento.href} aria-current={actual === experimento.href ? 'page' : undefined} class="block rounded-lg px-2 py-1.5 text-xs leading-snug text-text-muted hover:bg-brand-muted/50 hover:text-brand">{experimento.titulo}</a></li>)}</ul> : <p class="px-7 pb-2 text-xs text-text-muted">Sin experimentos publicados</p>}
+                  </details>
+                </li>)}
+              </ul> : <><a href={subsistema.href} class="block rounded-lg px-7 pb-2 text-xs font-semibold text-brand">Abrir subsistema</a><p class="px-7 pb-2 text-xs text-text-muted">Sin proyectos publicados</p></>}
+            </details>)}
+          </div>
+        </div>}
       </nav>
       {indice.length > 0 && <nav data-research-outline aria-label="Índice de la ficha" class="mt-3 rounded-2xl border border-border bg-surface-raised p-3 lg:p-4">
-        <p class="hidden px-3 pb-2 text-xs font-semibold uppercase tracking-widest text-text-muted lg:block">En esta ficha</p>
-        <details class="lg:hidden">
-          <summary class="cursor-pointer list-none rounded-lg px-3 py-2 text-sm font-semibold text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-            Ir a sección <span aria-hidden="true">·</span> <span data-current-section>{indice[0].etiqueta}</span> <span aria-hidden="true" class="ml-1 text-brand">⌄</span>
-          </summary>
-          <ul class="mt-2 grid gap-1 border-t border-border pt-2">
-            {indice.map((item) => <li><a data-section-link data-section-label={item.etiqueta} href={'#' + item.id} class="block rounded-md px-3 py-2 text-sm text-text-muted hover:bg-brand-muted hover:text-brand">{item.etiqueta}</a></li>)}
-          </ul>
+        <p class="hidden px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-text-muted lg:block">En esta ficha</p>
+        <details class="lg:hidden"><summary class="cursor-pointer list-none rounded-lg px-2 py-2 text-sm font-semibold text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">Ir a sección · <span data-current-section>{indice[0].etiqueta}</span> <span aria-hidden="true" class="ml-1 text-brand">⌄</span></summary>
+          <ul class="mt-2 grid gap-1 border-t border-border pt-2">{indice.map((item) => <li><a data-section-link data-section-label={item.etiqueta} href={'#' + item.id} class="block rounded-md px-3 py-2 text-sm text-text-muted hover:bg-brand-muted hover:text-brand">{item.etiqueta}</a></li>)}</ul>
         </details>
-        <ul class="hidden gap-1 lg:grid">
-          {indice.map((item) => <li><a data-section-link data-section-label={item.etiqueta} href={'#' + item.id} class="block rounded-r-md border-l-2 border-transparent py-1.5 pl-3 text-sm text-text-muted hover:border-brand/40 hover:text-brand">{item.etiqueta}</a></li>)}
-        </ul>
+        <ul class="hidden gap-1 lg:grid">{indice.map((item) => <li><a data-section-link data-section-label={item.etiqueta} href={'#' + item.id} class="block rounded-r-md border-l-2 border-transparent py-1.5 pl-3 text-sm text-text-muted hover:border-brand/40 hover:text-brand">{item.etiqueta}</a></li>)}</ul>
       </nav>}
     </aside>
 
-    <div class="min-w-0">
-      <section aria-label="Ubicación en la estructura de investigación" class="mb-8 rounded-2xl border border-brand/20 bg-brand-muted/30 p-4 sm:p-5">
-        <p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Ruta de investigación</p>
-        <ol class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2">
-          {ruta.map((paso, index) => (
-            <li class="flex min-w-0 items-center gap-2">
-              {index > 0 && <span aria-hidden="true" class="text-text-muted">→</span>}
-              <div class:list={[
-                'min-w-0 rounded-lg border px-3 py-2',
-                paso.actual ? 'border-brand bg-surface-raised shadow-sm' : 'border-border bg-surface-raised/70',
-              ]}>
-                <span class="block text-[10px] font-semibold uppercase tracking-wide text-text-muted">{paso.nivel}</span>
-                {paso.href
-                  ? <a class="block max-w-[16rem] truncate text-sm font-medium text-brand underline-offset-4 hover:underline" href={paso.href}>{paso.etiqueta}</a>
-                  : <span aria-current={paso.actual ? 'step' : undefined} class="block max-w-[16rem] truncate text-sm font-medium text-text-primary">{paso.etiqueta}</span>}
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <slot />
-    </div>
+    <div class="min-w-0"><slot /></div>
   </div>
 </div>
 
@@ -87,53 +76,33 @@ const secciones: { id: Seccion; etiqueta: string; href: string; detalle: string 
   const outline = document.querySelector<HTMLElement>('[data-research-outline]');
   const progress = document.querySelector<HTMLElement>('[data-reading-progress]');
   const progressBar = progress?.parentElement;
-
   if (outline) {
     const links = Array.from(outline.querySelectorAll<HTMLAnchorElement>('a[data-section-link]'));
-    const targets = [...new Set(links
-      .map((link) => document.getElementById(new URL(link.href).hash.slice(1)))
-      .filter((target): target is HTMLElement => target instanceof HTMLElement))];
+    const targets = [...new Set(links.map((link) => document.getElementById(new URL(link.href).hash.slice(1))).filter((target): target is HTMLElement => target instanceof HTMLElement))];
     const currentLabels = outline.querySelectorAll('[data-current-section]');
-
     const setCurrent = (id: string) => {
       const current = links.find((link) => new URL(link.href).hash.slice(1) === id);
       if (!current) return;
       links.forEach((link) => {
         const selected = link.dataset.sectionLabel === current.dataset.sectionLabel;
-        if (selected) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-        link.classList.toggle('text-brand', selected);
-        link.classList.toggle('font-semibold', selected);
-        link.classList.toggle('border-brand', selected);
-        link.classList.toggle('border-transparent', !selected);
+        if (selected) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
+        link.classList.toggle('text-brand', selected); link.classList.toggle('font-semibold', selected);
+        link.classList.toggle('border-brand', selected); link.classList.toggle('border-transparent', !selected);
       });
       currentLabels.forEach((label) => { label.textContent = current.dataset.sectionLabel || ''; });
     };
-
     if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver((entries) => {
-        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (visible) setCurrent(visible.target.id);
-      }, { rootMargin: '-12% 0px -72% 0px', threshold: 0 });
+      const observer = new IntersectionObserver((entries) => { const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if (visible) setCurrent(visible.target.id); }, { rootMargin: '-12% 0px -72% 0px', threshold: 0 });
       targets.forEach((target) => observer.observe(target));
     }
     if (targets.length) setCurrent(targets[0].id);
-
-    outline.querySelectorAll<HTMLAnchorElement>('details a[data-section-link]').forEach((link) => {
-      link.addEventListener('click', () => outline.querySelector('details')?.removeAttribute('open'));
-    });
+    outline.querySelectorAll<HTMLAnchorElement>('details a[data-section-link]').forEach((link) => link.addEventListener('click', () => outline.querySelector('details')?.removeAttribute('open')));
   }
-
   const updateProgress = () => {
     if (!progress || !progressBar) return;
     const max = document.documentElement.scrollHeight - window.innerHeight;
     const percent = max > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100))) : 0;
-    progress.style.width = `${percent}%`;
-    progressBar.setAttribute('aria-valuenow', String(percent));
+    progress.style.width = `${percent}%`; progressBar.setAttribute('aria-valuenow', String(percent));
   };
-  if (progress && progressBar) {
-    window.addEventListener('scroll', updateProgress, { passive: true });
-    window.addEventListener('resize', updateProgress);
-    updateProgress();
-  }
+  if (progress && progressBar) { window.addEventListener('scroll', updateProgress, { passive: true }); window.addEventListener('resize', updateProgress); updateProgress(); }
 </script>

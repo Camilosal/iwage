@@ -20,6 +20,9 @@ export const meliponas: BrandConfig = {
     mono: "'JetBrains Mono', ui-monospace, monospace",
   },
   nav: [
+    { label: 'Tienda', href: '/meliponas/tienda' },
+    { label: 'Proyectos', href: '/meliponas/proyectos' },
+    { label: 'Polinización', href: '/meliponas/polinizacion' },
     {
       label: 'Conocimiento',
       href: '/meliponas/investigacion',
@@ -33,9 +36,6 @@ export const meliponas: BrandConfig = {
       label: 'Más',
       href: '/meliponas/tienda',
       children: [
-        { label: 'Tienda', href: '/meliponas/tienda' },
-        { label: 'Polinización', href: '/meliponas/polinizacion' },
-        { label: 'Proyectos', href: '/meliponas/proyectos' },
         { label: 'Quiénes Somos', href: '/meliponas/nosotros' },
         { label: 'Ayuda', href: '/meliponas/ayuda' },
         { label: 'Legal y Políticas', href: '/legal/' },

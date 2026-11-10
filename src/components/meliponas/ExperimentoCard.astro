@@ -5,9 +5,10 @@ import { ESTADO_CARTERA_EXPERIMENTO, formatFecha, rutaExperimento, type Experime
 interface Props {
   experimento: Experimento;
   compacto?: boolean;
+  imagenFallback?: string;
 }
 
-const { experimento: exp, compacto = false } = Astro.props;
+const { experimento: exp, compacto = false, imagenFallback = '/images/hero-meliponas.webp' } = Astro.props;
 const href = rutaExperimento(exp);
 const estado = exp.estado ? ESTADO_CARTERA_EXPERIMENTO[exp.estado] : null;
 const nivel = {
@@ -23,11 +24,9 @@ const lineas = (exp.lineas_investigacion ?? []).map((codigo) =>
 ---
 
 <article class="group h-full overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-lg">
-  {exp.imagen?.url && (
-    <div class="aspect-[16/8] overflow-hidden bg-brand-muted">
-      <img src={exp.imagen.url} alt={exp.imagen.alt || exp.titulo} loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-    </div>
-  )}
+  <div class="aspect-[16/8] overflow-hidden bg-brand-muted">
+    <img src={exp.imagen?.url || imagenFallback} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} width="640" height="320" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+  </div>
   <div class="p-5 md:p-6">
     <div class="mb-3 flex flex-wrap items-center gap-2">
       {estado && <span class={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${estado.class}`}>{estado.label}</span>}

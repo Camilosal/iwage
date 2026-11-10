@@ -1,25 +1,25 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
-import { getAntecedentesParaDestino } from '@/lib/granja-experimentos';
+import { getAntecedentesParaDestino, getExperimentos, rutaExperimento } from '@/lib/granja-experimentos';
 import { getSubsistemas } from '@/lib/granja-sistema';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
-import Icon from '@/components/shared/Icon.astro';
-const [{ data: proyectos, fallo }, antecedentes, subsistemasInfo] = await Promise.all([
+const [{ data: proyectos, fallo }, antecedentes, subsistemasInfo, ensayosCMS] = await Promise.all([
   getProyectos(),
   getAntecedentesParaDestino('/granja/proyectos'),
   getSubsistemas(),
+  getExperimentos({ pageSize: 100 }),
 ]);
 const hero = await getHeroBySlug('/granja/proyectos');
 const subsistemas = [...new Map(proyectos.flatMap(p => [p.subsistema_principal, ...(p.subsistemas_relacionados || [])].filter((s): s is { slug: string; nombre: string } => !!s).map(s => [s.slug, s.nombre] as const))).entries()];
-const conteoProyectosPorSubsistema = new Map(subsistemasInfo.map(s => [s.slug, proyectos.filter(p => p.subsistema_principal?.slug === s.slug || p.subsistemas_relacionados?.some(rel => rel.slug === s.slug)).length]));
 const sub = Astro.url.searchParams.get('subsistema') || '';
 const estado = Astro.url.searchParams.get('estado') || '';
+const q = Astro.url.searchParams.get('q')?.trim() || '';
 const subFiltro = subsistemas.some(([id]) => id === sub) ? sub : '';
 const estadoFiltro = Object.hasOwn(estadosProyecto, estado) ? estado : '';
-const visibles = proyectos.filter(p => (!subFiltro || p.subsistema_principal?.slug === subFiltro || p.subsistemas_relacionados?.some(s => s.slug === subFiltro)) && (!estadoFiltro || p.estado === estadoFiltro));
+const visibles = proyectos.filter(p => (!subFiltro || p.subsistema_principal?.slug === subFiltro || p.subsistemas_relacionados?.some(s => s.slug === subFiltro)) && (!estadoFiltro || p.estado === estadoFiltro) && (!q || `${p.titulo} ${p.resumen || ''} ${p.reto || ''} ${p.objetivo || ''}`.toLocaleLowerCase('es').includes(q.toLocaleLowerCase('es'))));
 const resumenEstados = Object.entries(estadosProyecto).map(([estado, etiqueta]) => ({ etiqueta, cantidad: visibles.filter(p => p.estado === estado).length }));
 const textoPlano = (texto: string) => texto.replace(/<[^>]*>/g, ' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim();
 const variablesProyecto = [
@@ -27,11 +27,13 @@ const variablesProyecto = [
   ['Fase y estado', 'La fase ordena la cartera. El estado indica si el proyecto está Planificado, En campo o Concluido.'],
   ['Líneas y experimentos', 'Las líneas agrupan dimensiones del reto; los experimentos son pruebas concretas y pueden aparecer después.'],
 ];
-const ruta = [
-  { nivel: 'Nivel 1', etiqueta: 'Subsistemas', href: '/granja/subsistemas' },
-  { nivel: 'Nivel 2', etiqueta: 'Proyectos experimentales', actual: true },
-  { nivel: 'Nivel 3', etiqueta: 'Experimentos', href: '/granja/experimentos' },
-];
+const arbol = subsistemasInfo.map(s => ({
+  nombre: s.nombre, href: s.href,
+  proyectos: proyectos.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({
+    titulo: p.titulo, href: `/granja/proyectos/${p.slug}`,
+    experimentos: ensayosCMS.data.filter(e => e.proyecto_experimental?.slug === p.slug && e.tipo_contenido === 'experimento').map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })),
+  })),
+}));
 ---
 <BrandLayout brand="granja" title="Proyectos experimentales · Iwagé Granja" description="Cartera de investigación aplicada de la Granja Iwagé.">
   <Hero
@@ -44,7 +46,14 @@ const ruta = [
     cta_secundario_texto="Ver experimentos"
     cta_secundario_url="/granja/experimentos"
   />
-  <NavegacionInvestigacion activa="proyectos" ruta={ruta}>
+  <NavegacionInvestigacion activa="proyectos" ruta={[]} arbol={arbol}>
+  <form id="filtros-proyectos" slot="filtros" method="get" class="mt-4 grid gap-3 border-t border-border pt-4">
+    <p class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar y filtrar</p>
+    <label class="grid gap-1 text-xs font-medium text-text-secondary">Buscar<input type="search" name="q" value={q} placeholder="Proyecto o reto" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" /></label>
+    <label class="grid gap-1 text-xs font-medium text-text-secondary">Subsistema<select name="subsistema" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"><option value="">Todos</option>{subsistemas.map(([id, nombre]) => <option value={id} selected={subFiltro === id}>{nombre}</option>)}</select></label>
+    <label class="grid gap-1 text-xs font-medium text-text-secondary">Estado<select name="estado" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"><option value="">Todos</option>{Object.entries(estadosProyecto).map(([id, nombre]) => <option value={id} selected={estadoFiltro === id}>{nombre}</option>)}</select></label>
+    <button class="min-h-10 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white" type="submit">Aplicar filtros</button><a href="/granja/proyectos" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar</a>
+  </form>
   <main class="min-w-0">
     <section aria-labelledby="guia-proyectos" class="mb-8">
       <div class="max-w-3xl"><p class="text-xs font-semibold uppercase tracking-widest text-brand">Cómo leer la cartera</p><h2 id="guia-proyectos" class="mt-2 text-2xl font-bold text-text-primary">Del reto amplio a una prueba concreta</h2><p class="mt-2 text-sm leading-relaxed text-text-secondary">Un proyecto puede tener líneas de investigación y seguir visible aunque todavía no publique experimentos.</p></div>
@@ -57,28 +66,13 @@ const ruta = [
         ].map(([etiqueta, cantidad]) => <div><dt class="text-xs text-text-muted">{etiqueta}</dt><dd class="mt-1 text-xl font-bold text-text-primary">{cantidad}</dd></div>)}</dl>
       </div>
     </section>
-    {subsistemasInfo.length > 0 && <section class="mt-8" aria-labelledby="explorar-subsistemas">
-      <h2 id="explorar-subsistemas" class="text-lg font-semibold">Empieza por un subsistema</h2>
-      <p class="mt-1 text-sm text-text-secondary">Cada subsistema reúne sus proyectos; dentro de cada proyecto encontrarás sus líneas y experimentos.</p>
-      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {subsistemasInfo.map(s => <a href={s.href} class="group flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-raised p-4 transition-colors hover:border-brand/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-          <span class="font-medium text-text-primary group-hover:text-brand">{s.nombre}</span>
-          <span class="shrink-0 text-xs text-text-muted">{fallo ? 'Abrir →' : `${conteoProyectosPorSubsistema.get(s.slug) || 0} ${(conteoProyectosPorSubsistema.get(s.slug) || 0) === 1 ? 'proyecto' : 'proyectos'} →`}</span>
-        </a>)}
-      </div>
-    </section>}
-    <form id="filtros-proyectos" method="get" class="flex flex-wrap gap-4 items-end my-8">
-      <label class="grid gap-1">Subsistema<select name="subsistema" class="border rounded p-2"><option value="">Todos</option>{subsistemas.map(([id, nombre]) => <option value={id} selected={subFiltro === id}>{nombre}</option>)}</select></label>
-      <label class="grid gap-1">Estado<select name="estado" class="border rounded p-2"><option value="">Todos</option>{Object.entries(estadosProyecto).map(([id, nombre]) => <option value={id} selected={estadoFiltro === id}>{nombre}</option>)}</select></label>
-      <button class="bg-brand text-white rounded px-4 py-2" type="submit">Filtrar</button><a href="/granja/proyectos" class="underline">Limpiar filtros</a>
-    </form>
     {fallo ? <p role="status">No fue posible cargar los proyectos en este momento.</p> : visibles.length === 0 ? <p role="status">No hay proyectos para los filtros seleccionados.</p> : <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">{visibles.map(p => {
-      const cantidadExperimentos = (p.experimentos || []).filter(e => e.tipo_contenido === 'experimento').length;
+      const cantidadExperimentos = ensayosCMS.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental?.slug === p.slug).length;
       const cantidadLineas = p.lineas_investigacion?.length || 0;
       const imagenSubsistema = subsistemasInfo.find(s => s.slug === p.subsistema_principal?.slug)?.imagen;
-      const imagen = p.imagen?.url ?? imagenSubsistema?.url;
+      const imagen = p.imagen?.url ?? imagenSubsistema?.url ?? '/images/hero-granja.webp';
       return <a class="group block overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" href={'/granja/proyectos/' + p.slug}>
-        {imagen ? <img src={imagen} alt={p.imagen?.alt || imagenSubsistema?.alt || p.titulo} class="h-44 w-full object-cover" loading="lazy" /> : <div class="flex h-28 items-center justify-center bg-brand-muted text-brand"><Icon name="flask-conical" class="h-8 w-8" /></div>}
+        <img src={imagen} alt={p.imagen?.url || imagenSubsistema?.url ? (p.imagen?.alt || imagenSubsistema?.alt || p.titulo) : ''} width="640" height="360" class="aspect-[16/8] w-full object-cover" loading="lazy" />
         <div class="p-6">
         <p class="text-sm text-brand">Fase {p.fase} · {estadosProyecto[p.estado]}</p>
         <h2 class="mt-2 text-xl font-bold text-text-primary group-hover:text-brand">{p.titulo}</h2>

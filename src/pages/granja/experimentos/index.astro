@@ -15,16 +15,19 @@ const ensayos = resultado.data.filter(e => e.tipo_contenido === 'experimento' &&
 const subsistemas = [...new Map(cartera.data.flatMap(p => p.subsistema_principal ? [[p.subsistema_principal.slug, p.subsistema_principal.nombre] as const] : [])).entries()];
 const sub = Astro.url.searchParams.get('subsistema') || '';
 const estado = Astro.url.searchParams.get('estado') || '';
+const q = Astro.url.searchParams.get('q')?.trim() || '';
 const subFiltro = subsistemas.some(([id]) => id === sub) ? sub : '';
 const estadoFiltro = Object.hasOwn(estadosProyecto, estado) ? estado : '';
-const visibles = ensayos.filter(e => (!estadoFiltro || e.estado === estadoFiltro) && (!subFiltro || proyectos.get(e.proyecto_experimental!.slug)?.subsistema_principal?.slug === subFiltro));
+const visibles = ensayos.filter(e => (!estadoFiltro || e.estado === estadoFiltro) && (!subFiltro || proyectos.get(e.proyecto_experimental!.slug)?.subsistema_principal?.slug === subFiltro) && (!q || `${e.titulo} ${e.extracto || ''} ${e.pregunta || ''} ${e.proyecto_experimental?.titulo || ''}`.toLocaleLowerCase('es').includes(q.toLocaleLowerCase('es'))));
 const resumenEstados = Object.entries(estadosProyecto).map(([estado, etiqueta]) => ({ etiqueta, cantidad: visibles.filter(e => e.estado === estado).length }));
 const hero = await getHeroBySlug('/granja/experimentos');
-const ruta = [
-  { nivel: 'Nivel 1', etiqueta: 'Subsistemas', href: '/granja/subsistemas' },
-  { nivel: 'Nivel 2', etiqueta: 'Proyectos experimentales', href: '/granja/proyectos' },
-  { nivel: 'Nivel 3', etiqueta: 'Experimentos', actual: true },
-];
+const arbol = subsistemasCMS.map(s => ({
+  nombre: s.nombre, href: `/granja/sistema/${s.slug}`,
+  proyectos: cartera.data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({
+    titulo: p.titulo, href: `/granja/proyectos/${p.slug}`,
+    experimentos: ensayos.filter(e => e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })),
+  })),
+}));
 const gruposFicha = [
   {
     titulo: 'Contexto y pregunta',
@@ -120,7 +123,14 @@ const viasApoyo = [
     cta_secundario_texto="Ver proyectos"
     cta_secundario_url="/granja/proyectos"
   />
-  <NavegacionInvestigacion activa="experimentos" ruta={ruta}>
+  <NavegacionInvestigacion activa="experimentos" ruta={[]} arbol={arbol}>
+  <form id="filtros-experimentos" slot="filtros" method="get" class="mt-4 grid gap-3 border-t border-border pt-4">
+    <p class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar y filtrar</p>
+    <label class="grid gap-1 text-xs font-medium text-text-secondary">Buscar<input type="search" name="q" value={q} placeholder="Experimento o pregunta" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" /></label>
+    <label class="grid gap-1 text-xs font-medium text-text-secondary">Subsistema<select name="subsistema" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"><option value="">Todos</option>{subsistemas.map(([id, nombre]) => <option value={id} selected={subFiltro === id}>{nombre}</option>)}</select></label>
+    <label class="grid gap-1 text-xs font-medium text-text-secondary">Estado<select name="estado" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"><option value="">Todos</option>{Object.entries(estadosProyecto).map(([id, nombre]) => <option value={id} selected={estadoFiltro === id}>{nombre}</option>)}</select></label>
+    <button class="min-h-10 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white" type="submit">Aplicar filtros</button><a href="/granja/experimentos" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar filtros</a>
+  </form>
   <main class="min-w-0">
     <p class="mt-4 max-w-3xl text-sm leading-relaxed text-text-secondary">Este índice reúne ensayos con pregunta y proyecto padre definidos. Los estudios documentales aparecen como antecedentes en las fichas relacionadas.</p>
     <section aria-label="Resumen de experimentos de la selección actual" class="mt-5 rounded-xl border border-border bg-surface-raised p-4">
@@ -177,20 +187,15 @@ const viasApoyo = [
         </div>
       </details>
     </div>
-    <form method="get" id="filtros-experimentos" class="flex flex-wrap gap-4 items-end my-8">
-      <label class="grid gap-1">Subsistema<select name="subsistema" class="border rounded p-2"><option value="">Todos</option>{subsistemas.map(([id, nombre]) => <option value={id} selected={subFiltro === id}>{nombre}</option>)}</select></label>
-      <label class="grid gap-1">Estado<select name="estado" class="border rounded p-2"><option value="">Todos</option>{Object.entries(estadosProyecto).map(([id, nombre]) => <option value={id} selected={estadoFiltro === id}>{nombre}</option>)}</select></label>
-      <button class="bg-brand text-white rounded px-4 py-2" type="submit">Filtrar</button><a class="underline" href="/granja/experimentos">Limpiar filtros</a>
-    </form>
     {(resultado.fallo || cartera.fallo) ? <p role="status">No fue posible cargar los experimentos en este momento.</p> : visibles.length === 0 ? <p role="status">No hay experimentos publicados para los filtros seleccionados.</p> : <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-6">{visibles.map(exp => {
       const proyectoPadre = exp.proyecto_experimental && proyectos.get(exp.proyecto_experimental.slug);
       const subNombre = proyectoPadre?.subsistema_principal?.nombre;
       const subsistemaInfo = subsistemasCMS.find(s => s.slug === proyectoPadre?.subsistema_principal?.slug);
-      const imagen = exp.imagen?.url ?? proyectoPadre?.imagen?.url ?? subsistemaInfo?.imagen?.url;
+      const imagen = exp.imagen?.url ?? proyectoPadre?.imagen?.url ?? subsistemaInfo?.imagen?.url ?? '/images/hero-granja.webp';
       const apoyoAbierto = costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null;
       const hrefExperimento = rutaExperimento(exp);
       const hrefProyecto = exp.proyecto_experimental ? `/granja/proyectos/${exp.proyecto_experimental.slug}` : '/granja/proyectos';
-      return <article class="overflow-hidden rounded-xl border border-border transition-colors hover:border-brand/50">{imagen && hrefExperimento ? <a href={hrefExperimento} aria-label={`Abrir experimento: ${exp.titulo}`}><img class="h-40 w-full object-cover" src={imagen} alt={exp.imagen?.alt || proyectoPadre?.imagen?.alt || ''} loading="lazy" /></a> : <div class="flex h-40 items-center justify-center bg-surface-sunken"><Icon name="flask-conical" class="h-10 w-10 text-brand/40" /></div>}<div class="p-6"><p class="text-sm text-brand">{exp.estado ? estadosProyecto[exp.estado] : ''}</p><h2 class="text-xl font-bold mt-2"><a class="underline-offset-4 hover:text-brand hover:underline" href={hrefExperimento || undefined}>{exp.titulo} {exp.destacado && <Icon name="star" class="inline-block w-4 h-4" />}</a></h2>{subNombre && <p class="text-sm mt-2 text-text-muted">{subNombre}</p>}<p class="mt-4"><a class="text-sm font-medium text-brand underline-offset-4 hover:underline" href={hrefProyecto}>Proyecto: {exp.proyecto_experimental?.titulo || 'Ver cartera'} →</a></p>{apoyoAbierto && <p class="text-sm text-brand mt-2">Apoyo abierto</p>}{exp.extracto && <p class="mt-3 text-text-secondary">{exp.extracto}</p>}</div></article>;
+      return <article class="overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50">{hrefExperimento ? <a href={hrefExperimento} aria-label={`Abrir experimento: ${exp.titulo}`}><img class="aspect-[16/8] w-full object-cover" width="640" height="320" src={imagen} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} loading="lazy" /></a> : <img class="aspect-[16/8] w-full object-cover" width="640" height="320" src={imagen} alt="" loading="lazy" />}<div class="p-5"><p class="text-sm font-medium text-brand">{exp.estado ? estadosProyecto[exp.estado] || exp.estado : 'Estado sin registrar'}</p><h2 class="mt-2 text-xl font-bold"><a class="underline-offset-4 hover:text-brand hover:underline" href={hrefExperimento || undefined}>{exp.titulo} {exp.destacado && <Icon name="star" class="inline-block h-4 w-4" />}</a></h2>{subNombre && <p class="mt-2 text-sm text-text-muted">{subNombre}</p>}<p class="mt-3"><a class="text-sm font-medium text-brand underline-offset-4 hover:underline" href={hrefProyecto}>Proyecto: {exp.proyecto_experimental?.titulo || 'Ver cartera'} →</a></p>{apoyoAbierto && <p class="mt-2 text-sm font-medium text-brand">Apoyo abierto</p>}<p class="mt-3 line-clamp-3 text-sm leading-relaxed text-text-secondary">{exp.extracto || exp.pregunta || 'La pregunta y el contexto se presentan en la ficha completa.'}</p><a href={hrefExperimento || undefined} class="mt-4 inline-flex min-h-10 items-center rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white">Abrir experimento →</a></div></article>;
     })}</div>}
     <p class="mt-10"><a class="underline text-brand" href="/granja/proyectos">Explorar proyectos experimentales</a></p>
   </main>

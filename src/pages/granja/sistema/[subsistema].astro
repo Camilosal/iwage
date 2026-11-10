@@ -28,9 +28,12 @@ if (!subsystem) {
 }
 
 // Fetch experiments for this subsystem
-const proyectos = (await getProyectos()).data.filter(p => p.subsistema_principal?.slug === slug || p.subsistemas_relacionados?.some(s => s.slug === slug));
+const todosProyectos = (await getProyectos()).data;
+const proyectos = todosProyectos.filter(p => p.subsistema_principal?.slug === slug || p.subsistemas_relacionados?.some(s => s.slug === slug));
 const proyectosPrincipales = new Set(proyectos.filter(p => p.subsistema_principal?.slug === slug).map(p => p.slug));
-const experiments = (await getExperimentos({ pageSize: 100 })).data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental && proyectosPrincipales.has(e.proyecto_experimental.slug));
+const resultadoCompletoExperimentos = await getExperimentos({ pageSize: 100 });
+const experiments = resultadoCompletoExperimentos.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental && proyectosPrincipales.has(e.proyecto_experimental.slug));
+const arbol = subsistemas.map(s => ({ nombre: s.nombre, href: s.href, proyectos: todosProyectos.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: resultadoCompletoExperimentos.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
 const antecedentes = await getAntecedentesParaDestino('/granja/sistema/' + slug);
 
 const linkedArticles = subsystem.bitacoras_relacionadas || [];
@@ -50,8 +53,8 @@ const ruta = [
 const indiceSubsistema = [
   { id: 'proyectos-del-subsistema', etiqueta: 'Proyectos' },
   { id: 'experimentos-del-subsistema', etiqueta: 'Experimentos' },
-  ...(antecedentes.length || linkedArticles.length ? [{ id: 'documentacion-del-subsistema', etiqueta: 'Documentación' }] : []),
-  ...(subsystem.galeria.length ? [{ id: 'galeria-del-subsistema', etiqueta: 'Galería' }] : []),
+  { id: 'documentacion-del-subsistema', etiqueta: 'Documentación' },
+  { id: 'galeria-del-subsistema', etiqueta: 'Galería' },
   { id: 'otros-subsistemas', etiqueta: 'Otros subsistemas' },
 ];
 ---
@@ -72,8 +75,8 @@ const indiceSubsistema = [
               {estado.label}
             </span>
           </div>
-          {subsystem.resumen && <p class="text-lg text-text-secondary leading-relaxed">{subsystem.resumen}</p>}
-          {subsystem.descripcion && subsystem.descripcion !== subsystem.resumen && <p class="mt-2 whitespace-pre-line text-sm text-text-muted leading-relaxed">{subsystem.descripcion}</p>}
+          <p class="text-lg text-text-secondary leading-relaxed">{subsystem.resumen || 'Resumen pendiente de documentar en el CMS.'}</p>
+          <p class="mt-2 whitespace-pre-line text-sm text-text-muted leading-relaxed">{subsystem.descripcion && subsystem.descripcion !== subsystem.resumen ? subsystem.descripcion : 'Descripción ampliada pendiente de documentar en el CMS.'}</p>
         </div>
       </div>
       <dl class="grid grid-cols-2 gap-3 border-t border-border pt-5 sm:grid-cols-4">
@@ -85,7 +88,7 @@ const indiceSubsistema = [
     </div>
   </section>
 
-  <NavegacionInvestigacion activa="subsistemas" ruta={ruta} indice={indiceSubsistema}>
+  <NavegacionInvestigacion activa="subsistemas" ruta={ruta} indice={indiceSubsistema} arbol={arbol}>
   <div class="space-y-8">
   <Section id="proyectos-del-subsistema" bg="sunken" class="!py-12">
     <SectionHeader
@@ -93,10 +96,11 @@ const indiceSubsistema = [
       title={`Proyectos de ${subsystem.nombre.toLowerCase()}`}
       subtitle="Cada proyecto aborda un reto; sus líneas organizan los experimentos y aprendizajes relacionados."
     />
-    {proyectos.length ? <div class="grid md:grid-cols-2 gap-4">{proyectos.map(p => {
-      const cantidadExperimentos = p.experimentos?.filter(e => e.tipo_contenido === 'experimento').length || 0;
+    {proyectos.length ? <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{proyectos.map(p => {
+      const cantidadExperimentos = resultadoCompletoExperimentos.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental?.slug === p.slug).length;
+      const imagenProyecto = p.imagen?.url || subsystem.imagen?.url || '/images/hero-granja.webp';
       return <a class="group block overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50" href={'/granja/proyectos/' + p.slug}>
-        {p.imagen?.url ? <img src={p.imagen.url} alt={p.imagen.alt || p.titulo} class="h-40 w-full object-cover" loading="lazy" /> : <div class="flex h-28 items-center justify-center bg-brand-muted text-brand"><Icon name="flask-conical" class="h-8 w-8" /></div>}
+        <img src={imagenProyecto} alt={p.imagen?.alt || subsystem.imagen?.alt || p.titulo} width="640" height="360" class="aspect-[16/8] w-full object-cover" loading="lazy" />
         <div class="p-5"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-semibold text-brand">{p.codigo} · Fase {p.fase}</span><span class="rounded-full bg-brand-muted px-2.5 py-1 text-xs text-brand">{estadosProyecto[p.estado]}</span></div>
         <h3 class="mt-3 text-lg font-semibold text-text-primary group-hover:text-brand">{p.titulo}</h3>
         <p class="mt-2 text-sm text-text-secondary">{p.subsistema_principal?.slug === slug ? 'Proyecto principal' : 'Proyecto relacionado'} · {cantidadExperimentos} {cantidadExperimentos === 1 ? 'experimento' : 'experimentos'}</p>
@@ -120,7 +124,7 @@ const indiceSubsistema = [
         {experiments.map((exp, i) => (
           <ScrollReveal delay={i * 80}>
             <article class="group bg-surface-raised rounded-2xl border border-border p-6 md:p-8 shadow-sm hover:shadow-md hover:border-brand/30 transition-all">
-              {exp.imagen?.url && <img src={exp.imagen.url} alt={exp.imagen.alt || exp.titulo} class="mb-5 aspect-[16/7] w-full rounded-xl object-cover" loading="lazy" />}
+              <img src={exp.imagen?.url || '/images/hero-granja.webp'} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} width="960" height="420" class="mb-5 aspect-[16/7] w-full rounded-xl object-cover" loading="lazy" />
               <div class="flex items-start justify-between gap-4 mb-3">
                 <div class="flex items-center gap-3">
                   <div class="w-10 h-10 rounded-lg bg-brand-muted flex items-center justify-center text-brand shrink-0">
@@ -130,9 +134,7 @@ const indiceSubsistema = [
                 </div>
               </div>
               {exp.proyecto_experimental && <p class="mb-3 text-sm text-text-secondary">Proyecto: <a class="font-medium text-brand underline-offset-4 hover:underline" href={'/granja/proyectos/' + exp.proyecto_experimental.slug}>{exp.proyecto_experimental.titulo} →</a></p>}
-              {exp.extracto && (
-                <p class="text-sm text-text-secondary leading-relaxed mb-4">{exp.extracto}</p>
-              )}
+              <p class="text-sm text-text-secondary leading-relaxed mb-4">{exp.extracto || exp.pregunta || 'Resumen pendiente de documentar en la ficha del experimento.'}</p>
               <div class="flex items-center gap-4 text-xs text-text-muted">
                 {exp.fecha && <time>{formatFecha(exp.fecha)}</time>}
                 {exp.tiempo_lectura && <span>{exp.tiempo_lectura} min lectura</span>}
@@ -183,9 +185,9 @@ const indiceSubsistema = [
     )}
   </Section>
 
-  {(antecedentes.length > 0 || linkedArticles.length > 0) && <Section id="documentacion-del-subsistema" class="!py-12"><h2 class="text-2xl font-bold">Documentación del subsistema</h2><ul class="mt-4 space-y-2">{antecedentes.map(a => <li><a class="underline text-brand" href={'/granja/documentacion/' + a.slug}>{a.titulo}</a></li>)}{linkedArticles.map(a => <li><a class="underline text-brand" href={'/granja/bitacora/' + a.slug}>{a.titulo}</a>{a.extracto && <p class="mt-1 text-sm text-text-secondary">{a.extracto}</p>}</li>)}</ul></Section>}
+  <Section id="documentacion-del-subsistema" class="!py-12"><h2 class="text-2xl font-bold">Documentación del subsistema</h2>{antecedentes.length || linkedArticles.length ? <ul class="mt-4 space-y-2">{antecedentes.map(a => <li><a class="underline text-brand" href={'/granja/documentacion/' + a.slug}>{a.titulo}</a></li>)}{linkedArticles.map(a => <li><a class="underline text-brand" href={'/granja/bitacora/' + a.slug}>{a.titulo}</a>{a.extracto && <p class="mt-1 text-sm text-text-secondary">{a.extracto}</p>}</li>)}</ul> : <p class="mt-3 text-sm text-text-muted">Aún no hay documentos ni bitácoras asociados desde el CMS.</p>}</Section>
 
-  {subsystem.galeria.length > 0 && <Section id="galeria-del-subsistema" class="!py-12"><MediaGallery items={subsystem.galeria} title={`Galería de ${subsystem.nombre}`} columns={3} /></Section>}
+  <Section id="galeria-del-subsistema" class="!py-12">{subsystem.galeria.length > 0 ? <MediaGallery items={subsystem.galeria} title={`Galería de ${subsystem.nombre}`} columns={3} /> : <div><h2 class="text-2xl font-bold">Galería audiovisual</h2><p class="mt-3 text-sm text-text-muted">Aún no hay imágenes o videos asociados desde el CMS.</p></div>}</Section>
 
   <!-- Other subsystems -->
   <Section id="otros-subsistemas" bg="sunken" class="!py-12">

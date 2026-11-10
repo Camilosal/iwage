@@ -5,7 +5,7 @@ import Icon from '@/components/shared/Icon.astro';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 import { getSubsistemas } from '@/lib/granja-sistema';
 import { getProyectos } from '@/lib/granja-proyectos';
-import { getExperimentos } from '@/lib/granja-experimentos';
+import { getExperimentos, rutaExperimento } from '@/lib/granja-experimentos';
 import { getHeroBySlug } from '@/lib/heroes';
 
 const [subsistemas, cartera, resultadoExperimentos, hero] = await Promise.all([
@@ -32,11 +32,18 @@ const experimentosPorSubsistema = new Map(subsistemas.map(s => {
   return [s.slug, cantidad] as const;
 }));
 const totalExperimentos = [...experimentosPorSubsistema.values()].reduce((suma, cantidad) => suma + cantidad, 0);
-const ruta = [
-  { nivel: 'Nivel 1', etiqueta: 'Subsistemas', actual: true },
-  { nivel: 'Nivel 2', etiqueta: 'Proyectos experimentales', href: '/granja/proyectos' },
-  { nivel: 'Nivel 3', etiqueta: 'Experimentos', href: '/granja/experimentos' },
-];
+const q = Astro.url.searchParams.get('q')?.trim() || '';
+const estado = Astro.url.searchParams.get('estado') || '';
+const estados = Object.keys(estadoConfig);
+const estadoFiltro = estados.includes(estado) ? estado : '';
+const visibles = subsistemas.filter(s => (!estadoFiltro || s.estado === estadoFiltro) && (!q || `${s.nombre} ${s.resumen || ''} ${s.descripcion || ''}`.toLocaleLowerCase('es').includes(q.toLocaleLowerCase('es'))));
+const arbol = subsistemas.map(s => ({
+  nombre: s.nombre, href: s.href,
+  proyectos: cartera.data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({
+    titulo: p.titulo, href: `/granja/proyectos/${p.slug}`,
+    experimentos: resultadoExperimentos.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })),
+  })),
+}));
 ---
 
 <BrandLayout brand="granja" title="Subsistemas · Iwagé Granja" description="Explora las funciones permanentes de la granja y los proyectos experimentales que se conectan con cada subsistema.">
@@ -51,7 +58,13 @@ const ruta = [
     cta_secundario_url="/granja/proyectos"
   />
 
-  <NavegacionInvestigacion activa="subsistemas" ruta={ruta}>
+  <NavegacionInvestigacion activa="subsistemas" ruta={[]} arbol={arbol}>
+    <form id="filtros-subsistemas" slot="filtros" method="get" class="mt-4 grid gap-3 border-t border-border pt-4">
+      <p class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar y filtrar</p>
+      <label class="grid gap-1 text-xs font-medium text-text-secondary">Buscar<input type="search" name="q" value={q} placeholder="Subsistema" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" /></label>
+      <label class="grid gap-1 text-xs font-medium text-text-secondary">Estado<select name="estado" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm"><option value="">Todos</option>{Object.entries(estadoConfig).map(([id, item]) => <option value={id} selected={estadoFiltro === id}>{item.etiqueta}</option>)}</select></label>
+      <button class="min-h-10 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white" type="submit">Aplicar filtros</button><a href="/granja/subsistemas" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar</a>
+    </form>
     <main class="min-w-0">
       <section aria-labelledby="guia-subsistemas" class="mb-8">
         <div class="max-w-3xl">
@@ -75,17 +88,17 @@ const ruta = [
       <section id="catalogo-subsistemas" aria-labelledby="titulo-catalogo-subsistemas" class="scroll-mt-24">
         <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div><p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Catálogo</p><h2 id="titulo-catalogo-subsistemas" class="mt-1 text-2xl font-bold text-text-primary">Las funciones que componen Iwagé</h2></div>
-          <p class="text-sm text-text-muted">{subsistemas.length} {subsistemas.length === 1 ? 'subsistema' : 'subsistemas'} · {cartera.data.length} {cartera.data.length === 1 ? 'proyecto' : 'proyectos'} · {totalExperimentos} {totalExperimentos === 1 ? 'experimento' : 'experimentos'}</p>
+          <p class="text-sm text-text-muted">{visibles.length} de {subsistemas.length} subsistemas · {cartera.data.length} proyectos · {totalExperimentos} experimentos</p>
         </div>
 
-        {subsistemas.length > 0 ? <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {subsistemas.map(subsistema => {
+        {visibles.length > 0 ? <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {visibles.map(subsistema => {
             const estado = estadoConfig[subsistema.estado] || estadoConfig.diseno;
             const proyectos = proyectosPorSubsistema.get(subsistema.slug) || [];
             const cantidadExperimentos = experimentosPorSubsistema.get(subsistema.slug) || 0;
             return <a href={subsistema.href} class="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface-raised transition-[border-color,box-shadow] hover:border-brand/40 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
               <div class="relative flex aspect-[16/8] items-center justify-center overflow-hidden bg-brand-muted text-brand">
-                {subsistema.imagen?.url ? <img src={subsistema.imagen.url} alt={subsistema.imagen.alt || ''} class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" /> : <Icon name={subsistema.icon} class="h-12 w-12" />}
+                <img src={subsistema.imagen?.url || '/images/hero-granja.webp'} alt={subsistema.imagen?.url ? (subsistema.imagen.alt || subsistema.nombre) : ''} width="640" height="320" class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
               </div>
               <div class="flex flex-1 flex-col p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -102,7 +115,7 @@ const ruta = [
               </div>
             </a>;
           })}
-        </div> : <p role="status" class="rounded-xl border border-dashed border-border p-6 text-text-secondary">Aún no hay subsistemas publicados en el CMS.</p>}
+        </div> : <p role="status" class="rounded-xl border border-dashed border-border p-6 text-text-secondary">No hay subsistemas que coincidan con esta búsqueda y selección.</p>}
       </section>
     </main>
   </NavegacionInvestigacion>

@@ -19,6 +19,7 @@ const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const lee = (p) => readFileSync(join(RAIZ, p), 'utf8');
 const NAV = lee('src/config/brands/granja.ts');
 const EXP_IDX = lee('src/pages/granja/experimentos/index.astro');
+const NAV_RESEARCH = lee('src/components/granja/NavegacionInvestigacion.astro');
 const EXP_JS = lee('src/lib/experimento-filters.ts');
 const BIT_JS = lee('src/lib/bitacora-filters.ts');
 const BIT_ASIDE = lee('src/components/brand/BitacoraSidebar.astro');
@@ -31,8 +32,9 @@ describe('navegación granja + sidebars móvil/PC', () => {
   });
 
   it('los filtros de experimentos están en el flujo y se pueden usar en móvil', () => {
-    assert.ok(EXP_IDX.includes('<form method="get"'));
-    assert.ok(EXP_IDX.includes('flex-wrap') && EXP_IDX.includes('name="subsistema"') && EXP_IDX.includes('name="estado"'));
+    assert.ok(EXP_IDX.includes('slot="filtros"') && EXP_IDX.includes('method="get"'));
+    assert.ok(NAV_RESEARCH.includes('<slot name="filtros"'), 'el componente global debe montar los filtros en la barra lateral');
+    assert.ok(EXP_IDX.includes('min-h-10') && EXP_IDX.includes('name="subsistema"') && EXP_IDX.includes('name="estado"'));
   });
 
   it('los filtros conservan sus valores en la URL', () => {

@@ -10,6 +10,7 @@ import { getBitacoraBySlug, type EntradaBitacora } from '@/lib/bitacora';
 import { ESTADO_CARTERA_EXPERIMENTO, getExperimentos, PROYECTO_MELIPONARIO_SLUG, rutaExperimento, type Experimento } from '@/lib/granja-experimentos';
 import { getProyectos } from '@/lib/granja-proyectos';
 import { renderMarkdown } from '@/lib/render-markdown';
+import ModalFormasApoyo from '@/components/granja/ModalFormasApoyo.astro';
 
 const whatsapp = getBrand('meliponas').whatsapp;
 const [cartera, resultadoExperimentos] = await Promise.all([
@@ -107,7 +108,7 @@ function resumenEvidencia(experimento: Experimento) {
               <span aria-hidden="true">/</span><span>{proyecto.codigo}</span>
             </p>
             <h1 class="max-w-3xl text-4xl font-bold leading-tight tracking-tight md:text-5xl">{proyecto.titulo}</h1>
-            <p class="mt-5 max-w-2xl text-base leading-relaxed text-dark-text/75 md:text-lg">{proyecto.resumen}</p>
+            <p class="mt-5 max-w-2xl text-base leading-relaxed text-dark-text/75 md:text-lg">{proyecto.resumen || 'Resumen pendiente de documentar en el CMS.'}</p>
             <div class="mt-6 flex flex-wrap items-center gap-2 text-sm">
               <span class="rounded-full border border-white/20 px-3 py-1.5">Fase {proyecto.fase}</span>
               {estadoProyecto && <span class={`rounded-full px-3 py-1.5 font-semibold ${estadoProyecto.class}`}>{estadoProyecto.label}</span>}
@@ -121,15 +122,13 @@ function resumenEvidencia(experimento: Experimento) {
               </a>
             </div>
           </div>
-          {proyecto.imagen?.url ? (
-            <img src={proyecto.imagen.url} alt={proyecto.imagen.alt || proyecto.titulo} class="aspect-[4/3] w-full rounded-2xl object-cover shadow-xl" />
-          ) : (
-            <div class="flex aspect-[4/3] items-center justify-center rounded-2xl border border-white/10 bg-white/5" aria-hidden="true">
-              <Icon name="hexagon" class="h-24 w-24 text-accent/70" />
-            </div>
-          )}
+          <img src={proyecto.imagen?.url || '/images/hero-meliponas.webp'} alt={proyecto.imagen?.url ? (proyecto.imagen.alt || proyecto.titulo) : ''} width="960" height="720" class="aspect-[4/3] w-full rounded-2xl object-cover shadow-xl" />
         </div>
       </header>
+
+      <div class="mx-auto max-w-7xl px-5 pt-6 md:px-8">
+        <ModalFormasApoyo entidad="proyecto" slug={proyecto.slug} titulo={proyecto.titulo} marca="meliponas" />
+      </div>
 
       <Section bg="brand-muted" compact>
         <nav aria-label="Recorrido de investigación" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -155,11 +154,11 @@ function resumenEvidencia(experimento: Experimento) {
         <div class="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(16rem,0.75fr)]">
           <article class="rounded-2xl border border-border bg-surface-raised p-5 md:p-7">
             <p class="text-xs font-semibold uppercase tracking-[0.16em] text-accent">El reto</p>
-            <div class="article-body mt-3 max-w-4xl text-lg leading-relaxed text-text-primary" set:html={renderMarkdown(proyecto.reto)}></div>
+            {proyecto.reto ? <div class="article-body mt-3 max-w-4xl text-lg leading-relaxed text-text-primary" set:html={renderMarkdown(proyecto.reto)}></div> : <p class="mt-3 text-sm text-text-muted">Reto pendiente de documentar en el CMS.</p>}
           </article>
           <article class="rounded-2xl border border-border bg-brand p-5 text-white md:p-7">
             <p class="text-xs font-semibold uppercase tracking-[0.16em] text-white/65">Objetivo</p>
-            <div class="article-body mt-3 leading-relaxed text-white/90" set:html={renderMarkdown(proyecto.objetivo)}></div>
+            {proyecto.objetivo ? <div class="article-body mt-3 leading-relaxed text-white/90" set:html={renderMarkdown(proyecto.objetivo)}></div> : <p class="mt-3 text-sm text-white/70">Objetivo pendiente de documentar en el CMS.</p>}
           </article>
         </div>
         <div class="mt-4 grid gap-3 sm:grid-cols-2">
@@ -169,6 +168,7 @@ function resumenEvidencia(experimento: Experimento) {
               <span><span class="block text-[10px] font-semibold uppercase tracking-wider text-text-muted">Criterio compartido</span><span class="mt-1 block text-sm font-medium text-text-primary">{criterio}</span></span>
             </article>
           ))}
+          {!proyecto.criterios_exito?.length && <p class="rounded-xl border border-dashed border-border p-4 text-sm text-text-muted">Criterios compartidos pendientes de documentar en el CMS.</p>}
         </div>
       </Section>
 
@@ -235,37 +235,20 @@ function resumenEvidencia(experimento: Experimento) {
               const href = rutaExperimento(experimento);
               const evidencia = resumenEvidencia(experimento);
               const pregunta = normalizarTexto(experimento.pregunta || experimento.extracto || 'La pregunta de investigación se publicará en esta ficha.');
-              const criterio = normalizarTexto(experimento.criterio_exito || 'Criterio de éxito pendiente de publicar.');
               const indicadores = (experimento.indicadores || []).filter(Boolean);
+              const imagen = experimento.imagen?.url || proyecto.imagen?.url || '/images/hero-meliponas.webp';
               return (
-                <article id={idExperimento(experimento.codigo, experimento.slug)} class="scroll-mt-28 rounded-2xl border border-border bg-surface-raised p-5 shadow-sm md:p-6">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-mono text-xs font-semibold tracking-wider text-accent">{experimento.codigo || 'Experimento'}</span>
-                    {estado && <span class={`rounded-full px-2.5 py-1 text-xs font-semibold ${estado.class}`}>{estado.label}</span>}
+                <article id={idExperimento(experimento.codigo, experimento.slug)} class="scroll-mt-28 overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-sm transition hover:border-brand/40 hover:shadow-md">
+                  <a href={href || '/meliponas/investigacion/experimentos'} aria-label={`Abrir experimento: ${experimento.titulo}`} class="block aspect-[16/7] overflow-hidden bg-surface-sunken"><img src={imagen} alt={experimento.imagen?.alt || proyecto.imagen?.alt || ''} width="960" height="420" class="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]" loading="lazy" /></a>
+                  <div class="p-5 md:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2"><span class="font-mono text-xs font-semibold tracking-wider text-accent">{experimento.codigo || 'Experimento'}</span>{estado && <span class={`rounded-full px-2.5 py-1 text-xs font-semibold ${estado.class}`}>{estado.label}</span>}</div>
+                    <h3 class="mt-3 text-xl font-bold leading-snug text-text-primary">{href ? <a href={href} class="hover:text-brand hover:underline">{experimento.titulo}</a> : experimento.titulo}</h3>
+                    <div class="mt-3 flex flex-wrap gap-1.5">{relacionados.map((linea) => <a href={`#${idLinea(linea.codigo)}`} class="rounded-full border border-border px-2.5 py-1 text-xs text-text-secondary transition hover:border-brand hover:text-brand">{linea.titulo}</a>)}{!relacionados.length && <span class="text-xs text-text-muted">Línea pendiente de vincular</span>}</div>
+                    <p class="mt-4 line-clamp-2 text-sm leading-relaxed text-text-secondary"><span class="font-semibold text-text-primary">Pregunta: </span>{truncar(pregunta, 190)}</p>
+                    <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-border pt-3 text-xs text-text-secondary"><span class="inline-flex items-center gap-1.5"><Icon name="calendar-days" class="h-3.5 w-3.5 text-brand" />{experimento.periodo || 'Período sin registrar'}</span><span class="inline-flex items-center gap-1.5"><Icon name="activity" class="h-3.5 w-3.5 text-brand" />{indicadores.length} indicadores</span><span class="inline-flex items-center gap-1.5"><Icon name="file-check-2" class="h-3.5 w-3.5 text-brand" />{evidencia}</span></div>
+                    {indicadores.length > 0 && <div class="mt-3 flex flex-wrap gap-1.5">{indicadores.slice(0, 3).map((indicador) => <span class="rounded-md bg-surface-sunken px-2 py-1 text-[11px] text-text-secondary">{indicador}</span>)}</div>}
+                    {href && <a href={href} class="mt-5 inline-flex min-h-10 items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-light">Abrir experimento <Icon name="arrow-right" class="h-4 w-4" /></a>}
                   </div>
-                  <h3 class="mt-3 text-xl font-bold leading-snug text-text-primary">{experimento.titulo}</h3>
-                  <div class="mt-3 flex flex-wrap gap-1.5">
-                    {relacionados.map((linea) => <a href={`#${idLinea(linea.codigo)}`} class="rounded-full border border-border px-2.5 py-1 text-xs text-text-secondary transition hover:border-brand hover:text-brand">{linea.titulo}</a>)}
-                    {!relacionados.length && <span class="text-xs text-text-muted">Línea pendiente de vincular</span>}
-                  </div>
-                  <dl class="mt-5 grid gap-3">
-                    <div><dt class="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Pregunta</dt><dd class="mt-1 line-clamp-2 text-sm leading-relaxed text-text-primary">{truncar(pregunta, 250)}</dd></div>
-                    <div class="rounded-lg bg-brand-muted/60 p-3"><dt class="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Criterio de éxito</dt><dd class="mt-1 line-clamp-2 text-sm leading-relaxed text-text-secondary">{truncar(criterio, 210)}</dd></div>
-                  </dl>
-                  <details class="mt-3 rounded-lg border border-border px-3 py-2.5">
-                    <summary class="cursor-pointer text-xs font-semibold text-brand">Ver hipótesis, protocolo y registro</summary>
-                    <dl class="mt-3 space-y-3 border-t border-border pt-3">
-                      {experimento.hipotesis && <div><dt class="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Hipótesis</dt><dd class="mt-1 text-xs leading-relaxed text-text-secondary">{normalizarTexto(experimento.hipotesis)}</dd></div>}
-                      {experimento.protocolo && <div><dt class="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Protocolo</dt><dd class="mt-1 text-xs leading-relaxed text-text-secondary">{normalizarTexto(experimento.protocolo)}</dd></div>}
-                      {experimento.evidencia_resumen && <div><dt class="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Registro de evidencia</dt><dd class="mt-1 text-xs leading-relaxed text-text-secondary">{normalizarTexto(experimento.evidencia_resumen)}</dd></div>}
-                    </dl>
-                  </details>
-                  <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3 text-xs text-text-secondary">
-                    <span class="inline-flex items-center gap-1.5"><Icon name="calendar-days" class="h-3.5 w-3.5 text-brand" />{experimento.periodo || (experimento.estado === 'planificado' ? 'Período por definir' : 'Período no indicado')}</span>
-                    <span class="inline-flex items-center gap-1.5"><Icon name="file-check-2" class="h-3.5 w-3.5 text-brand" />{evidencia}</span>
-                  </div>
-                  {indicadores.length > 0 && <div class="mt-3 flex flex-wrap gap-1.5">{indicadores.slice(0, 4).map((indicador) => <span class="rounded-md bg-surface-sunken px-2 py-1 text-[11px] text-text-secondary">{indicador}</span>)}{indicadores.length > 4 && <span class="px-1 py-1 text-[11px] text-text-muted">+{indicadores.length - 4}</span>}</div>}
-                  {href && <a href={href} class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline">Abrir ficha completa <Icon name="arrow-right" class="h-4 w-4" /></a>}
                 </article>
               );
             })}
@@ -310,14 +293,12 @@ function resumenEvidencia(experimento: Experimento) {
         )}
       </Section>
 
-      {(proyecto.aprendizaje_sintesis || bitacorasProyecto.length > 0 || proyecto.galeria?.length) && (
-        <Section id="documentacion">
+      <Section id="documentacion">
           <SectionHeader label="Registro compartido" title="Aprendizajes y documentación" subtitle="El proyecto reúne síntesis, bitácoras y registro audiovisual; los datos metodológicos permanecen en cada experimento." />
-          {proyecto.aprendizaje_sintesis && <article class="mb-5 rounded-2xl border border-border bg-surface-raised p-5 md:p-6"><h3 class="font-semibold text-text-primary">Síntesis del proyecto</h3><div class="article-body mt-2 leading-relaxed text-text-secondary" set:html={renderMarkdown(proyecto.aprendizaje_sintesis)}></div></article>}
-          {bitacorasProyecto.length > 0 && <ul class="mb-6 grid gap-3 md:grid-cols-2">{bitacorasProyecto.map((entrada) => <li><a href={`/${entrada.marca}/bitacora/${entrada.slug}`} class="group flex h-full items-start gap-3 rounded-xl border border-border bg-surface-raised p-4 hover:border-brand/40"><Icon name="book-open" class="mt-0.5 h-4 w-4 shrink-0 text-brand" /><span><span class="block text-sm font-semibold text-text-primary group-hover:text-brand">{entrada.titulo}</span>{entrada.extracto && <span class="mt-1 line-clamp-2 block text-xs text-text-secondary">{entrada.extracto}</span>}</span></a></li>)}</ul>}
-          {proyecto.galeria?.length ? <MediaGallery items={proyecto.galeria} title={`Registro audiovisual · ${proyecto.titulo}`} columns={3} /> : null}
-        </Section>
-      )}
+          {proyecto.aprendizaje_sintesis ? <article class="mb-5 rounded-2xl border border-border bg-surface-raised p-5 md:p-6"><h3 class="font-semibold text-text-primary">Síntesis del proyecto</h3><div class="article-body mt-2 leading-relaxed text-text-secondary" set:html={renderMarkdown(proyecto.aprendizaje_sintesis)}></div></article> : <p class="mb-5 rounded-xl border border-dashed border-border p-4 text-sm text-text-muted">Síntesis del proyecto pendiente de documentar en el CMS.</p>}
+          {bitacorasProyecto.length > 0 ? <ul class="mb-6 grid gap-3 md:grid-cols-2">{bitacorasProyecto.map((entrada) => <li><a href={`/${entrada.marca}/bitacora/${entrada.slug}`} class="group flex h-full items-start gap-3 rounded-xl border border-border bg-surface-raised p-4 hover:border-brand/40"><Icon name="book-open" class="mt-0.5 h-4 w-4 shrink-0 text-brand" /><span><span class="block text-sm font-semibold text-text-primary group-hover:text-brand">{entrada.titulo}</span>{entrada.extracto && <span class="mt-1 line-clamp-2 block text-xs text-text-secondary">{entrada.extracto}</span>}</span></a></li>)}</ul> : <p class="mb-5 text-sm text-text-muted">Sin bitácoras vinculadas en el CMS.</p>}
+          {proyecto.galeria?.length ? <MediaGallery items={proyecto.galeria} title={`Registro audiovisual · ${proyecto.titulo}`} columns={3} /> : <p class="text-sm text-text-muted">Galería audiovisual pendiente de asociar en el CMS.</p>}
+      </Section>
 
       <Section compact>
         <div class="mx-auto max-w-3xl rounded-2xl bg-dark-bg px-6 py-8 text-center text-dark-text md:px-10">
