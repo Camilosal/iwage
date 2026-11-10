@@ -8,8 +8,9 @@
  * es un camino real: cuando se abrió G7 estaba cerrado y daba 403. Que producción fuera por token es
  * justamente el dato que D8 no midió y lo que dejó ocho láminas jubilables en el tree.
  *
- * Por el camino sin token la lista `PUBLIC_APIS` de `strapi/src/index.ts` es el único cable que
- * decide qué se ve. Se rompió dos veces por la misma razón —`experimento` y `historia-visitante` se
+ * Por el camino sin token la lista `PUBLIC_APIS` de `strapi/src/index.ts` decide qué colecciones se
+ * pueden consultar; para las que admiten borrador, sus controladores además fijan `status=published`.
+ * La cobertura se rompió dos veces por la misma razón —`experimento` y `historia-visitante` se
  * crearon y nadie las agregó— y el costo no fue un 403 en el panel: fueron dos superficies del café
  * pintando relleno versionado en `src/` en lugar del dato de Strapi.
  *
@@ -114,6 +115,39 @@ test('el action api::<singular>.<singular>.<acción> que arma bootstrap existe p
     fuenteIndex,
     /\[\s*'find'\s*,\s*'findOne'\s*\]/,
     'bootstrap dejó de otorgar find y findOne',
+  );
+});
+
+test('las APIs con borrador/publicación fijan status=published en consultas anónimas', () => {
+  const conBorrador = [...CTS.entries()].filter(([carpeta]) => {
+    const schema = JSON.parse(fuente(join(DIR_API, carpeta, 'content-types', carpeta, 'schema.json')));
+    return schema.options?.draftAndPublish === true;
+  });
+  const sinFiltro = [];
+
+  for (const [carpeta] of conBorrador) {
+    const controller = join(DIR_API, carpeta, 'controllers', `${carpeta}.ts`);
+    if (!existsSync(controller)) {
+      sinFiltro.push(`${carpeta} (sin controlador)`);
+      continue;
+    }
+    const texto = fuente(controller);
+    if (!texto.includes('forcePublishedForAnonymous(ctx)')
+      || !/async find\(ctx/.test(texto)
+      || !/async findOne\(ctx/.test(texto)) {
+      sinFiltro.push(carpeta);
+    }
+  }
+
+  assert.deepEqual(
+    sinFiltro,
+    [],
+    `las rutas anónimas pueden solicitar borradores de: ${sinFiltro.join(', ')}`,
+  );
+  assert.match(
+    fuente(join(RAIZ, 'strapi', 'src', 'utils', 'public-published.ts')),
+    /query\.status\s*=\s*'published'/,
+    'el filtro de API pública debe reemplazar el status solicitado por published',
   );
 });
 
