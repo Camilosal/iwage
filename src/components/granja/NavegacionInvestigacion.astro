@@ -121,9 +121,3 @@ const experimentoActivo = (e: ArbolExperimento) => actual === e.href;
   };
   if (progress && progressBar) { window.addEventListener('scroll', updateProgress, { passive: true }); window.addEventListener('resize', updateProgress); updateProgress(); }
 </script>
-
-<style>
-  @media (min-width: 1024px) {
-    [data-global-investigation-nav]:not([open]) > nav { display: block; }
-  }
-</style>

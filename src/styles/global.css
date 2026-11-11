@@ -163,6 +163,14 @@ body {
   color: var(--color-text-primary);
 }
 
+/* El árbol lateral se pliega solo en móvil. En escritorio el contenido debe
+   permanecer visible aunque el <details> esté cerrado por defecto. */
+@media (min-width: 1024px) {
+  [data-global-investigation-nav]:not([open]) > nav[aria-label="Navegación global de investigación"] {
+    display: block;
+  }
+}
+
 /* Smooth theme transition */
 .theme-transition,
 .theme-transition *,

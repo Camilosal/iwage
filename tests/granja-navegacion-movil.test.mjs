@@ -26,6 +26,7 @@ const PROY_FICHA = lee('src/pages/granja/proyectos/[slug].astro');
 const SUBS_FICHA = lee('src/pages/granja/sistema/[subsistema].astro');
 const EXP_FICHA = lee('src/pages/granja/experimentos/[slug].astro');
 const NAV_RESEARCH = lee('src/components/granja/NavegacionInvestigacion.astro');
+const GLOBAL_CSS = lee('src/styles/global.css');
 const EXP_JS = lee('src/lib/experimento-filters.ts');
 const BIT_JS = lee('src/lib/bitacora-filters.ts');
 const BIT_ASIDE = lee('src/components/brand/BitacoraSidebar.astro');
@@ -69,6 +70,7 @@ describe('navegación granja + sidebars móvil/PC', () => {
     assert.ok(!NAV_RESEARCH.includes('En esta ficha'), 'se repite el rótulo del índice horizontal');
     assert.ok(NAV_RESEARCH.indexOf('role="progressbar"') < NAV_RESEARCH.indexOf('aria-label="Índice de la ficha"'), 'la barra de avance debe quedar sobre el índice');
     assert.ok(NAV_RESEARCH.includes('lg:top-32'), 'la barra lateral debe comenzar debajo del índice fijo');
+    assert.ok(GLOBAL_CSS.includes('[data-global-investigation-nav]:not([open]) > nav[aria-label="Navegación global de investigación"]'), 'en escritorio el árbol debe seguir visible aunque sea plegable en móvil');
   });
 
   it('las listas de experimentos y subsistemas usan tres columnas en escritorio', () => {
