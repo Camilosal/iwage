@@ -21,7 +21,7 @@ export const TALLER = {
   whatsapp: '573026693366',
   url: '/granja/servicios/taller-meliponicultura-basica',
   contacto: '/granja/contacto?tipo=taller',
-  experimento: '/granja/experimentos/meliponario-iwage',
+  experimento: '/granja/proyectos/meliponario-iwage',
   modulo1: '/meliponas/bitacora/modulo-1-que-son-las-abejas-meliponas',
   modulo2: '/meliponas/bitacora/modulo-2-c2-b7-especies-de-meliponas-en-colombia-region-central',
 } as const;

@@ -36,7 +36,7 @@ const servicios = [
     icon: 'presentation',
     title: 'Taller de meliponicultura básica',
     description: tallerActivo
-      ? `Dos días de práctica en el meliponario validado: biología de meliponas, especies regionales y manejo básico. Fecha: ${TALLER.dias}, cupo de ${TALLER.cupo} personas.`
+      ? `Dos días de práctica en el meliponario Iwagé: biología de meliponas, especies regionales y técnicas de manejo documentadas. Fecha: ${TALLER.dias}, cupo de ${TALLER.cupo} personas.`
       : `La fecha de ${TALLER.dias} ya pasó. Escríbenos para consultar la próxima edición del taller.`,
     estado: tallerActivo ? 'disponible' : 'finalizado',
     estadoClass: tallerActivo ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-700',
@@ -44,7 +44,7 @@ const servicios = [
     cta: tallerActivo ? 'Ver taller y reservar' : 'Consultar próxima fecha',
     modelo: 'Modelo Wheaton Labs / Milkwood',
     precio: tallerActivo ? `${precioFormateado} / persona` : null,
-    origen: { href: TALLER.experimento, label: 'Ver el experimento que dio origen al taller' },
+    origen: { href: TALLER.experimento, label: 'Conocer el proyecto del meliponario' },
   },
   {
     step: '3',
