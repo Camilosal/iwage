@@ -26,7 +26,6 @@ const PROY_FICHA = lee('src/pages/granja/proyectos/[slug].astro');
 const SUBS_FICHA = lee('src/pages/granja/sistema/[subsistema].astro');
 const EXP_FICHA = lee('src/pages/granja/experimentos/[slug].astro');
 const NAV_RESEARCH = lee('src/components/granja/NavegacionInvestigacion.astro');
-const GLOBAL_CSS = lee('src/styles/global.css');
 const EXP_JS = lee('src/lib/experimento-filters.ts');
 const BIT_JS = lee('src/lib/bitacora-filters.ts');
 const BIT_ASIDE = lee('src/components/brand/BitacoraSidebar.astro');
@@ -66,11 +65,13 @@ describe('navegación granja + sidebars móvil/PC', () => {
 
   it('el árbol lateral se pliega en móvil y la barra de secciones no se monta sobre él', () => {
     assert.ok(NAV_RESEARCH.includes('data-global-investigation-nav'), 'falta el control colapsable');
-    assert.ok(NAV_RESEARCH.includes('Explorar investigación'), 'falta el rótulo para abrir el árbol en móvil');
     assert.ok(!NAV_RESEARCH.includes('En esta ficha'), 'se repite el rótulo del índice horizontal');
     assert.ok(NAV_RESEARCH.indexOf('role="progressbar"') < NAV_RESEARCH.indexOf('aria-label="Índice de la ficha"'), 'la barra de avance debe quedar sobre el índice');
     assert.ok(NAV_RESEARCH.includes('lg:top-32'), 'la barra lateral debe comenzar debajo del índice fijo');
-    assert.ok(GLOBAL_CSS.includes('[data-global-investigation-nav]:not([open]) > nav[aria-label="Navegación global de investigación"]'), 'en escritorio el árbol debe seguir visible aunque sea plegable en móvil');
+    assert.ok(NAV_RESEARCH.includes('data-global-investigation-nav open'), 'el árbol debe llegar abierto a escritorio');
+    assert.ok(NAV_RESEARCH.includes('window.matchMedia(\'(max-width: 1023px)\')'), 'en móvil debe iniciar plegado');
+    assert.ok(NAV_RESEARCH.includes('globalNav.open = !globalNavMobile.matches'), 'el control debe plegar y mostrar el árbol según la vista');
+    assert.ok(NAV_RESEARCH.includes('Mostrar navegación') && NAV_RESEARCH.includes('Ocultar navegación'), 'el control debe indicar cómo abrir y cerrar el árbol');
   });
 
   it('las listas de experimentos y subsistemas usan tres columnas en escritorio', () => {

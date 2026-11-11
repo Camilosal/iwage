@@ -43,9 +43,9 @@ const experimentoActivo = (e: ArbolExperimento) => actual === e.href;
   </div>}
   <div class="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
     <aside class="h-fit lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
-      <details data-global-investigation-nav class="group rounded-2xl border border-border bg-surface-raised lg:rounded-none lg:border-0 lg:bg-transparent">
+      <details data-global-investigation-nav open class="group rounded-2xl border border-border bg-surface-raised lg:rounded-none lg:border-0 lg:bg-transparent">
         <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden lg:hidden">
-          <span>Explorar investigación</span><span aria-hidden="true" class="text-brand transition-transform group-open:rotate-180">⌄</span>
+          <span><span class="group-open:hidden">Mostrar navegación</span><span class="hidden group-open:inline">Ocultar navegación</span></span><span aria-hidden="true" class="text-brand transition-transform group-open:rotate-180">⌄</span>
         </summary>
         <nav aria-label="Navegación global de investigación" class="p-3 pt-0 lg:rounded-2xl lg:border lg:border-border lg:bg-surface-raised lg:p-4">
         {mostrarCatalogos && <>
@@ -120,4 +120,9 @@ const experimentoActivo = (e: ArbolExperimento) => actual === e.href;
     progress.style.width = `${percent}%`; progressBar.setAttribute('aria-valuenow', String(percent));
   };
   if (progress && progressBar) { window.addEventListener('scroll', updateProgress, { passive: true }); window.addEventListener('resize', updateProgress); updateProgress(); }
+  const globalNav = document.querySelector<HTMLDetailsElement>('[data-global-investigation-nav]');
+  const globalNavMobile = window.matchMedia('(max-width: 1023px)');
+  const syncGlobalNav = () => { if (globalNav) globalNav.open = !globalNavMobile.matches; };
+  syncGlobalNav();
+  globalNavMobile.addEventListener('change', syncGlobalNav);
 </script>
