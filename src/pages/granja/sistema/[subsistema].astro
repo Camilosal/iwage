@@ -94,12 +94,12 @@ const indiceSubsistema = [
       title={`Proyectos de ${subsystem.nombre.toLowerCase()}`}
       subtitle="Cada proyecto aborda un reto; sus líneas organizan los experimentos y aprendizajes relacionados."
     />
-    {proyectos.length ? <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{proyectos.map(p => {
+    {proyectos.length ? <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">{proyectos.map(p => {
       const cantidadExperimentos = resultadoCompletoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).length;
       const imagenProyecto = p.imagen?.url || subsystem.imagen?.url || '/images/hero-granja.webp';
-      return <article class="group flex min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50">
-        <a href={'/granja/proyectos/' + p.slug} aria-label={`Abrir proyecto: ${p.titulo}`} class="w-24 shrink-0 self-stretch overflow-hidden bg-surface-sunken sm:w-28"><img src={imagenProyecto} alt={p.imagen?.alt || subsystem.imagen?.alt || p.titulo} width="320" height="480" class="h-full min-h-36 w-full object-cover" loading="lazy" /></a>
-        <div class="flex min-w-0 flex-1 flex-col p-3 sm:p-5"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-semibold text-brand sm:text-xs">{p.codigo} · Fase {p.fase}</span><span class="max-w-full truncate rounded-full bg-brand-muted px-2.5 py-1 text-[10px] text-brand">{estadosProyecto[p.estado]}</span></div>
+      return <article class="granja-investigacion-card group min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50">
+        <a href={'/granja/proyectos/' + p.slug} aria-label={`Abrir proyecto: ${p.titulo}`} class="granja-investigacion-card__imagen"><img src={imagenProyecto} alt={p.imagen?.alt || subsystem.imagen?.alt || p.titulo} width="320" height="480" loading="lazy" /></a>
+        <div class="granja-investigacion-card__contenido"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-semibold text-brand sm:text-xs">{p.codigo} · Fase {p.fase}</span><span class="max-w-full truncate rounded-full bg-brand-muted px-2.5 py-1 text-[10px] text-brand">{estadosProyecto[p.estado]}</span></div>
         <h3 class="mt-2 line-clamp-3 text-sm font-semibold leading-snug text-text-primary group-hover:text-brand sm:mt-3 sm:text-lg"><a href={'/granja/proyectos/' + p.slug} class="hover:underline">{p.titulo}</a></h3>
         <a href={'/granja/sistema/' + (p.subsistema_principal?.slug || slug)} class="mt-2 inline-flex max-w-full self-start truncate rounded-full bg-brand-muted/60 px-2.5 py-1 text-[10px] font-medium text-brand hover:bg-brand hover:text-white">{p.subsistema_principal?.nombre || subsystem.nombre}</a>
         <p class="mt-2 line-clamp-2 text-xs text-text-secondary">{cantidadExperimentos} {cantidadExperimentos === 1 ? 'experimento' : 'experimentos'} · {p.resumen || textoPlano(p.reto).slice(0, 150)}</p>
@@ -118,14 +118,14 @@ const indiceSubsistema = [
     />
 
     {experiments.length > 0 ? (
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
         {experiments.map((exp, i) => (
           <ScrollReveal delay={i * 80}>
-            <article class="group flex h-full min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised shadow-sm transition-[border-color,box-shadow] hover:border-brand/40 hover:shadow-md">
-              <a class="w-24 shrink-0 self-stretch overflow-hidden bg-surface-sunken sm:w-32" href={rutaExperimento(exp) ?? undefined} aria-label={`Abrir experimento: ${exp.titulo}`}>
-                <img src={exp.imagen?.url || '/images/hero-granja.webp'} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} width="360" height="480" class="h-full min-h-40 w-full object-cover" loading="lazy" />
+            <article class="granja-investigacion-card group min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised shadow-sm transition-[border-color,box-shadow] hover:border-brand/40 hover:shadow-md">
+              <a class="granja-investigacion-card__imagen" href={rutaExperimento(exp) ?? undefined} aria-label={`Abrir experimento: ${exp.titulo}`}>
+                <img src={exp.imagen?.url || '/images/hero-granja.webp'} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} width="360" height="480" loading="lazy" />
               </a>
-              <div class="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+              <div class="granja-investigacion-card__contenido">
                 <p class="text-xs font-semibold uppercase tracking-wide text-brand">{estadosProyecto[exp.estado || ''] || exp.estado || 'Estado sin registrar'}</p>
                 <h3 class="mt-2 text-base font-semibold leading-snug text-text-primary group-hover:text-brand"><a href={rutaExperimento(exp) ?? undefined} class="underline-offset-4 hover:underline">{exp.titulo}</a></h3>
                 {exp.proyecto_experimental && <a class="mt-2 inline-flex max-w-full self-start truncate rounded-full bg-brand-muted/60 px-2.5 py-1 text-[10px] font-medium text-brand hover:bg-brand hover:text-white" href={'/granja/proyectos/' + exp.proyecto_experimental.slug}>Proyecto · {exp.proyecto_experimental.titulo}</a>}

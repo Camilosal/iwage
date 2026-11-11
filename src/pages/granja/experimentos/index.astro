@@ -30,95 +30,29 @@ const arbol = subsistemasCMS.map(s => ({
   })),
 }));
 const gruposFicha = [
-  {
-    titulo: 'Contexto y pregunta',
-    campos: [
-      ['Proyecto experimental', 'Reto amplio que reúne experimentos relacionados; permite entender por qué se hace esta prueba.'],
-      ['Línea de investigación', 'Dimensión del proyecto a la que aporta el experimento. Una ficha puede relacionarse con más de una línea.'],
-      ['Origen', 'Necesidad, observación o antecedente que dio lugar a la pregunta. No equivale a evidencia de ejecución.'],
-      ['Pregunta', 'Qué aspecto concreto se busca responder con esta prueba.'],
-    ],
-  },
-  {
-    titulo: 'Diseño del ensayo',
-    campos: [
-      ['Hipótesis', 'Qué se espera observar y que se contrastará; todavía no es un resultado.'],
-      ['Protocolo', 'Cómo se hará o se hizo: tratamiento, comparación, observaciones, responsables y pasos.'],
-      ['Criterio de éxito', 'Qué resultado observable permitiría considerar que la prueba cumple su propósito.'],
-      ['Indicadores', 'Medidas indispensables para responder la pregunta y contrastar el criterio.'],
-      ['Período', 'Fechas o intervalo documentado de la prueba; no se completa por suposición.'],
-    ],
-  },
-  {
-    titulo: 'Hallazgos y respaldo',
-    campos: [
-      ['Resultado', 'Qué se observó realmente, en qué condiciones y durante qué período; también puede ser desfavorable o inconcluso.'],
-      ['Retos y limitaciones', 'Qué dificultó la ejecución y qué condiciones limitan el alcance de la conclusión.'],
-      ['Lección', 'Interpretación del resultado y decisión operativa que se deriva.'],
-      ['Evidencias', 'Registros fechados, datos, fotografías, bitácoras o archivos que respaldan lo afirmado.'],
-      ['Fuentes', 'Referencias documentales que dan contexto; no sustituyen los registros de campo.'],
-    ],
-  },
+  { titulo: 'Contexto', descripcion: 'Proyecto, línea y pregunta aclaran qué se investiga y por qué.' },
+  { titulo: 'Diseño', descripcion: 'Hipótesis, protocolo, criterio, indicadores y período explican cómo se contrasta.' },
+  { titulo: 'Hallazgos', descripcion: 'Resultado, lecciones, limitaciones y evidencia muestran qué se aprendió.' },
 ];
 const estadosFicha = [
-  ['Planificado', 'La pregunta, hipótesis, protocolo previsto y criterio están definidos. Aún no se afirma ejecución de campo.'],
-  ['En campo', 'Hay ejecución, observación o medición en curso. La ficha debe indicar el período y enlazar evidencia de esa ejecución.'],
-  ['Concluido', 'El ensayo terminó y presenta resultado, lección, limitaciones y evidencia; el resultado no tiene que ser favorable.'],
+  ['Planificado', 'Diseño definido; sin ejecución de campo documentada.'],
+  ['En campo', 'Prueba en curso, con período y registro de ejecución.'],
+  ['Concluido', 'Ensayo cerrado con resultado, lección, límites y evidencia.'],
 ];
 const viasApoyo = [
-  {
-    titulo: 'Apadrinar',
-    campos: [
-      ['Costo y período', 'Solo se habilita el aporte en línea si la ficha publica el costo y la ventana de necesidad.'],
-      ['Aporte y pago', 'Al apadrinar, agregas tu aporte al carro y pagas junto con los demás artículos. Solo un pago confirmado mueve la barra; una promesa o consulta no cuenta como aporte.'],
-      ['Condición', 'Es voluntario y desinteresado; no es una donación certificada ni compra un bien, servicio o resultado. Iwagé no promete beneficios tributarios. Un Código Amigo puede reconocer el aporte verificado; sus cortesías no son un precio.'],
-    ],
-    href: '#buscar-experimentos', cta: 'Elegir una ficha y revisar su costo',
-  },
-  {
-    titulo: 'Prácticas',
-    campos: [
-      ['Solicitud', 'Institución, una pregunta delimitada y período tentativo.'],
-      ['Antes de iniciar', 'Se revisan tutoría disponible, convenio y condiciones de seguridad y aseguramiento aplicables.'],
-      ['Entregable', 'El trabajo y sus resultados se publican en abierto, incluso si no respaldan la hipótesis.'],
-    ],
-    href: '/granja/contacto?tipo=practicas#formulario', cta: 'Presentar una propuesta de práctica',
-  },
-  {
-    titulo: 'Investigación o apoyo técnico',
-    campos: [
-      ['Solicitud', 'Organización, pregunta, alcance, datos o recursos que se proponen.'],
-      ['Antes de iniciar', 'Se revisan evidencia, disponibilidad y costos; cualquier cotización se envía por escrito. Solicitar información no genera cobro.'],
-      ['Publicación', 'Métodos y resultados quedan abiertos. Puede haber revisión previa breve, sin veto editorial.'],
-    ],
-    href: '/granja/contacto?tipo=investigacion#formulario', cta: 'Proponer una colaboración',
-  },
-  {
-    titulo: 'Minga acotada',
-    campos: [
-      ['Interés', 'Se pueden compartir habilidades y disponibilidad; el formulario no reserva cupo.'],
-      ['Antes de invitar', 'Deben existir tarea y fecha concretas, cupos, inducción y medidas de seguridad y bioseguridad.'],
-      ['Alcance', 'No es un programa de voluntariado abierto ni una promesa de jornada.'],
-    ],
-    href: '/granja/contacto?tipo=voluntariado#formulario', cta: 'Dejar interés en una minga',
-  },
-  {
-    titulo: 'Alianzas, recursos e inversión',
-    campos: [
-      ['Modalidad', 'Financiación, convocatoria, materiales/equipos, conocimiento técnico o conversación de inversión.'],
-      ['Propuesta', 'Se describen recursos, valor estimado opcional, tiempos y condiciones esperadas.'],
-      ['Compromiso', 'La consulta es exploratoria: no confirma aceptación, exclusividad, devolución ni rentabilidad. Cualquier acuerdo se define por escrito y protege la publicación abierta.'],
-    ],
-    href: '/granja/contacto?tipo=alianza#formulario', cta: 'Describir una propuesta de alianza',
-  },
+  { titulo: 'Apadrinar', descripcion: 'Aporte voluntario y desinteresado: agregas tu aporte al carro y solo el pago confirmado cuenta. Puede asociar un Código Amigo; sus cortesías no son un precio ni donación certificada.', href: '#buscar-experimentos', cta: 'Ver experimentos' },
+  { titulo: 'Prácticas', descripcion: 'Propuesta académica con tutoría y período por acordar.', href: '/granja/contacto?tipo=practicas#formulario', cta: 'Proponer práctica' },
+  { titulo: 'Investigación técnica', descripcion: 'Pregunta y alcance sujetos a revisión conjunta.', href: '/granja/contacto?tipo=investigacion#formulario', cta: 'Proponer colaboración' },
+  { titulo: 'Minga', descripcion: 'Tarea, fecha, cupos e inducción se confirman antes.', href: '/granja/contacto?tipo=voluntariado#formulario', cta: 'Compartir interés' },
+  { titulo: 'Alianzas y recursos', descripcion: 'Financiación, equipos o conocimiento; sin compromiso hasta acordar condiciones.', href: '/granja/contacto?tipo=alianza#formulario', cta: 'Presentar propuesta' },
 ];
 ---
 <BrandLayout brand="granja" title="Experimentos · Iwagé Granja" description="Experimentos de investigación aplicada de la Granja Iwagé.">
   <Hero
     titulo={hero?.titulo || 'Experimentos'}
-    subtitulo={hero?.subtitulo || 'Ensayos concretos para responder preguntas de los proyectos experimentales.'}
+    subtitulo={hero?.subtitulo || 'Pruebas concretas dentro de proyectos; cada ficha reúne pregunta, método, indicadores, período y evidencia disponible.'}
     imagen={hero?.imagen || '/images/hero-granja.webp'}
-    label="Laboratorio vivo · Granja Iwagé"
+    label="Pruebas y evidencia · Iwagé"
     cta_primario_texto="Explorar experimentos"
     cta_primario_url="#buscar-experimentos"
     cta_secundario_texto="Ver proyectos"
@@ -132,7 +66,7 @@ const viasApoyo = [
     {q && <a href="/granja/experimentos" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar búsqueda</a>}
   </form>
   <main class="min-w-0">
-    <p class="mt-4 max-w-3xl text-sm leading-relaxed text-text-secondary">Un experimento es una prueba acotada dentro de un proyecto. Aquí encuentras su pregunta, diseño, indicadores y evidencia; los estudios documentales se conservan como antecedentes.</p>
+    <p class="mt-4 max-w-3xl text-sm leading-relaxed text-text-secondary">Un experimento es una prueba acotada que contrasta una pregunta de un proyecto. Los estudios documentales se presentan como antecedentes, no como ejecución de campo.</p>
     <section aria-label="Resumen de experimentos de la selección actual" class="mt-5 rounded-xl border border-border bg-surface-raised p-4">
       <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Resultados de la búsqueda</p>
       <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{[
@@ -144,45 +78,39 @@ const viasApoyo = [
       <details class="rounded-xl border border-border bg-surface-raised p-4">
         <summary class="cursor-pointer font-semibold text-text-primary">Cómo leer una ficha <span class="mt-1 block text-xs font-normal text-text-muted">Contexto · diseño · hallazgos y evidencia</span></summary>
         <div class="mt-4 border-t border-border pt-4">
-          <p class="mb-4 text-sm leading-relaxed text-text-secondary">Lee la ficha desde la pregunta hacia el respaldo: primero entiende a qué proyecto aporta, luego cómo se contrastará y finalmente qué se observó y con qué evidencia.</p>
-          <div class="grid gap-5 lg:grid-cols-3">
-            {gruposFicha.map(grupo => <section>
-              <h3 class="mb-2 text-sm font-semibold text-brand">{grupo.titulo}</h3>
-              <dl class="space-y-3">{grupo.campos.map(([campo, explicacion]) => <div>
-                <dt class="text-sm font-semibold text-text-primary">{campo}</dt>
-                <dd class="mt-0.5 text-sm leading-relaxed text-text-secondary">{explicacion}</dd>
-              </div>)}</dl>
+          <p class="mb-4 text-sm leading-relaxed text-text-secondary">Sigue el orden de la prueba: contexto, diseño y hallazgos.</p>
+          <div class="grid gap-3 lg:grid-cols-3">
+            {gruposFicha.map(grupo => <section class="rounded-lg bg-surface p-3">
+              <h3 class="text-sm font-semibold text-brand">{grupo.titulo}</h3>
+              <p class="mt-1 text-sm leading-relaxed text-text-secondary">{grupo.descripcion}</p>
             </section>)}
           </div>
-          <p class="mt-4 rounded-lg bg-surface-sunken p-3 text-sm text-text-secondary"><strong class="text-text-primary">Importante:</strong> los campos pueden estar vacíos si todavía no hay datos. En una ficha Planificada no se presenta un resultado como si ya hubiera ocurrido.</p>
+          <p class="mt-4 rounded-lg bg-surface-sunken p-3 text-sm text-text-secondary">Un campo vacío indica que falta documentarlo; Planificado no significa que ya hubo trabajo de campo.</p>
         </div>
       </details>
 
       <details class="rounded-xl border border-border bg-surface-raised p-4">
         <summary class="cursor-pointer font-semibold text-text-primary">Qué significan los estados <span class="mt-1 block text-xs font-normal text-text-muted">Planificado · En campo · Concluido</span></summary>
         <div class="mt-4 border-t border-border pt-4">
-          <p class="mb-4 text-sm leading-relaxed text-text-secondary">El estado indica en qué punto está la ejecución de este experimento. No califica si el resultado fue bueno y no describe por sí solo si una instalación de la granja está operando.</p>
-          <dl class="grid gap-3 md:grid-cols-3">{estadosFicha.map(([estado, explicacion]) => <div class="rounded-lg border border-border bg-surface p-4">
+          <p class="mb-4 text-sm leading-relaxed text-text-secondary">El estado describe la ejecución del ensayo, no si el resultado fue favorable ni si la infraestructura está operando.</p>
+          <dl class="grid gap-3 md:grid-cols-3">{estadosFicha.map(([estado, explicacion]) => <div class="rounded-lg border border-border bg-surface p-3">
             <dt class="font-semibold text-text-primary">{estado}</dt>
-            <dd class="mt-2 text-sm leading-relaxed text-text-secondary">{explicacion}</dd>
+            <dd class="mt-1 text-sm leading-relaxed text-text-secondary">{explicacion}</dd>
           </div>)}</dl>
-          <p class="mt-4 text-sm leading-relaxed text-text-secondary">Un proyecto puede seguir En campo mientras algunos de sus experimentos ya están Concluidos. La cartera distingue proyectos de ensayos.</p>
+          <p class="mt-4 text-sm text-text-secondary">Un proyecto puede seguir En campo mientras algunos ensayos ya están Concluidos.</p>
         </div>
       </details>
 
       <details class="rounded-xl border border-border bg-surface-raised p-4">
         <summary class="cursor-pointer font-semibold text-text-primary">Cómo apoyar o colaborar <span class="mt-1 block text-xs font-normal text-text-muted">Aporte · práctica · investigación · minga · alianza</span></summary>
         <div class="mt-4 border-t border-border pt-4">
-          <p class="mb-4 text-sm leading-relaxed text-text-secondary">Cada ficha abre su propio menú de colaboración. Estas son las variables que se acuerdan y las condiciones antes de empezar. El costo, el período y el uso del aporte quedan visibles en la ficha antes del pago.</p>
-          <div class="grid gap-3 lg:grid-cols-2">{viasApoyo.map(via => <article class="rounded-lg border border-border bg-surface p-4">
-            <h3 class="font-semibold text-text-primary">{via.titulo}</h3>
-            <dl class="mt-3 space-y-2">{via.campos.map(([campo, explicacion]) => <div>
-              <dt class="text-xs font-semibold uppercase tracking-wide text-text-muted">{campo}</dt>
-              <dd class="mt-0.5 text-sm leading-relaxed text-text-secondary">{explicacion}</dd>
-            </div>)}</dl>
-            <a href={via.href} class="mt-4 inline-flex text-sm font-semibold text-brand underline-offset-4 hover:underline">{via.cta} →</a>
+          <p class="mb-4 text-sm leading-relaxed text-text-secondary">Elige una vía para conversar sobre cómo participar.</p>
+          <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{viasApoyo.map(via => <article class="rounded-lg border border-border bg-surface p-3">
+            <h3 class="text-sm font-semibold text-text-primary">{via.titulo}</h3>
+            <p class="mt-1 text-xs leading-relaxed text-text-secondary">{via.descripcion}</p>
+            <a href={via.href} class="mt-2 inline-flex text-xs font-semibold text-brand underline-offset-4 hover:underline">{via.cta} →</a>
           </article>)}</div>
-          <p class="mt-4 text-sm text-text-secondary">Enviar una consulta no confirma cupo, jornada, convenio, aceptación de inversión ni resultado. Las prácticas, investigación y alianzas requieren revisión y acuerdo previo; la información de contacto se usa para responder la solicitud. Los experimentos concluidos presentan resultados, lecciones y limitaciones con sus evidencias.</p>
+          <p class="mt-3 text-xs leading-relaxed text-text-secondary">Antes de iniciar se confirman disponibilidad, costos, responsabilidades y condiciones. Una consulta no confirma cupo ni compromiso; el apoyo no compra un resultado.</p>
           <p class="mt-3 text-sm"><a href="/granja/bitacora/reglamento-laboratorio-vivo" class="font-medium text-brand underline-offset-4 hover:underline">Leer el reglamento del laboratorio vivo →</a></p>
         </div>
       </details>
@@ -196,9 +124,11 @@ const viasApoyo = [
       const hrefExperimento = rutaExperimento(exp);
       const hrefProyecto = exp.proyecto_experimental ? `/granja/proyectos/${exp.proyecto_experimental.slug}` : '/granja/proyectos';
       const hrefSubsistema = proyectoPadre?.subsistema_principal?.slug ? `/granja/sistema/${proyectoPadre.subsistema_principal.slug}` : '/granja/subsistemas';
-      return <article class="flex min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50">
-        {hrefExperimento ? <a class="w-24 shrink-0 self-stretch overflow-hidden bg-surface-sunken sm:w-28" href={hrefExperimento} aria-label={`Abrir experimento: ${exp.titulo}`}><img class="h-full min-h-40 w-full object-cover" width="360" height="480" src={imagen} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} loading="lazy" /></a> : <img class="w-24 shrink-0 self-stretch object-cover sm:w-28" width="360" height="480" src={imagen} alt="" loading="lazy" />}
-        <div class="flex min-w-0 flex-1 flex-col p-3">
+      return <article class="granja-investigacion-card min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50">
+        <div class="granja-investigacion-card__imagen">
+          {hrefExperimento ? <a href={hrefExperimento} aria-label={`Abrir experimento: ${exp.titulo}`}><img width="360" height="480" src={imagen} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} loading="lazy" /></a> : <img width="360" height="480" src={imagen} alt="" loading="lazy" />}
+        </div>
+        <div class="granja-investigacion-card__contenido">
           <p class="text-[10px] font-medium text-brand">{exp.estado ? estadosProyecto[exp.estado] || exp.estado : 'Estado sin registrar'}{apoyoAbierto && ' · Apoyo abierto'}</p>
           <h2 class="mt-1.5 line-clamp-2 text-sm font-bold leading-snug"><a class="underline-offset-4 hover:text-brand hover:underline" href={hrefExperimento || undefined}>{exp.titulo} {exp.destacado && <Icon name="star" class="inline-block h-4 w-4" />}</a></h2>
           <div class="mt-2 flex min-w-0 flex-nowrap gap-1.5 overflow-hidden">

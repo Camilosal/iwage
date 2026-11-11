@@ -51,9 +51,9 @@ const arbol = subsistemas.map(s => ({
 <BrandLayout brand="granja" title="Subsistemas · Iwagé Granja" description="Explora las funciones permanentes de la granja y los proyectos experimentales que se conectan con cada subsistema.">
   <Hero
     titulo={hero?.titulo || 'Subsistemas de la granja'}
-    subtitulo={hero?.subtitulo || 'Funciones conectadas organizan la infraestructura, los procesos y la investigación aplicada de Iwagé.'}
+    subtitulo={hero?.subtitulo || 'Funciones permanentes que sostienen la granja y se conectan con proyectos de investigación aplicada.'}
     imagen={hero?.imagen || null}
-    label="El sistema · Granja Iwagé"
+    label="Funciones de la granja · Iwagé"
     cta_primario_texto="Explorar subsistemas"
     cta_primario_url="#catalogo-subsistemas"
     cta_secundario_texto="Ver proyectos experimentales"
@@ -82,16 +82,16 @@ const arbol = subsistemas.map(s => ({
           <p class="text-sm text-text-muted">{visibles.length} de {subsistemas.length} subsistemas · {cartera.data.length} proyectos · {totalExperimentos} experimentos</p>
         </div>
 
-        {visibles.length > 0 ? <div class="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        {visibles.length > 0 ? <div class="grid auto-rows-fr gap-4 md:grid-cols-2 lg:grid-cols-3">
           {visibles.map(subsistema => {
             const estado = estadoConfig[subsistema.estado] || estadoConfig.diseno;
             const proyectos = proyectosPorSubsistema.get(subsistema.slug) || [];
             const cantidadExperimentos = experimentosPorSubsistema.get(subsistema.slug) || 0;
-            return <article class="group flex min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised transition-[border-color,box-shadow] hover:border-brand/40 hover:shadow-md focus-within:outline focus-within:outline-2 focus-within:outline-brand">
-              <a href={subsistema.href} aria-label={`Abrir subsistema: ${subsistema.nombre}`} class="relative w-24 shrink-0 self-stretch overflow-hidden bg-brand-muted sm:w-28">
-                <img src={subsistema.imagen?.url || '/images/hero-granja.webp'} alt={subsistema.imagen?.url ? (subsistema.imagen.alt || subsistema.nombre) : ''} width="420" height="540" class="h-full min-h-40 w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+            return <article class="granja-investigacion-card group min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised transition-[border-color,box-shadow] hover:border-brand/40 hover:shadow-md focus-within:outline focus-within:outline-2 focus-within:outline-brand">
+              <a href={subsistema.href} aria-label={`Abrir subsistema: ${subsistema.nombre}`} class="granja-investigacion-card__imagen relative bg-brand-muted">
+                <img src={subsistema.imagen?.url || '/images/hero-granja.webp'} alt={subsistema.imagen?.url ? (subsistema.imagen.alt || subsistema.nombre) : ''} width="420" height="540" class="transition-transform duration-300 group-hover:scale-105" loading="lazy" />
               </a>
-              <div class="flex min-w-0 flex-1 flex-col p-3">
+              <div class="granja-investigacion-card__contenido">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   {subsistema.organo && <span class="min-w-0 truncate text-[10px] font-semibold uppercase tracking-wide text-brand">{subsistema.organo}</span>}
                   <span class={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${estado.clase}`}>{estado.etiqueta}</span>

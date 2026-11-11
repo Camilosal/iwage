@@ -252,17 +252,17 @@ const indiceFicha = [
         <h2 class="text-2xl font-bold text-text-primary mb-8">
           {subsistemaActual ? `Más experimentos de ${subsistemaActual.nombre}` : 'Experimentos relacionados'}
         </h2>
-        <div class="grid md:grid-cols-3 gap-6">
+        <div class="grid auto-rows-fr gap-6 md:grid-cols-3">
           {related.map(rel => {
             const relSub = rel.subsistema ? subsistemasCMS.find(s => s.slug === rel.subsistema) : undefined;
             const relEstado = rel.estado_experimento ? ESTADO_EXPERIMENTO[rel.estado_experimento] : null;
             const relImagen = rel.imagen?.url ?? relSub?.imagen?.url;
             return (
-              <article class="group flex min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised shadow-sm transition-all hover:border-brand/40 hover:shadow-md">
-                <a href={rutaExperimento(rel) ?? undefined} aria-label={`Abrir experimento: ${rel.titulo}`} class="flex w-24 shrink-0 items-center justify-center self-stretch overflow-hidden bg-surface-sunken md:w-32">
-                  {relImagen ? <img src={relImagen} alt={rel.imagen?.alt || relSub?.imagen?.alt || rel.titulo} class="h-full min-h-40 w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" /> : <Icon name={relSub?.icon || 'flask-conical'} class="h-8 w-8 text-brand/50" />}
+              <article class="granja-investigacion-card group min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised shadow-sm transition-all hover:border-brand/40 hover:shadow-md">
+                <a href={rutaExperimento(rel) ?? undefined} aria-label={`Abrir experimento: ${rel.titulo}`} class="granja-investigacion-card__imagen flex items-center justify-center">
+                  {relImagen ? <img src={relImagen} alt={rel.imagen?.alt || relSub?.imagen?.alt || rel.titulo} class="transition-transform duration-300 group-hover:scale-105" loading="lazy" /> : <Icon name={relSub?.icon || 'flask-conical'} class="h-8 w-8 text-brand/50" />}
                 </a>
-                <div class="flex min-w-0 flex-1 flex-col p-3 md:p-4">
+                <div class="granja-investigacion-card__contenido">
                   <div class="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden">
                     {relSub && (
                       <a href={`/granja/sistema/${relSub.slug}`} class="max-w-full shrink truncate rounded-full bg-brand-muted px-2.5 py-1 text-[10px] font-semibold text-brand" title={`Subsistema: ${relSub.nombre}`}>{relSub.nombre}</a>
