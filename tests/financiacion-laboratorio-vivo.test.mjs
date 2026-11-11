@@ -242,13 +242,16 @@ describe('visibilidad del apoyo (banners y marca)', () => {
     assert.ok(c.includes('data-banner-taller'), 'falta la segunda red de expiración en cliente');
   });
 
-  it('la ficha agrupa el aporte documentado y el modal al final del recorrido', () => {
+  it('la ficha conserva el apoyo al inicio y reúne las invitaciones en un único cierre', () => {
     const ficha = lee('src/pages/granja/experimentos/[slug].astro');
     const cierre = ficha.slice(ficha.lastIndexOf('<section class="py-12">'));
-    assert.ok(cierre.includes('<ModalFormasApoyo'), 'el modal no aparece en el cierre común');
-    assert.ok(cierre.includes('<ApoyoExperimento'), 'el aporte con costo documentado no forma parte del cierre');
+    assert.ok(ficha.indexOf('<ModalFormasApoyo') < ficha.indexOf('<FichaExperimentoContenido'), 'el modal de colaboración no aparece al inicio');
+    assert.ok(ficha.indexOf('<ApoyoExperimento') < ficha.indexOf('<FichaExperimentoContenido'), 'el aporte documentado no aparece al inicio');
     assert.ok(ficha.includes('hayCostoApadrinable'), 'el apoyo no está tras el candado');
-    assert.ok(!ficha.includes('BannerApoyo variante="ficha"'), 'queda un banner de apoyo separado bajo el título');
+    assert.ok(ficha.includes('<BannerApoyo variante="ficha"'), 'falta el resumen de apoyo en la cabecera');
+    assert.ok(cierre.includes('Conoce, analiza y participa'), 'falta el cierre unificado');
+    assert.ok(!cierre.includes('<ModalFormasApoyo'), 'el modal de colaboración se duplicó al final');
+    assert.ok(cierre.includes('EcosistemaInvita') && cierre.includes('compacto'), 'faltan los enlaces relacionados dentro del cierre unificado');
   });
 
   it('el listado marca Apoyo abierto con el mismo candado de la ficha', () => {

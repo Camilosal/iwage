@@ -27,7 +27,8 @@ const MAPA = readFileSync(join(RAIZ, 'src/components/granja/MapaOrganismo.astro'
 
 describe('evidencia del laboratorio vivo', () => {
   it('el índice clasifica solo experimentos con proyecto publicado', () => {
-    assert.ok(INDICE.includes("e.tipo_contenido === 'experimento'"));
+    assert.ok(INDICE.includes('esExperimentoDeCartera(e)'));
+    assert.ok(INDICE.includes('import { esExperimentoDeCartera }'));
     assert.ok(INDICE.includes('proyectos.has(e.proyecto_experimental.slug)'));
     assert.ok(!INDICE.includes('filter(estaValidado)'));
   });

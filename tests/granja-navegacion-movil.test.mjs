@@ -63,6 +63,14 @@ describe('navegación granja + sidebars móvil/PC', () => {
     assert.ok(NAV_RESEARCH.includes('open={proyectoActivo(proyecto) || proyecto.experimentos?.some(experimentoActivo)}'), 'la rama del proyecto activo debe abrirse');
   });
 
+  it('el árbol lateral se pliega en móvil y la barra de secciones no se monta sobre él', () => {
+    assert.ok(NAV_RESEARCH.includes('data-global-investigation-nav'), 'falta el control colapsable');
+    assert.ok(NAV_RESEARCH.includes('Explorar investigación'), 'falta el rótulo para abrir el árbol en móvil');
+    assert.ok(!NAV_RESEARCH.includes('En esta ficha'), 'se repite el rótulo del índice horizontal');
+    assert.ok(NAV_RESEARCH.indexOf('role="progressbar"') < NAV_RESEARCH.indexOf('aria-label="Índice de la ficha"'), 'la barra de avance debe quedar sobre el índice');
+    assert.ok(NAV_RESEARCH.includes('lg:top-32'), 'la barra lateral debe comenzar debajo del índice fijo');
+  });
+
   it('las listas de experimentos y subsistemas usan tres columnas en escritorio', () => {
     assert.ok(EXP_IDX.includes('md:grid-cols-2 lg:grid-cols-3'), 'el catálogo de experimentos debe usar tres columnas');
     assert.ok(SUBS_FICHA.includes('grid gap-4 sm:grid-cols-2 lg:grid-cols-3'), 'la relación de experimentos del subsistema debe usar tres columnas');
@@ -70,7 +78,7 @@ describe('navegación granja + sidebars móvil/PC', () => {
   });
 
   it('separa las tarjetas explicativas de la galería de experimentos', () => {
-    assert.ok(EXP_IDX.includes('class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3"'));
+    assert.ok(EXP_IDX.includes('class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3"'));
   });
 
   it('al elegir filtro en móvil el drawer se cierra solo', () => {

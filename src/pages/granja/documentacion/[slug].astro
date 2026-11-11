@@ -15,6 +15,7 @@ import type { Experimento } from '@/lib/granja-experimentos';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
 import fichasHistoricas from '@/data/granja/fichas-publicadas-2026-11-10.json';
 import { mediaSrc } from '@/lib/media';
+import { destinoInicialReclasificado } from '@/lib/granja-experimentos-legado';
 
 const BRAND = 'granja';
 const BRAND_NAME = 'Iwagé Granja';
@@ -22,6 +23,8 @@ const AUTHOR = 'Manuel Camilo Saldarriaga Acosta';
 const LOCATION = 'Corredor Ambalá, Ibagué, Tolima';
 
 const { slug } = Astro.params;
+const destinoInicial = destinoInicialReclasificado(slug);
+if (destinoInicial) return Astro.redirect(destinoInicial, 301);
 const versionPublicadaOriginal = fichasHistoricas.fichas.find(f => f.slug === slug);
 const granja = await getExperimentoBySlug(slug!);
 const meliponas = granja ? null : (await getExperimentoResultBySlug(slug!, 'meliponas')).data;

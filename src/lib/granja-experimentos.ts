@@ -8,6 +8,7 @@ import { strapiFetch, CACHE_TTL } from './strapi.ts';
 import { mediaSrc, toMediaList, type MediaItem } from './media.ts';
 import { normalizarParaPlantilla } from './normalizar-medio.ts';
 import { filasParaPlantilla } from './bitacora-resumen.ts';
+import { destinoInicialReclasificado } from './granja-experimentos-legado.ts';
 import type { EntradaBitacora } from './bitacora';
 
 export interface ExperimentoMedia {
@@ -381,7 +382,7 @@ export async function getAllExperimentoSlugs(opts: { ambito?: AmbitoExperimento 
       sort: ['fecha:desc'],
       status: 'published',
     });
-    return (res.data || []).map((e) => e.slug);
+    return (res.data || []).filter((e) => !destinoInicialReclasificado(e.slug)).map((e) => e.slug);
   } catch (error) {
     if (ambito !== 'granja' || !esEsquemaAntiguo(error)) return [];
     try {
@@ -391,7 +392,7 @@ export async function getAllExperimentoSlugs(opts: { ambito?: AmbitoExperimento 
         sort: ['fecha:desc'],
         status: 'published',
       });
-      return (res.data || []).map((e) => e.slug);
+      return (res.data || []).filter((e) => !destinoInicialReclasificado(e.slug)).map((e) => e.slug);
     } catch {
       return [];
     }

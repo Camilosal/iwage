@@ -57,10 +57,11 @@ describe('invitaciones sutiles al ecosistema', () => {
     }
   });
 
-  it('la ficha de experimento conserva un único cierre y las bitácoras invitan', () => {
+  it('la ficha de experimento integra los enlaces temáticos en su cierre único y las bitácoras invitan', () => {
     const fichaExperimento = lee('src/pages/granja/experimentos/[slug].astro');
     assert.ok(fichaExperimento.includes('<ModalFormasApoyo'), 'la ficha no ofrece la puerta común de colaboración');
-    assert.ok(!fichaExperimento.includes('EcosistemaInvita'), 'la ficha conserva un segundo llamado final');
+    assert.ok(fichaExperimento.includes('<EcosistemaInvita') && fichaExperimento.includes('compacto'), 'los enlaces temáticos no se integran en el cierre');
+    assert.equal((fichaExperimento.match(/Conoce, analiza y participa/g) || []).length, 1, 'la ficha tiene cierres duplicados');
     for (const marca of ['café', 'gestión', 'meliponas', 'naturaleza', 'tierras']) {
       const dir = { café: 'cafe', gestión: 'gestion' }[marca] || marca;
       const fuente = lee(`src/pages/${dir}/bitacora/[slug].astro`);

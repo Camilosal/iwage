@@ -13,11 +13,13 @@ interface Destino {
 interface Props {
   /** Texto libre del que se infiere el tema (título + categoría + tags). */
   contexto: string;
+  /** Inserta los enlaces dentro de un cierre existente, sin crear otra tarjeta CTA. */
+  compacto?: boolean;
 }
 
 import Icon from '@/components/shared/Icon.astro';
 
-const { contexto } = Astro.props;
+const { contexto, compacto = false } = Astro.props;
 
 const norm = (contexto || '')
   .toLowerCase()
@@ -54,12 +56,12 @@ const invitaciones: Destino[] =
 ---
 
 {invitaciones.length > 0 && (
-  <div class="mt-10 rounded-xl border border-border bg-brand-muted/60 px-5 py-4">
+  <div class:list={[compacto ? 'mt-6 border-t border-border pt-5' : 'mt-10 rounded-xl border border-border bg-brand-muted/60 px-5 py-4']}>
     <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand">
       <Icon name="compass" class="w-4 h-4" />
       Del tema al territorio
     </p>
-    <ul class="mt-3 space-y-2.5">
+    <ul class:list={[compacto ? 'mt-3 flex flex-wrap gap-x-5 gap-y-2' : 'mt-3 space-y-2.5']}>
       {invitaciones.map((inv) => (
         <li>
           <a href={inv.href} class="group flex items-baseline gap-2 text-[15px] leading-relaxed">

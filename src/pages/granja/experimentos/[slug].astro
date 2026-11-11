@@ -1,9 +1,11 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
+import EcosistemaInvita from '@/components/brand/EcosistemaInvita.astro';
 import ApoyoExperimento from '@/components/granja/ApoyoExperimento.astro';
 import ModalFormasApoyo from '@/components/granja/ModalFormasApoyo.astro';
-import { costoDocumentado, getExperimentos } from '@/lib/granja-experimentos';
+import BannerApoyo from '@/components/granja/BannerApoyo.astro';
+import { costoDocumentado, ENLACE_APOYO_FICHA, getExperimentos } from '@/lib/granja-experimentos';
 import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
 import { getSumaAportes, resolverAportesVerificados } from '@/lib/aportes';
 import { getExperimentoBySlug, getExperimentoResultBySlug, getExperimentosBySubsistema, ESTADO_EXPERIMENTO, SECTIONS, formatFecha, rutaExperimento } from '@/lib/granja-experimentos';
@@ -15,6 +17,7 @@ import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion
 import FichaExperimentoContenido from '@/components/granja/FichaExperimentoContenido.astro';
 import CabeceraExperimento from '@/components/granja/CabeceraExperimento.astro';
 import { getSubsistemas } from '@/lib/granja-sistema';
+import { destinoInicialReclasificado, esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
 
 const BRAND = 'granja';
 const BRAND_NAME = 'Iwagé Granja';
@@ -22,6 +25,8 @@ const AUTHOR = 'Manuel Camilo Saldarriaga Acosta';
 const LOCATION = 'Corredor Ambalá, Ibagué, Tolima';
 
 const { slug } = Astro.params;
+const destinoInicial = destinoInicialReclasificado(slug);
+if (destinoInicial) return Astro.redirect(destinoInicial, 301);
 const granja = await getExperimentoBySlug(slug!);
 const meliponas = granja ? null : (await getExperimentoResultBySlug(slug!, 'meliponas')).data;
 const exp = granja || (meliponas?.tipo_contenido && meliponas.tipo_contenido !== 'experimento' && meliponas.ruta_canonica?.startsWith('/granja/proyectos/') ? meliponas : null);
@@ -31,7 +36,7 @@ if (!exp) {
 }
 const [cartera, subsistemasCMS, arbolExperimentos] = await Promise.all([getProyectos(), getSubsistemas(), getExperimentos({ pageSize: 100 })]);
 const proyectoPadre = exp.proyecto_experimental ? cartera.data.find(p => p.slug === exp.proyecto_experimental?.slug) : undefined;
-const arbol = subsistemasCMS.map(s => ({ nombre: s.nombre, href: `/granja/sistema/${s.slug}`, proyectos: cartera.data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: arbolExperimentos.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
+const arbol = subsistemasCMS.map(s => ({ nombre: s.nombre, href: `/granja/sistema/${s.slug}`, proyectos: cartera.data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: arbolExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
 
 // Redirige solo cuando el proyecto destino ya está publicado y conserva un
 // enlace a la ficha íntegra en /granja/documentacion. La lectura legada sigue
@@ -49,7 +54,7 @@ const subsistemaActual = subSlug ? subsistemasCMS.find(s => s.slug === subSlug) 
 // Mostrar ensayos hermanos publicados dentro del mismo subsistema.
 const related: Experimento[] = subSlug
   ? (await getExperimentosBySubsistema(subSlug, { pageSize: 100 }))
-    .filter(e => e.tipo_contenido === 'experimento' && e.slug !== slug)
+    .filter(e => esExperimentoDeCartera(e) && e.slug !== slug)
     .slice(0, 3)
   : [];
 const idLinea = (codigo: string) => `linea-${codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -99,6 +104,8 @@ const tagList = exp.tags
 const registro = await obtenerRegistroDeEnlaces();
 // Sin costo documentado no hay invitación a apadrinar (candado).
 const hayCostoApadrinable = costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null;
+const costoBanner = costoDocumentado(exp) ?? obtenerCostoDocumentado(exp.slug)?.costo_operativo_mensual ?? null;
+const periodoBanner = exp.periodo_apoyo?.trim() || obtenerCostoDocumentado(exp.slug)?.periodo_apoyo || null;
 // Cifras del banner superior: Strapi manda, el mapa documentado respalda.
 // La suma verificada de reservas manda sobre el campo manual; si no responde,
 // vale el manual. Nunca se suman (ver lib/aportes.ts). Best-effort: no bloquea.
@@ -133,11 +140,14 @@ const indiceFicha = [
       identificador={exp.codigo || 'Experimento'}
       destacado={exp.destacado}
     >
+      {hayCostoApadrinable && <div class="mt-5 max-w-xl"><BannerApoyo variante="ficha" costo={costoBanner} periodo={periodoBanner} /></div>}
     </CabeceraExperimento>
   </div>
   <NavegacionInvestigacion activa="experimentos" ruta={ruta} indice={indiceFicha} arbol={arbol} mostrarCatalogos={false}>
   <article class="min-w-0">
     <div class="space-y-8">
+      <ModalFormasApoyo entidad="experimento" slug={exp.slug} titulo={exp.titulo} marca="granja" tieneCostoDocumentado={hayCostoApadrinable} />
+      {hayCostoApadrinable && <ApoyoExperimento experimento={exp} verificadoExterno={verificadoBarra} />}
       <FichaExperimentoContenido
         experimento={exp}
         marca="granja"
@@ -288,11 +298,16 @@ const indiceFicha = [
   )}
 
   <section class="py-12">
-    <div class="mx-auto max-w-5xl px-4">
-      <p class="mb-4 text-center text-sm text-text-secondary">Una sola puerta de entrada para proponer apoyo, práctica, colaboración técnica o alianza. Las condiciones se revisan antes de acordar cualquier paso.</p>
-      <ModalFormasApoyo entidad="experimento" slug={exp.slug} titulo={exp.titulo} marca="granja" tieneCostoDocumentado={hayCostoApadrinable} />
-      {hayCostoApadrinable && <div class="mt-4"><ApoyoExperimento experimento={exp} verificadoExterno={verificadoBarra} /></div>}
-      <p class="mt-4 text-center text-xs text-text-muted">Antes de participar, consulta el <a href="/granja/bitacora/reglamento-laboratorio-vivo" class="text-brand hover:underline">reglamento del laboratorio vivo</a>.</p>
+    <div class="mx-auto max-w-4xl rounded-2xl border border-border bg-surface-raised px-5 py-8 text-center sm:px-8">
+      <h2 class="text-xl font-bold text-text-primary sm:text-2xl">Conoce, analiza y participa</h2>
+      <p class="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">Visita el predio, revisa los registros y decide cómo acercarte a esta pregunta de investigación.</p>
+      <div class="mt-5 flex flex-wrap justify-center gap-3">
+        <a href="/granja/visitas" class="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-light">Conocer la granja</a>
+        <a href={exp.bitacoras?.[0] ? `/granja/bitacora/${exp.bitacoras[0].slug}` : '/granja/bitacora'} class="inline-flex min-h-11 items-center justify-center rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-text-primary hover:border-brand hover:text-brand">Leer la bitácora</a>
+        {hayCostoApadrinable && <a href={ENLACE_APOYO_FICHA} class="inline-flex min-h-11 items-center justify-center rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-text-primary hover:border-brand hover:text-brand">Apoyar esta pregunta</a>}
+      </div>
+      <p class="mt-4 text-xs text-text-muted">Antes de participar, consulta el <a href="/granja/bitacora/reglamento-laboratorio-vivo" class="text-brand hover:underline">reglamento del laboratorio vivo</a>.</p>
+      <EcosistemaInvita contexto={`${exp.subsistema || ''} ${exp.tags || ''} ${exp.titulo}`} compacto />
     </div>
   </section>
   </NavegacionInvestigacion>

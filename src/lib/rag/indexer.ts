@@ -12,6 +12,7 @@ import { getMenuItems, getProveedores, getHistoriasVisitantes } from '../cafe';
 import { getPropiedadesGestion } from '../gestion';
 import { getBitacoraByMarca, type Marca } from '../bitacora';
 import { getExperimentos, rutaExperimento, type Experimento } from '../granja-experimentos';
+import { destinoInicialReclasificado } from '../granja-experimentos-legado';
 import { strapiFetch, CACHE_TTL } from '../strapi';
 
 // ── Index Builders ───────────────────────────────────────
@@ -294,6 +295,7 @@ async function indexExperimentos(): Promise<KnowledgeChunk[]> {
     const seen = new Set<string>();
     return data
       .filter((e) => {
+        if (destinoInicialReclasificado(e.slug)) return false;
         if (!e.slug || seen.has(e.slug)) return false;
         seen.add(e.slug);
         return true;

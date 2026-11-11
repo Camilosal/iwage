@@ -10,6 +10,7 @@ import { getSubsistemas } from '@/lib/granja-sistema';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
+import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
 
 const estadoConfig: Record<string, { label: string; class: string }> = {
   idea: { label: 'Idea', class: 'bg-gray-100 text-gray-600' },
@@ -32,8 +33,8 @@ const todosProyectos = (await getProyectos()).data;
 const proyectos = todosProyectos.filter(p => p.subsistema_principal?.slug === slug || p.subsistemas_relacionados?.some(s => s.slug === slug));
 const proyectosPrincipales = new Set(proyectos.filter(p => p.subsistema_principal?.slug === slug).map(p => p.slug));
 const resultadoCompletoExperimentos = await getExperimentos({ pageSize: 100 });
-const experiments = resultadoCompletoExperimentos.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental && proyectosPrincipales.has(e.proyecto_experimental.slug));
-const arbol = subsistemas.map(s => ({ nombre: s.nombre, href: s.href, proyectos: todosProyectos.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: resultadoCompletoExperimentos.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
+const experiments = resultadoCompletoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental && proyectosPrincipales.has(e.proyecto_experimental.slug));
+const arbol = subsistemas.map(s => ({ nombre: s.nombre, href: s.href, proyectos: todosProyectos.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: resultadoCompletoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
 const antecedentes = await getAntecedentesParaDestino('/granja/sistema/' + slug);
 
 const linkedArticles = subsystem.bitacoras_relacionadas || [];
@@ -60,10 +61,10 @@ const indiceSubsistema = [
 ---
 
 <BrandLayout brand="granja" title={pageTitle} description={pageDesc}>
-  <header class="relative isolate mx-auto mt-5 min-h-[29rem] max-w-[calc(80rem-2rem)] overflow-hidden rounded-3xl bg-dark-bg text-white sm:mt-8 sm:min-h-[32rem]">
+  <header class="relative isolate mx-auto mt-5 min-h-[21rem] max-w-[calc(80rem-2rem)] overflow-hidden rounded-3xl bg-dark-bg text-white sm:mt-8 sm:min-h-[24rem]">
     <img src={subsystem.imagen?.url || '/images/hero-granja.webp'} alt="" class="absolute inset-0 -z-20 h-full w-full object-cover" fetchpriority="high" />
     <div class="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-slate-950/15"></div>
-    <div class="flex min-h-[29rem] flex-col justify-between gap-10 p-5 sm:min-h-[32rem] sm:p-8 md:p-10">
+    <div class="flex min-h-[21rem] flex-col justify-between gap-6 p-5 sm:min-h-[24rem] sm:p-7 md:p-9">
       <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/85">
         <span class="rounded-full border border-white/30 bg-slate-950/30 px-3 py-1.5 backdrop-blur">Organismo vivo · función permanente</span>
         {subsystem.organo && <span class="rounded-full border border-white/25 bg-slate-950/25 px-3 py-1.5 backdrop-blur">{subsystem.organo}</span>}
@@ -75,7 +76,7 @@ const indiceSubsistema = [
         </div>
         <p class="mt-4 max-w-3xl text-lg leading-relaxed text-white/90">{subsystem.resumen || 'Resumen pendiente de documentar en el CMS.'}</p>
         <p class="mt-3 max-w-3xl whitespace-pre-line text-sm leading-relaxed text-white/75">{subsystem.descripcion && subsystem.descripcion !== subsystem.resumen ? subsystem.descripcion : 'Descripción ampliada pendiente de documentar en el CMS.'}</p>
-        <dl class="mt-7 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <dl class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           <div class="rounded-xl border border-white/20 bg-slate-950/35 p-3 backdrop-blur"><dt class="text-[10px] uppercase tracking-wide text-white/65">Proyectos</dt><dd class="mt-1 text-lg font-bold">{proyectos.length}</dd></div>
           <div class="rounded-xl border border-white/20 bg-slate-950/35 p-3 backdrop-blur"><dt class="text-[10px] uppercase tracking-wide text-white/65">Experimentos</dt><dd class="mt-1 text-lg font-bold">{experiments.length}</dd></div>
           <div class="rounded-xl border border-white/20 bg-slate-950/35 p-3 backdrop-blur"><dt class="text-[10px] uppercase tracking-wide text-white/65">Bitácoras</dt><dd class="mt-1 text-lg font-bold">{linkedArticles.length}</dd></div>
@@ -93,8 +94,8 @@ const indiceSubsistema = [
       title={`Proyectos de ${subsystem.nombre.toLowerCase()}`}
       subtitle="Cada proyecto aborda un reto; sus líneas organizan los experimentos y aprendizajes relacionados."
     />
-    {proyectos.length ? <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{proyectos.map(p => {
-      const cantidadExperimentos = resultadoCompletoExperimentos.data.filter(e => e.tipo_contenido === 'experimento' && e.proyecto_experimental?.slug === p.slug).length;
+    {proyectos.length ? <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{proyectos.map(p => {
+      const cantidadExperimentos = resultadoCompletoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).length;
       const imagenProyecto = p.imagen?.url || subsystem.imagen?.url || '/images/hero-granja.webp';
       return <article class="group flex min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50">
         <a href={'/granja/proyectos/' + p.slug} aria-label={`Abrir proyecto: ${p.titulo}`} class="w-24 shrink-0 self-stretch overflow-hidden bg-surface-sunken sm:w-28"><img src={imagenProyecto} alt={p.imagen?.alt || subsystem.imagen?.alt || p.titulo} width="320" height="480" class="h-full min-h-36 w-full object-cover" loading="lazy" /></a>
