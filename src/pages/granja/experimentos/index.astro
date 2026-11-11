@@ -54,7 +54,7 @@ const viasApoyo = [
     imagen={hero?.imagen || '/images/hero-granja.webp'}
     label="Pruebas y evidencia · Iwagé"
     cta_primario_texto="Explorar experimentos"
-    cta_primario_url="#buscar-experimentos"
+    cta_primario_url="#catalogo-experimentos"
     cta_secundario_texto="Ver proyectos"
     cta_secundario_url="/granja/proyectos"
   />
@@ -66,7 +66,11 @@ const viasApoyo = [
     {q && <a href="/granja/experimentos" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar búsqueda</a>}
   </form>
   <main class="min-w-0">
-    <p class="mt-4 max-w-3xl text-sm leading-relaxed text-text-secondary">Un experimento es una prueba acotada que contrasta una pregunta de un proyecto. Los estudios documentales se presentan como antecedentes, no como ejecución de campo.</p>
+    <header id="catalogo-experimentos" class="mt-4 scroll-mt-24">
+      <p class="text-xs font-semibold uppercase tracking-widest text-brand">Ensayos de investigación aplicada</p>
+      <h2 class="mt-1 text-xl font-bold text-text-primary">Preguntas concretas, métodos y evidencia</h2>
+      <p class="mt-1 max-w-3xl text-sm leading-relaxed text-text-secondary">Un experimento es una prueba acotada que contrasta una pregunta de un proyecto. Los estudios documentales se presentan como antecedentes, no como ejecución de campo.</p>
+    </header>
     <section aria-label="Resumen de experimentos de la selección actual" class="mt-5 rounded-xl border border-border bg-surface-raised p-4">
       <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Resultados de la búsqueda</p>
       <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{[
