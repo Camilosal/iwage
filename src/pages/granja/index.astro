@@ -19,6 +19,7 @@ import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
 import BannerApoyo from '@/components/granja/BannerApoyo.astro';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
 import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
+import { softwareElGallinero } from '@/lib/schema-bitacora';
 
 const brand = getBrand('granja')!;
 const hero = await getHeroBySlug('/granja');
@@ -74,6 +75,8 @@ const datasetLd = archivosDatos.length > 0 ? {
   })),
 } : null;
 
+const elGallineroLd = softwareElGallinero();
+
 // Stats honestos (H 2026-10-08): solo conteos calculados en vivo desde Strapi.
 // Sin respaldo medido no se afirma nada: si una fuente falla, su tarjeta marca "—".
 const { total: totalBitacora, fallo: falloBitacora } = await getBitacoraByMarca('granja', { pageSize: 1 });
@@ -91,6 +94,7 @@ const stats = [
   {datasetLd && (
     <script type="application/ld+json" set:html={JSON.stringify(datasetLd)} />
   )}
+  <script type="application/ld+json" set:html={JSON.stringify(elGallineroLd)} />
   <!-- Hero -->
   {hero ? (
     <Hero
@@ -460,6 +464,16 @@ const stats = [
           </a>
         </div>
         <p class="text-xs text-text-muted text-center mt-4">Un experimento de Granja retroalimenta a Naturaleza (visitas) y a Café (insumos).</p>
+        <div class="mt-6 flex justify-center">
+          <a
+            href="https://gallinero.iwage.co"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-surface-raised px-5 py-2.5 text-sm font-medium text-brand hover:border-brand hover:bg-brand-muted/30 transition-colors"
+          >
+            <span>Software abierto de registro en campo: El Gallinero</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
       </div>
     </ScrollReveal>
   </Section>

@@ -235,3 +235,20 @@ export function blogDeBitacora({ brand, nombre, descripcion, articulos }: Opcion
     }),
   };
 }
+
+export function softwareElGallinero(): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    '@id': 'https://gallinero.iwage.co/#software',
+    name: 'El Gallinero',
+    url: 'https://gallinero.iwage.co',
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Web, PWA',
+    inLanguage: 'es-CO',
+    codeRepository: 'https://github.com/Camilosal/El-Gallinero',
+    creator: { '@id': `${SITIO}/#organization` },
+    author: { '@id': `${SITIO}/#founder` },
+    isPartOf: { '@id': `${SITIO}/granja/#organization` },
+  };
+}

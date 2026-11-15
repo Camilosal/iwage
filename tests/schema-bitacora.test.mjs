@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blogDeBitacora, founderPersona, nodosComunes, organizacionMadre, referenciaMadre, webSiteSchema } from '../src/lib/schema-bitacora.ts';
+import { blogDeBitacora, founderPersona, nodosComunes, organizacionMadre, referenciaMadre, softwareElGallinero, webSiteSchema } from '../src/lib/schema-bitacora.ts';
 
 const fila = (slug, extras = {}) => ({ slug, titulo: `Título de ${slug}`, ...extras });
 
@@ -131,4 +131,14 @@ test('nodosComunes: el par que va en toda página fuera del layout de marca', ()
   assert.deepEqual(nodos.map((n) => n['@type']), ['WebSite', 'Organization']);
   assert.equal(nodos[0]['@id'], webSiteSchema()['@id']);
   assert.equal(nodos[1]['@id'], organizacionMadre()['@id']);
+});
+
+test('softwareElGallinero: enlaza https://gallinero.iwage.co/#software con el ecosistema e Iwagé Granja', () => {
+  const sw = softwareElGallinero();
+  assert.equal(sw['@type'], 'SoftwareApplication');
+  assert.equal(sw['@id'], 'https://gallinero.iwage.co/#software');
+  assert.equal(sw.url, 'https://gallinero.iwage.co');
+  assert.equal(sw.creator['@id'], organizacionMadre()['@id']);
+  assert.equal(sw.author['@id'], founderPersona()['@id']);
+  assert.equal(sw.isPartOf['@id'], 'https://iwage.co/granja/#organization');
 });
