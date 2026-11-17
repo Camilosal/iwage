@@ -25,6 +25,7 @@ export const tierras: BrandConfig = {
       groups: [
         {
           label: 'Explorar y decidir',
+          descripcion: 'Revisa predios, usos posibles y el proceso de compra.',
           items: [
             { label: 'Propiedades', href: '/tierras/propiedades' },
             { label: 'Guía de Compra', href: '/tierras/comprar' },
@@ -34,6 +35,7 @@ export const tierras: BrandConfig = {
         },
         {
           label: 'Herramientas de compra',
+          descripcion: 'Evalúa gastos, escenarios y datos antes de avanzar.',
           items: [
             { label: 'Centro de herramientas', href: '/tierras/lab' },
             { label: 'Gastos de cierre', href: '/tierras/herramientas/calculadora-notarial' },

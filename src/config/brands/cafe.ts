@@ -29,6 +29,7 @@ export const cafe: BrandConfig = {
       groups: [
         {
           label: 'Conoce y explora',
+          descripcion: 'Ideas para preparar y conocer lo que ofrecemos.',
           items: [
             { label: 'Recetas', href: '/cafe/recetas' },
             { label: 'Bitácora', href: '/cafe/bitacora' },
@@ -36,6 +37,7 @@ export const cafe: BrandConfig = {
         },
         {
           label: 'Iwagé Café',
+          descripcion: 'Información práctica, políticas y contacto.',
           items: [
             { label: 'Nosotros', href: '/cafe/nosotros' },
             { label: 'Ayuda', href: '/cafe/ayuda' },

@@ -29,6 +29,7 @@ export const meliponas: BrandConfig = {
       groups: [
         {
           label: 'Conocimiento',
+          descripcion: 'Investigación, experimentos y registro de aprendizajes.',
           items: [
             { label: 'I+D', href: '/meliponas/investigacion' },
             { label: 'Experimentos', href: '/meliponas/investigacion/experimentos' },
@@ -37,6 +38,7 @@ export const meliponas: BrandConfig = {
         },
         {
           label: 'Información y herramientas',
+          descripcion: 'Conoce el meliponario, resuelve dudas y accede a recursos.',
           items: [
             { label: 'Quiénes Somos', href: '/meliponas/nosotros' },
             { label: 'Ayuda', href: '/meliponas/ayuda' },

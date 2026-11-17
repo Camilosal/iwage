@@ -80,7 +80,7 @@ function navId(...labels: string[]): string {
     <div class="hidden lg:flex items-center gap-1">
       {brand.nav.map((item) =>
         hasMenu(item) ? (
-          <div class="relative group/drop" data-nav-dropdown>
+          <div class="relative" data-nav-dropdown data-open="false">
             <button
               type="button"
               data-nav-dropdown-trigger
@@ -93,23 +93,29 @@ function navId(...labels: string[]): string {
               aria-haspopup="true"
             >
               {item.label}
-              <Icon name="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200 group-hover/drop:rotate-180" />
+              <Icon name="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200" />
             </button>
             <div
               id={navId('desktop', item.label)}
               data-nav-dropdown-panel
+              aria-hidden="true"
               class:list={[
-                'absolute top-full mt-1 rounded-xl border border-border bg-surface shadow-lg opacity-0 invisible translate-y-1 transition-all duration-200 group-hover/drop:opacity-100 group-hover/drop:visible group-hover/drop:translate-y-0 group-focus-within/drop:opacity-100 group-focus-within/drop:visible group-focus-within/drop:translate-y-0 z-50',
-                item.groups ? 'w-[min(90vw,42rem)]' : 'w-64',
-                item.groups && brand.nav.indexOf(item) >= brand.nav.length - 2 ? 'right-0' : 'left-0',
+                'absolute left-0 top-full z-[70] max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border border-border bg-surface-raised shadow-2xl ring-1 ring-black/5',
+                item.groups ? 'w-[min(calc(100vw-2rem),48rem)]' : 'w-[min(calc(100vw-2rem),20rem)]',
               ]}
             >
               {item.groups ? (
-                <div class="grid grid-cols-2 gap-5 p-4">
+                <>
+                <div class="border-b border-border px-4 py-3.5 sm:px-5">
+                  <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand">{brand.name}</p>
+                  <div class="mt-1 flex items-baseline justify-between gap-3"><h2 class="text-base font-semibold text-text-primary">{item.label}</h2><span class="text-xs text-text-muted">Explora por tema</span></div>
+                </div>
+                <div class="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 sm:gap-3 sm:p-4">
                   {item.groups.map((group) => (
-                    <section>
-                      <h3 class="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-text-muted">{group.label}</h3>
-                      <div class="space-y-1">
+                    <section class="min-w-0 rounded-xl border border-border/70 bg-surface px-3 py-3 sm:px-3.5">
+                      <h3 class="text-xs font-semibold text-text-primary">{group.label}</h3>
+                      {group.descripcion && <p class="mt-1 min-h-8 text-xs leading-relaxed text-text-muted">{group.descripcion}</p>}
+                      <div class="mt-2 space-y-1">
                         {group.items.map((child) => (
                           <BrandNavLink item={child} brandSlug={brand.slug} location="navbar_desktop" active={isActiveChild(item, child)} />
                         ))}
@@ -117,6 +123,7 @@ function navId(...labels: string[]): string {
                     </section>
                   ))}
                 </div>
+                </>
               ) : (
                 <div class="p-2">
                   {item.children?.map((child) => (
@@ -175,22 +182,25 @@ function navId(...labels: string[]): string {
       </button>
       <!-- Portal Mi Cuenta (cliente / aliado) -->
       {isDualAccountBrand ? (
-        <div class="relative group/drop" data-nav-dropdown>
+        <div class="relative" data-nav-dropdown data-open="false">
           <button
             type="button"
             data-nav-dropdown-trigger
             aria-expanded="false"
+            aria-controls={navId('account')}
             aria-haspopup="true"
             aria-label="Mi Cuenta: portal de clientes y aliados"
             title="Mi Cuenta · Huéspedes y Propietarios"
             class="flex items-center gap-1 p-2 rounded-lg text-text-secondary hover:text-brand hover:bg-brand-muted/50 transition-colors"
           >
             <Icon name="circle-user-round" class="w-5 h-5" />
-            <Icon name="chevron-down" class="w-3 h-3 hidden sm:block transition-transform duration-200 group-hover/drop:rotate-180" />
+            <Icon name="chevron-down" class="w-3 h-3 hidden sm:block transition-transform duration-200" />
           </button>
           <div
+            id={navId('account')}
             data-nav-dropdown-panel
-            class="absolute right-0 top-full mt-1 w-72 rounded-xl border border-border bg-surface shadow-lg opacity-0 invisible translate-y-1 transition-all duration-200 group-hover/drop:opacity-100 group-hover/drop:visible group-hover/drop:translate-y-0 group-focus-within/drop:opacity-100 group-focus-within/drop:visible group-focus-within/drop:translate-y-0 z-50"
+            aria-hidden="true"
+            class="absolute left-0 top-full z-[70] max-h-[calc(100dvh-5.5rem)] w-[min(calc(100vw-2rem),20rem)] overflow-y-auto rounded-2xl border border-border bg-surface-raised shadow-2xl ring-1 ring-black/5"
           >
             <div class="p-2 space-y-1">
               <p class="px-3 pt-1.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-text-muted">
@@ -301,11 +311,12 @@ function navId(...labels: string[]): string {
             </button>
             <div id={navId('mobile', item.label)} class="mobile-submenu-panel hidden pl-4 pb-2">
               {item.groups ? (
-                <div class="grid gap-4 py-2 sm:grid-cols-2">
+                <div class="grid gap-3 py-2 sm:grid-cols-2">
                   {item.groups.map((group) => (
-                    <section>
-                      <h3 class="mb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-text-muted">{group.label}</h3>
-                      <div class="space-y-1">
+                    <section class="rounded-xl border border-border/70 bg-surface px-2 py-3">
+                      <h3 class="px-2 text-xs font-semibold text-text-primary">{group.label}</h3>
+                      {group.descripcion && <p class="px-2 pt-1 text-xs leading-relaxed text-text-muted">{group.descripcion}</p>}
+                      <div class="mt-1 space-y-0.5">
                         {group.items.map((child) => (
                           <BrandNavLink item={child} brandSlug={brand.slug} location="navbar_mobile" active={isActiveChild(item, child)} />
                         ))}
@@ -423,34 +434,51 @@ function navId(...labels: string[]): string {
     btn?.setAttribute('aria-label', 'Abrir menú de navegación');
   }));
 
-  // Desktop dropdown supports click, keyboard focus and Escape as well as hover.
-  document.querySelectorAll<HTMLElement>('[data-nav-dropdown]').forEach((dropdown) => {
+  // Dropdowns open on activation rather than hover, so the floating panel stays
+  // stable while visitors move the pointer and remains predictable on touch.
+  const navDropdowns = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-dropdown]'));
+  const positionNavPanel = (dropdown: HTMLElement) => {
+    const trigger = dropdown.querySelector<HTMLButtonElement>('[data-nav-dropdown-trigger]');
+    const panel = dropdown.querySelector<HTMLElement>('[data-nav-dropdown-panel]');
+    if (!trigger || !panel || dropdown.dataset.open !== 'true') return;
+    const triggerRect = trigger.getBoundingClientRect();
+    const panelWidth = panel.getBoundingClientRect().width;
+    const dropdownRect = dropdown.getBoundingClientRect();
+    const viewportLeft = Math.max(12, Math.min(triggerRect.left + triggerRect.width / 2 - panelWidth / 2, window.innerWidth - panelWidth - 12));
+    const viewportTop = Math.min(triggerRect.bottom + 8, Math.max(12, window.innerHeight - panel.offsetHeight - 12));
+    panel.style.left = `${viewportLeft - dropdownRect.left}px`;
+    panel.style.top = `${viewportTop - dropdownRect.top}px`;
+  };
+  const setNavDropdownOpen = (dropdown: HTMLElement, open: boolean) => {
+    const trigger = dropdown.querySelector<HTMLButtonElement>('[data-nav-dropdown-trigger]');
+    const panel = dropdown.querySelector<HTMLElement>('[data-nav-dropdown-panel]');
+    if (!trigger || !panel) return;
+    if (open) navDropdowns.filter((other) => other !== dropdown).forEach((other) => setNavDropdownOpen(other, false));
+    dropdown.dataset.open = String(open);
+    trigger.setAttribute('aria-expanded', String(open));
+    panel.setAttribute('aria-hidden', String(!open));
+    panel.inert = !open;
+    if (open) positionNavPanel(dropdown);
+  };
+  navDropdowns.forEach((dropdown) => {
     const trigger = dropdown.querySelector<HTMLButtonElement>('[data-nav-dropdown-trigger]');
     if (!trigger) return;
-    const setExpanded = (open: boolean) => {
-      trigger.setAttribute('aria-expanded', String(open));
-    };
-    const close = () => {
-      setExpanded(false);
-    };
-    // The panel opens on hover and keyboard focus through its Tailwind group
-    // classes; keep aria-expanded in sync for assistive technology.
-    dropdown.addEventListener('pointerenter', () => setExpanded(true));
-    dropdown.addEventListener('pointerleave', () => {
-      if (!dropdown.matches(':focus-within')) close();
-    });
-    dropdown.addEventListener('focusin', () => setExpanded(true));
-    trigger.addEventListener('click', () => setExpanded(true));
-    dropdown.addEventListener('focusout', (event) => {
-      if (!dropdown.contains(event.relatedTarget as Node | null)) close();
-    });
+    const panel = dropdown.querySelector<HTMLElement>('[data-nav-dropdown-panel]');
+    if (panel) panel.inert = true;
+    trigger.addEventListener('click', () => setNavDropdownOpen(dropdown, dropdown.dataset.open !== 'true'));
     dropdown.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') { close(); trigger.focus(); }
+      if (event.key === 'Escape') { setNavDropdownOpen(dropdown, false); trigger.focus(); }
     });
-    document.addEventListener('click', (event) => {
-      if (!dropdown.contains(event.target as Node)) close();
+    dropdown.addEventListener('focusout', (event) => {
+      if (!dropdown.contains(event.relatedTarget as Node | null)) setNavDropdownOpen(dropdown, false);
     });
   });
+  document.addEventListener('click', (event) => {
+    navDropdowns.forEach((dropdown) => {
+      if (!dropdown.contains(event.target as Node)) setNavDropdownOpen(dropdown, false);
+    });
+  });
+  window.addEventListener('resize', () => navDropdowns.forEach(positionNavPanel));
 
   // Mobile submenu accordions (including nested groups)
   const closeMobileSubmenu = (submenu: HTMLElement) => {
@@ -508,3 +536,28 @@ function navId(...labels: string[]): string {
     });
   });
 </script>
+
+<style>
+  [data-nav-dropdown-panel] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(0.35rem);
+    transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
+  }
+
+  [data-nav-dropdown][data-open='true'] > [data-nav-dropdown-panel] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  [data-nav-dropdown][data-open='true'] > [data-nav-dropdown-trigger] svg:last-of-type {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-nav-dropdown-panel] { transition: none; }
+  }
+</style>

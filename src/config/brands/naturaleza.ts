@@ -44,6 +44,7 @@ export const naturaleza: BrandConfig = {
       groups: [
         {
           label: 'Territorio e impacto',
+          descripcion: 'Historias y acciones que conectan las experiencias con el territorio.',
           items: [
             { label: 'Impacto', href: '/naturaleza/impacto' },
             { label: 'Nosotros', href: '/naturaleza/nosotros' },
@@ -52,6 +53,7 @@ export const naturaleza: BrandConfig = {
         },
         {
           label: 'Información',
+          descripcion: 'Resuelve dudas y encuentra los canales de contacto.',
           items: [
             { label: 'Ayuda', href: '/naturaleza/ayuda' },
             { label: 'Políticas y Legal', href: '/naturaleza/ayuda?tema=politica-cancelaciones' },

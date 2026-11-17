@@ -37,6 +37,7 @@ export const gestion: BrandConfig = {
       groups: [
         {
           label: 'Planear una estancia',
+          descripcion: 'Compara opciones, señales y condiciones antes de reservar.',
           items: [
             { label: 'Ver todas las guías', href: '/gestion/ayuda?rol=huesped' },
             { label: 'Cómo reservar y carrito', href: '/gestion/ayuda?tema=explorar-reservar' },
@@ -48,6 +49,7 @@ export const gestion: BrandConfig = {
         },
         {
           label: 'Iwagé Alojamientos',
+          descripcion: 'Conoce el proyecto, encuentra ayuda o ponte en contacto.',
           items: [
             { label: 'Centro de Ayuda y Recursos', href: '/gestion/ayuda' },
             { label: 'Políticas y Legal', href: '/gestion/ayuda?tema=politica-cancelaciones' },

@@ -29,6 +29,8 @@ export interface BrandNavItem {
 
 export interface BrandNavGroup {
   label: string;
+  /** A short sentence explaining what visitors can do in this menu section. */
+  descripcion?: string;
   items: BrandNavItem[];
 }
 
