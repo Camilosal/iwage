@@ -1,5 +1,6 @@
 ---
 import { MUNICIPIOS_TOLIMA, type IntencionGestion } from '@/lib/gestion';
+import StayDatePicker from '@/components/gestion/StayDatePicker.astro';
 
 interface Props {
   action?: string;
@@ -36,19 +37,10 @@ const tracking = trackingKeys.map((key) => [key, Astro.url.searchParams.get(key)
         </select>
       </div>
 
-      <fieldset class="rounded-xl border border-gray-200 px-3 pb-2 pt-1 text-left sm:col-span-2 lg:col-span-2">
-        <legend class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-500">Fechas de estadía</legend>
-        <div class="grid grid-cols-2 gap-2">
-          <label for="gestion-home-checkin" class="text-[10px] font-semibold text-gray-500">
-            Llegada
-            <input id="gestion-home-checkin" type="date" name="checkin" value={checkin} class="mt-1 w-full rounded-lg border border-gray-200 bg-[#f8f9fb] px-2 py-2 text-sm text-[#122640] focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788]" />
-          </label>
-          <label for="gestion-home-checkout" class="text-[10px] font-semibold text-gray-500">
-            Salida
-            <input id="gestion-home-checkout" type="date" name="checkout" value={checkout} class="mt-1 w-full rounded-lg border border-gray-200 bg-[#f8f9fb] px-2 py-2 text-sm text-[#122640] focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788]" />
-          </label>
-        </div>
-      </fieldset>
+      <div class="text-left sm:col-span-2 lg:col-span-2">
+        <label class="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-gray-500">Fechas de estadía</label>
+        <StayDatePicker idPrefix="gestion-home" checkin={checkin} checkout={checkout} />
+      </div>
 
       <div class="text-left">
         <label for="gestion-home-huespedes" class="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-gray-500">Huéspedes</label>
@@ -76,18 +68,3 @@ const tracking = trackingKeys.map((key) => [key, Astro.url.searchParams.get(key)
     <p class="mt-3 text-left text-xs text-gray-500">Afina precio, tipo de alojamiento y amenidades en los resultados.</p>
   </div>
 </form>
-
-<script>
-  document.querySelectorAll<HTMLFormElement>('[data-stay-search]').forEach((form) => {
-    form.addEventListener('submit', (event) => {
-      const arrival = form.querySelector<HTMLInputElement>('input[name="checkin"]');
-      const departure = form.querySelector<HTMLInputElement>('input[name="checkout"]');
-      if (!arrival?.value && !departure?.value) return;
-      if (!arrival?.value || !departure?.value || departure.value <= arrival.value) {
-        event.preventDefault();
-        (arrival?.value ? departure : arrival)?.focus();
-        window.alert('Selecciona llegada y salida. La salida debe ser posterior a la llegada.');
-      }
-    });
-  });
-</script>

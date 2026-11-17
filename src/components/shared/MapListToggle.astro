@@ -1,0 +1,69 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+
+interface Props {
+  listTarget: string;
+  mapTarget: string;
+  label?: string;
+}
+
+const { listTarget, mapTarget, label = 'Vista de resultados' } = Astro.props;
+---
+
+<div
+  class="inline-flex shrink-0 rounded-xl border border-border bg-surface-raised p-1 shadow-sm"
+  role="group"
+  aria-label={label}
+  data-map-list-toggle
+  data-list-target={listTarget}
+  data-map-target={mapTarget}
+>
+  <button type="button" data-view-mode="list" aria-pressed="true" class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+    <Icon name="list" class="h-4 w-4" />
+    <span>Lista</span>
+  </button>
+  <button type="button" data-view-mode="map" aria-pressed="false" class="inline-flex min-h-10 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-text-secondary transition-colors hover:bg-surface-sunken hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+    <Icon name="map" class="h-4 w-4" />
+    <span>Mapa</span>
+  </button>
+</div>
+
+<script>
+  function initMapListToggles() {
+    document.querySelectorAll<HTMLElement>('[data-map-list-toggle]').forEach((toggle) => {
+      if (toggle.dataset.initialized === 'true') return;
+
+      const list = document.getElementById(toggle.dataset.listTarget || '');
+      const map = document.getElementById(toggle.dataset.mapTarget || '');
+      const buttons = Array.from(toggle.querySelectorAll<HTMLButtonElement>('[data-view-mode]'));
+      if (!list || !map || buttons.length !== 2) return;
+      toggle.dataset.initialized = 'true';
+
+      const setMode = (mode: 'list' | 'map') => {
+        const showMap = mode === 'map';
+        list.classList.toggle('hidden', showMap);
+        map.classList.toggle('hidden', !showMap);
+        buttons.forEach((button) => {
+          const active = button.dataset.viewMode === mode;
+          button.setAttribute('aria-pressed', String(active));
+          button.classList.toggle('bg-brand', active);
+          button.classList.toggle('text-white', active);
+          button.classList.toggle('shadow-sm', active);
+          button.classList.toggle('text-text-secondary', !active);
+          button.classList.toggle('hover:bg-surface-sunken', !active);
+          button.classList.toggle('hover:text-text-primary', !active);
+        });
+        if (showMap) window.setTimeout(() => window.dispatchEvent(new Event('iwage:map-invalidate')), 80);
+      };
+
+      buttons.forEach((button) => button.addEventListener('click', () => {
+        const mode = button.dataset.viewMode;
+        if (mode === 'list' || mode === 'map') setMode(mode);
+      }));
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMapListToggles);
+  else initMapListToggles();
+  document.addEventListener('astro:page-load', initMapListToggles);
+</script>

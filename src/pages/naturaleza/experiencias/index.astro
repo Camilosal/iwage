@@ -4,6 +4,7 @@ import Icon from '@/components/shared/Icon.astro';
 import { getExperiencias, experienciaImagen, formatPrecioCOP, dificultadInfo } from '@/lib/naturaleza';
 import ExperienciasMap from '@/components/naturaleza/ExperienciasMap.astro';
 import ExperienceFilters from '@/components/naturaleza/ExperienceFilters.astro';
+import MapListToggle from '@/components/shared/MapListToggle.astro';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 
@@ -35,6 +36,11 @@ const { data: experiencias, total, pageSize } = await getExperiencias({
 
 const totalPages = Math.ceil(total / pageSize);
 const activeFilters = [categoria, dificultad?.toString(), tipo, search, ubicacion, precioMin, precioMax, transporte ? 'transporte' : ''].filter(Boolean).length;
+const hasMapResults = experiencias.some((exp) => {
+  const lat = Number(exp.ubicacion_latitud ?? exp.latitud);
+  const lng = Number(exp.ubicacion_longitud ?? exp.longitud);
+  return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+});
 
 const hero = await getHeroBySlug('/naturaleza/experiencias');
 const TRACKING_PARAMS = ['origen', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid'];
@@ -92,16 +98,15 @@ function buildUrl(overrides: Record<string, string>) {
           <p class="text-sm text-gray-500">{total} experiencia{total !== 1 ? 's' : ''} encontrada{total !== 1 ? 's' : ''}</p>
           {activeFilters > 0 && <p class="mt-1 text-xs text-gray-500">{activeFilters} criterio{activeFilters === 1 ? '' : 's'} activo{activeFilters === 1 ? '' : 's'}</p>}
         </div>
-        <button id="exp-view-toggle" class="flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#EDE5D4] text-xs font-bold text-[#2d5016] hover:bg-[#2d5016] hover:text-white transition-all">
-          <Icon name="map" class="w-4 h-4" /> <span id="exp-toggle-label">Ver mapa</span>
-        </button>
+        {hasMapResults && <MapListToggle listTarget="exp-list-view" mapTarget="exp-map-view" label="Vista de experiencias" />}
       </div>
 
       <!-- Map View -->
-      <div id="exp-map-view" class="hidden mb-8">
+      {hasMapResults && <div id="exp-map-view" class="hidden mb-8">
         <ExperienciasMap experiencias={experiencias} />
-      </div>
+      </div>}
 
+      <div id="exp-list-view">
       {experiencias.length > 0 ? (
         <div id="exp-grid-view"><div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {experiencias.map((exp) => {
@@ -167,24 +172,7 @@ function buildUrl(overrides: Record<string, string>) {
       )}
       </div>
       </div>
+      </div>
     </div>
   </section>
 </BrandLayout>
-
-<script>
-  const toggle = document.getElementById('exp-view-toggle');
-  const mapView = document.getElementById('exp-map-view');
-  const gridView = document.getElementById('exp-grid-view');
-  const label = document.getElementById('exp-toggle-label');
-  let showMap = false;
-
-  toggle?.addEventListener('click', () => {
-    showMap = !showMap;
-    mapView?.classList.toggle('hidden', !showMap);
-    if (gridView) gridView.style.display = showMap ? 'none' : '';
-    if (label) label.textContent = showMap ? 'Ver lista' : 'Ver mapa';
-    if (showMap) {
-      setTimeout(() => window.dispatchEvent(new Event('iwage:map-invalidate')), 100);
-    }
-  });
-</script>

@@ -6,6 +6,7 @@ import AlojamientoCard from '@/components/gestion/AlojamientoCard.astro';
 import SearchBar from '@/components/gestion/SearchBar.astro';
 import AccommodationFilters from '@/components/gestion/AccommodationFilters.astro';
 import AlojamientosMap from '@/components/gestion/AlojamientosMap.astro';
+import MapListToggle from '@/components/shared/MapListToggle.astro';
 import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
 import {
   getAlojamientosDisponibles,
@@ -71,6 +72,11 @@ const featuredAlojamientos = isHub
 
 const alojamientos = catalogResult.data;
 const total = catalogResult.total;
+const hasMapResults = alojamientos.some((prop) => {
+  const lat = Number(prop.ubicacion_latitud);
+  const lng = Number(prop.ubicacion_longitud);
+  return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+});
 
 if (!isHub && selectedIntent) {
   await registrarBusquedaIntencion({
@@ -237,28 +243,7 @@ const mapQuerySuffix = mapQueryParts.length > 0 ? `?${mapQueryParts.join('&')}` 
               </h2>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-              {alojamientos.length > 0 && (
-                <div class="inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-sm" role="group" aria-label="Modo de visualización">
-                  <button
-                    id="btn-alojamientos-lista"
-                    type="button"
-                    aria-pressed="true"
-                    class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1e3a5f] text-white transition-colors inline-flex items-center gap-1.5"
-                  >
-                    <Icon name="layout-grid" class="w-3.5 h-3.5" />
-                    Lista
-                  </button>
-                  <button
-                    id="btn-alojamientos-mapa"
-                    type="button"
-                    aria-pressed="false"
-                    class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-[#122640] transition-colors inline-flex items-center gap-1.5"
-                  >
-                    <Icon name="map" class="w-3.5 h-3.5" />
-                    Mapa
-                  </button>
-                </div>
-              )}
+              {hasMapResults && <MapListToggle listTarget="alojamientos-grid-view" mapTarget="alojamientos-map-view" label="Vista de alojamientos" />}
               <a href="/gestion/experiencias" class="text-sm font-bold text-[#2d5a8f] hover:text-[#52B788] transition-colors">
                 Complementar con experiencias <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
               </a>
@@ -267,7 +252,7 @@ const mapQuerySuffix = mapQueryParts.length > 0 ? `?${mapQueryParts.join('&')}` 
 
           {alojamientos.length > 0 ? (
             <>
-              <div id="alojamientos-map-view" class="hidden mb-8">
+              {hasMapResults && <div id="alojamientos-map-view" class="hidden mb-8">
                 <AlojamientosMap
                   propiedades={alojamientos}
                   mode="catalog"
@@ -277,7 +262,7 @@ const mapQuerySuffix = mapQueryParts.length > 0 ? `?${mapQueryParts.join('&')}` 
                 <p class="mt-2.5 text-xs text-gray-500">
                   Los círculos muestran la zona aproximada de cada propiedad; la ubicación exacta se comparte al confirmar tu reserva.
                 </p>
-              </div>
+              </div>}
               <div id="alojamientos-grid-view" class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                 {alojamientos.map((prop) => (
                   <AlojamientoCard
@@ -385,39 +370,6 @@ const mapQuerySuffix = mapQueryParts.length > 0 ? `?${mapQueryParts.join('&')}` 
   )}
 
   <UltimasDeBitacora marca="gestion" />
-
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const btnList = document.getElementById('btn-alojamientos-lista');
-    const btnMap = document.getElementById('btn-alojamientos-mapa');
-    const gridView = document.getElementById('alojamientos-grid-view');
-    const mapView = document.getElementById('alojamientos-map-view');
-    if (!btnList || !btnMap || !gridView || !mapView) return;
-
-    const setMode = (mode) => {
-      const isMap = mode === 'map';
-      mapView.classList.toggle('hidden', !isMap);
-      gridView.classList.toggle('hidden', isMap);
-      btnMap.setAttribute('aria-pressed', String(isMap));
-      btnList.setAttribute('aria-pressed', String(!isMap));
-      btnMap.classList.toggle('bg-[#1e3a5f]', isMap);
-      btnMap.classList.toggle('text-white', isMap);
-      btnMap.classList.toggle('text-gray-600', !isMap);
-      btnList.classList.toggle('bg-[#1e3a5f]', !isMap);
-      btnList.classList.toggle('text-white', !isMap);
-      btnList.classList.toggle('text-gray-600', isMap);
-      if (isMap) {
-        setTimeout(() => {
-          window.dispatchEvent(new Event('iwage:map-invalidate'));
-          window.__alojamientosMap?.invalidateSize?.();
-        }, 80);
-      }
-    };
-
-    btnMap.addEventListener('click', () => setMode('map'));
-    btnList.addEventListener('click', () => setMode('list'));
-  });
-</script>
 
 </BrandLayout>
 
