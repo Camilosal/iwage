@@ -5,6 +5,7 @@ import Icon from '@/components/shared/Icon.astro';
 import { getExperienciasDestacadas, getExperiencias, getAnfitriones, getPaquetes, experienciaImagen, anfitrionFoto, formatPrecioCOP, dificultadInfo, nivelInfo } from '@/lib/naturaleza';
 import { getHeroBySlug } from '@/lib/heroes';
 import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
+import NatureSearchBar from '@/components/naturaleza/NatureSearchBar.astro';
 
 const hero = await getHeroBySlug('/naturaleza');
 
@@ -35,27 +36,6 @@ const miradas = expMultiHost
 const { data: anfitrionesPool } = await getAnfitriones(1, 6);
 const miradasSlugs = new Set(miradas.map((m) => m.host.slug));
 const guardianes = anfitrionesPool.filter((h) => !miradasSlugs.has(h.slug)).slice(0, 3);
-
-const CAMINOS = [
-  {
-    icon: 'footprints',
-    title: 'Quiero vivir el territorio',
-    desc: 'Experiencias guiadas por quienes han habitado esta tierra. Elige tu anfitrión y reserva.',
-    pasos: ['Explora experiencias', 'Elige tu anfitrión', 'Reserva en línea', 'Vive el territorio'],
-    cta: 'Explorar experiencias',
-    href: '/naturaleza/experiencias',
-    dark: false,
-  },
-  {
-    icon: 'sprout',
-    title: 'Quiero ser anfitrión',
-    desc: 'Convierte tu tierra o conocimiento en una experiencia de la red Iwagé.',
-    pasos: ['Radicación sin compromiso', 'Capacitación y auditoría', 'Producción y publicación', 'Recibe reservas'],
-    cta: 'Presentar mi tierra',
-    href: '/naturaleza/se-anfitrion',
-    dark: true,
-  },
-];
 
 const CICLO_ECOSISTEMA = [
   {
@@ -107,63 +87,32 @@ const OFERTA_BULLETS = [
       titulo={hero.titulo}
       subtitulo={hero.subtitulo}
       imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
+      cta_primario_texto="Explorar experiencias"
+      cta_primario_url="/naturaleza/experiencias"
+      topRightLabel="Soy anfitrión"
+      topRightHref="/naturaleza/se-anfitrion"
       label="Agencia de Turismo Rural · Tolima"
     />
   ) : (
     <section class="relative min-h-[85vh] flex items-center justify-center overflow-hidden bg-[#0e1a08]">
       <img src="/images/hero-naturaleza.webp" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40" loading="eager" />
       <div class="absolute inset-0 bg-gradient-to-b from-[#0e1a08]/60 via-transparent to-[#0e1a08]"></div>
+      <a href="/naturaleza/se-anfitrion" class="absolute right-4 top-4 z-20 rounded-full border border-white/50 bg-black/20 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white hover:text-[#1a3009]">Soy anfitrión <Icon name="arrow-right" class="ml-1 inline h-4 w-4" /></a>
       <div class="relative z-10 text-center px-4 max-w-4xl mx-auto py-24">
         <div class="flex items-center justify-center gap-3 mb-6">
           <div class="w-2 h-2 rounded-full bg-[#4a7c23] animate-pulse"></div>
           <span class="text-xs font-bold tracking-[0.4em] text-[#4a7c23] uppercase">Agencia de Turismo Rural · Tolima</span>
         </div>
         <h1 class="text-5xl lg:text-7xl font-light text-white leading-tight mb-6">Donde la tierra<br/><span class="font-serif italic text-[#d4920a]">tiene historia</span></h1>
+        <p class="mx-auto mb-7 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">Explora experiencias guiadas por anfitriones locales y conoce el territorio del Tolima desde dentro.</p>
+        <a href="/naturaleza/experiencias" class="inline-flex min-h-11 items-center rounded-full bg-[#4a7c23] px-6 py-3 text-sm font-bold text-white hover:bg-[#5b9230]">Explorar experiencias <Icon name="arrow-right" class="ml-2 h-4 w-4" /></a>
       </div>
     </section>
   )}
 
-  <!-- Dual Paths -->
-  <section class="py-16 px-4 bg-[#f8faf5]">
-    <div class="max-w-5xl mx-auto">
-      <div class="text-center mb-12">
-        <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Dos caminos, un mismo territorio</span>
-        <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3">¿Qué te trae a Iwagé Naturaleza?</h2>
-      </div>
-      <div class="grid md:grid-cols-2 gap-6">
-        {CAMINOS.map((camino) => (
-          <a
-            href={camino.href}
-            class:list={[
-              'group block rounded-3xl p-8 border transition-all duration-300 h-full',
-              camino.dark
-                ? 'bg-[#1a3009] border-[#1a3009] hover:shadow-2xl hover:shadow-[#d4920a]/10'
-                : 'bg-white border-gray-100 hover:border-[#4a7c23]/40 hover:shadow-2xl',
-            ]}
-          >
-            <span class="block mb-4"><Icon name={camino.icon} class="w-10 h-10" /></span>
-            <h3 class:list={['text-xl font-semibold mb-3 transition-colors', camino.dark ? 'text-white group-hover:text-[#d4920a]' : 'text-[#1a3009] group-hover:text-[#4a7c23]']}>
-              {camino.title}
-            </h3>
-            <p class:list={['text-sm mb-6', camino.dark ? 'text-white/60' : 'text-gray-500']}>{camino.desc}</p>
-            <ol class="space-y-2 mb-6">
-              {camino.pasos.map((paso, i) => (
-                <li class:list={['flex items-center gap-3 text-sm', camino.dark ? 'text-white/70' : 'text-gray-600']}>
-                  <span class:list={['w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0', camino.dark ? 'bg-[#d4920a]/20 text-[#d4920a]' : 'bg-[#4a7c23]/10 text-[#4a7c23]']}>{i + 1}</span>
-                  {paso}
-                </li>
-              ))}
-            </ol>
-            <span class:list={['inline-block text-sm font-bold transition-transform group-hover:translate-x-1', camino.dark ? 'text-[#d4920a]' : 'text-[#4a7c23]']}>
-              {camino.cta} →
-            </span>
-          </a>
-        ))}
-      </div>
+  <section class="bg-[#f8faf5] px-4 py-7 sm:py-9" aria-label="Buscar una experiencia">
+    <div class="mx-auto max-w-6xl">
+      <NatureSearchBar />
     </div>
   </section>
 

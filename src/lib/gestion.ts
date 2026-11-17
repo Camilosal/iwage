@@ -5,6 +5,7 @@
 import { strapiCreate, strapiFetch, CACHE_TTL } from './strapi.ts';
 import { toMediaItem, toMediaList, type MediaItem } from './media.ts';
 import { esPaquetePublicable } from './paquetes-publicables.mjs';
+import { esFichaAlojamientoDemo } from '../config/demo-mode.ts';
 
 /** API interna de app_reservas (server-side) para filtros de disponibilidad */
 // `?.` y no `import.meta.env` pelado: ese objeto lo inyecta Astro/Vite y en Node NO
@@ -117,6 +118,8 @@ export interface PropiedadGestion {
   tipo_alojamiento: 'por_definir' | 'finca' | 'casa_campestre' | 'cabana' | 'glamping' | 'domo' | 'minicasa' | 'apartamento';
   modelo_alianza: 'por_definir' | 'gestion_pura' | 'co_inversion' | 'operacion_compartida';
   estado: 'activa' | 'pausada' | 'prospecto';
+  /** La ficha contiene información ficticia destinada a QA y no debe aceptar reservas. */
+  es_demo: boolean;
   es_destacado: boolean;
   publicado: boolean;
   precio_noche: number | null;
@@ -285,6 +288,10 @@ export interface GestionFilters {
   page?: number;
   pageSize?: number;
   sort?: string;
+  precioMin?: number;
+  precioMax?: number;
+  /** Texto libre comparado contra las amenidades normalizadas de la ficha. */
+  amenidad?: string;
   checkin?: string;
   checkout?: string;
   huespedes?: number;
@@ -318,6 +325,8 @@ export async function getPropiedadesGestion(filters: GestionFilters = {}): Promi
   if (filters.destacado) strapiFilters.es_destacado = { $eq: true };
   if (filters.search) strapiFilters.titulo = { $containsi: filters.search };
   if (filters.huespedes) strapiFilters.capacidad_huespedes = { $gte: filters.huespedes };
+  if (Number.isFinite(filters.precioMin)) strapiFilters.precio_noche = { ...(strapiFilters.precio_noche || {}), $gte: filters.precioMin };
+  if (Number.isFinite(filters.precioMax)) strapiFilters.precio_noche = { ...(strapiFilters.precio_noche || {}), $lte: filters.precioMax };
   if (filters.slugs && filters.slugs.length > 0) strapiFilters.slug = { $in: filters.slugs };
 
   let matchesByPropertySlug = new Map<string, any>();
@@ -358,17 +367,32 @@ export async function getPropiedadesGestion(filters: GestionFilters = {}): Promi
       pagination: { page: filters.page || 1, pageSize: filters.pageSize || 12 },
     });
 
-    return {
-      data: (res.data || []).map((item: any) => {
+    let data = (res.data || []).map((item: any) => {
         const property = normalizePropiedadGestion(item);
         const match = matchesByPropertySlug.get(property.slug);
         if (match) {
+          property.es_demo = property.es_demo || match.es_demo === true;
           property.intenciones_verificadas = match.intenciones || [];
           property.senales_certificadas = match.senales_certificadas || [];
         }
         return property;
-      }),
-      total: res.meta?.pagination?.total || 0,
+      });
+    const total = res.meta?.pagination?.total || 0;
+    if (filters.amenidad?.trim()) {
+      const query = filters.amenidad.trim().toLocaleLowerCase('es');
+      data = data.filter((property: PropiedadGestion) =>
+        [
+          ...(property.amenidades || []),
+          ...(property.amenidades_agrupadas?.en_unidad || []),
+          ...(property.amenidades_agrupadas?.en_predio || []),
+          ...(property.amenidades_agrupadas?.en_naturaleza || []),
+        ].some((amenidad) => typeof amenidad === 'string' && amenidad.toLocaleLowerCase('es').includes(query)),
+      );
+    }
+
+    return {
+      data,
+      total: filters.amenidad?.trim() ? data.length : total,
       page: res.meta?.pagination?.page || 1,
       pageSize: res.meta?.pagination?.pageSize || 12,
     };
@@ -405,6 +429,7 @@ export async function getPropiedadGestionBySlug(slug: string): Promise<Propiedad
         },
       );
       const result = discovery.data?.[0];
+      property.es_demo = property.es_demo || result?.es_demo === true;
       property.intenciones_verificadas = result?.intenciones || [];
       property.senales_certificadas = result?.senales_certificadas || [];
     } catch {
@@ -756,6 +781,7 @@ export function normalizePropiedadGestion(raw: any): PropiedadGestion {
     tipo_alojamiento: raw.tipo_alojamiento || 'finca',
     modelo_alianza: raw.modelo_alianza || 'gestion_pura',
     estado: raw.estado || 'activa',
+    es_demo: raw.es_demo === true || esFichaAlojamientoDemo(raw.slug, raw.titulo),
     es_destacado: raw.es_destacado || false,
     publicado: raw.publicado || false,
     precio_noche: raw.precio_noche ? Number(raw.precio_noche) : null,
@@ -1080,8 +1106,10 @@ export async function getAlojamientosDisponibles(filters: GestionFilters = {}): 
     }
   }
 
+  const amenitySearch = Boolean(filters.amenidad?.trim());
   return getPropiedadesGestion({
     ...filters,
+    pageSize: amenitySearch ? Math.max(filters.pageSize || 24, 100) : filters.pageSize,
     slugs,
     estado: 'activa',
     sort: 'es_destacado:desc',

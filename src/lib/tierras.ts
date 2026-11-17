@@ -66,6 +66,7 @@ export interface Propiedad {
   perfil_comprador: 'productivo' | 'campestre' | 'nomada' | 'turistico' | 'patrimonial';
   experiencias: Array<{ id: number; slug: string; titulo: string; categoria?: string; precio_desde?: number }> | null;
   proveedores: Array<{ id: number; slug: string; nombre: string; producto?: string; ubicacion?: string }> | null;
+  propiedades_gestion: Array<{ id: number; slug: string; titulo: string; tipo_gestion?: string; estado?: string; es_demo?: boolean }> | null;
 }
 
 export interface DetalleRural {
@@ -137,6 +138,7 @@ export const TIPOS_PROPIEDAD = [
   { slug: 'casa_campestre', label: 'Casa Campestre' },
   { slug: 'predio_rural', label: 'Predio Rural' },
   { slug: 'terreno', label: 'Terreno' },
+  { slug: 'otro', label: 'Otro tipo' },
 ] as const;
 
 export const SELLOS_VAP = [
@@ -264,6 +266,7 @@ export interface PropiedadFilters {
   precioMin?: number;
   precioMax?: number;
   areaMin?: number;
+  areaMax?: number;
   destacado?: boolean;
   search?: string;
   page?: number;
@@ -289,10 +292,14 @@ export async function getPropiedades(filters: PropiedadFilters = {}): Promise<{
   if (filters.perfil) strapiFilters.perfil_comprador = { $eq: filters.perfil };
   if (filters.municipio) strapiFilters.ubicacion_municipio = { $containsi: filters.municipio };
   if (filters.destacado) strapiFilters.es_destacado = { $eq: true };
-  if (filters.precioMin) strapiFilters.precio = { ...strapiFilters.precio, $gte: filters.precioMin };
-  if (filters.precioMax) strapiFilters.precio = { ...strapiFilters.precio, $lte: filters.precioMax };
-  if (filters.areaMin) strapiFilters.area_hectareas = { $gte: filters.areaMin };
-  if (filters.search) strapiFilters.titulo = { $containsi: filters.search };
+  if (Number.isFinite(filters.precioMin)) strapiFilters.precio = { ...strapiFilters.precio, $gte: filters.precioMin };
+  if (Number.isFinite(filters.precioMax)) strapiFilters.precio = { ...strapiFilters.precio, $lte: filters.precioMax };
+  if (Number.isFinite(filters.areaMin)) strapiFilters.area_hectareas = { ...(strapiFilters.area_hectareas || {}), $gte: filters.areaMin };
+  if (Number.isFinite(filters.areaMax)) strapiFilters.area_hectareas = { ...(strapiFilters.area_hectareas || {}), $lte: filters.areaMax };
+  if (filters.search?.trim()) strapiFilters.$or = [
+    { titulo: { $containsi: filters.search.trim() } },
+    { ubicacion_municipio: { $containsi: filters.search.trim() } },
+  ];
 
   const cacheKey = `strapi:propiedades:${JSON.stringify(strapiFilters)}:${filters.page || 1}:${filters.pageSize || 12}`;
 
@@ -325,7 +332,7 @@ export async function getPropiedadBySlug(slug: string): Promise<Propiedad | null
     const res = await strapiFetch<any>('propiedades', {
       ttl: CACHE_TTL.single,
       cacheKey: `strapi:propiedad:${slug}`,
-      populate: ['imagen_principal', 'imagenes', 'experiencias', 'proveedores'],
+      populate: ['imagen_principal', 'imagenes', 'experiencias', 'proveedores', 'propiedades_gestion'],
       filters: { slug: { $eq: slug }, publicado: { $eq: true } },
       pagination: { pageSize: 1 },
     });
@@ -429,6 +436,7 @@ export function normalizePropiedad(raw: any): Propiedad {
     perfil_comprador: raw.perfil_comprador || 'productivo',
     experiencias: Array.isArray(raw.experiencias) ? raw.experiencias.map((e: any) => ({ id: e.id, slug: e.slug, titulo: e.titulo, categoria: e.categoria, precio_desde: e.precio_desde ? Number(e.precio_desde) : undefined })) : null,
     proveedores: Array.isArray(raw.proveedores) ? raw.proveedores.map((p: any) => ({ id: p.id, slug: p.slug, nombre: p.nombre, producto: p.producto, ubicacion: p.ubicacion })) : null,
+    propiedades_gestion: Array.isArray(raw.propiedades_gestion) ? raw.propiedades_gestion.map((p: any) => ({ id: p.id, slug: p.slug, titulo: p.titulo, tipo_gestion: p.tipo_gestion, estado: p.estado, es_demo: p.es_demo === true })) : null,
   };
 }
 

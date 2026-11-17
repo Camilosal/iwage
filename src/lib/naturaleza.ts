@@ -290,7 +290,9 @@ export interface ExperienciaFilters {
   dificultad?: number;
   tipo?: string;
   ubicacion?: string;
+  precioMin?: number;
   precioMax?: number;
+  transporte?: boolean;
   search?: string;
   destacado?: boolean;
   page?: number;
@@ -315,14 +317,16 @@ export async function getExperiencias(filters: ExperienciaFilters = {}): Promise
   page: number;
   pageSize: number;
 }> {
-  const { categoria, dificultad, tipo, ubicacion, precioMax, search, destacado, page = 1, pageSize = 12, sort } = filters;
+  const { categoria, dificultad, tipo, ubicacion, precioMin, precioMax, transporte, search, destacado, page = 1, pageSize = 12, sort } = filters;
 
   const strapiFilters: Record<string, any> = { publicado: { $eq: true } };
-  if (categoria) strapiFilters.categoria = { $eq: categoria };
-  if (dificultad) strapiFilters.nivel_dificultad = { $eq: dificultad };
+  if (categoria) strapiFilters.categoria = { $eq: categoria === 'Gastronomía' ? 'Gastronomia' : categoria };
+  if (dificultad) strapiFilters.nivel_dificultad = { $lte: dificultad };
   if (tipo) strapiFilters.tipo_propiedad = { $eq: tipo };
   if (ubicacion) strapiFilters.ubicacion = { $containsi: ubicacion };
-  if (precioMax) strapiFilters.precio_desde = { $lte: precioMax };
+  if (Number.isFinite(precioMin)) strapiFilters.precio_desde = { ...(strapiFilters.precio_desde || {}), $gte: precioMin };
+  if (Number.isFinite(precioMax)) strapiFilters.precio_desde = { ...(strapiFilters.precio_desde || {}), $lte: precioMax };
+  if (transporte) strapiFilters.ofrece_transporte = { $eq: true };
   if (search) strapiFilters.$or = [
     { titulo: { $containsi: search } },
     { resumen: { $containsi: search } },

@@ -21,7 +21,7 @@ describe('unificación /gestion/ y /gestion/alojamientos', () => {
     assert.ok(!mw.includes("'/gestion/alojamientos\\/?$'"), 'no debe existir redirect que elimine /gestion/alojamientos');
   });
 
-  it('portada /gestion/ ofrece solo dos puertas animadas y el catálogo vive enfocado en /gestion/alojamientos', () => {
+  it('portada /gestion/ inicia el recorrido del huésped y deja visible el acceso del propietario', () => {
     const comp = lee('src/components/gestion/GestionLandingPage.astro');
     const home = lee('src/pages/gestion/index.astro');
     const catalogo = lee('src/pages/gestion/alojamientos/index.astro');
@@ -29,7 +29,7 @@ describe('unificación /gestion/ y /gestion/alojamientos', () => {
     assert.ok(home.includes('mode="hub"'), 'gestion/index.astro debe usar mode="hub"');
     assert.ok(catalogo.includes('mode="catalogo"'), 'alojamientos/index.astro debe usar mode="catalogo"');
     assert.ok(comp.includes('getHeroBySlug'), 'debe consultar el hero configurado en Strapi');
-    assert.ok(comp.includes('gestion-door-1') && comp.includes('gestion-door-2'), 'el home debe tener dos puertas animadas limpias');
+    assert.ok(comp.includes('Soy propietario') && comp.includes('Explorar alojamientos'), 'el home debe priorizar huéspedes y exponer el acceso del propietario');
     assert.ok(comp.includes('/gestion/alojamientos') && comp.includes('/gestion/propietarios'));
 
     // Evita saturación en portada y elimina CTA redundante al final de alojamientos
@@ -39,16 +39,17 @@ describe('unificación /gestion/ y /gestion/alojamientos', () => {
 
     // Catálogo funcional cuando !isHub
     assert.ok(comp.includes('<SearchBar'), 'falta SearchBar');
-    assert.ok(comp.includes('TIPOS_ALOJAMIENTO'), 'faltan filtros por tipo de alojamiento');
+    assert.ok(comp.includes('<AccommodationFilters'), 'faltan filtros por tipo de alojamiento en los resultados');
     assert.ok(comp.includes('getAlojamientosDisponibles'), 'falta catálogo filtrable');
     assert.ok(comp.includes('data-iwage-catalog="alojamientos"'), 'falta marcador de catálogo');
   });
 
-  it('SearchBar soporta action configurable y preserva tipo e intención', () => {
+  it('SearchBar soporta action configurable e intención; el tipo se filtra en los resultados', () => {
     const sb = lee('src/components/gestion/SearchBar.astro');
+    const filtros = lee('src/components/gestion/AccommodationFilters.astro');
     assert.ok(sb.includes('action?: string;'));
-    assert.ok(sb.includes('name="tipo"'));
     assert.ok(sb.includes('name="intencion"'));
+    assert.ok(filtros.includes('name="tipo"'));
   });
 
   it('el breadcrumb de la ficha de alojamiento ya no repite Alojamientos / Alojamientos', () => {
@@ -120,7 +121,7 @@ describe('unificación /gestion/ y /gestion/alojamientos', () => {
     assert.ok(!mapa.includes('unpkg.com'), 'AlojamientosMap no debe cargar unpkg.com bloqueado por CSP');
 
     const comp = lee('src/components/gestion/GestionLandingPage.astro');
-    assert.ok(comp.includes('bg-[#F5F0E8]') && comp.includes('py-12'), 'las puertas del home deben separarse del hero y usar fondo distinto al footer');
+    assert.ok(comp.includes('aria-label="Buscar alojamiento"'), 'la búsqueda debe seguir inmediatamente disponible bajo el hero');
 
     const ficha = lee('src/pages/gestion/alojamientos/[slug].astro');
     assert.ok(ficha.includes('mostrarExperienciasConectadas={false}'), 'Experiencias conectadas y cercanas deben ir juntas en la misma fila');

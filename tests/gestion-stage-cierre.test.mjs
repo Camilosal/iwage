@@ -11,10 +11,10 @@ describe('cierre de Alojamientos en staging', () => {
   it('asocia cada etiqueta del buscador de estadías con su control', () => {
     const source = read('src/components/gestion/SearchBar.astro');
     for (const id of [
-      'gestion-search-municipio',
-      'gestion-search-checkin',
-      'gestion-search-checkout',
-      'gestion-search-huespedes',
+      'gestion-home-municipio',
+      'gestion-home-checkin',
+      'gestion-home-checkout',
+      'gestion-home-huespedes',
     ]) {
       assert.match(source, new RegExp(`<label\\s+for="${id}"`), `falta etiqueta para ${id}`);
       assert.match(source, new RegExp(`<(?:select|input)\\b[^>]*id="${id}"`), `falta control ${id}`);

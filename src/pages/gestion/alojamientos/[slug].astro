@@ -21,6 +21,7 @@ import {
 import { absUrl } from '@/lib/media';
 import { getBrand } from '@/config/brands';
 import { proveedorSlug } from '@/lib/cafe';
+import { esFichaAlojamientoDemo } from '@/config/demo-mode';
 
 export const prerender = false;
 
@@ -91,7 +92,8 @@ const lodgingJsonLd = {
 // Derivaciones limpias para §1–§15
 const senalPorSlug = new Map((prop.senales_certificadas || []).map((s) => [s.slug, s]));
 const hayResenas = Boolean(prop.resenas_resumen && prop.resenas_resumen.total > 0);
-const esVerificado = Boolean(prop.verificado_en || prop.intenciones_verificadas?.length || prop.senales_certificadas?.length);
+const esDemo = prop.es_demo || esFichaAlojamientoDemo(prop.slug, prop.titulo);
+const esVerificado = !esDemo && Boolean(prop.verificado_en || prop.intenciones_verificadas?.length || prop.senales_certificadas?.length);
 
 const amenidadesAgrupadas = agruparAmenidadesFicha(prop);
 const tieneAmenidades =
@@ -173,6 +175,11 @@ const tieneQueEsperar = Boolean(
   <!-- §1 Encabezado y Galería -->
   <section id="fotos" class="bg-[#0c1520] text-white">
     <div class="max-w-6xl mx-auto px-4 pt-6 pb-5">
+      {esDemo && (
+        <aside role="note" class="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <strong>Ficha DEMO · datos sintéticos.</strong> Esta ficha existe para probar el sistema; no representa una visita ni condiciones verificadas en campo. No recibimos reservas ni consultas comerciales desde esta ficha.
+        </aside>
+      )}
       <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#52B788] mb-2">
         {tipoAlojamiento.label} · {zonaPublica}
         {prop.distancia_ciudad_min ? ` · ${prop.distancia_ciudad_min} min de ${prop.ciudad_referencia || 'Ibagué'}` : ''}
@@ -200,12 +207,19 @@ const tieneQueEsperar = Boolean(
         <span>{prop.numero_banos || 1} {(prop.numero_banos || 1) === 1 ? 'baño' : 'baños'}</span>
         <span>·</span>
         <span class="font-semibold text-[#7fc4a2]">
-          {prop.precio_noche ? `Desde ${fmtCOP.format(prop.precio_noche)} por noche` : precio}
+          {esDemo
+            ? (prop.precio_noche ? `Precio DEMO · ${fmtCOP.format(prop.precio_noche)} por noche` : 'Sin precio real confirmado · DEMO')
+            : (prop.precio_noche ? `Desde ${fmtCOP.format(prop.precio_noche)} por noche` : precio)}
         </span>
       </p>
 
       <!-- Fila de insignias de confianza -->
       <div class="flex flex-wrap items-center gap-2 mb-5">
+        {esDemo && (
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-300/40 px-3 py-1 text-xs font-semibold text-amber-100">
+            DEMO · mediciones sintéticas
+          </span>
+        )}
         {esVerificado && (
           <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-medium text-emerald-200">
             Verificado por Iwagé{prop.verificado_en ? ` · visita ${new Date(`${prop.verificado_en}T12:00:00`).toLocaleDateString('es-CO')}` : ''}
@@ -216,7 +230,7 @@ const tieneQueEsperar = Boolean(
             RNT {prop.rnt_numero}
           </span>
         )}
-        {prop.es_nuevo !== false && !hayResenas && (
+        {prop.es_nuevo !== false && !hayResenas && !esDemo && (
           <span class="inline-flex items-center rounded-full bg-[#2d5a8f]/40 border border-[#52B788]/30 px-3 py-1 text-xs font-semibold text-white">
             Nuevo
           </span>
@@ -406,8 +420,9 @@ const tieneQueEsperar = Boolean(
         <!-- Desglose verificable de señales certificadas (Staging) -->
         {prop.senales_certificadas && prop.senales_certificadas.length > 0 && (
           <section class="rounded-2xl border border-[#2D5A27]/15 bg-[#FAFAF7] p-5 sm:p-6" aria-labelledby="evidencia-alojamiento">
-            <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#6B7066]">Información comprobada</p>
-            <h2 id="evidencia-alojamiento" class="mt-1 text-lg font-semibold text-[#1A1E18]">Lo que medimos en sitio</h2>
+            <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#6B7066]">{esDemo ? 'Datos sintéticos' : 'Información comprobada'}</p>
+            <h2 id="evidencia-alojamiento" class="mt-1 text-lg font-semibold text-[#1A1E18]">{esDemo ? 'Señales de prueba' : 'Lo que medimos en sitio'}</h2>
+            {esDemo && <p class="mt-1 text-xs text-amber-900">Estos valores solo permiten comprobar el buscador; no son mediciones de campo.</p>}
             <div class="mt-4 grid gap-2 sm:grid-cols-3">
               {prop.senales_certificadas.slice(0, 3).map((senal) => (
                 <div class="rounded-xl border border-black/5 bg-white p-3">
@@ -436,7 +451,11 @@ const tieneQueEsperar = Boolean(
           <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#52B788] mb-1">Acompañamiento</p>
           <h2 class="text-xl font-semibold text-[#122640] mb-4">Quién te recibe</h2>
 
-          {anfitrionesEstadia.length > 0 ? (
+          {esDemo ? (
+            <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+              Los nombres, roles y datos de operación de esta ficha son de muestra. No contactar ni coordinar una estadía desde aquí.
+            </div>
+          ) : anfitrionesEstadia.length > 0 ? (
             <div class="space-y-4">
               {anfitrionesEstadia.map((anf) => {
                 const fotoHost = anf.foto_perfil;
@@ -1018,11 +1037,15 @@ const tieneQueEsperar = Boolean(
           ) : (
             <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
               <p class="text-sm text-gray-700 mb-3">
-                Este alojamiento aún no tiene reseñas. Mientras llegan, esto es lo que verificamos y medimos nosotros:
+                {esDemo
+                  ? 'Este alojamiento es una ficha DEMO. Las señales siguientes son sintéticas y no verificadas en campo.'
+                  : 'Este alojamiento aún no tiene reseñas. Mientras llegan, esto es lo que verificamos y medimos nosotros:'}
               </p>
               <div class="flex flex-wrap gap-2 text-xs">
                 <span class="rounded-full bg-[#f4f8f2] border border-[#2D5A27]/20 px-3 py-1 text-[#2D5A27]">
-                  {esVerificado
+                  {esDemo
+                    ? 'DEMO · no es una verificación de campo'
+                    : esVerificado
                     ? `Verificado por Iwagé${prop.verificado_en ? ` · ${new Date(`${prop.verificado_en}T12:00:00`).toLocaleDateString('es-CO')}` : ''}`
                     : 'Operado con acompañamiento de Iwagé Gestión'}
                 </span>
@@ -1050,10 +1073,16 @@ const tieneQueEsperar = Boolean(
       <div class="lg:col-span-1">
         <div class="sticky top-16 space-y-6">
           <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-            <div class="text-2xl font-bold text-[#122640] mb-1">{precio}</div>
+            <div class="text-2xl font-bold text-[#122640] mb-1">
+              {esDemo ? (prop.precio_noche ? `Precio DEMO · ${fmtCOP.format(prop.precio_noche)}` : 'Precio sin confirmar') : precio}
+            </div>
             <p class="text-xs text-gray-400 mb-5">{tipoAlojamiento.label} · {zonaPublica}</p>
 
-            {prop.precio_noche ? (
+            {esDemo ? (
+              <div role="note" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                Ficha de demostración. No se aceptan reservas, consultas ni pagos desde estos datos.
+              </div>
+            ) : prop.precio_noche ? (
               <StayBookingWidget
                 client:load
                 recursoSlug={prop.slug}

@@ -7,6 +7,7 @@ import ScrollReveal from '@/components/ScrollReveal.astro';
 import { getPropiedadesDestacadas, formatPrecio, formatArea, propiedadImagen, propiedadTieneRegistroVAPPublicable, PERFILES_COMPRADOR } from '@/lib/tierras';
 import { getHeroBySlug } from '@/lib/heroes';
 import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
+import PropertySearchBar from '@/components/tierras/PropertySearchBar.astro';
 
 const hero = await getHeroBySlug('/tierras');
 
@@ -23,45 +24,27 @@ const destacadas = await getPropiedadesDestacadas(3);
       imagen={hero.imagen}
       cta_primario_texto="Explorar propiedades"
       cta_primario_url="/tierras/propiedades"
-      cta_secundario_texto="Conocer el territorio"
-      cta_secundario_url="/tierras/territorio"
+      topRightLabel="Quiero vender un predio"
+      topRightHref="/tierras/vender"
       label="Inmobiliaria Rural · Tolima, Colombia"
     />
   ) : (
     <section class="relative min-h-[75vh] flex items-center justify-center overflow-hidden bg-dark-bg">
       <img src="/images/hero-tierras.webp" alt="" class="absolute inset-0 w-full h-full object-cover brightness-[0.7]" loading="eager" />
       <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-dark-bg"></div>
+      <a href="/tierras/vender" class="absolute right-4 top-4 z-20 rounded-full border border-white/50 bg-black/20 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white hover:text-dark-bg">Quiero vender un predio <Icon name="arrow-right" class="ml-1 inline h-4 w-4" /></a>
       <div class="relative z-10 max-w-4xl mx-auto px-6 text-center">
         <p class="font-mono text-xs uppercase tracking-[0.3em] text-brand-light mb-4">Inmobiliaria Rural · Tolima, Colombia</p>
         <h1 class="text-4xl md:text-6xl font-bold text-white tracking-tight leading-tight mb-4">Inmobiliaria rural con<br/><span class="text-brand-light italic font-light">conocimiento territorial</span></h1>
         <div class="mt-8 flex flex-wrap justify-center gap-3">
           <a href="/tierras/propiedades" class="inline-flex items-center gap-2 rounded-full bg-brand-light px-7 py-3.5 text-sm font-bold text-dark-bg shadow-lg transition hover:bg-brand-light/90">Explorar propiedades <Icon name="arrow-right" class="h-4 w-4" /></a>
-          <a href="/tierras/territorio" class="inline-flex items-center gap-2 rounded-full border border-white/40 px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-white/10">Conocer el territorio</a>
         </div>
       </div>
     </section>
   )}
 
-  <!-- Para propietarios: recursos claros sin repetir las acciones del hero -->
   <Section class="bg-surface">
-    <div class="max-w-6xl mx-auto">
-      <div class="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-        <div>
-          <p class="font-mono text-xs uppercase tracking-[0.24em] text-brand-light mb-2">Para propietarios</p>
-          <h2 class="text-2xl md:text-3xl font-bold text-text-primary">Prepara tu predio para una venta clara</h2>
-          <p class="mt-2 max-w-2xl text-sm text-text-secondary">Organiza lo que ya conoces y distingue entre datos documentados, información reportada y asuntos pendientes de confirmar. El primer contacto no autoriza la publicación ni requiere enviar documentos sensibles.</p>
-        </div>
-        <div class="flex flex-col items-start gap-3 lg:items-end">
-          <a href="/tierras/vender/recursos" class="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand/90">Centro para propietarios <Icon name="arrow-right" class="h-4 w-4" /></a>
-          <a href="/tierras/vender" class="text-sm font-semibold text-text-secondary underline decoration-border underline-offset-4 hover:text-brand">Conoce el proceso de venta</a>
-        </div>
-      </div>
-      <div class="mt-7 grid gap-4 border-t border-border pt-5 text-sm sm:grid-cols-3 sm:gap-6">
-        <div><p class="font-semibold text-text-primary">El predio</p><p class="mt-1 text-text-secondary">Área, accesos, cultivos, vivienda, servicios y condiciones de uso.</p></div>
-        <div><p class="font-semibold text-text-primary">La documentación</p><p class="mt-1 text-text-secondary">Qué soportes tienes, a qué fecha corresponden y qué falta reunir.</p></div>
-        <div><p class="font-semibold text-text-primary">Los acuerdos</p><p class="mt-1 text-text-secondary">Quiénes participan en la decisión y qué autorizaciones deben conversarse.</p></div>
-      </div>
-    </div>
+    <PropertySearchBar />
   </Section>
 
   <!-- Featured Properties -->
@@ -112,6 +95,27 @@ const destacadas = await getPropiedadesDestacadas(3);
       </div>
     </Section>
   )}
+
+  <Section class="bg-surface">
+    <div class="max-w-6xl mx-auto">
+      <div class="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-[0.24em] text-brand-light mb-2">Para propietarios</p>
+          <h2 class="text-2xl md:text-3xl font-bold text-text-primary">Prepara tu predio para una venta clara</h2>
+          <p class="mt-2 max-w-2xl text-sm text-text-secondary">Organiza lo que ya conoces y distingue entre datos documentados, información reportada y asuntos pendientes de confirmar. El primer contacto no autoriza la publicación ni requiere enviar documentos sensibles.</p>
+        </div>
+        <div class="flex flex-col items-start gap-3 lg:items-end">
+          <a href="/tierras/vender/recursos" class="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand/90">Centro para propietarios <Icon name="arrow-right" class="h-4 w-4" /></a>
+          <a href="/tierras/vender" class="text-sm font-semibold text-text-secondary underline decoration-border underline-offset-4 hover:text-brand">Conoce el proceso de venta</a>
+        </div>
+      </div>
+      <div class="mt-7 grid gap-4 border-t border-border pt-5 text-sm sm:grid-cols-3 sm:gap-6">
+        <div><p class="font-semibold text-text-primary">El predio</p><p class="mt-1 text-text-secondary">Área, accesos, cultivos, vivienda, servicios y condiciones de uso.</p></div>
+        <div><p class="font-semibold text-text-primary">La documentación</p><p class="mt-1 text-text-secondary">Qué soportes tienes, a qué fecha corresponden y qué falta reunir.</p></div>
+        <div><p class="font-semibold text-text-primary">Los acuerdos</p><p class="mt-1 text-text-secondary">Quiénes participan en la decisión y qué autorizaciones deben conversarse.</p></div>
+      </div>
+    </div>
+  </Section>
 
   <!-- Ecosistema Iwagé: accesos agrupados en vez de tarjetas repetidas -->
   <Section bg="dark" class="text-white">

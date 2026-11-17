@@ -13,6 +13,7 @@ interface Props {
 }
 
 const { prop, checkin, checkout, huespedes, intencion } = Astro.props;
+const esDemo = prop.es_demo;
 // `propiedadGestionImagen()` entrega `MediaItem | null`: la foto existe o no existe (con
 // Strapi caído el listado viene vacío y la tarjeta cae al mosaico `Icon` de abajo). El
 // `alt` es el `alternativeText` del admin, con el título de la propiedad de respaldo.
@@ -58,7 +59,9 @@ const href = `/gestion/alojamientos/${prop.slug}${fechasQS ? `?${fechasQS}` : ''
       </svg>
     </div>
     <!-- Featured badge -->
-    {prop.es_destacado && (
+    {esDemo ? (
+      <span class="absolute top-3 left-3 bg-amber-100 text-amber-950 text-[10px] font-bold px-2.5 py-1 rounded-full">DEMO · ficha sintética</span>
+    ) : prop.es_destacado && (
       <span class="absolute top-3 left-3 bg-[#C8933E] text-white text-[10px] font-bold px-2.5 py-1 rounded-full">Destacado</span>
     )}
     <!-- Type badge -->
@@ -101,7 +104,9 @@ const href = `/gestion/alojamientos/${prop.slug}${fechasQS ? `?${fechasQS}` : ''
 
     {intencion && prop.intenciones_verificadas?.some((item) => item.slug === intencion) && prop.senales_certificadas?.length > 0 && (
       <div class="mb-3 rounded-xl border border-[#2D5A27]/15 bg-[#f4f8f2] px-3 py-2.5">
-        <p class="text-[10px] font-bold uppercase tracking-wide text-[#2D5A27]">Coincide con tu búsqueda · aptitud y señales verificadas</p>
+        <p class:list={['text-[10px] font-bold uppercase tracking-wide', esDemo ? 'text-amber-900' : 'text-[#2D5A27]']}>
+          {esDemo ? 'Coincidencia de prueba · aptitud y señales sintéticas, no verificadas en campo' : 'Coincide con tu búsqueda · aptitud y señales verificadas'}
+        </p>
         <div class="mt-1.5 flex flex-wrap gap-1.5">
           {prop.senales_certificadas.slice(0, 2).map((senal) => (
             <span class="rounded-full bg-white px-2 py-1 text-[10px] font-medium text-[#354337]">
@@ -118,7 +123,11 @@ const href = `/gestion/alojamientos/${prop.slug}${fechasQS ? `?${fechasQS}` : ''
     <!-- Price + Rating -->
     <div class="flex items-center justify-between pt-3 border-t border-gray-50">
       <div>
-        {prop.precio_noche ? (
+        {esDemo ? (
+          <p class="text-xs font-semibold text-amber-900">
+            {prop.precio_noche ? `Precio DEMO · $${formatPrecio(prop.precio_noche)} / noche` : 'Sin precio real confirmado'}
+          </p>
+        ) : prop.precio_noche ? (
           <p class="text-sm">
             <span class="font-bold text-[#122640]">${formatPrecio(prop.precio_noche)}</span>
             <span class="text-gray-400 text-xs"> / noche</span>
@@ -128,7 +137,7 @@ const href = `/gestion/alojamientos/${prop.slug}${fechasQS ? `?${fechasQS}` : ''
         )}
       </div>
       <div class="flex items-center gap-1 text-xs">
-        <span class="text-[11px] font-semibold text-[#2d5a8f] bg-[#2d5a8f]/10 px-2.5 py-0.5 rounded-full">Nuevo</span>
+        {!esDemo && <span class="text-[11px] font-semibold text-[#2d5a8f] bg-[#2d5a8f]/10 px-2.5 py-0.5 rounded-full">Nuevo</span>}
       </div>
     </div>
   </div>
