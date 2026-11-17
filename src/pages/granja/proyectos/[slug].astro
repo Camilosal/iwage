@@ -40,10 +40,11 @@ const indiceProyecto = [
 ];
 ---
 <BrandLayout brand="granja" title={proyecto.titulo + ' · Iwagé Granja'} description={proyecto.resumen || proyecto.reto}>
-  <header class="relative isolate mx-auto mt-5 min-h-[21rem] max-w-[calc(80rem-2rem)] overflow-hidden rounded-3xl bg-dark-bg text-white sm:mt-8 sm:min-h-[24rem]">
+  <NavegacionInvestigacion activa="proyectos" ruta={ruta} indice={indiceProyecto} arbol={arbol} mostrarCatalogos={false}>
+  <header slot="hero" class="relative isolate mx-auto min-h-[18rem] w-full overflow-hidden rounded-3xl bg-dark-bg text-white sm:min-h-[20rem]">
     <img src={imagenProyecto} alt="" width="1600" height="900" class="absolute inset-0 -z-20 h-full w-full object-cover" fetchpriority="high" />
     <div class="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-slate-950/15"></div>
-    <div class="flex min-h-[21rem] flex-col justify-between gap-6 p-5 sm:min-h-[24rem] sm:p-7 md:p-9">
+    <div class="flex min-h-[18rem] flex-col justify-between gap-6 p-5 sm:min-h-[20rem] sm:p-7 md:p-8">
       <nav aria-label="Navegación del proyecto" class="flex flex-wrap gap-2 text-xs sm:text-sm">
         <a class="rounded-full border border-white/35 bg-slate-950/25 px-3 py-2 text-white backdrop-blur hover:bg-white/15" href="/granja/proyectos">← Todos los proyectos</a>
         {proyecto.subsistema_principal && <a class="max-w-full truncate rounded-full border border-white/35 bg-slate-950/25 px-3 py-2 text-white backdrop-blur hover:bg-white/15" href={'/granja/sistema/' + proyecto.subsistema_principal.slug}>Subsistema · {proyecto.subsistema_principal.nombre}</a>}
@@ -61,7 +62,6 @@ const indiceProyecto = [
       </div>
     </div>
   </header>
-  <NavegacionInvestigacion activa="proyectos" ruta={ruta} indice={indiceProyecto} arbol={arbol} mostrarCatalogos={false}>
   <main class="min-w-0 space-y-10">
     <ModalFormasApoyo entidad="proyecto" slug={proyecto.slug} titulo={proyecto.titulo} />
     <section id="reto-objetivo" class="scroll-mt-28 grid gap-4 md:grid-cols-2">

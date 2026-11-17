@@ -61,10 +61,11 @@ const indiceSubsistema = [
 ---
 
 <BrandLayout brand="granja" title={pageTitle} description={pageDesc}>
-  <header class="relative isolate mx-auto mt-5 min-h-[21rem] max-w-[calc(80rem-2rem)] overflow-hidden rounded-3xl bg-dark-bg text-white sm:mt-8 sm:min-h-[24rem]">
+  <NavegacionInvestigacion activa="subsistemas" ruta={ruta} indice={indiceSubsistema} arbol={arbol} mostrarCatalogos={false}>
+  <header slot="hero" class="relative isolate mx-auto min-h-[18rem] w-full overflow-hidden rounded-3xl bg-dark-bg text-white sm:min-h-[20rem]">
     <img src={subsystem.imagen?.url || '/images/hero-granja.webp'} alt="" class="absolute inset-0 -z-20 h-full w-full object-cover" fetchpriority="high" />
     <div class="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-slate-950/15"></div>
-    <div class="flex min-h-[21rem] flex-col justify-between gap-6 p-5 sm:min-h-[24rem] sm:p-7 md:p-9">
+    <div class="flex min-h-[18rem] flex-col justify-between gap-6 p-5 sm:min-h-[20rem] sm:p-7 md:p-8">
       <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/85">
         <span class="rounded-full border border-white/30 bg-slate-950/30 px-3 py-1.5 backdrop-blur">Organismo vivo · función permanente</span>
         {subsystem.organo && <span class="rounded-full border border-white/25 bg-slate-950/25 px-3 py-1.5 backdrop-blur">{subsystem.organo}</span>}
@@ -86,7 +87,6 @@ const indiceSubsistema = [
     </div>
   </header>
 
-  <NavegacionInvestigacion activa="subsistemas" ruta={ruta} indice={indiceSubsistema} arbol={arbol} mostrarCatalogos={false}>
   <div class="space-y-8">
   <Section id="proyectos-del-subsistema" bg="sunken" class="!py-12">
     <SectionHeader

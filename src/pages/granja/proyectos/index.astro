@@ -33,7 +33,8 @@ const arbol = subsistemasInfo.map(s => ({
 }));
 ---
 <BrandLayout brand="granja" title="Proyectos experimentales · Iwagé Granja" description="Cartera de investigación aplicada de la Granja Iwagé.">
-  <Hero
+  <NavegacionInvestigacion activa="proyectos" ruta={[]} arbol={arbol}>
+  <Hero slot="hero"
     titulo={hero?.titulo || 'Proyectos experimentales'}
     subtitulo={hero?.subtitulo || 'Retos que reúnen líneas de investigación, experimentos y aprendizajes dentro de un subsistema principal.'}
     imagen={hero?.imagen || null}
@@ -43,7 +44,6 @@ const arbol = subsistemasInfo.map(s => ({
     cta_secundario_texto="Ver experimentos"
     cta_secundario_url="/granja/experimentos"
   />
-  <NavegacionInvestigacion activa="proyectos" ruta={[]} arbol={arbol}>
   <form id="buscar-proyectos" slot="buscar" method="get" class="mt-4 grid gap-2 border-t border-border pt-4">
     <label for="q-proyectos" class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar proyectos</label>
     <input id="q-proyectos" type="search" name="q" value={q} placeholder="Proyecto o reto…" autocomplete="off" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" />

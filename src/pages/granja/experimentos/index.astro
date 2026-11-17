@@ -48,7 +48,8 @@ const viasApoyo = [
 ];
 ---
 <BrandLayout brand="granja" title="Experimentos · Iwagé Granja" description="Experimentos de investigación aplicada de la Granja Iwagé.">
-  <Hero
+  <NavegacionInvestigacion activa="experimentos" ruta={[]} arbol={arbol}>
+  <Hero slot="hero"
     titulo={hero?.titulo || 'Experimentos'}
     subtitulo={hero?.subtitulo || 'Pruebas concretas dentro de proyectos; cada ficha reúne pregunta, método, indicadores, período y evidencia disponible.'}
     imagen={hero?.imagen || '/images/hero-granja.webp'}
@@ -58,7 +59,6 @@ const viasApoyo = [
     cta_secundario_texto="Ver proyectos"
     cta_secundario_url="/granja/proyectos"
   />
-  <NavegacionInvestigacion activa="experimentos" ruta={[]} arbol={arbol}>
   <form id="buscar-experimentos" slot="buscar" method="get" class="mt-4 grid gap-2 border-t border-border pt-4">
     <label for="q-experimentos" class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar experimentos</label>
     <input id="q-experimentos" type="search" name="q" value={q} placeholder="Experimento o pregunta…" autocomplete="off" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" />

@@ -127,7 +127,8 @@ const indiceFicha = [
 ---
 
 <BrandLayout brand={BRAND} title={`${exp.titulo} · Laboratorio Vivo · ${BRAND_NAME}`} description={exp.extracto || exp.titulo} ogType="article" article={articleMeta} ogImage={exp.imagen?.url}>
-  <div class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 md:pt-8">
+  <NavegacionInvestigacion activa="experimentos" ruta={ruta} indice={indiceFicha} arbol={arbol} mostrarCatalogos={false}>
+  <div slot="hero" class="min-w-0">
     <CabeceraExperimento
       titulo={exp.titulo}
       extracto={exp.extracto}
@@ -143,7 +144,6 @@ const indiceFicha = [
       {hayCostoApadrinable && <div class="mt-5 max-w-xl"><BannerApoyo variante="ficha" costo={costoBanner} periodo={periodoBanner} /></div>}
     </CabeceraExperimento>
   </div>
-  <NavegacionInvestigacion activa="experimentos" ruta={ruta} indice={indiceFicha} arbol={arbol} mostrarCatalogos={false}>
   <article class="min-w-0">
     <div class="space-y-8">
       <ModalFormasApoyo entidad="experimento" slug={exp.slug} titulo={exp.titulo} marca="granja" tieneCostoDocumentado={hayCostoApadrinable} />

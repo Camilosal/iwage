@@ -49,7 +49,8 @@ const arbol = subsistemas.map(s => ({
 ---
 
 <BrandLayout brand="granja" title="Subsistemas · Iwagé Granja" description="Explora las funciones permanentes de la granja y los proyectos experimentales que se conectan con cada subsistema.">
-  <Hero
+  <NavegacionInvestigacion activa="subsistemas" ruta={[]} arbol={arbol}>
+  <Hero slot="hero"
     titulo={hero?.titulo || 'Subsistemas de la granja'}
     subtitulo={hero?.subtitulo || 'Funciones permanentes que sostienen la granja y se conectan con proyectos de investigación aplicada.'}
     imagen={hero?.imagen || null}
@@ -59,8 +60,6 @@ const arbol = subsistemas.map(s => ({
     cta_secundario_texto="Ver proyectos experimentales"
     cta_secundario_url="/granja/proyectos"
   />
-
-  <NavegacionInvestigacion activa="subsistemas" ruta={[]} arbol={arbol}>
     <form id="buscar-subsistemas" slot="buscar" method="get" class="mt-4 grid gap-2 border-t border-border pt-4">
       <label for="q-subsistemas" class="px-2 text-xs font-semibold uppercase tracking-wider text-text-muted">Buscar subsistemas</label>
       <input id="q-subsistemas" type="search" name="q" value={q} placeholder="Subsistema o proyecto…" autocomplete="off" class="min-h-10 rounded-lg border border-border bg-surface px-3 text-sm text-text-primary" />
