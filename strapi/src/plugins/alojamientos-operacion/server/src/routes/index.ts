@@ -29,4 +29,11 @@ export default {
       { method: 'POST' as const, path: '/valuation/prospects', handler: 'alojamientos.createValuationProspect', config: { auth: false } },
     ],
   },
+  publicDiscovery: {
+    type: 'content-api' as const,
+    routes: [
+      { method: 'GET' as const, path: '/discovery', handler: 'alojamientos.publicDiscoveryByIntention', config: { auth: false } },
+      { method: 'GET' as const, path: '/discovery/properties/:slug', handler: 'alojamientos.publicPropertyDiscovery', config: { auth: false } },
+    ],
+  },
 };

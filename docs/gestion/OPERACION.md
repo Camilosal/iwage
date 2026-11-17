@@ -95,6 +95,14 @@ La interfaz y los cálculos ya están desplegados en el staging aislado. No se h
 
 La plantilla y el uso del importador están documentados en [`IMPORTACION_PILOTOS.md`](./IMPORTACION_PILOTOS.md). La plantilla actual contiene 24 puntajes hipotéticos. La importación simulada no escribe; una escritura local requiere `--apply`, y un destino remoto además `--allow-remote`. No ejecutes la escritura hasta que existan activos coincidentes y el resumen haya sido revisado.
 
+### Búsqueda pública por intención
+
+En `/gestion/alojamientos`, el selector de intención filtra el catálogo mediante aptitudes y señales vinculadas al mismo alojamiento. Solo puede aparecer un alojamiento publicado y activo si tiene una aptitud verificada de al menos 2 para una intención vigente, verificada durante el último año, y una señal clave certificada con valor, evidencia pública y medición del último año. La intención `celebrar` también excluye alojamientos con una regla activa que prohíbe eventos.
+
+Si ningún alojamiento cumple los requisitos, la búsqueda muestra el estado vacío de esa intención; no completa los resultados con el catálogo general ni convierte hipótesis en verificaciones. En la tarjeta se muestran hasta dos señales que respaldan la coincidencia. El CMS conserva notas internas y nombres de responsables; la respuesta pública no los expone.
+
+La web consulta `GET /api/alojamientos-operacion/discovery?intencion={slug}` para el catálogo y `GET /api/alojamientos-operacion/discovery/properties/{slug}` para la ficha. Son lecturas públicas de solo lectura con campos permitidos; no abren al público las colecciones privadas de aptitudes, mediciones ni reglas.
+
 ## Límites de verificación
 
 - El contenido se gestiona de forma canónica en Iwagé CMS y Reservas conserva la relación operativa con su oferente; el escenario real de punta a punta necesita un activo y cuenta de staging.

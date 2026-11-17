@@ -14,6 +14,7 @@ import {
 import { generarRecomendacionesAlojamientos, obtenerTableroAlojamientos } from '../../../../../utils/alojamientos-jobs';
 import { normalizarEntradaResena } from '../../../../../utils/alojamientos-resena.mjs';
 import { guardarProspectoValoracion } from '../services/alojamientos-prospectos';
+import { buscarAlojamientosPublicosPorIntencion, obtenerDescubrimientoPublicoAlojamiento } from '../services/discovery';
 import { timingSafeEqual } from 'node:crypto';
 
 const SYNC_TOKEN = process.env.RESERVAS_SYNC_TOKEN || process.env.SYNC_TOKEN || '';
@@ -198,6 +199,40 @@ export default ({ strapi }: { strapi: any }) => ({
       const message = error instanceof Error ? error.message : 'No se pudo registrar el prospecto.';
       ctx.status = /folio|municipio|área|area|objetivo|días|dias|interés|interes|restricciones|capacidades|opción|opcion|no corresponde/i.test(message) ? 400 : 503;
       ctx.body = { error: { message } };
+    }
+  },
+  async publicDiscoveryByIntention(ctx: any) {
+    const intentionSlug = String(ctx.query?.intencion || '').trim();
+    try {
+      const matches = await buscarAlojamientosPublicosPorIntencion(strapi, intentionSlug);
+      if (matches === null) {
+        ctx.status = 404;
+        ctx.body = { error: { message: 'No encontramos esa intención de búsqueda.' } };
+        return;
+      }
+      ctx.set('Cache-Control', 'public, max-age=60, s-maxage=60');
+      ctx.body = { data: [{ intencion: intentionSlug, propiedades: matches }] };
+    } catch (error) {
+      strapi.log.error(`[alojamientos] No se pudo calcular el catálogo público por intención: ${error instanceof Error ? error.message : 'error desconocido'}`);
+      ctx.status = 503;
+      ctx.body = { error: { message: 'No pudimos comprobar las coincidencias en este momento.' } };
+    }
+  },
+  async publicPropertyDiscovery(ctx: any) {
+    const propertySlug = String(ctx.params?.slug || '').trim();
+    try {
+      const discovery = await obtenerDescubrimientoPublicoAlojamiento(strapi, propertySlug);
+      if (discovery === null) {
+        ctx.status = 404;
+        ctx.body = { error: { message: 'No encontramos ese alojamiento publicado.' } };
+        return;
+      }
+      ctx.set('Cache-Control', 'public, max-age=60, s-maxage=60');
+      ctx.body = { data: [discovery] };
+    } catch (error) {
+      strapi.log.error(`[alojamientos] No se pudo cargar la información pública verificada: ${error instanceof Error ? error.message : 'error desconocido'}`);
+      ctx.status = 503;
+      ctx.body = { error: { message: 'No pudimos cargar las señales verificadas en este momento.' } };
     }
   },
 });

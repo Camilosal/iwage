@@ -99,6 +99,22 @@ const href = `/gestion/alojamientos/${prop.slug}${fechasQS ? `?${fechasQS}` : ''
       </div>
     )}
 
+    {intencion && prop.intenciones_verificadas?.some((item) => item.slug === intencion) && prop.senales_certificadas?.length > 0 && (
+      <div class="mb-3 rounded-xl border border-[#2D5A27]/15 bg-[#f4f8f2] px-3 py-2.5">
+        <p class="text-[10px] font-bold uppercase tracking-wide text-[#2D5A27]">Coincide con tu búsqueda · aptitud y señales verificadas</p>
+        <div class="mt-1.5 flex flex-wrap gap-1.5">
+          {prop.senales_certificadas.slice(0, 2).map((senal) => (
+            <span class="rounded-full bg-white px-2 py-1 text-[10px] font-medium text-[#354337]">
+              {senal.nombre}: {senal.valor}{senal.unidad ? ` ${senal.unidad}` : ''}
+            </span>
+          ))}
+          {prop.senales_certificadas.length > 2 && (
+            <span class="rounded-full bg-white px-2 py-1 text-[10px] font-medium text-[#354337]">+{prop.senales_certificadas.length - 2} señales en la ficha</span>
+          )}
+        </div>
+      </div>
+    )}
+
     <!-- Price + Rating -->
     <div class="flex items-center justify-between pt-3 border-t border-gray-50">
       <div>

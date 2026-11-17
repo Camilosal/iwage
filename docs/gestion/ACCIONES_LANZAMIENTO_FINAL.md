@@ -11,6 +11,7 @@ La funcionalidad está desplegada en producción para revisión operativa contro
 | Servicios | Sitio Iwagé, Strapi Iwagé y Reservas están saludables. Las páginas principales de Alojamientos, Café, Tierras, Granja, Meliponario y Naturaleza respondieron `200` en la comprobación de despliegue. |
 | Disponibilidad | Las cuatro fichas publicadas encontraron su recurso y respondieron `200` al consultar un rango de fechas. El token de Reservas solo puede leer fichas de alojamiento; una escritura fue rechazada. |
 | Datos de alojamiento | 4 fichas publicadas, 2 experiencias, 10 adicionales, 0 paquetes normalizados, 0 ajustes de RNT de plataforma y 127 medios. Ninguna de las cuatro fichas está enlazada a una cuenta real de oferente. |
+| Búsqueda por intención | El selector y la búsqueda están desplegados; hay 8 intenciones activas, pero las cuatro fichas no tienen aptitudes ni mediciones de señales. No habrá coincidencias hasta completar verificaciones reales en Strapi. |
 | Tarifas | 2 de los 4 recursos de alojamiento consultados tienen una tarifa base. Deben conciliarse con sus oferentes; una tarifa cargada no equivale a precio aprobado. Se detectaron además 2 recursos de Reservas sin ficha de alojamiento correspondiente en el inventario interno. |
 | RNT y seguros | No hay números/certificados vigentes cargados ni bolsa de pólizas real. El registro de emisión sigue cerrado. |
 | Operaciones comerciales | No se hizo una reserva real, no se cobró, no se emitió póliza y no se enviaron mensajes a huéspedes. Un POST vacío fue rechazado con `400`. |
@@ -26,6 +27,7 @@ La disponibilidad comprobada demuestra que el puente entre fichas de Iwagé y re
 - Enlazar la ficha real con `aliado_reservas_document_id` y con un único recurso reservable de slug coincidente. Revisar y retirar o corregir los dos recursos huérfanos detectados.
 - Completar capacidad, distribución, servicios, ubicación, accesos, fotografías autorizadas y datos de contacto operativo. Separar declaraciones del oferente de verificaciones hechas por Iwagé.
 - Registrar reglas, bloqueos, señales y evidencias reales. No convertir datos declarados ni fotos ilustrativas en verificaciones.
+- Para que la búsqueda por intención devuelva resultados, verificar en sitio aptitudes de al menos 2 y cargar las señales clave medidas, vigentes y respaldadas con evidencia pública. Hoy hay cero aptitudes y mediciones en producción; no cargar registros de demostración en las fichas públicas.
 - Probar con la cuenta real que cada oferente solo ve y modifica sus propios alojamientos.
 
 ### 2. Cerrar los registros de RNT

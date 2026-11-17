@@ -44,7 +44,7 @@ const checkout = url.searchParams.get('checkout') || '';
 const huespedes = url.searchParams.get('huespedes') || '';
 const tipoFilter = url.searchParams.get('tipo') || '';
 
-const mostrarIntenciones = !isHub && process.env.FF_INTENCIONES === 'true';
+const mostrarIntenciones = !isHub;
 const intenciones = mostrarIntenciones ? await getIntencionesGestion() : [];
 const requestedIntent = mostrarIntenciones ? url.searchParams.get('intencion') || '' : '';
 const selectedIntent = intenciones.find((item) => item.slug === requestedIntent) || null;
@@ -262,7 +262,7 @@ const secondaryCtaUrl = hero?.cta_secundario_texto && hero?.cta_secundario_url ?
         </div>
       </section>
 
-      <!-- Intenciones (FF_INTENCIONES) -->
+      <!-- Búsqueda por intención: las coincidencias verificadas se resuelven en Strapi. -->
       {mostrarIntenciones && intenciones.length > 0 && (
         <section class="bg-[#F5F0E8] px-4 py-12 md:py-14">
           <div class="mx-auto max-w-7xl">
@@ -270,7 +270,7 @@ const secondaryCtaUrl = hero?.cta_secundario_texto && hero?.cta_secundario_url ?
             <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 class="text-2xl md:text-3xl font-semibold text-[#1A1E18]">¿Qué necesitas esta vez?</h2>
-                <p class="mt-2 max-w-2xl text-sm md:text-base text-[#6B7066]">Elige cómo quieres vivir el territorio. Conectamos esa intención con el objetivo de quien ofrece el alojamiento y mostramos las condiciones documentadas del predio.</p>
+                <p class="mt-2 max-w-2xl text-sm md:text-base text-[#6B7066]">Elige qué buscas. Solo aparecen predios con aptitud verificada y al menos una señal clave medida y respaldada con evidencia vigente.</p>
               </div>
               {selectedIntent && (
                 <a href={buildCatalogHref({ intencion: '' })} class="text-sm font-semibold text-[#2D5A27] underline underline-offset-4">

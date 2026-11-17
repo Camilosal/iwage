@@ -320,30 +320,29 @@ export async function getPropiedadesGestion(filters: GestionFilters = {}): Promi
   if (filters.huespedes) strapiFilters.capacidad_huespedes = { $gte: filters.huespedes };
   if (filters.slugs && filters.slugs.length > 0) strapiFilters.slug = { $in: filters.slugs };
 
+  let matchesByPropertySlug = new Map<string, any>();
   if (filters.intencion) {
-    strapiFilters.aptitudes_intencion = {
-      $and: [
-        { intencion: { slug: { $eq: filters.intencion } } },
-        { aptitud: { $gte: 2 } },
-        { estado_verificacion: { $eq: 'verificada' } },
-      ],
-    };
     const intencion = (await getIntencionesGestion()).find((item) => item.slug === filters.intencion);
     if (!intencion) return { data: [], total: 0, page: filters.page || 1, pageSize: filters.pageSize || 12 };
-    strapiFilters.senales_verificadas = {
-      $and: [
-        { estado: { $eq: 'certificada' } },
-        { senal: { slug: { $in: intencion.senales_clave } } },
-      ],
-    };
-    if (filters.intencion === 'celebrar') {
-      strapiFilters.reglas_propietario = {
-        $not: { $and: [
-          { tipo: { $eq: 'eventos' } },
-          { permitido: { $eq: false } },
-          { activa: { $eq: true } },
-        ] },
-      };
+    try {
+      const discovery = await strapiFetch<any>(
+        `alojamientos-operacion/discovery?intencion=${encodeURIComponent(intencion.slug)}`,
+        {
+          ttl: CACHE_TTL.search,
+          cacheKey: `strapi:alojamientos:discovery:intencion:${intencion.slug}`,
+        },
+      );
+      const matches = discovery.data?.[0]?.propiedades || [];
+      matchesByPropertySlug = new Map(matches.map((match: any) => [match.slug, match]));
+      const eligibleSlugs = [...matchesByPropertySlug.keys()];
+      const filteredSlugs = filters.slugs?.length
+        ? eligibleSlugs.filter((slug) => filters.slugs!.includes(slug))
+        : eligibleSlugs;
+      if (filteredSlugs.length === 0) return { data: [], total: 0, page: filters.page || 1, pageSize: filters.pageSize || 12 };
+      strapiFilters.slug = { $in: filteredSlugs };
+    } catch {
+      // Una búsqueda por intención falla cerrada: nunca cae al catálogo general.
+      return { data: [], total: 0, page: filters.page || 1, pageSize: filters.pageSize || 12 };
     }
   }
 
@@ -353,7 +352,6 @@ export async function getPropiedadesGestion(filters: GestionFilters = {}): Promi
     const res = await strapiFetch<any>('propiedades-gestion', {
       ttl: CACHE_TTL.search,
       cacheKey,
-      ...(filters.intencion ? opcionesLecturaVerificada() : {}),
       populate: POPULATE_FIELDS,
       filters: strapiFilters,
       sort: filters.sort || 'es_destacado:desc',
@@ -361,7 +359,15 @@ export async function getPropiedadesGestion(filters: GestionFilters = {}): Promi
     });
 
     return {
-      data: (res.data || []).map(normalizePropiedadGestion),
+      data: (res.data || []).map((item: any) => {
+        const property = normalizePropiedadGestion(item);
+        const match = matchesByPropertySlug.get(property.slug);
+        if (match) {
+          property.intenciones_verificadas = match.intenciones || [];
+          property.senales_certificadas = match.senales_certificadas || [];
+        }
+        return property;
+      }),
       total: res.meta?.pagination?.total || 0,
       page: res.meta?.pagination?.page || 1,
       pageSize: res.meta?.pagination?.pageSize || 12,
@@ -390,51 +396,17 @@ export async function getPropiedadGestionBySlug(slug: string): Promise<Propiedad
     if (!res.data || res.data.length === 0) return null;
     const property = normalizePropiedadGestion(res.data[0]);
 
-    if (process.env.FF_INTENCIONES === 'true') {
-      try {
-      const [aptitudes, senales] = await Promise.all([
-      strapiFetch<any>('activos-intenciones', {
-        ttl: CACHE_TTL.search,
-        ...opcionesLecturaVerificada(),
-        filters: {
-          propiedad_gestion: { documentId: { $eq: property.documentId } },
-          estado_verificacion: { $eq: 'verificada' },
-          aptitud: { $gte: 2 },
+    try {
+      const discovery = await strapiFetch<any>(
+        `alojamientos-operacion/discovery/properties/${encodeURIComponent(slug)}`,
+        {
+          ttl: CACHE_TTL.search,
+          cacheKey: `strapi:alojamientos:discovery:propiedad:${slug}`,
         },
-        populate: ['intencion'],
-        pagination: { pageSize: 100 },
-      }),
-      strapiFetch<any>('activos-senales', {
-        ttl: CACHE_TTL.search,
-        ...opcionesLecturaVerificada(),
-        filters: {
-          propiedad_gestion: { documentId: { $eq: property.documentId } },
-          estado: { $eq: 'certificada' },
-        },
-        populate: ['senal', 'evidencia'],
-        pagination: { pageSize: 100 },
-      }),
-      ]);
-
-      property.intenciones_verificadas = (aptitudes.data || []).flatMap((item: any) => item.intencion?.slug ? [{
-        slug: item.intencion.slug,
-        nombre: item.intencion.nombre_huesped,
-        aptitud: Number(item.aptitud),
-        es_principal: item.es_principal === true,
-        es_secundaria: item.es_secundaria === true,
-      }] : []);
-      property.senales_certificadas = (senales.data || []).flatMap((item: any) => item.senal?.slug ? [{
-        slug: item.senal.slug,
-        nombre: item.senal.nombre,
-        valor: item.valor_numero !== null && item.valor_numero !== undefined
-          ? String(item.valor_numero)
-          : item.valor_booleano !== null && item.valor_booleano !== undefined
-            ? (item.valor_booleano ? 'Sí' : 'No')
-            : String(item.valor_texto || 'Registrada'),
-        unidad: item.senal.unidad || null,
-        medida_en: item.medida_en || null,
-        evidencia_url: item.evidencia_url || item.evidencia?.url || null,
-      }] : []);
+      );
+      const result = discovery.data?.[0];
+      property.intenciones_verificadas = result?.intenciones || [];
+      property.senales_certificadas = result?.senales_certificadas || [];
     } catch {
       property.intenciones_verificadas = [];
       property.senales_certificadas = [];
@@ -477,9 +449,8 @@ export async function getPropiedadGestionBySlug(slug: string): Promise<Propiedad
           moneda: property.moneda || 'COP',
         }];
       });
-      } catch {
+    } catch {
         property.paquetes_estadia = [];
-      }
     }
 
     if (process.env.FF_INTENCIONES === 'true' || process.env.FF_REGLAS_PROPIETARIO === 'true') {
@@ -1152,6 +1123,8 @@ export async function registrarBusquedaIntencion(input: {
   filtros?: Record<string, string | number>;
   resultados: number;
 }): Promise<void> {
+  const apiToken = process.env.IWAGE_EVENTO_BUSQUEDA_API_TOKEN;
+  if (!apiToken) return;
   try {
     const expira = new Date();
     expira.setUTCDate(expira.getUTCDate() + 180);
@@ -1164,7 +1137,7 @@ export async function registrarBusquedaIntencion(input: {
       filtros: input.filtros || {},
       n_resultados: Math.max(0, Math.floor(input.resultados)),
       expira_en: expira.toISOString(),
-    }, { apiToken: process.env.IWAGE_EVENTO_BUSQUEDA_API_TOKEN });
+    }, { apiToken });
   } catch {
     // El registro anónimo de demanda no debe interrumpir la búsqueda del huésped.
   }
