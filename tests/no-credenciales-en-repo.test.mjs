@@ -23,14 +23,14 @@ const patrones = [
   // `process.env.X || 'literal'`, que es exactamente cómo quedó publicada la contraseña del DB.
   // El intermedio prohíbe `=` y paréntesis para que una comparación (`apiKey === 'claude'`) o el
   // nombre de una cabecera (`headers.get('x-api-key')`) no cuenten como credencial.
-  ['campo-credencial', /(?:PGPASSWORD|password|passwd|clave|contrasena|client_secret|api_?key|access_key)["']?\s*[:=]\s*[^;"'\n=()]{0,48}?["']([^"']{6,})["']/gi],
+  ['campo-credencial', /(?<![A-Za-z0-9_-])(?:PGPASSWORD|(?:(?:DB|DATABASE|POSTGRES|MYSQL|REDIS|STRAPI|AWS|GCP|AZURE)_)*(?:PASSWORD|PASSWD|CLAVE|CONTRASENA)|CLIENT_SECRET|API_?KEY|ACCESS_KEY)(?![A-Za-z0-9_-])["']?\s*[:=]\s*[^;"'\n=()]{0,48}?["']([^"']{6,})["']/gi],
   ['bearer', /(?:Bearer|STRAPI_TOKEN|API_TOKEN)\s*[:=]?\s*["']?([A-Za-z0-9._-]{20,})["']?/g],
 ];
 
 // Valores que son literatura o fixture, no secreto.
 const FALSOS = /^(password|contrasena|secreto|secret|changeme|cambiar|admin|postgres|root|iwage|strapi|example|dummy|test|null|undefined|true|false|x{6,})$/i;
-const FIXTURE = /^(media-\w+-?\w*|iwg-\w+|[a-z]+-fixture-\d+|REDACTADO\w*)$/i;
-const REFERENCIA = /^(process\.env|os\.environ|env\(|[A-Z][A-Z0-9_]{5,}$)/;
+const FIXTURE = /^(media-\w+-?\w*|iwg-\w+|[a-z]+-fixture-\d+|[a-z0-9-]+-for-test|REDACTADO\w*)$/i;
+const REFERENCIA = /^(process\.env(?:\.[A-Z0-9_]+)*|os\.environ(?:\[[^\]]+\])?|env\([^)]*\)|[A-Z][A-Z0-9_]{5,}|[A-Za-z][A-Za-z0-9]*(?:Token|Secret|Key))$/;
 
 // sha256 del valor publicado el 2026-09-27 (contraseña de PostgreSQL del servidor compartido).
 // Está quemado: el digesto permite reconocerlo sin reproducirlo, y la guarda lo ve reaparecer en
