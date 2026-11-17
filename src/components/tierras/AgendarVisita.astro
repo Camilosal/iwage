@@ -5,10 +5,9 @@ import Icon from '@/components/shared/Icon.astro';
  * AgendarVisita — Visit booking widget integrated with app_reservas.
  *
  * Flow: on load, fetch available slots for the next 14 days in ONE call →
- * dates without slots render disabled → pick date → pick slot (in memory) →
- * fill contact form → create reservation (gratuita → confirmada) or add to
- * the unified itinerary (cart). Falls back to WhatsApp only if the API is
- * unreachable.
+ * open a guided dialog → pick date and time → confirm contact details →
+ * create the reservation through app_reservas. Falls back to WhatsApp only
+ * if the API is unreachable.
  */
 interface Props {
   propiedadSlug: string;
@@ -43,141 +42,129 @@ for (let i = startOffset; i < 14; i++) {
 }
 ---
 
-<div
+<section
   id="agendar-visita"
-  class="bg-white rounded-2xl p-6 border border-gray-100"
+  class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
   data-recurso={RECURSO_SLUG}
   data-reservas-url={RESERVAS_URL}
   data-titulo={propiedadTitulo}
   data-wa={whatsapp}
 >
-  <h3 class="font-bold text-[#1B4332] mb-1"><Icon name="calendar" class="w-5 h-5 inline" /> Agendar Visita</h3>
-  <p class="text-xs text-gray-400 mb-4">Esta visita gratuita es para conocer este predio específico. Si aún estás explorando la zona, puedes reservar una <a href="/naturaleza/experiencias?origen=tierras" class="font-semibold text-[#1B4332] underline underline-offset-2">experiencia guiada de pago</a>.</p>
-
-  <!-- Step 1: Date -->
-  <div data-step="fecha">
-    <label class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Selecciona una fecha</label>
-    <p data-dias-loading class="text-xs text-gray-400 py-3 text-center">Consultando disponibilidad...</p>
-    <div class="grid grid-cols-3 gap-2 max-h-36 overflow-y-auto pr-1" data-dias>
-      {dias.map((dia) => (
-        <button
-          type="button"
-          data-fecha={dia.value}
-          disabled
-          class="px-2 py-2 rounded-lg border border-gray-200 text-[11px] font-medium text-gray-600 hover:border-[#52B788] hover:text-[#1B4332] transition-all capitalize disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:text-gray-600"
-        >
-          {dia.label}
-        </button>
-      ))}
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h3 class="font-bold text-[#1B4332]"><Icon name="calendar" class="mr-1 inline h-5 w-5" /> Agenda una visita</h3>
+      <p class="mt-1 max-w-xl text-sm leading-relaxed text-gray-600">Elige un día y horario para conocer este predio. La visita es gratuita y queda confirmada al completar la solicitud.</p>
+      <p class="mt-2 text-xs text-gray-500">¿Aún estás explorando la zona? <a href="/naturaleza/experiencias?origen=tierras" class="font-semibold text-[#1B4332] underline underline-offset-2">Conoce las experiencias guiadas</a>.</p>
     </div>
-    <p data-dias-empty class="text-xs text-gray-400 py-2 text-center hidden">
-      Sin fechas disponibles en los próximos días.
-      <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola, quiero agendar una visita a: ${propiedadTitulo}`)}`} target="_blank" rel="noopener" class="text-[#52B788] font-bold hover:underline">Escríbenos</a> para coordinarla.
-    </p>
+    <button type="button" data-open-agenda aria-haspopup="dialog" aria-expanded="false" aria-controls="agenda-visita-dialog" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#52B788] px-5 py-2.5 text-sm font-bold text-[#0F120E] transition hover:bg-[#52B788]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]">
+      <Icon name="calendar-days" class="h-4 w-4" /> <span data-open-agenda-label>Elegir día y hora</span>
+    </button>
   </div>
 
-  <!-- Step 2: Slots -->
-  <div data-step="slots" class="hidden">
-    <div class="flex items-center justify-between mb-2">
-      <label class="text-xs font-bold uppercase tracking-wider text-gray-400">Horarios disponibles</label>
-      <button type="button" data-back-fecha class="text-[11px] text-[#52B788] font-bold hover:underline">← Cambiar fecha</button>
-    </div>
-    <div data-slots-grid class="grid grid-cols-3 gap-2"></div>
-    <p data-slots-empty class="text-xs text-gray-400 py-3 text-center hidden">
-      Sin horarios para esta fecha. Prueba otra o
-      <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola, quiero agendar una visita a: ${propiedadTitulo}`)}`} target="_blank" rel="noopener" class="text-[#52B788] font-bold hover:underline">escríbenos</a>.
-    </p>
-  </div>
-
-  <!-- Step 3: Itinerary first, direct contact only on demand -->
-  <div data-step="form" class="hidden">
-    <div class="flex items-center justify-between mb-3">
-      <p class="text-xs text-gray-500"><span class="font-bold text-[#1B4332]" data-fecha-label></span> · <span data-slot-label class="font-bold text-[#52B788]"></span></p>
-      <button type="button" data-back-slots class="text-[11px] text-[#52B788] font-bold hover:underline">← Cambiar</button>
-    </div>
-    <div class="space-y-3">
-      <button type="button" data-add-itinerario
-        class="w-full bg-[#52B788] text-[#0F120E] py-3 rounded-xl font-bold text-sm hover:bg-[#52B788]/90 transition-all">
-        + Agregar al itinerario
-      </button>
-      <p data-itinerario-ok class="text-xs text-[#52B788] font-bold text-center hidden">✓ Agregado a tu itinerario</p>
-      <button type="button" data-ver-itinerario
-        class="hidden w-full border border-[#52B788]/50 bg-[#52B788]/10 text-[#1B4332] py-2 rounded-xl font-bold text-xs hover:bg-[#52B788]/20 transition-all">
-        Ver carrito y finalizar pedido →
-      </button>
-
-      <button type="button" data-open-directo
-        class="w-full border border-gray-200 text-gray-600 py-2.5 rounded-xl font-bold text-xs hover:border-[#52B788] hover:text-[#1B4332] transition-all">
-        Agendar visita directo (sin pasar por el carrito)
-      </button>
-
-      <div data-directo-panel class="hidden space-y-3 rounded-xl border border-[#52B788]/30 bg-[#52B788]/5 p-3.5">
-        <div class="flex items-center justify-between gap-2">
-          <p class="text-xs font-bold text-[#1B4332]">Confirmación directa (solo esta visita)</p>
-          <button type="button" data-close-directo class="text-[11px] font-semibold text-gray-500 hover:text-gray-800">
-            Ocultar
-          </button>
+  <dialog id="agenda-visita-dialog" aria-labelledby="agenda-visita-title" aria-describedby="agenda-visita-description" class="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-y-auto rounded-2xl border border-gray-200 bg-white p-0 text-[#122640] shadow-2xl backdrop:bg-slate-950/55">
+    <div class="p-4 sm:p-5">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#2d5a8f]">Visita al predio</p>
+          <h2 id="agenda-visita-title" data-flow-title class="mt-1 text-lg font-semibold sm:text-xl">Elige un día</h2>
+          <p id="agenda-visita-description" data-flow-description class="mt-1 text-sm leading-relaxed text-gray-600">Selecciona una fecha disponible para continuar.</p>
         </div>
-        <input type="text" data-nombre placeholder="Tu nombre *"
-          class="w-full text-sm border border-gray-200 rounded-lg bg-white px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all" />
-        <input type="tel" data-telefono placeholder="WhatsApp / Teléfono *"
-          class="w-full text-sm border border-gray-200 rounded-lg bg-white px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all" />
-        <input type="email" data-email placeholder="Email (opcional)"
-          class="w-full text-sm border border-gray-200 rounded-lg bg-white px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all" />
-        <textarea data-notas rows="2" placeholder="¿Algo que debamos saber? (opcional)"
-          class="w-full text-sm border border-gray-200 rounded-lg bg-white px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all resize-none"></textarea>
-        <div class="flex items-start gap-2.5">
-          <input type="checkbox" data-consentimiento id="visita-consentimiento" class="mt-0.5 h-4 w-4 shrink-0" />
-          <label for="visita-consentimiento" class="text-[11px] leading-relaxed text-gray-500">
-            Autorizo el tratamiento de mis datos para gestionar esta visita, según la
-            <a href="/legal/tratamiento-de-datos" target="_blank" rel="noopener" class="underline text-[#1B4332]">Política de Tratamiento de Datos</a>.
-          </label>
+        <button type="button" data-close-agenda aria-label="Cerrar agenda de visita" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-[#122640] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#52B788]">×</button>
+      </div>
+
+      <div class="mt-4" data-flow-progress-wrap>
+        <div class="mb-1.5 flex items-center justify-between text-[11px] text-gray-500"><span data-flow-step-label>Paso 1 de 3</span><span class="font-medium">{propiedadTitulo}</span></div>
+        <div class="h-1.5 overflow-hidden rounded-full bg-gray-100"><div data-flow-progress class="h-full w-1/3 rounded-full bg-[#52B788] transition-[width]"></div></div>
+      </div>
+
+      <div data-step="fecha" class="pt-4">
+        <p class="mb-2 text-xs font-semibold text-gray-700">Días disponibles</p>
+        <p data-dias-loading role="status" class="py-3 text-center text-xs text-gray-500">Consultando disponibilidad...</p>
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-4" data-dias>
+          {dias.map((dia) => (
+            <button
+              type="button"
+              data-fecha={dia.value}
+              aria-pressed="false"
+              disabled
+              class="min-h-10 rounded-lg border border-gray-200 px-2 py-2 text-[11px] font-medium capitalize text-gray-700 transition hover:border-[#52B788] hover:bg-[#52B788]/5 hover:text-[#1B4332] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#52B788] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gray-200 disabled:hover:bg-transparent disabled:hover:text-gray-700"
+            >
+              {dia.label}
+            </button>
+          ))}
         </div>
-        <button type="button" data-confirmar
-          class="w-full border border-[#1B4332] bg-white text-[#1B4332] py-2.5 rounded-xl font-bold text-sm hover:bg-[#1B4332]/5 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-          Confirmar Visita
-        </button>
-        <p data-form-error class="text-xs text-red-500 text-center hidden"></p>
+        <p data-dias-empty class="hidden py-3 text-center text-xs leading-relaxed text-gray-500">
+          No hay fechas disponibles próximamente. <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola, quiero agendar una visita a: ${propiedadTitulo}`)}`} target="_blank" rel="noopener" class="font-bold text-[#1B4332] underline">Escríbenos</a> para coordinarla.
+        </p>
+      </div>
+
+      <div data-step="slots" class="hidden pt-4">
+        <div class="mb-2 flex items-center justify-between gap-3">
+          <p class="text-xs font-semibold text-gray-700">Horarios disponibles</p>
+          <button type="button" data-back-fecha class="text-xs font-semibold text-[#1B4332] hover:underline">← Cambiar día</button>
+        </div>
+        <p data-selected-date class="mb-3 text-sm font-semibold capitalize text-gray-900"></p>
+        <div data-slots-grid class="grid grid-cols-3 gap-2 sm:grid-cols-4"></div>
+        <p data-slots-empty class="hidden py-3 text-center text-xs text-gray-500">
+          No hay horarios disponibles para este día. <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola, quiero agendar una visita a: ${propiedadTitulo}`)}`} target="_blank" rel="noopener" class="font-bold text-[#1B4332] underline">Consulta por WhatsApp</a>.
+        </p>
+      </div>
+
+      <div data-step="form" class="hidden pt-4">
+        <div class="mb-3 flex items-center justify-between gap-3 rounded-xl bg-[#f4f8f5] px-3 py-2.5">
+          <p class="min-w-0 text-xs leading-relaxed text-gray-600"><span data-fecha-label class="font-semibold capitalize text-[#1B4332]"></span><span aria-hidden="true"> · </span><span data-slot-label class="font-semibold text-[#1B4332]"></span></p>
+          <button type="button" data-back-slots class="shrink-0 text-xs font-semibold text-[#1B4332] hover:underline">Cambiar</button>
+        </div>
+        <p class="mb-3 text-sm font-semibold text-gray-900">¿A quién confirmamos la visita?</p>
+        <div class="grid gap-2.5 sm:grid-cols-2">
+          <label class="text-xs font-medium text-gray-600">Nombre *<input type="text" data-nombre autocomplete="name" placeholder="Tu nombre" class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm text-gray-900 focus:border-[#52B788] focus:outline-none focus:ring-1 focus:ring-[#52B788]" /></label>
+          <label class="text-xs font-medium text-gray-600">WhatsApp o teléfono *<input type="tel" data-telefono autocomplete="tel" placeholder="Tu número de contacto" class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm text-gray-900 focus:border-[#52B788] focus:outline-none focus:ring-1 focus:ring-[#52B788]" /></label>
+          <label class="text-xs font-medium text-gray-600 sm:col-span-2">Correo electrónico (opcional)<input type="email" data-email autocomplete="email" placeholder="nombre@correo.com" class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm text-gray-900 focus:border-[#52B788] focus:outline-none focus:ring-1 focus:ring-[#52B788]" /></label>
+        </div>
+        <div class="mt-3 flex items-start gap-2.5">
+          <input type="checkbox" data-consentimiento id="visita-consentimiento" class="mt-0.5 h-4 w-4 shrink-0 accent-[#1B4332]" />
+          <label for="visita-consentimiento" class="text-[11px] leading-relaxed text-gray-500">Autorizo el uso de mis datos para gestionar esta visita, según la <a href="/legal/tratamiento-de-datos" target="_blank" rel="noopener" class="font-medium text-[#1B4332] underline">Política de Tratamiento de Datos</a>.</label>
+        </div>
+        <button type="button" data-confirmar class="mt-4 min-h-11 w-full rounded-xl bg-[#1B4332] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#143529] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#52B788] disabled:cursor-wait disabled:opacity-60">Confirmar visita</button>
+        <p data-form-error role="alert" class="mt-2 hidden text-center text-xs leading-relaxed text-red-700"></p>
+      </div>
+
+      <div data-step="ok" class="hidden py-6 text-center">
+        <Icon name="check-circle" class="mx-auto mb-3 block h-11 w-11 text-emerald-600" />
+        <h3 class="font-bold text-[#1B4332]">¡Visita confirmada!</h3>
+        <p class="mt-1 text-sm text-gray-600">Te esperamos en <span data-success-date class="font-semibold capitalize text-gray-900"></span> a las <span data-success-time class="font-semibold text-gray-900"></span>.</p>
+        <p class="mt-4 text-xs text-gray-500">Código de reserva</p>
+        <p data-codigo class="mt-1 inline-block rounded-lg bg-[#f4f8f5] px-4 py-2 font-mono text-lg font-bold text-[#1B4332]"></p>
+        <p class="mx-auto mt-3 max-w-sm text-xs leading-relaxed text-gray-500">La solicitud quedó registrada. Te contactaremos por WhatsApp con los detalles de acceso al predio.</p>
+        <button type="button" data-close-agenda class="mt-5 min-h-10 rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Cerrar</button>
+      </div>
+
+      <div data-step="fallback" class="hidden py-5 text-center">
+        <Icon name="message-circle" class="mx-auto mb-3 block h-8 w-8 text-[#1B4332]" />
+        <h3 class="font-semibold text-gray-900">Coordinemos por WhatsApp</h3>
+        <p class="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-gray-600">La agenda en línea no está disponible ahora. Escríbenos y coordinamos el día y la hora contigo.</p>
+        <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola, quiero agendar una visita a: ${propiedadTitulo} (${propiedadSlug})`)}`} target="_blank" rel="noopener" class="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-[#52B788] px-5 py-2 text-sm font-bold text-[#0F120E]">Agendar por WhatsApp</a>
       </div>
     </div>
-  </div>
-
-  <!-- Step 4: Confirmation -->
-  <div data-step="ok" class="hidden text-center py-4">
-    <Icon name="check-circle" class="w-10 h-10 block mb-3 text-green-500" />
-    <h4 class="font-bold text-[#1B4332] mb-1">¡Visita agendada!</h4>
-    <p class="text-xs text-gray-500 mb-3">Tu código de reserva:</p>
-    <p data-codigo class="font-mono text-lg font-bold text-[#52B788] bg-[#52B788]/5 rounded-lg py-2 px-4 inline-block mb-4"></p>
-    <p class="text-xs text-gray-400">Te contactaremos por WhatsApp para confirmar los detalles de acceso.</p>
-  </div>
-
-  <!-- Fallback: API unavailable -->
-  <div data-step="fallback" class="hidden text-center py-4">
-    <Icon name="message-circle" class="w-6 h-6 block mb-3" />
-    <p class="text-xs text-gray-500 mb-4">La agenda en línea no está disponible en este momento, pero podemos coordinar tu visita por WhatsApp.</p>
-    <a
-      href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola, quiero agendar una visita a: ${propiedadTitulo} (${propiedadSlug})`)}`}
-      target="_blank" rel="noopener"
-      class="inline-block bg-[#52B788] text-[#0F120E] px-6 py-3 rounded-xl font-bold text-sm hover:bg-[#52B788]/90 transition-all">
-      Agendar por WhatsApp
-    </a>
-  </div>
-</div>
+  </dialog>
+</section>
 
 <script>
-  import { addItem } from '@/lib/cart-store';
   import { registrarEventoIwage } from '@/lib/attribution';
   import {
     CONTACT_EVENT,
     getGuestContact,
-    openUnifiedCart,
     saveGuestContact,
     type GuestContactEventDetail,
   } from '@/lib/guest-contact';
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const root = document.getElementById('agendar-visita');
-    if (!root) return;
+  function initVisitSchedulers() {
+    document.querySelectorAll<HTMLElement>('#agendar-visita').forEach((root) => {
+    if (root.dataset.initialized === 'true') return;
+    const dialog = root.querySelector<HTMLDialogElement>('#agenda-visita-dialog');
+    const openButton = root.querySelector<HTMLButtonElement>('[data-open-agenda]');
+    if (!dialog || !openButton) return;
+    root.dataset.initialized = 'true';
 
     const reservasUrl = root.dataset.reservasUrl!;
     const recurso = root.dataset.recurso!;
@@ -190,6 +177,20 @@ for (let i = startOffset; i < 14; i++) {
       ok: root.querySelector('[data-step="ok"]') as HTMLElement,
       fallback: root.querySelector('[data-step="fallback"]') as HTMLElement,
     };
+    const flowTitles = {
+      fecha: ['Elige un día', 'Selecciona una fecha disponible para continuar.'],
+      slots: ['Elige un horario', 'Selecciona la hora que te convenga para visitar el predio.'],
+      form: ['Confirma tu visita', 'Déjanos tus datos para registrar la visita.'],
+      ok: ['¡Visita confirmada!', 'La agenda registró correctamente tu visita.'],
+      fallback: ['Coordinemos por WhatsApp', ''],
+    } as const;
+    const flowOrder = ['fecha', 'slots', 'form'] as const;
+    const flowTitle = root.querySelector<HTMLElement>('[data-flow-title]');
+    const flowDescription = root.querySelector<HTMLElement>('[data-flow-description]');
+    const flowStepLabel = root.querySelector<HTMLElement>('[data-flow-step-label]');
+    const flowProgress = root.querySelector<HTMLElement>('[data-flow-progress]');
+    const flowProgressWrap = root.querySelector<HTMLElement>('[data-flow-progress-wrap]');
+    let apiUnavailable = false;
 
     let fechaSel = '';
     let slotId: string | null = null;
@@ -199,11 +200,31 @@ for (let i = startOffset; i < 14; i++) {
     function showStep(name: keyof typeof steps) {
       Object.values(steps).forEach((el) => el?.classList.add('hidden'));
       steps[name]?.classList.remove('hidden');
+      if (flowTitle) flowTitle.textContent = flowTitles[name][0];
+      if (flowDescription) flowDescription.textContent = flowTitles[name][1];
+      const index = flowOrder.indexOf(name as (typeof flowOrder)[number]);
+      const inFlow = index >= 0;
+      flowProgressWrap?.classList.toggle('hidden', !inFlow);
+      if (inFlow) {
+        if (flowStepLabel) flowStepLabel.textContent = `Paso ${index + 1} de ${flowOrder.length}`;
+        if (flowProgress) flowProgress.style.width = `${((index + 1) / flowOrder.length) * 100}%`;
+      }
     }
 
     function showFallback() {
+      apiUnavailable = true;
       showStep('fallback');
     }
+
+    openButton.addEventListener('click', () => {
+      if (!dialog.open) dialog.showModal();
+      showStep(apiUnavailable ? 'fallback' : 'fecha');
+      openButton.setAttribute('aria-expanded', 'true');
+      const firstAvailable = root.querySelector<HTMLButtonElement>('[data-fecha]:not(:disabled)');
+      (firstAvailable || root.querySelector<HTMLButtonElement>('[data-close-agenda]'))?.focus();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-close-agenda]').forEach((button) => button.addEventListener('click', () => dialog.close()));
+    dialog.addEventListener('close', () => openButton.setAttribute('aria-expanded', 'false'));
 
     const dateButtons = Array.from(root.querySelectorAll('[data-fecha]')) as HTMLButtonElement[];
 
@@ -246,10 +267,16 @@ for (let i = startOffset; i < 14; i++) {
     dateButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         fechaSel = btn.dataset.fecha!;
-        dateButtons.forEach((b) => b.classList.remove('border-[#52B788]', 'bg-[#52B788]/10', 'text-[#1B4332]'));
-        btn.classList.add('border-[#52B788]', 'bg-[#52B788]/10', 'text-[#1B4332]');
+        dateButtons.forEach((b) => {
+          b.classList.remove('border-[#52B788]', 'bg-[#52B788]/10', 'text-[#1B4332]', 'font-bold');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('border-[#52B788]', 'bg-[#52B788]/10', 'text-[#1B4332]', 'font-bold');
+        btn.setAttribute('aria-pressed', 'true');
 
         showStep('slots');
+        const selectedDate = root.querySelector<HTMLElement>('[data-selected-date]');
+        if (selectedDate) selectedDate.textContent = new Date(`${fechaSel}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
         const grid = root.querySelector('[data-slots-grid]') as HTMLElement;
         const empty = root.querySelector('[data-slots-empty]') as HTMLElement;
         grid.innerHTML = '';
@@ -267,16 +294,26 @@ for (let i = startOffset; i < 14; i++) {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'px-2 py-2 rounded-lg border border-gray-200 text-[11px] font-medium text-gray-600 hover:border-[#52B788] hover:text-[#1B4332] transition-all';
+          b.setAttribute('aria-pressed', 'false');
           const hora = slot.hora_inicio || slot.hora || '';
           b.textContent = hora.slice(0, 5) || 'Slot';
           b.addEventListener('click', () => {
             slotId = slot.documentId ?? slot.id ?? null;
             slotLabel = b.textContent || '';
+            Array.from(grid.querySelectorAll<HTMLButtonElement>('button')).forEach((slotButton) => {
+              slotButton.setAttribute('aria-pressed', String(slotButton === b));
+              slotButton.classList.toggle('border-[#52B788]', slotButton === b);
+              slotButton.classList.toggle('bg-[#52B788]/10', slotButton === b);
+              slotButton.classList.toggle('font-bold', slotButton === b);
+            });
             (root.querySelector('[data-fecha-label]') as HTMLElement).textContent =
               new Date(fechaSel + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
             (root.querySelector('[data-slot-label]') as HTMLElement).textContent = slotLabel;
-            toggleDirecto(false);
+            (root.querySelector('[data-success-date]') as HTMLElement).textContent =
+              new Date(`${fechaSel}T12:00:00`).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+            (root.querySelector('[data-success-time]') as HTMLElement).textContent = slotLabel;
             showStep('form');
+            (root.querySelector<HTMLInputElement>('[data-nombre]'))?.focus();
           });
           grid.appendChild(b);
         });
@@ -286,19 +323,6 @@ for (let i = startOffset; i < 14; i++) {
     const nombreInput = root.querySelector('[data-nombre]') as HTMLInputElement | null;
     const telInput = root.querySelector('[data-telefono]') as HTMLInputElement | null;
     const emailInput = root.querySelector('[data-email]') as HTMLInputElement | null;
-    const openDirectoBtn = root.querySelector('[data-open-directo]') as HTMLElement | null;
-    const closeDirectoBtn = root.querySelector('[data-close-directo]') as HTMLElement | null;
-    const directoPanel = root.querySelector('[data-directo-panel]') as HTMLElement | null;
-    const verItinerarioBtn = root.querySelector('[data-ver-itinerario]') as HTMLElement | null;
-
-    function toggleDirecto(open: boolean) {
-      directoPanel?.classList.toggle('hidden', !open);
-      openDirectoBtn?.classList.toggle('hidden', open);
-    }
-
-    openDirectoBtn?.addEventListener('click', () => toggleDirecto(true));
-    closeDirectoBtn?.addEventListener('click', () => toggleDirecto(false));
-    verItinerarioBtn?.addEventListener('click', () => openUnifiedCart());
 
     // Sincronización de contacto en sessionStorage (no vuelve a pedir datos ya escritos).
     const initialContact = getGuestContact();
@@ -324,29 +348,6 @@ for (let i = startOffset; i < 14; i++) {
       if (emailInput && emailInput.value !== detail.contact.email) emailInput.value = detail.contact.email;
     });
 
-    // Add to unified itinerary (cart)
-    root.querySelector('[data-add-itinerario]')?.addEventListener('click', () => {
-      const fechaLabel = (root.querySelector('[data-fecha-label]') as HTMLElement)?.textContent || fechaSel;
-      addItem({
-        recurso_slug: recurso,
-        nombre: `Visita: ${titulo}`,
-        precio: 0,
-        cantidad: 1,
-        tipo: 'visita',
-        tipo_disponibilidad: 'slot_horario',
-        brand: 'tierras',
-        origen: 'iwage_tierras',
-        requiere_pago: false,
-        disponibilidad_id: slotId ? String(slotId) : undefined,
-        disponibilidad_label: `${fechaLabel} · ${slotLabel}`,
-        url: window.location.href,
-      });
-      const okEl = root.querySelector('[data-itinerario-ok]') as HTMLElement;
-      okEl?.classList.remove('hidden');
-      verItinerarioBtn?.classList.remove('hidden');
-      window.setTimeout(() => okEl?.classList.add('hidden'), 2000);
-    });
-
     // Back buttons
     root.querySelector('[data-back-fecha]')?.addEventListener('click', () => showStep('fecha'));
     root.querySelector('[data-back-slots]')?.addEventListener('click', () => showStep('slots'));
@@ -356,7 +357,6 @@ for (let i = startOffset; i < 14; i++) {
       const nombre = (root.querySelector('[data-nombre]') as HTMLInputElement).value.trim();
       const telefono = (root.querySelector('[data-telefono]') as HTMLInputElement).value.trim();
       const email = (root.querySelector('[data-email]') as HTMLInputElement).value.trim();
-      const notas = (root.querySelector('[data-notas]') as HTMLTextAreaElement).value.trim();
       const consentimiento = (root.querySelector('[data-consentimiento]') as HTMLInputElement).checked;
       const errorEl = root.querySelector('[data-form-error]') as HTMLElement;
       const btn = root.querySelector('[data-confirmar]') as HTMLButtonElement;
@@ -399,9 +399,8 @@ for (let i = startOffset; i < 14; i++) {
             cantidad_personas: 1,
             notas: [
               `Visita a: ${titulo}`,
-              notas || undefined,
               'La persona aceptó el tratamiento de datos para gestionar esta visita mediante el formulario web.',
-            ].filter(Boolean).join('\n'),
+            ].join('\n'),
             origen_url: origenUrl.toString(),
           }),
         });
@@ -412,6 +411,9 @@ for (let i = startOffset; i < 14; i++) {
 
         (root.querySelector('[data-codigo]') as HTMLElement).textContent = json.data?.codigo || 'CONFIRMADA';
         showStep('ok');
+        const openLabel = root.querySelector<HTMLElement>('[data-open-agenda-label]');
+        if (openLabel) openLabel.textContent = 'Visita agendada';
+        openButton.disabled = true;
       } catch (err: any) {
         errorEl.textContent = err?.message || 'No se pudo agendar. Intenta por WhatsApp.';
         errorEl.classList.remove('hidden');
@@ -420,5 +422,10 @@ for (let i = startOffset; i < 14; i++) {
         btn.textContent = 'Confirmar Visita';
       }
     });
-  });
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initVisitSchedulers);
+  else initVisitSchedulers();
+  document.addEventListener('astro:page-load', initVisitSchedulers);
 </script>
