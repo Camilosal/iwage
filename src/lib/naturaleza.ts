@@ -4,6 +4,7 @@
  */
 import { strapiFetch, CACHE_TTL } from './strapi.ts';
 import { toMediaItem, toMediaList, type MediaItem } from './media.ts';
+import { esPaquetePublicable, filtroPaquetePublicable } from './paquetes-publicables.mjs';
 
 // ── Types ──────────────────────────────────────────────
 
@@ -146,6 +147,10 @@ export interface PaqueteUpsell {
   duration?: string;
   price?: number;
   includes?: string[];
+  activo?: boolean;
+  estado_revision?: 'borrador' | 'en_revision' | 'aprobado' | 'observado';
+  estado_precio?: 'por_definir' | 'provisional' | 'confirmado';
+  componentes_confirmados?: boolean;
 }
 
 /** Servicio adicional (comida, espectáculo, compra, ...) vinculable a alojamientos y experiencias. */
@@ -239,6 +244,9 @@ export interface Paquete {
   no_incluye: string[] | null;
   imagen_hero: MediaItem | null;
   imagenes: MediaItem[];
+  estado_revision?: 'borrador' | 'en_revision' | 'aprobado' | 'observado';
+  estado_precio?: 'por_definir' | 'provisional' | 'confirmado';
+  componentes_confirmados?: boolean;
   activo: boolean;
   destacado: boolean;
   experiencias_data: Array<{ slug?: string; titulo?: string }> | null;
@@ -402,7 +410,7 @@ export async function getAnfitrionBySlug(slug: string): Promise<Anfitrion | null
 
 export async function getPaquetes(destacadoOnly = false): Promise<Paquete[]> {
   try {
-    const filters: Record<string, any> = { activo: { $eq: true } };
+    const filters: Record<string, any> = filtroPaquetePublicable();
     if (destacadoOnly) filters.destacado = { $eq: true };
     const res = await strapiFetch<Paquete>('paquetes', {
       ttl: CACHE_TTL.list,
@@ -411,7 +419,7 @@ export async function getPaquetes(destacadoOnly = false): Promise<Paquete[]> {
       sort: 'destacado:desc',
       pagination: { pageSize: 50 },
     });
-    return (res.data || []).map(paqueteParaPlantilla);
+    return (res.data || []).filter(esPaquetePublicable).map(paqueteParaPlantilla);
   } catch {
     return [];
   }
@@ -422,11 +430,11 @@ export async function getPaqueteBySlug(slug: string): Promise<Paquete | null> {
     const res = await strapiFetch<Paquete>('paquetes', {
       ttl: CACHE_TTL.single,
       populate: POPULATE_PKG,
-      filters: { slug: { $eq: slug } },
+      filters: { slug: { $eq: slug }, ...filtroPaquetePublicable() },
       pagination: { pageSize: 1 },
       cacheKey: `strapi:paquete:${slug}`,
     });
-    return res.data?.[0] ? paqueteParaPlantilla(res.data[0]) : null;
+    return res.data?.[0] && esPaquetePublicable(res.data[0]) ? paqueteParaPlantilla(res.data[0]) : null;
   } catch {
     return null;
   }

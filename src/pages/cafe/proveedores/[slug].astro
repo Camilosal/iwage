@@ -217,7 +217,7 @@ const gestionLabel: Record<string, string> = {
                     const area = pr.area_hectareas ? `${pr.area_hectareas} ha` : '';
                     const precio = pr.precio ? `$${Number(pr.precio).toLocaleString('es-CO')}` : '';
                     return (
-                      <a href={pr.slug ? `/tierras/propiedades/${pr.slug}` : '/tierras/propiedades'}
+                      <a href={pr.slug ? `/tierras/propiedades/${pr.slug}?origen=cafe` : '/tierras/propiedades?origen=cafe'}
                         class="group flex items-start gap-3 rounded-xl border border-border bg-surface-raised p-4 hover:border-[#1a4a6b]/50 transition-colors">
                         <Icon name="home" class="w-5 h-5 text-[#1a4a6b] shrink-0 mt-0.5" />
                         <div class="min-w-0 flex-1">
@@ -357,17 +357,17 @@ const gestionLabel: Record<string, string> = {
     <div class="max-w-3xl mx-auto text-center">
       <h2 class="text-xl md:text-2xl font-bold text-text-primary mb-3">El trabajo de {proveedor.nombre} está en tu taza</h2>
       <p class="text-text-secondary mb-6">
-        Compra el café que sale de este predio, conoce la finca en persona, o hablemos de suministro.
+        Consulta los productos disponibles, conoce las experiencias relacionadas cuando existan o solicita suministro para tu negocio.
       </p>
       <div class="flex flex-wrap justify-center gap-3">
         <a href="/cafe/menu" class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-brand-light transition-all">
           <Icon name="shopping-bag" class="w-4 h-4" /> Ver el café
         </a>
-        <a href="/cafe/visitantes" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-brand hover:text-brand transition-all">
-          <Icon name="map-pin" class="w-4 h-4" /> Visitar la finca
+        <a href="/cafe/contacto?interes=visita" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-brand hover:text-brand transition-all">
+          <Icon name="map-pin" class="w-4 h-4" /> Planear una visita
         </a>
-        <a href="/cafe/contacto" class="inline-flex items-center gap-2 text-text-muted text-sm font-medium hover:text-brand transition-colors">
-          <Icon name="message-circle" class="w-4 h-4" /> Escribirnos
+        <a href="/cafe/contacto?interes=b2b" class="inline-flex items-center gap-2 text-text-muted text-sm font-medium hover:text-brand transition-colors">
+          <Icon name="message-circle" class="w-4 h-4" /> Solicitar suministro
         </a>
       </div>
     </div>

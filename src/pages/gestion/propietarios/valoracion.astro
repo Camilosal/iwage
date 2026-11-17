@@ -1,0 +1,412 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import ViajePropietarioPasos from '@/components/gestion/ViajePropietarioPasos.astro';
+import Icon from '@/components/shared/Icon.astro';
+
+const objetivos = [
+  { value: 'renta_corta', label: 'Que genere ingresos con estadías' },
+  { value: 'segunda_residencia', label: 'Que la cuiden mientras no estoy' },
+  { value: 'finca_productiva', label: 'Que produzca' },
+  { value: 'operacion_turistica', label: 'Que sea un proyecto turístico' },
+];
+const restricciones = [
+  { value: 'eventos', label: 'Eventos' },
+  { value: 'mascotas', label: 'Mascotas' },
+  { value: 'grupos_grandes', label: 'Grupos grandes' },
+  { value: 'una_noche', label: 'Estadías de una noche' },
+  { value: 'menores', label: 'Menores de edad' },
+];
+const capacidades = [
+  { value: 'internet', label: 'Internet o señal móvil' },
+  { value: 'agua', label: 'Agua disponible' },
+  { value: 'piscina', label: 'Piscina' },
+  { value: 'cultivos', label: 'Cultivos o producción' },
+  { value: 'senderos', label: 'Senderos' },
+  { value: 'vista', label: 'Vista' },
+  { value: 'zona_social', label: 'Zona social' },
+  { value: 'parqueo', label: 'Parqueo' },
+];
+---
+
+<BrandLayout
+  brand="gestion"
+  title="Solicitar valoración de un predio · Iwagé Alojamientos"
+  description="Cuéntanos dónde está tu predio, qué buscas y con qué cuenta. Revisaremos si encaja con los modelos de operación de Iwagé."
+>
+  <ViajePropietarioPasos activeStep={3} />
+
+  <section class="bg-surface pt-10 pb-8">
+    <div class="max-w-5xl mx-auto px-6">
+      <a href="/gestion/propietarios" class="text-sm text-brand hover:underline">← Para propietarios</a>
+      <span class="text-xs font-bold uppercase tracking-[0.3em] text-brand block mt-6 mb-3">Primera conversación · En 3 pasos breves</span>
+      <h1 class="text-3xl md:text-5xl font-serif text-text-primary mb-3">Cuéntanos qué quieres hacer con tu predio</h1>
+      <p class="text-text-secondary max-w-2xl leading-relaxed">
+        Responde por fases cortas. Esta información no publica el predio ni te compromete a contratar; nos ayuda a preparar nuestra primera llamada.
+      </p>
+    </div>
+  </section>
+
+  <section class="max-w-5xl mx-auto px-6 py-8">
+    <div class="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-8 items-start">
+      <form id="valoracion-form" class="rounded-2xl border border-border bg-surface-raised p-5 md:p-8 space-y-6">
+        <!-- Indicador de fases -->
+        <div id="valoracion-stepper" class="space-y-3 border-b border-border pb-5">
+          <div class="flex items-center justify-between text-xs font-semibold text-text-secondary">
+            <span id="valoracion-step-counter" class="text-brand font-bold uppercase tracking-wider">Fase 1 de 3</span>
+            <span id="valoracion-step-title-label" class="text-text-primary">Cómo contactarte</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-surface-sunken overflow-hidden">
+            <div id="valoracion-progress-bar" class="h-full bg-[#52B788] transition-all duration-300 rounded-full" style="width: 33.33%"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button type="button" data-step-nav="1" class="valoracion-step-tab flex items-center gap-2 rounded-xl border border-[#52B788] bg-[#52B788]/10 px-3 py-2 text-left text-xs font-bold text-[#122640] transition-colors">
+              <span class="w-5 h-5 rounded-full bg-[#1e3a5f] text-white flex items-center justify-center shrink-0 text-[11px]">1</span>
+              <span class="truncate">Contacto</span>
+            </button>
+            <button type="button" data-step-nav="2" class="valoracion-step-tab flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-left text-xs font-medium text-text-muted transition-colors">
+              <span class="w-5 h-5 rounded-full bg-surface-sunken text-text-secondary flex items-center justify-center shrink-0 text-[11px]">2</span>
+              <span class="truncate">Tu predio</span>
+            </button>
+            <button type="button" data-step-nav="3" class="valoracion-step-tab flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-left text-xs font-medium text-text-muted transition-colors">
+              <span class="w-5 h-5 rounded-full bg-surface-sunken text-text-secondary flex items-center justify-center shrink-0 text-[11px]">3</span>
+              <span class="truncate">Condiciones</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- FASE 1: Contacto -->
+        <fieldset data-valoracion-step="1" class="space-y-4">
+          <legend class="text-lg font-semibold text-text-primary mb-1">1. ¿Cómo te contactamos?</legend>
+          <p class="text-xs text-text-muted mb-3">Solo necesitamos tu nombre y un canal para devolverte respuesta.</p>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <label class="block text-sm text-text-secondary">Nombre *
+              <input name="nombre" required minlength="2" autocomplete="name" class="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3" placeholder="Tu nombre completo" />
+            </label>
+            <label class="block text-sm text-text-secondary">WhatsApp *
+              <input name="whatsapp" required type="tel" minlength="7" autocomplete="tel" class="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3" placeholder="+57 300 000 0000" />
+            </label>
+          </div>
+          <label class="block text-sm text-text-secondary">Correo (opcional)
+            <input name="email" type="email" autocomplete="email" class="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3" placeholder="nombre@ejemplo.com" />
+          </label>
+          <div class="flex justify-end pt-3 border-t border-border">
+            <button type="button" data-next-step="2" class="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-light transition-colors">
+              Continuar: datos del predio <Icon name="arrow-right" class="w-4 h-4" />
+            </button>
+          </div>
+        </fieldset>
+
+        <!-- FASE 2: El predio y objetivo -->
+        <fieldset data-valoracion-step="2" class="hidden space-y-4">
+          <legend class="text-lg font-semibold text-text-primary mb-1">2. Tu predio y lo que buscas</legend>
+          <p class="text-xs text-text-muted mb-3">Datos aproximados bastan en esta etapa.</p>
+          <label class="block text-sm text-text-secondary">Municipio, vereda o sector *
+            <input name="municipio" required maxlength="120" class="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3" placeholder="Ej. Ambalá, Ibagué" />
+          </label>
+          <div class="grid sm:grid-cols-[1fr_180px] gap-4">
+            <label class="block text-sm text-text-secondary">Área aproximada *
+              <input name="area_aproximada" required type="number" min="0.01" max="99999" step="any" class="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3" placeholder="Ej. 5" />
+            </label>
+            <label class="block text-sm text-text-secondary">Unidad *
+              <select name="area_unidad" required class="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3">
+                <option value="">Selecciona</option><option value="ha">Hectáreas</option><option value="m2">Metros cuadrados</option>
+              </select>
+            </label>
+          </div>
+          <label class="block text-sm text-text-secondary">¿Qué quieres que haga tu propiedad? *
+            <select name="objetivo_gestion" required class="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3">
+              <option value="">Selecciona un objetivo</option>
+              {objetivos.map((item) => <option value={item.value}>{item.label}</option>)}
+            </select>
+          </label>
+          <label class="block text-sm text-text-secondary">¿Cuántos días al mes la usas tú? (opcional)
+            <input name="dias_uso_mes" type="number" min="0" max="31" step="1" class="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3" placeholder="0 a 31 días" />
+          </label>
+          <fieldset class="space-y-3 rounded-xl border border-border bg-surface p-4">
+            <legend class="px-1 text-sm font-medium text-text-primary">¿Te interesaría ofrecer el predio en los periodos en que no lo usas? (opcional)</legend>
+            <p class="text-xs leading-relaxed text-text-secondary">Tú defines las fechas, las reglas y el modelo. Esta respuesta no publica el alojamiento ni habilita reservas; primero conversamos las condiciones.</p>
+            <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-text-secondary">
+              <label class="flex items-center gap-2"><input type="radio" name="interes_capa_secundaria" value="si" class="accent-brand" /> Sí, me interesa</label>
+              <label class="flex items-center gap-2"><input type="radio" name="interes_capa_secundaria" value="no" class="accent-brand" /> No por ahora</label>
+              <label class="flex items-center gap-2"><input type="radio" name="interes_capa_secundaria" value="conversar" class="accent-brand" /> Quiero conocer las condiciones</label>
+            </div>
+          </fieldset>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border">
+            <button type="button" data-prev-step="1" class="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-text-primary hover:border-brand transition-colors">
+              <Icon name="arrow-left" class="w-4 h-4" /> Anterior
+            </button>
+            <button type="button" data-next-step="3" class="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-light transition-colors">
+              Continuar: condiciones y envío <Icon name="arrow-right" class="w-4 h-4" />
+            </button>
+          </div>
+        </fieldset>
+
+        <!-- FASE 3: Condiciones, capacidades y envío -->
+        <fieldset data-valoracion-step="3" class="hidden space-y-5">
+          <div>
+            <legend class="text-lg font-semibold text-text-primary mb-1">3. Condiciones y envío</legend>
+            <p class="text-xs text-text-muted">Marca solo lo que ya sabes. Podrás completar detalles en la conversación.</p>
+          </div>
+          <div>
+            <p class="text-sm font-medium text-text-primary mb-2">¿Qué prefieres no permitir?</p>
+            <div class="grid sm:grid-cols-2 gap-2">
+              {restricciones.map((item) => (
+                <label class="flex items-center gap-2 rounded-xl border border-border p-3 text-sm text-text-secondary cursor-pointer hover:border-brand/50">
+                  <input type="checkbox" data-list="restricciones_propietario" value={item.value} class="h-4 w-4 accent-brand" />{item.label}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p class="text-sm font-medium text-text-primary mb-2">¿Con qué cuenta el predio?</p>
+            <div class="grid sm:grid-cols-2 gap-2">
+              {capacidades.map((item) => (
+                <label class="flex items-center gap-2 rounded-xl border border-border p-3 text-sm text-text-secondary cursor-pointer hover:border-brand/50">
+                  <input type="checkbox" data-list="capacidades_predio" value={item.value} class="h-4 w-4 accent-brand" />{item.label}
+                </label>
+              ))}
+            </div>
+          </div>
+          <label class="block text-sm text-text-secondary">Algo más que debamos saber (opcional)
+            <textarea name="mensaje" rows="3" maxlength="600" class="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3" placeholder="Acceso, estado del predio, expectativas o preguntas"></textarea>
+          </label>
+          <label class="flex items-start gap-3 border-t border-border pt-4 text-xs leading-relaxed text-text-secondary">
+            <input type="checkbox" name="acepta_datos" value="si" required class="mt-1 h-4 w-4 shrink-0 accent-brand" />
+            <span>Autorizo el tratamiento de mis datos para recibir respuesta a esta solicitud, conforme a la <a href="/gestion/ayuda?tema=politica-datos" target="_blank" rel="noopener" class="text-brand underline">Política de Tratamiento de Datos</a>. *</span>
+          </label>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <button type="button" data-prev-step="2" class="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-text-primary hover:border-brand transition-colors">
+              <Icon name="arrow-left" class="w-4 h-4" /> Anterior
+            </button>
+            <button type="submit" class="inline-flex items-center gap-2 rounded-full bg-brand px-7 py-3 text-sm font-semibold text-white hover:bg-brand-light disabled:opacity-60 transition-colors">
+              Enviar solicitud <Icon name="check" class="w-4 h-4" />
+            </button>
+          </div>
+        </fieldset>
+
+        <input type="hidden" name="tipo_proyecto" value="gestion_valoracion" />
+        <input type="hidden" name="marca" value="gestion" />
+        <input type="hidden" name="folio_valoracion" value="" />
+        <p id="valoracion-status" class="hidden text-sm" role="status" aria-live="polite"></p>
+        <div id="valoracion-confirmacion" class="hidden rounded-2xl border border-[#52B788]/40 bg-[#52B788]/10 p-5 space-y-3" aria-live="polite">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm font-bold text-[#122640]">Solicitud y prospecto privado registrados</p>
+            <span class="text-xs font-mono bg-white border border-gray-200 px-2.5 py-0.5 rounded-full text-[#1e3a5f]">
+              Folio: <strong id="valoracion-folio-registrado"></strong>
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-gray-700 leading-relaxed">
+            Nuestro equipo revisará la zona, las capacidades del predio y tu objetivo antes de coordinar la visita técnica de verificación de señales. No publicamos la ficha hasta acordar reglas y calendario contigo.
+          </p>
+          <div class="flex flex-wrap gap-2.5 pt-1 text-xs">
+            <a href="/gestion/propietarios/modelo-alianzas" class="rounded-full bg-[#1e3a5f] px-4 py-2 font-bold text-white hover:bg-[#2d5a8f] transition-colors">
+              Revisar modelos de alianza
+            </a>
+            <a href="/gestion/ayuda?tema=senales-propiedad" class="rounded-full border border-[#1e3a5f]/25 bg-white px-4 py-2 font-semibold text-[#122640] hover:border-[#52B788] transition-colors">
+              Ver señales observables
+            </a>
+            <a id="valoracion-wa-folio" href="https://wa.me/573026693366" target="_blank" rel="noopener" class="rounded-full border border-[#52B788] bg-white px-4 py-2 font-semibold text-[#1e3a5f] hover:bg-[#52B788]/15 transition-colors">
+              Continuar por WhatsApp con mi folio →
+            </a>
+          </div>
+        </div>
+      </form>
+
+      <aside class="space-y-4">
+        <div class="rounded-2xl border border-border bg-surface p-5">
+          <h2 class="font-semibold text-text-primary mb-3">Qué pasa después</h2>
+          <ol class="space-y-3 text-sm text-text-secondary">
+            <li><strong class="text-text-primary">1.</strong> Revisamos la información y la zona.</li>
+            <li><strong class="text-text-primary">2.</strong> Te contactamos para aclarar dudas y confirmar si conviene una visita.</li>
+            <li><strong class="text-text-primary">3.</strong> Si avanzamos, verificamos condiciones y acordamos el siguiente paso juntos.</li>
+          </ol>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface p-5 text-sm text-text-secondary">
+          <h2 class="font-semibold text-text-primary mb-2">No tienes que preparar todo hoy</h2>
+          <p class="mb-3">Las fotos y documentos pueden compartirse después, cuando acordemos qué hace falta revisar.</p>
+          <a href="https://wa.me/573026693366?text=Hola%2C%20quiero%20consultar%20una%20valoraci%C3%B3n%20de%20mi%20predio" target="_blank" rel="noopener" class="text-brand font-medium underline">Prefiero comenzar por WhatsApp</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</BrandLayout>
+
+<script>
+  const form = document.getElementById('valoracion-form') as HTMLFormElement | null;
+  const status = document.getElementById('valoracion-status') as HTMLElement | null;
+  const folio = form?.querySelector<HTMLInputElement>('input[name="folio_valoracion"]');
+
+  const STEP_META: Record<number, string> = {
+    1: 'Cómo contactarte',
+    2: 'Tu predio y lo que buscas',
+    3: 'Condiciones y envío',
+  };
+  let currentStep = 1;
+  let maxVisitedStep = 1;
+
+  const prepararFolio = () => {
+    if (!folio) return;
+    try {
+      const guardado = sessionStorage.getItem('iwage-gestion-valoracion-folio');
+      const actual = guardado || crypto.randomUUID();
+      folio.value = actual;
+      sessionStorage.setItem('iwage-gestion-valoracion-folio', actual);
+    } catch {
+      folio.value = crypto.randomUUID();
+    }
+  };
+  prepararFolio();
+
+  const validateStepFields = (stepNum: number): boolean => {
+    if (!form) return false;
+    const panel = form.querySelector<HTMLElement>(`[data-valoracion-step="${stepNum}"]`);
+    if (!panel) return true;
+    const fields = Array.from(panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea'));
+    for (const el of fields) {
+      if (!el.checkValidity()) {
+        el.reportValidity();
+        el.focus();
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const showStep = (next: number) => {
+    if (!form) return;
+    currentStep = Math.max(1, Math.min(3, next));
+    maxVisitedStep = Math.max(maxVisitedStep, currentStep);
+    form.querySelectorAll<HTMLElement>('[data-valoracion-step]').forEach((el) => {
+      el.classList.toggle('hidden', Number(el.dataset.valoracionStep) !== currentStep);
+    });
+    const counter = document.getElementById('valoracion-step-counter');
+    const titleLabel = document.getElementById('valoracion-step-title-label');
+    const bar = document.getElementById('valoracion-progress-bar');
+    if (counter) counter.textContent = `Fase ${currentStep} de 3`;
+    if (titleLabel) titleLabel.textContent = STEP_META[currentStep] || '';
+    if (bar) bar.style.width = `${(currentStep / 3) * 100}%`;
+
+    form.querySelectorAll<HTMLButtonElement>('[data-step-nav]').forEach((tab) => {
+      const n = Number(tab.dataset.stepNav);
+      const isActive = n === currentStep;
+      const isDone = n < currentStep;
+      tab.classList.toggle('border-[#52B788]', isActive || isDone);
+      tab.classList.toggle('bg-[#52B788]/10', isActive);
+      tab.classList.toggle('font-bold', isActive);
+      tab.classList.toggle('text-[#122640]', isActive || isDone);
+      tab.classList.toggle('text-text-muted', !isActive && !isDone);
+      tab.classList.toggle('border-border', !isActive && !isDone);
+      tab.classList.toggle('bg-surface', !isActive);
+      const badge = tab.querySelector('span:first-child');
+      if (badge) {
+        badge.className = isActive || isDone
+          ? 'w-5 h-5 rounded-full bg-[#1e3a5f] text-white flex items-center justify-center shrink-0 text-[11px]'
+          : 'w-5 h-5 rounded-full bg-surface-sunken text-text-secondary flex items-center justify-center shrink-0 text-[11px]';
+      }
+    });
+  };
+
+  if (form) {
+    const params = new URLSearchParams(window.location.search);
+    const objective = params.get('objetivo_gestion');
+    const objectiveSelect = form.querySelector<HTMLSelectElement>('select[name="objetivo_gestion"]');
+    if (objective && objectiveSelect && Array.from(objectiveSelect.options).some((option) => option.value === objective)) {
+      objectiveSelect.value = objective;
+    }
+    const layerInterest = params.get('interes_capa_secundaria');
+    if (layerInterest && ['si', 'no', 'conversar'].includes(layerInterest)) {
+      const choice = form.querySelector<HTMLInputElement>(`input[name="interes_capa_secundaria"][value="${layerInterest}"]`);
+      if (choice) choice.checked = true;
+    }
+
+    form.querySelectorAll<HTMLButtonElement>('[data-next-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = Number(btn.dataset.nextStep || '2');
+        if (validateStepFields(currentStep)) {
+          showStep(target);
+          form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    form.querySelectorAll<HTMLButtonElement>('[data-prev-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = Number(btn.dataset.prevStep || '1');
+        showStep(target);
+      });
+    });
+
+    form.querySelectorAll<HTMLButtonElement>('[data-step-nav]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = Number(tab.dataset.stepNav || '1');
+        if (target <= currentStep) {
+          showStep(target);
+        } else if (target <= maxVisitedStep && validateStepFields(currentStep)) {
+          showStep(target);
+        } else if (target === currentStep + 1 && validateStepFields(currentStep)) {
+          showStep(target);
+        }
+      });
+    });
+
+    // Evitar submit accidental con Enter en fases 1 o 2 cuando la fase 3 aún está oculta
+    form.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && currentStep < 3 && (e.target as HTMLElement)?.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        if (validateStepFields(currentStep)) showStep(currentStep + 1);
+      }
+    });
+  }
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+    const data = new FormData(form);
+    const payload: Record<string, unknown> = Object.fromEntries(data);
+    for (const key of ['restricciones_propietario', 'capacidades_predio']) {
+      payload[key] = Array.from(form.querySelectorAll<HTMLInputElement>(`input[data-list="${key}"]:checked`), (input) => input.value);
+    }
+    button.disabled = true;
+    button.textContent = 'Enviando solicitud…';
+    if (status) status.className = 'text-sm';
+
+    try {
+      const response = await fetch('/api/contacto', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'No pudimos registrar la solicitud.');
+      const folioEnviado = String(payload.folio_valoracion || '');
+      const confirmBox = document.getElementById('valoracion-confirmacion');
+      const folioOut = document.getElementById('valoracion-folio-registrado');
+      const waOut = document.getElementById('valoracion-wa-folio') as HTMLAnchorElement | null;
+      if (folioOut) folioOut.textContent = folioEnviado.slice(0, 8).toUpperCase() || 'REGISTRADO';
+      if (waOut) {
+        waOut.href = `https://wa.me/573026693366?text=${encodeURIComponent(`Hola, envié mi valoración de predio (folio ${folioEnviado}) y quiero coordinar el siguiente paso.`)}`;
+      }
+      if (confirmBox) {
+        confirmBox.classList.remove('hidden');
+        document.getElementById('valoracion-stepper')?.classList.add('hidden');
+        form.querySelectorAll<HTMLElement>('[data-valoracion-step]').forEach((el) => el.classList.add('hidden'));
+        status?.classList.add('hidden');
+      } else if (status) {
+        status.textContent = 'Recibimos tu solicitud. Te contactaremos para revisar la zona y acordar el siguiente paso.';
+        status.className = 'text-sm text-brand';
+      }
+      form.reset();
+      try { sessionStorage.removeItem('iwage-gestion-valoracion-folio'); } catch { /* sesión privada o almacenamiento bloqueado */ }
+      prepararFolio();
+    } catch (error) {
+      if (status) {
+        status.textContent = error instanceof Error ? error.message : 'Error de conexión. Intenta de nuevo o escríbenos por WhatsApp.';
+        status.className = 'text-sm text-red-600';
+      }
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Enviar solicitud';
+      if (!document.getElementById('valoracion-confirmacion') || document.getElementById('valoracion-confirmacion')?.classList.contains('hidden')) status?.classList.remove('hidden');
+    }
+  });
+</script>

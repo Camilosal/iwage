@@ -3,8 +3,8 @@ import type { BrandConfig } from './types';
 export const cafe: BrandConfig = {
   slug: 'cafe',
   name: 'Café',
-  tagline: 'Café de Origen & Menú Local',
-  slogan: 'Café de origen, menú local y proveedores a menos de 4 km en el piedemonte tolimense.',
+  tagline: 'Café de origen y cocina local',
+  slogan: 'Café de origen y cocina local en Ambalá, Ibagué.',
   colors: {
     brand: '#5c3d2e',
     brandLight: '#7a5540',
@@ -31,7 +31,7 @@ export const cafe: BrandConfig = {
         { label: 'Nosotros', href: '/cafe/nosotros' },
         { label: 'Bitácora', href: '/cafe/bitacora' },
         { label: 'Ayuda', href: '/cafe/ayuda' },
-        { label: 'Legal y Políticas', href: '/legal/' },
+        { label: 'Políticas y Legal', href: '/cafe/ayuda?tema=politica-cancelaciones' },
         { label: 'Contacto', href: '/cafe/contacto' },
       ],
     },
@@ -39,7 +39,7 @@ export const cafe: BrandConfig = {
   seo: {
     defaultTitle: 'Café Iwagé · El territorio en cada taza',
     defaultDescription:
-      'Un café comunitario construido sobre ingredientes nombrados, proveedores a menos de 4km y un menú donde cada producto es un personaje.',
+      'Un café en Ambalá para probar café de origen, cocina local y conocer a quienes producen en el territorio.',
   },
   whatsapp: '573026693366',
   instagram: '@cafe.iwage',

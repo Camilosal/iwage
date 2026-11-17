@@ -1,0 +1,599 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
+import Icon from '@/components/shared/Icon.astro';
+import AlojamientoCard from '@/components/gestion/AlojamientoCard.astro';
+import SearchBar from '@/components/gestion/SearchBar.astro';
+import AlojamientosMap from '@/components/gestion/AlojamientosMap.astro';
+import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
+import {
+  getAlojamientosDisponibles,
+  getIntencionesGestion,
+  registrarBusquedaIntencion,
+  TIPOS_ALOJAMIENTO,
+} from '@/lib/gestion';
+import { getHeroBySlug } from '@/lib/heroes';
+
+interface Props {
+  mode?: 'hub' | 'catalogo';
+  rutaBase?: string;
+  heroSlug?: string;
+  title?: string;
+  description?: string;
+  analyticsLocation?: 'home' | 'catalogo_alojamientos';
+}
+
+const {
+  mode = 'hub',
+  rutaBase = '/gestion/alojamientos',
+  heroSlug = '/gestion',
+  title = 'Iwagé Alojamientos · Estancias rurales y gestión de predios en el Tolima',
+  description = 'Encuentra una estancia rural conectada con el territorio del Tolima o confía la operación y cuidado de tu propiedad a Iwagé bajo reglas acordadas.',
+  analyticsLocation = 'catalogo_alojamientos',
+} = Astro.props;
+
+const isHub = mode === 'hub';
+const hero = isHub
+  ? ((await getHeroBySlug(heroSlug)) ?? (heroSlug !== '/gestion' ? await getHeroBySlug('/gestion') : null))
+  : null;
+
+const url = new URL(Astro.request.url);
+const municipio = url.searchParams.get('municipio') || '';
+const checkin = url.searchParams.get('checkin') || '';
+const checkout = url.searchParams.get('checkout') || '';
+const huespedes = url.searchParams.get('huespedes') || '';
+const tipoFilter = url.searchParams.get('tipo') || '';
+
+const mostrarIntenciones = !isHub && process.env.FF_INTENCIONES === 'true';
+const intenciones = mostrarIntenciones ? await getIntencionesGestion() : [];
+const requestedIntent = mostrarIntenciones ? url.searchParams.get('intencion') || '' : '';
+const selectedIntent = intenciones.find((item) => item.slug === requestedIntent) || null;
+
+const catalogResult = !isHub
+  ? await getAlojamientosDisponibles({
+      municipio: municipio || undefined,
+      tipoAlojamiento: tipoFilter || undefined,
+      checkin: checkin || undefined,
+      checkout: checkout || undefined,
+      huespedes: huespedes ? Number(huespedes) : undefined,
+      intencion: selectedIntent?.slug,
+      pageSize: 24,
+    })
+  : { data: [], total: 0 };
+
+const alojamientos = catalogResult.data;
+const total = catalogResult.total;
+
+if (!isHub && selectedIntent) {
+  await registrarBusquedaIntencion({
+    intencionDocumentId: selectedIntent.documentId,
+    zona: municipio || undefined,
+    fechaDesde: checkin || undefined,
+    fechaHasta: checkout || undefined,
+    personas: huespedes ? Number(huespedes) : undefined,
+    filtros: {
+      ...(tipoFilter ? { tipo_alojamiento: tipoFilter } : {}),
+      ...(municipio ? { zona: municipio } : {}),
+    },
+    resultados: total,
+  });
+}
+
+interface FilterOverrides {
+  municipio?: string;
+  checkin?: string;
+  checkout?: string;
+  huespedes?: string;
+  tipo?: string;
+  intencion?: string;
+}
+
+function buildCatalogHref(overrides: FilterOverrides = {}, hash = '#catalogo'): string {
+  const params = new URLSearchParams();
+  const next = {
+    municipio,
+    checkin,
+    checkout,
+    huespedes,
+    tipo: tipoFilter,
+    intencion: selectedIntent?.slug || '',
+    ...overrides,
+  };
+  if (next.municipio) params.set('municipio', next.municipio);
+  if (next.checkin) params.set('checkin', next.checkin);
+  if (next.checkout) params.set('checkout', next.checkout);
+  if (next.huespedes) params.set('huespedes', next.huespedes);
+  if (next.tipo) params.set('tipo', next.tipo);
+  if (next.intencion) params.set('intencion', next.intencion);
+  const qs = params.toString();
+  return `${rutaBase}${qs ? `?${qs}` : ''}${hash}`;
+}
+
+const hayFiltrosActivos = Boolean(municipio || checkin || checkout || huespedes || tipoFilter || selectedIntent);
+const mapQueryParts = [
+  checkin ? `checkin=${encodeURIComponent(checkin)}` : '',
+  checkout ? `checkout=${encodeURIComponent(checkout)}` : '',
+  huespedes ? `huespedes=${encodeURIComponent(huespedes)}` : '',
+  selectedIntent?.slug ? `intencion=${encodeURIComponent(selectedIntent.slug)}` : '',
+].filter(Boolean);
+const mapQuerySuffix = mapQueryParts.length > 0 ? `?${mapQueryParts.join('&')}` : '';
+const primaryCtaText = hero?.cta_primario_texto || 'Explorar alojamientos';
+const primaryCtaUrl = hero?.cta_primario_texto && hero?.cta_primario_url ? hero.cta_primario_url : '/gestion/alojamientos';
+const secondaryCtaText = hero?.cta_secundario_texto || 'Ofrecer mi propiedad';
+const secondaryCtaUrl = hero?.cta_secundario_texto && hero?.cta_secundario_url ? hero.cta_secundario_url : '/gestion/propietarios';
+---
+
+<BrandLayout brand="gestion" title={title} description={description}>
+  {isHub && <div hidden data-iwage-home-view="gestion" aria-hidden="true"></div>}
+
+  {isHub ? (
+    <>
+      <!-- PORTADA SIMPLE DE DOS PUERTAS (/gestion/) -->
+      {hero ? (
+        <Hero
+          titulo={hero.titulo}
+          subtitulo={hero.subtitulo}
+          imagen={hero.imagen}
+          cta_primario_texto={primaryCtaText}
+          cta_primario_url={primaryCtaUrl}
+          cta_secundario_texto={secondaryCtaText}
+          cta_secundario_url={secondaryCtaUrl}
+          label={hero.label || 'Iwagé Alojamientos · Tolima'}
+          color_overlay={hero.color_overlay}
+        />
+      ) : (
+        <section class="relative overflow-hidden bg-[#0c1520] text-white pt-14 pb-10 px-4">
+          <img src="/images/hero-gestion.webp" alt="Estancias rurales en el Tolima" class="absolute inset-0 w-full h-full object-cover opacity-30" loading="eager" />
+          <div class="absolute inset-0 bg-gradient-to-b from-[#0c1520]/80 via-[#0c1520]/90 to-[#0c1520]"></div>
+          <div class="relative z-10 max-w-4xl mx-auto text-center">
+            <span class="inline-flex items-center gap-2 text-xs font-bold tracking-[0.28em] text-[#52B788] uppercase mb-4">
+              <span class="w-2 h-2 rounded-full bg-[#52B788] animate-pulse"></span>
+              Iwagé Alojamientos · Tolima
+            </span>
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-light text-white leading-tight">
+              Estancias rurales con sentido. <span class="font-serif italic text-[#52B788]">Elige tu camino.</span>
+            </h1>
+            <p class="mt-4 text-base sm:text-lg text-white/75 max-w-2xl mx-auto leading-relaxed">
+              Un mismo territorio, dos formas claras de vivirlo: busca un lugar verificado para descansar o activa tu propiedad bajo reglas transparentes.
+            </p>
+          </div>
+        </section>
+      )}
+
+      <!-- Dos puertas limpias para iniciar cada ruta -->
+      <section class="bg-[#F5F0E8] border-y border-[#e5ded2] py-12 sm:py-16 px-4" aria-label="Accesos principales">
+        <div class="max-w-4xl mx-auto grid md:grid-cols-2 gap-4">
+          <!-- Puerta 1: Huéspedes -->
+          <a
+            href="/gestion/alojamientos"
+            class="gestion-door gestion-door-1 group relative overflow-hidden rounded-2xl border border-[#1e3a5f]/15 bg-white text-[#122640] px-5 py-4 sm:px-6 sm:py-5 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-[#52B788] hover:shadow-[0_14px_36px_-12px_rgba(82,183,136,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#52B788]"
+          >
+            <div class="flex items-center justify-between gap-4">
+              <div class="flex items-start gap-3.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-[#1e3a5f] text-[#52B788] flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
+                  <Icon name="compass" class="w-5 h-5" />
+                </div>
+                <div class="min-w-0">
+                  <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#2d5a8f] block">Para huéspedes</span>
+                  <h2 class="text-lg sm:text-xl font-light text-[#122640] leading-snug mt-0.5">
+                    Busco un <span class="font-semibold">alojamiento</span>
+                  </h2>
+                  <p class="mt-1 text-xs sm:text-sm text-gray-600 leading-snug">
+                    Explora estancias verificadas en el Tolima y reserva directo.
+                  </p>
+                </div>
+              </div>
+              <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#52B788]/15 text-[#1e3a5f] transition-all duration-300 group-hover:bg-[#52B788] group-hover:text-[#0c1520] group-hover:translate-x-1" aria-hidden="true">
+                <Icon name="arrow-right" class="w-4 h-4" />
+              </span>
+            </div>
+          </a>
+
+          <!-- Puerta 2: Propietarios -->
+          <a
+            href="/gestion/propietarios"
+            class="gestion-door gestion-door-2 group relative overflow-hidden rounded-2xl border border-[#122640]/20 bg-gradient-to-br from-[#14263b] to-[#1e3a5f] text-white px-5 py-4 sm:px-6 sm:py-5 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:border-[#52B788] hover:shadow-[0_14px_36px_-12px_rgba(82,183,136,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#52B788]"
+          >
+            <div class="flex items-center justify-between gap-4">
+              <div class="flex items-start gap-3.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white/10 text-[#52B788] flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
+                  <Icon name="building-2" class="w-5 h-5" />
+                </div>
+                <div class="min-w-0">
+                  <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#52B788] block">Para propietarios</span>
+                  <h2 class="text-lg sm:text-xl font-light text-white leading-snug mt-0.5">
+                    Ofrezco mi <span class="font-semibold text-[#52B788]">propiedad</span>
+                  </h2>
+                  <p class="mt-1 text-xs sm:text-sm text-white/75 leading-snug">
+                    Operamos tu finca o vivienda bajo tus reglas y calendario propio.
+                  </p>
+                </div>
+              </div>
+              <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#52B788] transition-all duration-300 group-hover:bg-[#52B788] group-hover:text-[#0c1520] group-hover:translate-x-1" aria-hidden="true">
+                <Icon name="arrow-right" class="w-4 h-4" />
+              </span>
+            </div>
+          </a>
+        </div>
+      </section>
+    </>
+  ) : (
+    <>
+      <!-- CABECERA ENFOCADA DEL CATÁLOGO (/gestion/alojamientos) -->
+      <section class="bg-[#0c1520] text-white pt-10 pb-8 px-4">
+        <div class="max-w-7xl mx-auto space-y-6">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div class="max-w-2xl">
+              <nav aria-label="Migas de pan" class="flex items-center gap-2 text-xs text-white/50 mb-3">
+                <a href="/gestion/" class="hover:text-[#52B788]">Alojamientos</a>
+                <span>/</span>
+                <span class="text-white">Catálogo</span>
+              </nav>
+              <span class="text-xs font-bold tracking-[0.28em] text-[#52B788] uppercase">Estancias verificadas · Tolima</span>
+              <h1 class="text-3xl sm:text-4xl lg:text-5xl font-light text-white leading-tight mt-2">
+                Alojamientos en el <span class="font-serif italic text-[#52B788]">Tolima</span>
+              </h1>
+              <p class="text-sm sm:text-base text-white/75 mt-2">
+                Cada ficha muestra señales verificadas en sitio, reglas claras del predio y reserva directa sin formularios repetitivos.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2.5 text-xs">
+              <a href="/gestion/ayuda?tema=clasificaciones-senales" class="px-4 py-2 rounded-full border border-white/25 text-white hover:bg-white/10 transition-colors">
+                Clasificaciones e intenciones
+              </a>
+              <a href="/gestion/ayuda?tema=senales-propiedad" class="px-4 py-2 rounded-full border border-white/25 text-white hover:bg-white/10 transition-colors">
+                Señales observables
+              </a>
+              <a href="/gestion/ayuda?tema=reglas-paquetes" class="px-4 py-2 rounded-full border border-white/25 text-white hover:bg-white/10 transition-colors">
+                Reglas de estadía y paquetes
+              </a>
+            </div>
+          </div>
+
+          <SearchBar
+            action={rutaBase}
+            municipio={municipio}
+            checkin={checkin}
+            checkout={checkout}
+            huespedes={huespedes}
+            intencion={selectedIntent?.slug}
+            tipo={tipoFilter}
+          />
+        </div>
+      </section>
+
+      <!-- Intenciones (FF_INTENCIONES) -->
+      {mostrarIntenciones && intenciones.length > 0 && (
+        <section class="bg-[#F5F0E8] px-4 py-12 md:py-14">
+          <div class="mx-auto max-w-7xl">
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#6B7066]">Alojamientos conectados con lo que buscas</p>
+            <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 class="text-2xl md:text-3xl font-semibold text-[#1A1E18]">¿Qué necesitas esta vez?</h2>
+                <p class="mt-2 max-w-2xl text-sm md:text-base text-[#6B7066]">Elige cómo quieres vivir el territorio. Conectamos esa intención con el objetivo de quien ofrece el alojamiento y mostramos las condiciones documentadas del predio.</p>
+              </div>
+              {selectedIntent && (
+                <a href={buildCatalogHref({ intencion: '' })} class="text-sm font-semibold text-[#2D5A27] underline underline-offset-4">
+                  Ver todos los alojamientos
+                </a>
+              )}
+            </div>
+            <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+              {intenciones.map((intencion) => {
+                const isSelected = selectedIntent?.slug === intencion.slug;
+                return (
+                  <a
+                    href={buildCatalogHref({ intencion: isSelected ? '' : intencion.slug })}
+                    data-iwage-event="iwage_gestion_intention_selected"
+                    data-iwage-front="gestion"
+                    data-iwage-location="catalog_intentions"
+                    data-iwage-intencion={intencion.slug}
+                    aria-pressed={isSelected ? 'true' : 'false'}
+                    class:list={[
+                      'group flex min-h-28 items-start gap-3 rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-md md:min-h-36 md:flex-col md:justify-between md:p-5',
+                      isSelected
+                        ? 'border-[#2D5A27] bg-white shadow-sm ring-1 ring-[#2D5A27]/30'
+                        : 'border-black/5 bg-[#FAFAF7] hover:border-[#2D5A27]/30',
+                    ]}
+                  >
+                    <span class:list={[
+                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+                      isSelected ? 'bg-[#2D5A27] text-white' : 'bg-[#2D5A27]/10 text-[#2D5A27]',
+                    ]}>
+                      <Icon name={intencion.icono || 'sparkles'} class="h-5 w-5" />
+                    </span>
+                    <span>
+                      <span class="block text-sm font-semibold leading-snug text-[#1A1E18] md:text-base">{intencion.nombre_huesped}</span>
+                      <span class="mt-1 hidden text-xs leading-relaxed text-[#6B7066] md:block">{intencion.descripcion_corta}</span>
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {selectedIntent && (
+        <section class="border-b border-[#2D5A27]/10 bg-[#F5F0E8] px-4 py-4">
+          <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-sm">
+            <p class="text-[#1A1E18]"><span class="font-semibold">Buscas: {selectedIntent.nombre_huesped}.</span> Mostramos alojamientos con aptitud verificada y señales documentadas.</p>
+            <a href={buildCatalogHref({ intencion: '' })} class="font-semibold text-[#2D5A27] underline underline-offset-4">Quitar filtro de intención</a>
+          </div>
+        </section>
+      )}
+
+      <!-- Barra de filtros por tipo de alojamiento -->
+      <section id="catalogo" class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-gray-100 py-4 px-4 scroll-mt-16">
+        <div class="max-w-7xl mx-auto flex items-center gap-3 overflow-x-auto no-scrollbar">
+          <a
+            href={buildCatalogHref({ tipo: '' })}
+            class:list={[
+              'shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors',
+              !tipoFilter ? 'bg-[#1e3a5f] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            ]}
+          >
+            Todos
+          </a>
+          {TIPOS_ALOJAMIENTO.map((tipo) => (
+            <a
+              href={buildCatalogHref({ tipo: tipo.slug })}
+              class:list={[
+                'shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5',
+                tipoFilter === tipo.slug ? 'bg-[#1e3a5f] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              ]}
+            >
+              <Icon name={tipo.icon} class="w-4 h-4" />
+              {tipo.label}
+            </a>
+          ))}
+          <div class="shrink-0 ml-auto flex items-center gap-3 pl-2">
+            {hayFiltrosActivos && (
+              <a href={`${rutaBase}#catalogo`} class="text-xs font-semibold text-[#2d5a8f] hover:underline whitespace-nowrap">
+                Limpiar filtros
+              </a>
+            )}
+            <span class="text-xs text-gray-400 font-medium whitespace-nowrap">
+              {total} alojamiento{total !== 1 ? 's' : ''}{municipio ? ` en ${municipio}` : ''}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Catálogo completo (/gestion/alojamientos) -->
+      <section
+        class="py-12 px-4 bg-[#f8f9fb] min-h-[42vh]"
+        data-iwage-catalog="alojamientos"
+        data-iwage-location={analyticsLocation}
+        data-iwage-intencion={selectedIntent?.slug || ''}
+        data-iwage-resultados={String(total)}
+      >
+        <div class="max-w-7xl mx-auto">
+          <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <div>
+              <span class="text-xs font-bold tracking-[0.3em] text-[#2d5a8f] uppercase">Para huéspedes</span>
+              <h2 class="text-2xl lg:text-3xl font-light text-[#122640] mt-2">
+                Alojamientos disponibles en el Tolima
+              </h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              {alojamientos.length > 0 && (
+                <div class="inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-sm" role="group" aria-label="Modo de visualización">
+                  <button
+                    id="btn-alojamientos-lista"
+                    type="button"
+                    aria-pressed="true"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1e3a5f] text-white transition-colors inline-flex items-center gap-1.5"
+                  >
+                    <Icon name="layout-grid" class="w-3.5 h-3.5" />
+                    Lista
+                  </button>
+                  <button
+                    id="btn-alojamientos-mapa"
+                    type="button"
+                    aria-pressed="false"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-[#122640] transition-colors inline-flex items-center gap-1.5"
+                  >
+                    <Icon name="map" class="w-3.5 h-3.5" />
+                    Mapa
+                  </button>
+                </div>
+              )}
+              <a href="/gestion/experiencias" class="text-sm font-bold text-[#2d5a8f] hover:text-[#52B788] transition-colors">
+                Complementar con experiencias <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
+              </a>
+            </div>
+          </div>
+
+          {alojamientos.length > 0 ? (
+            <>
+              <div id="alojamientos-map-view" class="hidden mb-8">
+                <AlojamientosMap
+                  propiedades={alojamientos}
+                  mode="catalog"
+                  mapId="alojamientos-catalog-map"
+                  querySuffix={mapQuerySuffix}
+                />
+                <p class="mt-2.5 text-xs text-gray-500">
+                  Los círculos muestran la zona aproximada de cada propiedad; la ubicación exacta se comparte al confirmar tu reserva.
+                </p>
+              </div>
+              <div id="alojamientos-grid-view" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {alojamientos.map((prop) => (
+                  <AlojamientoCard
+                    prop={prop}
+                    checkin={checkin || undefined}
+                    checkout={checkout || undefined}
+                    huespedes={huespedes || undefined}
+                    intencion={selectedIntent?.slug}
+                  />
+                ))}
+              </div>
+            </>
+          ) : (
+            <div class="text-center py-20 bg-white rounded-3xl border border-gray-100 px-6">
+              <Icon name="home" class="w-10 h-10 block mb-4 mx-auto text-[#1e3a5f]/40" />
+              <h3 class="text-xl font-semibold text-[#122640] mb-2">
+                {checkin && checkout
+                  ? 'Sin disponibilidad para esas fechas'
+                  : selectedIntent
+                    ? 'Aún no hay alojamientos verificados para esta intención'
+                    : municipio || tipoFilter
+                    ? 'No encontramos alojamientos con esos filtros'
+                    : 'Próximamente nuevos alojamientos'}
+              </h3>
+              <p class="text-gray-500 max-w-md mx-auto mb-6 text-sm">
+                {checkin && checkout
+                  ? 'Prueba con otras fechas o contáctanos: te ayudamos a encontrar el alojamiento ideal.'
+                  : selectedIntent
+                    ? 'Estamos documentando y verificando los alojamientos antes de recomendarlos para esta estadía. Puedes explorar el catálogo completo mientras tanto.'
+                    : 'Estamos incorporando nuevas propiedades. Déjanos tu contacto y te avisamos cuando haya disponibilidad.'}
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-3">
+                {hayFiltrosActivos && (
+                  <a
+                    href={`${rutaBase}#catalogo`}
+                    class="inline-block px-6 py-3 rounded-full border border-[#1e3a5f]/20 text-[#122640] text-sm font-semibold hover:bg-gray-50 transition-colors"
+                  >
+                    Ver todo el catálogo
+                  </a>
+                )}
+                <a
+                  href={selectedIntent ? `https://wa.me/573026693366?text=${encodeURIComponent(`Hola, busco un alojamiento para: ${selectedIntent.nombre_huesped}`)}` : 'https://wa.me/573026693366?text=Hola,%20busco%20alojamiento%20rural%20en%20el%20Tolima'}
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-block px-6 py-3 rounded-full bg-[#52B788] text-[#0c1520] text-sm font-bold hover:bg-[#7fc4a2] transition-colors"
+                >
+                  Consultar por WhatsApp
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <!-- Cómo funciona tu estadía -->
+      <section class="py-14 px-4 bg-white">
+        <div class="max-w-5xl mx-auto">
+          <div class="text-center mb-10">
+            <span class="text-xs font-bold tracking-[0.3em] text-[#2d5a8f] uppercase">Paso a paso</span>
+            <h2 class="text-3xl lg:text-4xl font-light text-[#122640] mt-2">¿Cómo funciona tu estadía?</h2>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              { icon: 'search', step: '1. Explora', desc: 'Filtra por municipio, fechas, tipo de alojamiento o propósito de estadía.' },
+              { icon: 'shield-check', step: '2. Verifica', desc: 'Revisa las señales verificadas en sitio y las reglas acordadas del predio.' },
+              { icon: 'shopping-cart', step: '3. Reserva', desc: 'Agrega alojamiento y experiencias al carrito en 1 clic sin formularios repetitivos.' },
+              { icon: 'user', step: '4. Gestiona', desc: 'Revisa confirmación, llegada y reseñas verificadas en tu Portal Mi Cuenta.' },
+            ].map((item) => (
+              <div class="text-center p-6 rounded-3xl bg-[#f8f9fb] border border-gray-100">
+                <div class="mb-3 flex justify-center"><Icon name={item.icon} class="w-8 h-8 text-[#2d5a8f]" /></div>
+                <h3 class="text-base font-bold text-[#122640] mb-2">{item.step}</h3>
+                <p class="text-xs sm:text-sm text-gray-600">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+          <div class="mt-8 flex flex-wrap items-center justify-center gap-6">
+            <a href="/gestion/ayuda?rol=huesped" class="inline-flex items-center gap-2 text-sm font-semibold text-[#1e3a5f] hover:text-[#52B788] transition-colors">
+              Guía completa y Centro de Ayuda para huéspedes <Icon name="arrow-right" class="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Complementa tu viaje -->
+      <section class="py-14 px-4 bg-[#f8f9fb]">
+        <div class="max-w-4xl mx-auto text-center">
+          <span class="text-xs font-bold tracking-[0.3em] text-[#2d5a8f] uppercase">Complementa tu viaje</span>
+          <h2 class="text-3xl font-light text-[#122640] mt-3 mb-4">Más que un alojamiento, una experiencia en territorio</h2>
+          <p class="text-gray-600 mb-8 max-w-lg mx-auto">
+            Combina tu estancia con experiencias de naturaleza, café y meliponas en el mismo carrito unificado.
+          </p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <a href="/gestion/experiencias" class="px-8 py-3.5 rounded-full bg-[#1e3a5f] text-white text-sm font-bold hover:bg-[#2d5a8f] transition-colors">
+              Ver experiencias <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
+            </a>
+            <a href="/naturaleza/" class="px-8 py-3.5 rounded-full border-2 border-[#2d5a8f] text-[#2d5a8f] text-sm font-bold hover:bg-[#2d5a8f] hover:text-white transition-colors">
+              Iwagé Naturaleza <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
+            </a>
+          </div>
+        </div>
+      </section>
+    </>
+  )}
+
+  <UltimasDeBitacora marca="gestion" />
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const btnList = document.getElementById('btn-alojamientos-lista');
+    const btnMap = document.getElementById('btn-alojamientos-mapa');
+    const gridView = document.getElementById('alojamientos-grid-view');
+    const mapView = document.getElementById('alojamientos-map-view');
+    if (!btnList || !btnMap || !gridView || !mapView) return;
+
+    const setMode = (mode) => {
+      const isMap = mode === 'map';
+      mapView.classList.toggle('hidden', !isMap);
+      gridView.classList.toggle('hidden', isMap);
+      btnMap.setAttribute('aria-pressed', String(isMap));
+      btnList.setAttribute('aria-pressed', String(!isMap));
+      btnMap.classList.toggle('bg-[#1e3a5f]', isMap);
+      btnMap.classList.toggle('text-white', isMap);
+      btnMap.classList.toggle('text-gray-600', !isMap);
+      btnList.classList.toggle('bg-[#1e3a5f]', !isMap);
+      btnList.classList.toggle('text-white', !isMap);
+      btnList.classList.toggle('text-gray-600', isMap);
+      if (isMap) {
+        setTimeout(() => {
+          window.dispatchEvent(new Event('iwage:map-invalidate'));
+          window.__alojamientosMap?.invalidateSize?.();
+        }, 80);
+      }
+    };
+
+    btnMap.addEventListener('click', () => setMode('map'));
+    btnList.addEventListener('click', () => setMode('list'));
+  });
+</script>
+
+</BrandLayout>
+
+<style>
+  @keyframes gestionFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .gestion-door {
+    animation: gestionFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .gestion-door-2 {
+    animation-delay: 0.1s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gestion-door {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import { registrarEventoIwage } from '@/lib/attribution';
+  const home = document.querySelector<HTMLElement>('[data-iwage-home-view="gestion"]');
+  if (home) registrarEventoIwage('iwage_gestion_home_view', 'gestion', 'home');
+
+  const catalogo = document.querySelector<HTMLElement>('[data-iwage-catalog="alojamientos"]');
+  if (catalogo) {
+    const location = catalogo.dataset.iwageLocation || 'catalogo_alojamientos';
+    registrarEventoIwage('iwage_gestion_catalog_view', 'gestion', location, {
+      intencion: catalogo.dataset.iwageIntencion || 'sin_intencion',
+      resultados: catalogo.dataset.iwageResultados || '0',
+    });
+  }
+</script>

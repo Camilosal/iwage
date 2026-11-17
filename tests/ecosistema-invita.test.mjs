@@ -22,6 +22,7 @@ const lee = (p) => readFileSync(join(RAIZ, p), 'utf8');
 
 // Rutas verificadas con 200 el 2026-10-08. Nada fuera de esta lista.
 const RUTAS = new Set([
+  '/naturaleza/experiencias',
   '/gestion/experiencias',
   '/gestion/alojamientos',
   '/cafe/menu',
@@ -29,6 +30,7 @@ const RUTAS = new Set([
   '/meliponas/polinizacion',
   '/meliponas/proyectos',
   '/tierras/propiedades',
+  '/tierras/perfiles/productivo',
   '/granja/visitas',
   '/granja/experimentos',
 ]);
@@ -37,7 +39,7 @@ const COMP = lee('src/components/brand/EcosistemaInvita.astro');
 
 describe('invitaciones sutiles al ecosistema', () => {
   it('todo destino existe y fue verificado', () => {
-    const hrefs = [...COMP.matchAll(/href:\s*'([^']+)'/g)].map((m) => m[1]);
+    const hrefs = [...COMP.matchAll(/href:\s*'([^']+)'/g)].map((m) => m[1].split('?')[0]);
     assert.ok(hrefs.length > 0, 'el mapa no trae destinos');
     for (const h of hrefs) {
       assert.ok(RUTAS.has(h), `destino sin verificar: ${h}`);

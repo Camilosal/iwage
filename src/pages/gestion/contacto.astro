@@ -3,10 +3,10 @@ export const prerender = true;
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 
-const INTERESES = [{"value": "renta_corta", "label": "Renta corta / Airbnb", "link": "/gestion/propietarios/renta-corta"}, {"value": "finca", "label": "Finca productiva", "link": "/gestion/propietarios/finca-productiva"}, {"value": "segunda", "label": "Segunda residencia", "link": "/gestion/propietarios/segunda-residencia"}, {"value": "alianza", "label": "Modelo de alianza", "link": "/gestion/propietarios/modelo-alianzas"}, {"value": "otro", "label": "Otro", "link": "/gestion/ayuda"}];
+const INTERESES = [{ value: 'gestion_consulta', label: 'Consulta general', link: '/gestion/ayuda' }];
 ---
 
-<BrandLayout brand="gestion" title="Contacto · Iwagé Gestión" description="Contáctanos por WhatsApp, email o formulario. Respondemos en minutos durante horario de oficina.">
+<BrandLayout brand="gestion" title="Contacto · Iwagé Alojamientos" description="Contáctanos por WhatsApp, email o formulario. Respondemos en minutos durante horario de oficina.">
   <!-- Hero -->
   <section class="bg-surface pt-12 pb-8">
     <div class="max-w-5xl mx-auto px-6">
@@ -14,7 +14,7 @@ const INTERESES = [{"value": "renta_corta", "label": "Renta corta / Airbnb", "li
       <h1 class="text-3xl md:text-4xl font-serif text-text-primary mb-4">
         ¿En qué podemos <span class="italic text-brand">ayudarte</span>?
       </h1>
-      <p class="text-text-secondary max-w-xl">¿Tienes una propiedad que quieres monetizar? Cuéntanos y te hacemos un análisis de rentabilidad sin compromiso.</p>
+      <p class="text-text-secondary max-w-xl">Para conocer modelos de gestión, déjanos un mensaje. Si quieres evaluar un predio, usa la <a href="/gestion/propietarios/valoracion" class="text-brand font-medium underline">solicitud guiada de valoración</a>.</p>
     </div>
   </section>
 
@@ -117,6 +117,9 @@ const INTERESES = [{"value": "renta_corta", "label": "Renta corta / Airbnb", "li
 <script>
   const form = document.getElementById('contact-form') as HTMLFormElement;
   const status = document.getElementById('form-status') as HTMLElement;
+  const mensaje = form?.elements.namedItem('mensaje') as HTMLTextAreaElement | null;
+  const contexto = new URLSearchParams(window.location.search).get('mensaje');
+  if (mensaje && contexto) mensaje.value = contexto.slice(0, 1500);
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();

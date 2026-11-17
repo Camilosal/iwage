@@ -1,6 +1,6 @@
 ---
 import { icons } from 'lucide';
-import { formatPrecio } from '@/lib/tierras';
+import { formatPrecio, propiedadImagen } from '@/lib/tierras';
 
 function lucideSvg(name: string, cls = 'w-3.5 h-3.5 inline'): string {
   const p = name.replace(/(^|-)(\w)/g, (_, _s, c: string) => c.toUpperCase());
@@ -16,78 +16,200 @@ const ARROW_SVG = lucideSvg('arrow-right');
 
 interface Props {
   properties: any[];
+  mode?: 'catalog' | 'detail';
+  mapId?: string;
+  heightClass?: string;
 }
 
-const { properties } = Astro.props;
-const geoProps = properties.filter(p => p.ubicacion_latitud && p.ubicacion_longitud);
----
+const {
+  properties,
+  mode = 'catalog',
+  mapId = mode === 'detail' ? 'tierras-ficha-map' : 'leaflet-map',
+  heightClass = mode === 'detail' ? 'h-[280px] sm:h-[300px]' : 'h-[350px] sm:h-[420px] md:h-[520px]',
+} = Astro.props;
 
-{geoProps.length > 0 && (
-  <div class="properties-map rounded-2xl overflow-hidden border border-gray-200 h-[350px] sm:h-[420px] md:h-[520px] w-full relative">
-    <div id="leaflet-map" class="absolute inset-0 w-full h-full"></div>
-    <script type="application/json" id="map-data" set:html={JSON.stringify(geoProps.map(p => ({
+const mapItems = properties
+  .filter((p) => p.ubicacion_latitud && p.ubicacion_longitud)
+  .map((p) => {
+    const foto = propiedadImagen(p);
+    return {
       slug: p.slug,
       titulo: p.titulo,
-      lat: p.ubicacion_latitud,
-      lng: p.ubicacion_longitud,
+      lat: Number(p.ubicacion_latitud),
+      lng: Number(p.ubicacion_longitud),
       precio: p.precio ? formatPrecio(p.precio, p.moneda) : 'Consultar',
-      tipo: p.tipo_propiedad?.replace('_', ' ') || '',
+      tipo: p.tipo_propiedad?.replace(/_/g, ' ') || 'Predio rural',
       area: p.area_hectareas ? `${p.area_hectareas} ha` : '',
-    })))} />
+      zona: p.ubicacion_municipio || p.ubicacion_departamento || 'Tolima',
+      imagen: foto?.url || null,
+      imagenAlt: foto?.alt || p.titulo,
+    };
+  });
+---
+
+{mapItems.length > 0 && (
+  <div
+    data-tierras-map
+    data-map-mode={mode}
+    class={`properties-map isolate relative z-0 rounded-2xl overflow-hidden border border-gray-200 ${heightClass} w-full bg-[#e7efe5]`}
+  >
+    <div id={mapId} data-map-canvas class="absolute inset-0 w-full h-full"></div>
+    <script
+      type="application/json"
+      data-map-json
+      set:html={JSON.stringify({ mode, mapId, arrowSvg: ARROW_SVG, items: mapItems })}
+    />
   </div>
 )}
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style is:global>
+  .iwage-map-pin {
+    width: auto !important;
+    height: auto !important;
+    background: transparent !important;
+    border: none !important;
+  }
+  .leaflet-container .leaflet-popup-content-wrapper {
+    background: #ffffff !important;
+    color: #122640 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 28px rgba(18, 38, 64, 0.24) !important;
+    border: 1px solid rgba(27, 67, 50, 0.16) !important;
+  }
+  .leaflet-container .leaflet-popup-tip {
+    background: #ffffff !important;
+  }
+  .leaflet-container .leaflet-popup-close-button {
+    color: #122640 !important;
+    font-weight: 700 !important;
+  }
+  .leaflet-container .leaflet-control-zoom a {
+    background: #ffffff !important;
+    color: #122640 !important;
+    border-color: #cbd5e1 !important;
+  }
+  .leaflet-container .leaflet-control-attribution {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #122640 !important;
+    font-size: 11px !important;
+  }
+  .leaflet-container .leaflet-control-attribution a {
+    color: #1B4332 !important;
+    font-weight: 600 !important;
+  }
+</style>
+
 <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const mapEl = document.getElementById('leaflet-map');
-    const dataEl = document.getElementById('map-data');
-    if (!mapEl || !dataEl) return;
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
 
-    const props = JSON.parse(dataEl.textContent || '[]');
-    if (props.length === 0) return;
+  const esc = (s: unknown): string =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
 
-    const map = L.map('leaflet-map', {
-      scrollWheelZoom: false,
-      // Mobile: permitir arrastre con un solo dedo sin bloquear el scroll de la página
-      dragging: !L.Browser.mobile,
-      tap: true,
-      touchZoom: true,
-    }).setView([4.4601, -75.2039], 10);
+  function initAllTierrasMaps() {
+    const wrappers = document.querySelectorAll<HTMLElement>('[data-tierras-map]');
+    wrappers.forEach((wrap) => {
+      const canvas = wrap.querySelector<HTMLElement>('[data-map-canvas]');
+      const dataEl = wrap.querySelector<HTMLScriptElement>('script[data-map-json]');
+      if (!canvas || !dataEl) return;
+      if (canvas.dataset.initialized === 'true') return;
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap',
-      maxZoom: 18,
-    }).addTo(map);
+      const payload = JSON.parse(dataEl.textContent || '{}');
+      const props = Array.isArray(payload.items) ? payload.items : [];
+      if (props.length === 0) return;
 
-    const bounds: any[] = [];
+      canvas.dataset.initialized = 'true';
+      const isDetail = payload.mode === 'detail';
+      const first = props[0];
 
-    props.forEach((p: any) => {
-      const icon = L.divIcon({
-        className: 'custom-marker',
-        html: `<div style="background:#1B4332;color:white;padding:3px 8px;border-radius:8px;font-size:10px;font-weight:bold;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);border:2px solid #52B788;">${p.precio}</div>`,
-        iconSize: [0, 0],
-        iconAnchor: [30, 15],
+      const map = L.map(canvas, {
+        scrollWheelZoom: false,
+        dragging: !L.Browser.mobile,
+        touchZoom: true,
+      }).setView([first.lat, first.lng], isDetail ? 13 : 10);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap',
+        maxZoom: 18,
+      }).addTo(map);
+
+      const bounds: Array<[number, number]> = [];
+
+      props.forEach((p: any) => {
+        const badge = isDetail ? (p.zona || p.precio) : p.precio;
+        const icon = L.divIcon({
+          className: 'iwage-map-pin',
+          html: `<span style="display:inline-flex;align-items:center;gap:6px;width:max-content;background:#1B4332;color:#ffffff;padding:5px 12px;border-radius:9999px;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.4);border:2px solid #ffffff;transform:translate(-50%,-50%);"><span style="width:8px;height:8px;border-radius:9999px;background:#52B788;flex-shrink:0;"></span><span>${esc(badge)}</span></span>`,
+          iconAnchor: [0, 0],
+          popupAnchor: [0, -18],
+        });
+
+        const imgBlock = p.imagen
+          ? `<img src="${esc(p.imagen)}" alt="${esc(p.imagenAlt || p.titulo)}" style="width:100%;height:92px;object-fit:cover;border-radius:8px;margin-bottom:8px;display:block;" loading="lazy" />`
+          : '';
+
+        const marker = L.marker([p.lat, p.lng], { icon }).addTo(map);
+        if (!isDetail) {
+          marker.bindPopup(`
+            <div style="min-width:205px;max-width:235px;font-family:system-ui,sans-serif;color:#122640;">
+              ${imgBlock}
+              <p style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:#2D5A27;font-weight:700;margin:0 0 3px;">${esc(p.zona)}${p.area ? ` · ${esc(p.area)}` : ''}</p>
+              <p style="font-weight:700;font-size:13px;margin:0 0 4px;color:#1B4332;line-height:1.25;">${esc(p.titulo)}</p>
+              <p style="font-size:11px;color:#334155;margin:0 0 6px;text-transform:capitalize;">${esc(p.tipo)}</p>
+              <p style="font-size:13px;font-weight:700;color:#1B4332;margin:0 0 8px;">${esc(p.precio)}</p>
+              <a href="/tierras/propiedades/${esc(p.slug)}" style="display:block;text-align:center;background:#1B4332;color:#ffffff;padding:7px 10px;border-radius:8px;font-size:11px;font-weight:700;text-decoration:none;">Ver propiedad ${payload.arrowSvg || '→'}</a>
+            </div>
+          `, { maxWidth: 245 });
+        } else {
+          marker.bindPopup(`
+            <div style="min-width:195px;max-width:225px;font-family:system-ui,sans-serif;color:#122640;">
+              ${imgBlock}
+              <p style="font-weight:700;font-size:13px;margin:0 0 2px;color:#1B4332;line-height:1.25;">${esc(p.titulo)}</p>
+              <p style="font-size:11px;color:#2D5A27;font-weight:700;margin:0 0 2px;">${esc(p.zona)}</p>
+              <p style="font-size:11px;color:#334155;margin:0;">${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}</p>
+            </div>
+          `, { maxWidth: 235, autoPanPadding: [24, 24] });
+          if (p.imagen) {
+            marker.openPopup();
+          }
+        }
+        bounds.push([p.lat, p.lng]);
       });
 
-      const marker = L.marker([p.lat, p.lng], { icon }).addTo(map);
-      marker.bindPopup(`
-        <div style="min-width:180px;font-family:system-ui;">
-          <p style="font-weight:bold;font-size:13px;margin:0 0 4px;color:#1B4332;">${p.titulo}</p>
-          <p style="font-size:11px;color:#666;margin:0 0 4px;">${p.tipo} · ${p.area}</p>
-          <p style="font-size:14px;font-weight:bold;color:#52B788;margin:0 0 8px;">${p.precio}</p>
-          <a href="/tierras/propiedades/${p.slug}" style="display:block;text-align:center;background:#1B4332;color:white;padding:6px;border-radius:8px;font-size:11px;font-weight:bold;text-decoration:none;">Ver propiedad ${ARROW_SVG}</a>
-        </div>
-      `);
-      bounds.push([p.lat, p.lng]);
+      if (!isDetail && bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
+      } else if (!isDetail && bounds.length === 1) {
+        map.setView(bounds[0], 12);
+      }
+
+      const w = window as any;
+      w.__tierrasMaps = w.__tierrasMaps || [];
+      w.__tierrasMaps.push({ map, bounds, isDetail });
+      if (!isDetail) {
+        w.__leafletMap = map;
+      }
     });
+  }
 
-    if (bounds.length > 0) {
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
-    }
+  function invalidateTierrasMaps() {
+    const list = (window as any).__tierrasMaps || [];
+    list.forEach(({ map, bounds, isDetail }: any) => {
+      map.invalidateSize();
+      if (!isDetail && Array.isArray(bounds) && bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
+      }
+    });
+  }
 
-    // Expose map globally so the view toggle can call invalidateSize
-    (window as any).__leafletMap = map;
-  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAllTierrasMaps);
+  } else {
+    initAllTierrasMaps();
+  }
+  document.addEventListener('astro:page-load', initAllTierrasMaps);
+  window.addEventListener('iwage:map-invalidate', invalidateTierrasMaps);
 </script>

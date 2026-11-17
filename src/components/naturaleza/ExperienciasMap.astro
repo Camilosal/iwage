@@ -1,7 +1,8 @@
 ---
 import { icons } from 'lucide';
+import { experienciaImagen, formatPrecioCOP } from '@/lib/naturaleza';
 
-function lucideSvg(name: string, cls = 'w-5 h-5'): string {
+function lucideSvg(name: string, cls = 'w-3.5 h-3.5 inline'): string {
   const p = name.replace(/(^|-)(\w)/g, (_, _s, c: string) => c.toUpperCase());
   const node = (icons as Record<string, any[]>)[p];
   if (!node) return '';
@@ -11,116 +12,211 @@ function lucideSvg(name: string, cls = 'w-5 h-5'): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls}" aria-hidden="true">${inner}</svg>`;
 }
 
-const LEAF_SVG = lucideSvg('leaf', 'width:12px;height:12px;color:white;stroke-width:2.5');
-
-interface MapExperiencia {
-  slug: string;
-  titulo: string;
-  categoria: string | null;
-  precio_desde: number | null;
-  dificultad: number | null;
-  latitud: number | null;
-  longitud: number | null;
-}
+const LEAF_SVG = lucideSvg('leaf', 'w-3.5 h-3.5 shrink-0');
+const ARROW_SVG = lucideSvg('arrow-right');
 
 interface Props {
-  experiencias: MapExperiencia[];
+  experiencias: any[];
+  mode?: 'catalog' | 'detail';
+  mapId?: string;
+  heightClass?: string;
 }
 
-const { experiencias } = Astro.props;
-const withCoords = experiencias.filter((e) => e.latitud && e.longitud);
+const {
+  experiencias,
+  mode = 'catalog',
+  mapId = mode === 'detail' ? 'exp-ficha-map' : 'experiencias-map',
+  heightClass = mode === 'detail' ? 'h-[280px] sm:h-[320px]' : 'h-[350px] sm:h-[420px] md:h-[500px]',
+} = Astro.props;
+
+const withCoords = experiencias
+  .map((e) => {
+    const lat = Number(e.ubicacion_latitud ?? e.latitud);
+    const lng = Number(e.ubicacion_longitud ?? e.longitud);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return null;
+    const foto = experienciaImagen(e);
+    return {
+      slug: e.slug,
+      titulo: e.titulo,
+      categoria: e.categoria || 'Naturaleza',
+      precioTexto: e.precio_desde ? formatPrecioCOP(e.precio_desde) : 'Consultar',
+      zona: e.ciudad_referencia || e.ubicacion || 'Tolima',
+      lat,
+      lng,
+      imagen: foto?.url || null,
+      imagenAlt: foto?.alt || e.titulo,
+    };
+  })
+  .filter((item): item is NonNullable<typeof item> => item !== null);
 ---
 
-<div id="experiencias-map" class="w-full h-[350px] sm:h-[420px] md:h-[500px] rounded-2xl overflow-hidden border border-[#EDE5D4] shadow-sm"></div>
+{withCoords.length > 0 && (
+  <div
+    data-experiencias-map
+    data-map-mode={mode}
+    class={`experiencias-map isolate relative z-0 w-full ${heightClass} rounded-2xl overflow-hidden border border-[#EDE5D4] shadow-sm bg-[#eef2e8]`}
+  >
+    <div id={mapId} data-map-canvas class="absolute inset-0 w-full h-full"></div>
+    <script
+      type="application/json"
+      data-map-json
+      set:html={JSON.stringify({ mode, mapId, leafSvg: LEAF_SVG, arrowSvg: ARROW_SVG, items: withCoords })}
+    />
+  </div>
+)}
 
-<script type="application/json" id="exp-map-data" set:html={JSON.stringify(withCoords.map((e) => ({
-  slug: e.slug,
-  titulo: e.titulo,
-  categoria: e.categoria || 'Naturaleza',
-  precio: e.precio_desde,
-  dificultad: e.dificultad,
-  lat: e.latitud,
-  lng: e.longitud,
-})))} />
+<style is:global>
+  .iwage-map-pin {
+    width: auto !important;
+    height: auto !important;
+    background: transparent !important;
+    border: none !important;
+  }
+  .leaflet-container .leaflet-popup-content-wrapper {
+    background: #ffffff !important;
+    color: #1a3009 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 28px rgba(26, 48, 9, 0.24) !important;
+    border: 1px solid rgba(45, 80, 22, 0.16) !important;
+  }
+  .leaflet-container .leaflet-popup-tip {
+    background: #ffffff !important;
+  }
+  .leaflet-container .leaflet-popup-close-button {
+    color: #1a3009 !important;
+    font-weight: 700 !important;
+  }
+  .leaflet-container .leaflet-control-zoom a {
+    background: #ffffff !important;
+    color: #1a3009 !important;
+    border-color: #cbd5e1 !important;
+  }
+  .leaflet-container .leaflet-control-attribution {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #1a3009 !important;
+    font-size: 11px !important;
+  }
+  .leaflet-container .leaflet-control-attribution a {
+    color: #2d5016 !important;
+    font-weight: 600 !important;
+  }
+</style>
 
 <script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
 
-  const mapEl = document.getElementById('experiencias-map');
-  const dataEl = document.getElementById('exp-map-data');
+  const esc = (s: unknown): string =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
 
-  if (mapEl && dataEl) {
-    const exps = JSON.parse(dataEl.textContent || '[]');
+  const CATEGORY_COLORS: Record<string, string> = {
+    'Naturaleza': '#2D5A27',
+    'Cultura': '#9A6B21',
+    'Bienestar': '#5B21B6',
+    'Aventura': '#B91C1C',
+    'Gastronomía': '#C2410C',
+  };
 
-    if (!exps.length) {
-      mapEl.innerHTML = '<div class="flex items-center justify-center h-full bg-gray-100 text-gray-400">No hay experiencias con ubicación disponible</div>';
-    } else {
-      const CATEGORY_COLORS: Record<string, string> = {
-        'Naturaleza': '#40916C',
-        'Cultura': '#C8933E',
-        'Bienestar': '#7C3AED',
-        'Aventura': '#DC2626',
-        'Gastronomía': '#EA580C',
-      };
+  function initAllExperienciasMaps() {
+    const wrappers = document.querySelectorAll<HTMLElement>('[data-experiencias-map]');
+    wrappers.forEach((wrap) => {
+      const canvas = wrap.querySelector<HTMLElement>('[data-map-canvas]');
+      const dataEl = wrap.querySelector<HTMLScriptElement>('script[data-map-json]');
+      if (!canvas || !dataEl) return;
+      if (canvas.dataset.initialized === 'true') return;
 
-      function initMap() {
-        const L = (window as any).L;
-        if (!L) { setTimeout(initMap, 200); return; }
+      const payload = JSON.parse(dataEl.textContent || '{}');
+      const exps = Array.isArray(payload.items) ? payload.items : [];
+      if (exps.length === 0) return;
 
-        const map = L.map('experiencias-map', {
-          scrollWheelZoom: false,
-          // Mobile: permitir arrastre con un solo dedo sin bloquear el scroll de la página
-          dragging: !L.Browser.mobile,
-          tap: true,
-          touchZoom: true,
-        }).setView([4.4601, -75.2039], 12);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '© OpenStreetMap',
-        }).addTo(map);
+      canvas.dataset.initialized = 'true';
+      const isDetail = payload.mode === 'detail';
+      const first = exps[0];
 
-        const bounds: any[] = [];
+      const map = L.map(canvas, {
+        scrollWheelZoom: false,
+        dragging: !L.Browser.mobile,
+        touchZoom: true,
+      }).setView([first.lat, first.lng], isDetail ? 13 : 11);
 
-        exps.forEach((exp: any) => {
-          const color = CATEGORY_COLORS[exp.categoria] || '#40916C';
-          const icon = L.divIcon({
-            className: 'exp-marker',
-            html: `<div style="background:${color};width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;"><span style="transform:rotate(45deg);font-size:12px;">${LEAF_SVG}</span></div>`,
-            iconSize: [28, 28],
-            iconAnchor: [14, 28],
-            popupAnchor: [0, -28],
-          });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap',
+        maxZoom: 18,
+      }).addTo(map);
 
-          const precio = exp.precio ? `$${(exp.precio / 1000).toFixed(0)}K` : 'Consultar';
-          const popup = `
-            <div style="min-width:180px;font-family:system-ui;">
-              <p style="font-weight:700;font-size:14px;margin:0 0 4px;color:#1a3009;">${exp.titulo}</p>
-              <p style="font-size:11px;color:#666;margin:0 0 4px;">${exp.categoria} · ${precio}</p>
-              <a href="/naturaleza/experiencias/${exp.slug}" style="font-size:12px;color:#40916C;font-weight:700;text-decoration:none;">Ver experiencia →</a>
-            </div>
-          `;
+      const bounds: Array<[number, number]> = [];
 
-          L.marker([exp.lat, exp.lng], { icon }).addTo(map).bindPopup(popup);
-          bounds.push([exp.lat, exp.lng]);
+      exps.forEach((exp: any) => {
+        const bg = CATEGORY_COLORS[exp.categoria] || '#2D5A27';
+        const badge = isDetail ? exp.zona : exp.precioTexto;
+        const icon = L.divIcon({
+          className: 'iwage-map-pin',
+          html: `<span style="display:inline-flex;align-items:center;gap:6px;width:max-content;background:${bg};color:#ffffff;padding:5px 12px;border-radius:9999px;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.4);border:2px solid #ffffff;transform:translate(-50%,-50%);">${payload.leafSvg || ''}<span>${esc(badge)}</span></span>`,
+          iconAnchor: [0, 0],
+          popupAnchor: [0, -18],
         });
 
-        if (bounds.length > 0) {
-          map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+        const imgBlock = exp.imagen
+          ? `<img src="${esc(exp.imagen)}" alt="${esc(exp.imagenAlt || exp.titulo)}" style="width:100%;height:94px;object-fit:cover;border-radius:8px;margin-bottom:8px;display:block;" loading="lazy" />`
+          : '';
+
+        const marker = L.marker([exp.lat, exp.lng], { icon }).addTo(map);
+        if (!isDetail) {
+          marker.bindPopup(`
+            <div style="min-width:205px;max-width:235px;font-family:system-ui,sans-serif;color:#1a3009;">
+              ${imgBlock}
+              <p style="font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:#2D5A27;font-weight:700;margin:0 0 3px;">${esc(exp.categoria)} · ${esc(exp.zona)}</p>
+              <p style="font-weight:700;font-size:13px;margin:0 0 4px;color:#1a3009;line-height:1.25;">${esc(exp.titulo)}</p>
+              <p style="font-size:12px;font-weight:700;color:#2d5016;margin:0 0 8px;">${esc(exp.precioTexto)}</p>
+              <a href="/naturaleza/experiencias/${esc(exp.slug)}" style="display:block;text-align:center;background:#2d5016;color:#ffffff;padding:7px 10px;border-radius:8px;font-size:11px;font-weight:700;text-decoration:none;">Ver experiencia ${payload.arrowSvg || '→'}</a>
+            </div>
+          `, { maxWidth: 245 });
+        } else {
+          marker.bindPopup(`
+            <div style="min-width:195px;max-width:225px;font-family:system-ui,sans-serif;color:#1a3009;">
+              ${imgBlock}
+              <p style="font-weight:700;font-size:13px;margin:0 0 2px;color:#1a3009;line-height:1.25;">${esc(exp.titulo)}</p>
+              <p style="font-size:11px;color:#2D5A27;font-weight:700;margin:0;">${esc(exp.categoria)} · ${esc(exp.zona)}</p>
+            </div>
+          `, { maxWidth: 235, autoPanPadding: [24, 24] });
+          if (exp.imagen) {
+            marker.openPopup();
+          }
         }
+        bounds.push([exp.lat, exp.lng]);
+      });
+
+      if (!isDetail && bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [45, 45], maxZoom: 13 });
+      } else if (!isDetail && bounds.length === 1) {
+        map.setView(bounds[0], 12);
       }
 
-      if (!(window as any).L) {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-        document.head.appendChild(link);
-
-        const s = document.createElement('script');
-        s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-        s.onload = () => initMap();
-        document.head.appendChild(s);
-      } else {
-        initMap();
-      }
-    }
+      const w = window as any;
+      w.__experienciasMaps = w.__experienciasMaps || [];
+      w.__experienciasMaps.push({ map, bounds, isDetail });
+    });
   }
 
+  function invalidateExperienciasMaps() {
+    const list = (window as any).__experienciasMaps || [];
+    list.forEach(({ map, bounds, isDetail }: any) => {
+      map.invalidateSize();
+      if (!isDetail && Array.isArray(bounds) && bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [45, 45], maxZoom: 13 });
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAllExperienciasMaps);
+  } else {
+    initAllExperienciasMaps();
+  }
+  document.addEventListener('astro:page-load', initAllExperienciasMaps);
+  window.addEventListener('iwage:map-invalidate', invalidateExperienciasMaps);
 </script>

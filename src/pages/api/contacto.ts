@@ -1,6 +1,9 @@
 import type { APIRoute } from 'astro';
+import { randomUUID } from 'node:crypto';
 import { enviarNotificacion, tablaDatos, escapeHtml } from '@/lib/mailer';
 import { persistirContacto, registrarContacto, subscribirListmonk, type ContactoIwage } from '@/lib/contacts';
+import { getPropiedadBySlug, PERFILES_COMPRADOR } from '@/lib/tierras';
+import { registrarProspectoValoracion } from '@/lib/gestion-valoracion';
 
 // Contact form submission endpoint
 // Validates, stores lead, sends notification, persists to centralized CRM + Listmonk
@@ -22,9 +25,19 @@ interface Lead {
 // Mecanismos del laboratorio vivo + opciones históricas del formulario.
 // Allowlist: todo valor fuera de esta lista se rechaza con 400.
 const TIPOS_VALIDOS = new Set([
-  'visita', 'taller', 'replicar', 'tienda', 'b2b', 'otro', 'meliponario', 'polinizacion',
+  'visita', 'taller', 'replicar', 'tienda', 'b2b', 'menu', 'proveedores', 'otro', 'meliponario', 'polinizacion',
   'apadrinar', 'practicas', 'investigacion', 'voluntariado', 'alianza',
+  'comprar', 'arrendar', 'vender', 'vap', 'herramientas', 'radicacion_venta', 'gestion_consulta', 'gestion_valoracion',
 ]);
+const ORIGENES_TIERRAS_VALIDOS = new Set(['cafe', 'naturaleza', 'experiencia', 'alojamiento', 'gestion', 'bitacora', 'aliado', 'granja', 'meliponas', 'tierras', 'publicidad', 'externo']);
+const MARCAS_VALIDAS = new Set(['cafe', 'naturaleza', 'gestion', 'tierras', 'meliponas', 'granja']);
+const MOMENTOS_DECISION_TIERRAS: Record<string, string> = {
+  explorando: 'Conociendo el territorio',
+  definiendo: 'Definiendo el uso y sus criterios',
+  comparando: 'Comparando predios y escenarios',
+  listo_para_visitar: 'Listo para revisar o visitar un predio concreto',
+  sin_fecha: 'Explorando sin fecha definida',
+};
 
 const acepta = (valor: unknown) => valor === true || valor === 'si' || valor === 'true' || valor === 'on';
 const textoCorto = (valor: unknown, max: number) =>
@@ -107,8 +120,59 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     const aceptaMinga = acepta(body.acepta_minga);
     const aceptaAlianza = acepta(body.acepta_alianza);
     const aceptaNovedades = acepta(body.acepta_novedades);
+    const objetivosGestion = new Set(['renta_corta', 'finca_productiva', 'segunda_residencia', 'operacion_turistica']);
+    const objetivoGestion = typeof body.objetivo_gestion === 'string' && objetivosGestion.has(body.objetivo_gestion)
+      ? body.objetivo_gestion
+      : undefined;
+    const areaTexto = textoCorto(body.area_aproximada, 24);
+    const areaUnidad = body.area_unidad === 'm2' ? 'm²' : body.area_unidad === 'ha' ? 'hectáreas' : undefined;
+    const diasUsoTexto = typeof body.dias_uso_mes === 'string' || typeof body.dias_uso_mes === 'number'
+      ? String(body.dias_uso_mes).trim()
+      : '';
+    const diasUso = /^\d{1,2}$/.test(diasUsoTexto) && Number(diasUsoTexto) <= 31 ? Number(diasUsoTexto) : undefined;
+    const enumValues = (value: unknown, allowed: Set<string>) => Array.isArray(value)
+      ? [...new Set(value.filter((item): item is string => typeof item === 'string' && allowed.has(item)))]
+      : [];
+    const restriccionesGestion = enumValues(body.restricciones_propietario, new Set(['eventos', 'mascotas', 'grupos_grandes', 'una_noche', 'menores']));
+    const capacidadesGestion = enumValues(body.capacidades_predio, new Set(['internet', 'agua', 'piscina', 'cultivos', 'senderos', 'vista', 'zona_social', 'parqueo']));
+    const interesCapaSecundariaRaw = textoCorto(body.interes_capa_secundaria, 20);
+    const interesCapaSecundaria = ['si', 'no', 'conversar'].includes(interesCapaSecundariaRaw || '')
+      ? interesCapaSecundariaRaw
+      : undefined;
+    const origenEntradaRaw = textoCorto(body.origen, 40);
+    const origenUltimoRaw = textoCorto(body.ultimo_origen, 40);
+    const origenEntrada = origenEntradaRaw && ORIGENES_TIERRAS_VALIDOS.has(origenEntradaRaw) ? origenEntradaRaw : undefined;
+    const origenUltimo = origenUltimoRaw && ORIGENES_TIERRAS_VALIDOS.has(origenUltimoRaw) ? origenUltimoRaw : undefined;
+    const marcaEntradaRaw = textoCorto(body.marca_entrada, 40);
+    const marcaEntrada = marcaEntradaRaw && MARCAS_VALIDAS.has(marcaEntradaRaw) ? marcaEntradaRaw : undefined;
+    const paginaEntrada = textoCorto(body.pagina_entrada, 120)?.replace(/[^a-zA-Z0-9/_-]/g, '');
+    const dominioReferente = textoCorto(body.dominio_referente, 120)?.replace(/[^a-zA-Z0-9.-]/g, '');
+    const utm = {
+      source: textoCorto(body.utm_source, 120)?.replace(/[\r\n\t]+/g, ' '),
+      medium: textoCorto(body.utm_medium, 120)?.replace(/[\r\n\t]+/g, ' '),
+      campaign: textoCorto(body.utm_campaign, 120)?.replace(/[\r\n\t]+/g, ' '),
+      content: textoCorto(body.utm_content, 120)?.replace(/[\r\n\t]+/g, ' '),
+      term: textoCorto(body.utm_term, 120)?.replace(/[\r\n\t]+/g, ' '),
+      gclid: textoCorto(body.gclid, 120)?.replace(/[^a-zA-Z0-9._-]/g, ''),
+      fbclid: textoCorto(body.fbclid, 120)?.replace(/[^a-zA-Z0-9._-]/g, ''),
+    };
+    if (marca === 'cafe' && (motivo === 'b2b' || motivo === 'proveedores') && !alcance) {
+      return new Response(JSON.stringify({ error: 'Cuéntanos qué producto buscas u ofreces para poder revisar tu solicitud.' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
     if (marca === 'granja' && aceptaNovedades && (typeof email !== 'string' || !email.includes('@'))) {
       return new Response(JSON.stringify({ error: 'Para recibir novedades, agrega un correo electrónico válido.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (marca === 'gestion' && motivo === 'gestion_valoracion') {
+      const areaValida = areaTexto && /^\d{1,5}(?:[.,]\d{1,2})?$/.test(areaTexto) && Number(areaTexto.replace(',', '.')) > 0;
+      if (typeof municipio !== 'string' || !municipio.trim() || !areaValida || !areaUnidad || !objetivoGestion) {
+        return new Response(JSON.stringify({ error: 'Indica la zona, un área aproximada con su unidad y el objetivo que buscas para tu predio.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
     }
     const modalidadAlianzaValida = new Set(['financiacion', 'especie', 'conocimiento', 'convocatoria', 'inversion']);
 
@@ -125,12 +189,79 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       return new Response(JSON.stringify({ error: 'Para enviar una propuesta de alianza indica la modalidad, describe la propuesta y acepta la publicación abierta y las condiciones exploratorias.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
     }
 
-    const referenciaTipo = body.referencia_tipo === 'proyecto' || body.referencia_tipo === 'experimento' ? body.referencia_tipo : undefined;
-    const referenciaSlug = typeof body.referencia_slug === 'string' && /^[a-z0-9][a-z0-9-]{0,119}$/.test(body.referencia_slug.trim()) ? body.referencia_slug.trim() : undefined;
-    const referenciaTitulo = referenciaTipo && referenciaSlug
-      ? textoCorto(body.referencia_titulo, 180)?.replace(/[\r\n\t]+/g, ' ')
-      : undefined;
-    const referencia = referenciaTitulo ? `${referenciaTipo}: ${referenciaTitulo} (${referenciaSlug})` : undefined;
+    let referenciaTipo: string | undefined;
+    let referenciaSlug: string | undefined;
+    let referenciaTitulo: string | undefined;
+    let referencia: string | undefined;
+    let accionPropiedad: string | undefined;
+    let perfilComprador: string | undefined;
+    let perfilCompradorId: string | undefined;
+    let perfilAsociadoPropiedad: string | undefined;
+    let momentoDecisionTierras: string | undefined;
+    let escenarioUsoTierras: string | undefined;
+    if (marca === 'tierras' && (motivo === 'comprar' || motivo === 'arrendar') && typeof body.perfil_comprador === 'string' && body.perfil_comprador.trim()) {
+      const perfil = PERFILES_COMPRADOR.find((candidate) => candidate.id === body.perfil_comprador.trim());
+      if (!perfil) {
+        return new Response(JSON.stringify({ error: 'No pudimos validar el uso que seleccionaste. Vuelve al perfil e intenta de nuevo.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      perfilComprador = perfil.label;
+      perfilCompradorId = perfil.id;
+    }
+    if (marca === 'tierras' && (motivo === 'comprar' || motivo === 'arrendar')) {
+      const momentoRaw = textoCorto(body.momento_decision, 40);
+      momentoDecisionTierras = momentoRaw ? MOMENTOS_DECISION_TIERRAS[momentoRaw] : undefined;
+      escenarioUsoTierras = textoCorto(body.escenario_uso, 500)?.replace(/[\r\n\t]+/g, ' ');
+    }
+    if (body.referencia_tipo === 'propiedad') {
+      if (marca !== 'tierras' || (motivo !== 'comprar' && motivo !== 'arrendar')) {
+        return new Response(JSON.stringify({ error: 'La referencia del predio solo se admite en una consulta de compra o arriendo de Tierras.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      const slug = typeof body.referencia_slug === 'string' ? body.referencia_slug.trim() : '';
+      if (!/^[a-z0-9][a-z0-9-]{0,119}$/.test(slug)) {
+        return new Response(JSON.stringify({ error: 'No pudimos identificar el predio. Vuelve a abrir su ficha e intenta de nuevo.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      const propiedad = await getPropiedadBySlug(slug);
+      if (!propiedad) {
+        return new Response(JSON.stringify({ error: 'No pudimos validar el predio publicado. Recarga su ficha e intenta de nuevo.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      referenciaTipo = 'propiedad';
+      referenciaSlug = propiedad.slug;
+      referenciaTitulo = propiedad.titulo;
+      referencia = `propiedad: ${propiedad.titulo} (${propiedad.slug}) · estado publicado: ${propiedad.estado}`;
+      perfilAsociadoPropiedad = PERFILES_COMPRADOR.find((candidate) => candidate.id === propiedad.perfil_comprador)?.label;
+      const accionesPropiedad: Record<string, string> = {
+        informacion: 'Ampliar información',
+        documentos: 'Consultar documentos o datos pendientes',
+        negociacion: propiedad.operacion === 'venta' ? 'Conversar una posible oferta, sin compromiso' : 'Conversar condiciones de arriendo, sin compromiso',
+      };
+      const accion = typeof body.accion_propiedad === 'string' ? body.accion_propiedad : '';
+      if (accion && !accionesPropiedad[accion]) {
+        return new Response(JSON.stringify({ error: 'Selecciona qué información necesitas sobre el predio.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      accionPropiedad = accionesPropiedad[accion || 'informacion'];
+    } else {
+      referenciaTipo = body.referencia_tipo === 'proyecto' || body.referencia_tipo === 'experimento' ? body.referencia_tipo : undefined;
+      referenciaSlug = typeof body.referencia_slug === 'string' && /^[a-z0-9][a-z0-9-]{0,119}$/.test(body.referencia_slug.trim()) ? body.referencia_slug.trim() : undefined;
+      referenciaTitulo = referenciaTipo && referenciaSlug
+        ? textoCorto(body.referencia_titulo, 180)?.replace(/[\r\n\t]+/g, ' ')
+        : undefined;
+      referencia = referenciaTitulo ? `${referenciaTipo}: ${referenciaTitulo} (${referenciaSlug})` : undefined;
+    }
 
     // Monto: solo número entero acotado; fuera de rango se ignora (no bloquea).
     let montoNum: number | undefined;
@@ -145,6 +276,18 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     if (typeof experimento === 'string' && experimento.trim()) {
       const limpio = experimento.trim().slice(0, 120);
       if (/^[a-z0-9][a-z0-9-]*$/.test(limpio)) expSlug = limpio;
+    }
+
+    let folioValoracion: string | undefined;
+    if (marca === 'gestion' && motivo === 'gestion_valoracion') {
+      const folioRecibido = typeof body.folio_valoracion === 'string' ? body.folio_valoracion.trim() : '';
+      if (folioRecibido && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(folioRecibido)) {
+        return new Response(JSON.stringify({ error: 'No pudimos validar el folio de valoración. Recarga la página e intenta de nuevo.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      folioValoracion = folioRecibido || randomUUID();
     }
 
     // Build lead
@@ -171,6 +314,26 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     } as Record<string, string>)[modalidad] || modalidad : undefined;
     const detalles = [
       referencia ? `Ficha de origen: ${referencia}` : undefined,
+      accionPropiedad ? `Motivo de consulta del predio: ${accionPropiedad}` : undefined,
+      perfilComprador ? `Uso del predio buscado: ${perfilComprador}` : undefined,
+      momentoDecisionTierras ? `Momento de decisión: ${momentoDecisionTierras}` : undefined,
+      escenarioUsoTierras ? `Escenario de uso: ${escenarioUsoTierras}` : undefined,
+      perfilAsociadoPropiedad ? `Perfil de uso asociado a la ficha: ${perfilAsociadoPropiedad}` : undefined,
+      marca === 'gestion' && motivo === 'gestion_valoracion' ? `Objetivo principal del propietario: ${objetivoGestion}` : undefined,
+      marca === 'gestion' && motivo === 'gestion_valoracion' ? `Área aproximada: ${areaTexto} ${areaUnidad}` : undefined,
+      marca === 'gestion' && motivo === 'gestion_valoracion' && diasUso !== undefined ? `Uso del propietario: ${diasUso} días al mes` : undefined,
+      marca === 'gestion' && motivo === 'gestion_valoracion' && interesCapaSecundaria
+        ? `Interés en ofrecer el predio en periodos sin uso propio: ${interesCapaSecundaria}`
+        : undefined,
+      folioValoracion ? `Folio de valoración: ${folioValoracion}` : undefined,
+      restriccionesGestion.length ? `Restricciones declaradas: ${restriccionesGestion.join(', ')}` : undefined,
+      capacidadesGestion.length ? `Recursos declarados: ${capacidadesGestion.join(', ')}` : undefined,
+      origenEntrada ? `Canal inicial: ${origenEntrada}` : undefined,
+      origenUltimo && origenUltimo !== origenEntrada ? `Último canal interno: ${origenUltimo}` : undefined,
+      marcaEntrada ? `Primera sección visitada: ${marcaEntrada}` : undefined,
+      paginaEntrada ? `Primera página visitada: ${paginaEntrada}` : undefined,
+      dominioReferente ? `Sitio de referencia externo: ${dominioReferente}` : undefined,
+      Object.values(utm).some(Boolean) ? `Campaña: ${Object.entries(utm).filter(([, value]) => value).map(([key, value]) => `${key}=${value}`).join(', ')}` : undefined,
       institucion ? `Institución: ${institucion}` : undefined,
       organizacion ? `Organización: ${organizacion}` : undefined,
       modalidadTexto ? `Modalidad propuesta: ${modalidadTexto}` : undefined,
@@ -193,6 +356,10 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     const tipoLegible: Record<string, string> = {
       apadrinar: 'Consulta de apadrinamiento', practicas: 'Propuesta de práctica', investigacion: 'Propuesta de investigación',
       voluntariado: 'Interés en minga', alianza: 'Propuesta de alianza',
+      gestion_consulta: 'Consulta general de Alojamientos', gestion_valoracion: 'Solicitud de valoración de alojamiento',
+      comprar: 'Consulta para comprar tierra', arrendar: 'Consulta para arrendar un predio', vender: 'Interés en vender una propiedad',
+      vap: 'Consulta sobre revisión VAP', herramientas: 'Consulta sobre herramientas de Tierras',
+      radicacion_venta: 'Radicación de predio para venta',
     };
 
     const notificacion = {
@@ -207,6 +374,12 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
           ['Marca', lead.marca],
           ['Tipo de proyecto', lead.tipo_proyecto],
           ['Ficha de origen', lead.referencia],
+          ['Canal inicial', origenEntrada],
+          ['Último canal interno', origenUltimo],
+          ['Primera sección visitada', marcaEntrada],
+          ['Primera página visitada', paginaEntrada],
+          ['Sitio externo de referencia', dominioReferente],
+          ['Campaña', Object.values(utm).some(Boolean) ? Object.entries(utm).filter(([, value]) => value).map(([key, value]) => `${key}=${value}`).join(', ') : undefined],
           ['Modalidad de alianza', modalidadTexto],
           ['Monto (COP)', lead.monto ? String(lead.monto) : undefined],
           ['Experimento', lead.experimento],
@@ -225,8 +398,47 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       tipo_proyecto: lead.tipo_proyecto,
       mensaje: lead.mensaje,
       marca: lead.marca,
+      perfil_comprador: perfilCompradorId,
+      perfil_comprador_nombre: perfilComprador,
+      momento_decision: momentoDecisionTierras,
+      escenario_uso: escenarioUsoTierras,
+      referencia_slug: referenciaTipo === 'propiedad' ? referenciaSlug : undefined,
+      atribucion: {
+        canal_inicial: origenEntrada,
+        canal_reciente: origenUltimo,
+        marca_entrada: marcaEntrada,
+        pagina_entrada: paginaEntrada,
+        dominio_referente: dominioReferente,
+        utm_source: utm.source,
+        utm_medium: utm.medium,
+        utm_campaign: utm.campaign,
+        utm_content: utm.content,
+        utm_term: utm.term,
+      },
       fuente: 'iwage-contacto',
     };
+
+    if (folioValoracion) {
+      try {
+        await registrarProspectoValoracion({
+          folio: folioValoracion,
+          municipio: String(municipio).trim().slice(0, 120),
+          area_aproximada: areaTexto || '',
+          area_unidad: body.area_unidad,
+          objetivo_gestion: objetivoGestion || '',
+          dias_uso_mes: diasUsoTexto,
+          interes_capa_secundaria: interesCapaSecundaria,
+          restricciones_propietario: restriccionesGestion,
+          capacidades_predio: capacidadesGestion,
+        });
+      } catch (error) {
+        console.error('[gestion-valoracion] No se pudo guardar el prospecto privado:', error instanceof Error ? error.message : 'error desconocido');
+        return new Response(JSON.stringify({ error: 'No pudimos registrar la valoración de forma segura. Intenta de nuevo o escríbenos por WhatsApp.' }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    }
 
     let novedadesSuscritas: boolean | undefined;
     if (lead.marca === 'meliponas') {
@@ -254,6 +466,44 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
         });
       }
       if (aceptaNovedades) novedadesSuscritas = await subscribirListmonk(contacto);
+    } else if (lead.marca === 'cafe') {
+      // El formulario del Café confirma el envío solo si al menos un canal lo recibió.
+      // No suscribimos al visitante a campañas: ese consentimiento es independiente.
+      const canales = await Promise.allSettled([
+        enviarNotificacion(notificacion),
+        persistirContacto(contacto),
+      ]);
+      if (!canales.some((canal) => canal.status === 'fulfilled' && canal.value === true)) {
+        return new Response(JSON.stringify({ error: 'No pudimos registrar tu mensaje. Intenta de nuevo o escríbenos por WhatsApp.' }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    } else if (lead.marca === 'tierras') {
+      // Para una consulta inmobiliaria de alto valor, no confirmamos recepción
+      // hasta que el correo o el CRM haya aceptado el lead.
+      const canales = await Promise.allSettled([
+        enviarNotificacion(notificacion),
+        persistirContacto(contacto),
+      ]);
+      if (!canales.some((canal) => canal.status === 'fulfilled' && canal.value === true)) {
+        return new Response(JSON.stringify({ error: 'No pudimos registrar tu solicitud. Intenta de nuevo o escríbenos por WhatsApp.' }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    } else if (lead.marca === 'gestion') {
+      // Una consulta de Alojamientos se confirma cuando CRM o correo la recibe.
+      const canales = await Promise.allSettled([
+        enviarNotificacion(notificacion),
+        persistirContacto(contacto),
+      ]);
+      if (!canales.some((canal) => canal.status === 'fulfilled' && canal.value === true)) {
+        return new Response(JSON.stringify({ error: 'No pudimos registrar tu solicitud. Intenta de nuevo o escríbenos por WhatsApp.' }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
     } else {
       // Los demás formularios conservan su flujo de registro actual.
       enviarNotificacion(notificacion).catch(() => {});

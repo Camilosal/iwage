@@ -38,7 +38,7 @@ export const meliponas: BrandConfig = {
       children: [
         { label: 'Quiénes Somos', href: '/meliponas/nosotros' },
         { label: 'Ayuda', href: '/meliponas/ayuda' },
-        { label: 'Legal y Políticas', href: '/legal/' },
+        { label: 'Políticas y Legal', href: '/meliponas/ayuda?tema=politica-cancelaciones' },
         { label: 'Contacto', href: '/meliponas/contacto' },
         { label: 'Modelador Técnico Financiero ↗', href: SIMULADOR_URL, external: true },
         { label: 'Intranet de Planeación ↗', href: INTRANET_URL, external: true },

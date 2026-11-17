@@ -3,24 +3,16 @@ import { getPropiedades } from '@/lib/tierras';
 import { callLLMJson } from '@/lib/ai/provider';
 import { matchLimiter, RateLimiter } from '@/lib/ai/rate-limiter';
 
-const SYSTEM_PROMPT = `Eres un agente inmobiliario rural experto en el Tolima, Colombia. Recibes una consulta en lenguaje natural y una lista de propiedades disponibles. Tu trabajo:
-1. Identificar los criterios implícitos del usuario (tipo de proyecto, presupuesto, ubicación, características)
-2. Seleccionar las propiedades que mejor coinciden
-3. Explicar brevemente POR QUÉ cada propiedad es buena opción
+const SYSTEM_PROMPT = `Recibes una consulta y una lista de propiedades rurales publicadas. Selecciona hasta cinco candidatas cuyos datos disponibles coincidan con algunos criterios explícitos de la consulta.
 
-Responde EXCLUSIVAMENTE en JSON con esta estructura:
-{
-  "matches": [{"slug": "...", "titulo": "...", "match_score": 0-100, "match_reason": "..."}],
-  "search_insights": "Resumen de lo que encontré y recomendación general",
-  "user_profile": "Perfil detectado del usuario (ej: Productor agrícola, Inversionista, etc.)"
-}
+Responde únicamente JSON con esta estructura: {"matches":[{"slug":"slug exacto de la lista"}]}
 
 Reglas:
-- Máximo 5 matches
-- match_score: 0-100 basado en qué tan bien cumple los criterios
-- Si ninguna propiedad coincide bien, devuelve matches vacío y explica en search_insights
-- match_reason: 1-2 oraciones específicas sobre por qué esa propiedad sirve
-- NO inventes propiedades que no estén en la lista`;
+- Devuelve solo slugs que aparecen en la lista recibida.
+- No asignes puntajes, porcentajes ni niveles de compatibilidad.
+- No recomiendes comprar, invertir ni afirmes que una propiedad es apta, rentable, segura o legalmente revisada.
+- No infieras características que no estén escritas en los datos.
+- Si no hay coincidencias claras, devuelve una lista vacía.`;
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
   const ip = RateLimiter.getClientIp(clientAddress, request.headers);
@@ -30,12 +22,12 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   try {
     const { query } = await request.json();
-    if (!query || typeof query !== 'string' || query.length < 5) {
+    if (!query || typeof query !== 'string' || query.trim().length < 5 || query.length > 500) {
       return new Response(JSON.stringify({ error: 'Describe lo que buscas con más detalle.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
     }
 
     // Fetch all published properties
-    const { data: properties } = await getPropiedades({ pageSize: 50 });
+    const { data: properties } = await getPropiedades({ pageSize: 100 });
     if (properties.length === 0) {
       return new Response(JSON.stringify({ matches: [], search_insights: 'No hay propiedades disponibles en este momento.', user_profile: '' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
@@ -50,13 +42,11 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 - Ubicación: ${p.ubicacion_municipio}, ${p.ubicacion_departamento}
 - Área: ${p.area_hectareas || '?'} ha | ${p.area_total || '?'} m²
 - Habitaciones: ${p.numero_habitaciones || 0} | Baños: ${p.numero_banos || 0}
-- Agua: ${dr?.tiene_concesion_agua ? 'Con concesión' : p.disponibilidad_agua || 'N/A'}
-- Internet: ${dr?.cobertura_starlink_verificada ? `Starlink ${dr.velocidad_internet_mbps}Mbps` : 'No verificado'}
-- Vía: ${dr?.tipo_via_acceso || p.tipo_via || 'N/A'}
-- Topografía: ${dr?.inclinacion_topografica || 'N/A'} | Área plana: ${dr?.porcentaje_area_plana || '?'}%
-- Apta glamping: ${dr?.apta_glamping_agroturismo ? 'Sí' : 'No'}
-- Vocación PBOT: ${dr?.vocacion_suelo_pbot || 'N/A'}
-- Sello VAP: ${p.sello_vap}`;
+- Agua reportada en la ficha: ${dr?.tiene_concesion_agua ? 'Campo de concesión registrado' : p.disponibilidad_agua || 'Sin dato publicado'}
+- Conectividad registrada: ${dr?.cobertura_starlink_verificada ? `Campo Starlink registrado, ${dr.velocidad_internet_mbps || 'sin velocidad indicada'} Mbps` : 'Sin dato confirmado en la ficha'}
+- Vía reportada: ${dr?.tipo_via_acceso || p.tipo_via || 'Sin dato publicado'}
+- Topografía registrada: ${dr?.inclinacion_topografica || 'Sin dato publicado'} | Área plana reportada: ${dr?.porcentaje_area_plana ?? 'Sin dato'}%
+- Uso de suelo registrado: ${dr?.vocacion_suelo_pbot || 'Sin dato publicado'}`;
     }).join('\n\n');
 
     const messages = [
@@ -64,26 +54,45 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       { role: 'user' as const, content: `CONSULTA DEL USUARIO: "${query}"\n\nPROPIEDADES DISPONIBLES:\n${propsContext}` },
     ];
 
-    const result = await callLLMJson<{ matches: any[]; search_insights: string; user_profile: string }>(messages, {
-      temperature: 0.3,
-      maxTokens: 3000,
-      timeout: 45_000,
-    }).catch(() => ({ matches: [], search_insights: 'No pude procesar los resultados.', user_profile: '' }));
+    let result: { matches?: Array<{ slug?: string }> };
+    try {
+      result = await callLLMJson<{ matches: Array<{ slug?: string }> }>(messages, {
+        temperature: 0.3,
+        maxTokens: 700,
+        timeout: 45_000,
+      });
+    } catch {
+      return new Response(JSON.stringify({ error: 'El buscador no pudo completar esta consulta. Intenta de nuevo o revisa el catálogo.' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
 
-    // Enrich matches with property data
-    const enriched = (result.matches || []).map((m: any) => {
-      const prop = properties.find(p => p.slug === m.slug);
-      return {
-        ...m,
-        precio: prop?.precio || null,
-        moneda: prop?.moneda || 'COP',
-        ubicacion_municipio: prop?.ubicacion_municipio || '',
-        area_hectareas: prop?.area_hectareas || null,
-        tipo_propiedad: prop?.tipo_propiedad || '',
-      };
+    // Trust only candidate slugs from the published catalog. Ignore AI-written
+    // scores, explanations and titles so the interface never presents invented
+    // compatibility or property facts as measured data.
+    const slugs = Array.isArray(result.matches)
+      ? [...new Set(result.matches.map((match) => match?.slug).filter((slug): slug is string => typeof slug === 'string'))].slice(0, 5)
+      : [];
+    const enriched = slugs.flatMap((slug) => {
+      const prop = properties.find((property) => property.slug === slug);
+      if (!prop) return [];
+      return [{
+        slug: prop.slug,
+        titulo: prop.titulo,
+        precio: typeof prop.precio === 'number' && Number.isFinite(prop.precio) ? prop.precio : null,
+        moneda: prop.moneda || 'COP',
+        ubicacion_municipio: prop.ubicacion_municipio || '',
+        area_hectareas: typeof prop.area_hectareas === 'number' && Number.isFinite(prop.area_hectareas) ? prop.area_hectareas : null,
+        tipo_propiedad: prop.tipo_propiedad || '',
+      }];
     });
 
-    return new Response(JSON.stringify({ ...result, matches: enriched }), {
+    const search_insights = enriched.length
+      ? 'Coincidencias orientativas basadas en la descripción y los datos publicados. Revisa cada ficha y confirma disponibilidad, condiciones y características con el equipo.'
+      : 'No aparecieron coincidencias claras en esta búsqueda. Prueba con otros criterios o consulta el catálogo completo.';
+
+    return new Response(JSON.stringify({ matches: enriched, search_insights }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     });

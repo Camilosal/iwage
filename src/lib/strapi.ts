@@ -191,15 +191,47 @@ export async function strapiFetch<T = any>(
   return fetchPromise;
 }
 
+/** Escribe un registro interno en Strapi usando el token de servicio del servidor. */
+export async function strapiCreate<T = any>(
+  endpoint: string,
+  data: Record<string, unknown>,
+  options: { apiToken?: string } = {},
+): Promise<{ data: T }> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  // Si el llamador declara una credencial específica, no heredar la credencial
+  // general cuando esa credencial falte: la escritura debe fallar cerrada.
+  const apiToken = Object.prototype.hasOwnProperty.call(options, 'apiToken')
+    ? options.apiToken ?? ''
+    : STRAPI_API_TOKEN;
+  if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
+  const response = await fetch(`${STRAPI_URL}/api/${endpoint}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ data }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) {
+    let detail = '';
+    try {
+      const body = await response.clone().json();
+      detail = typeof body?.error?.message === 'string' ? body.error.message : '';
+    } catch {
+      // Evita incluir cuerpos de proxy o datos internos en el error.
+    }
+    throw new StrapiFetchError(response.status, response.statusText, detail, endpoint);
+  }
+  return response.json();
+}
+
 /**
  * Fetch a single-type from Strapi (e.g., configuracion-sitio, cafe-config)
  */
 export async function strapiSingle<T = any>(
   endpoint: string,
-  options: { ttl?: number; populate?: string | string[] } = {}
+  options: { ttl?: number; populate?: string | string[]; cacheKey?: string } = {}
 ): Promise<T> {
   const { ttl = CACHE_TTL.config, populate } = options;
-  const cacheKey = `strapi:single:${endpoint}`;
+  const cacheKey = options.cacheKey || `strapi:single:${endpoint}`;
 
   // Try cache
   if (ttl > 0) {

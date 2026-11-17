@@ -1,0 +1,224 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
+import Icon from '@/components/shared/Icon.astro';
+import { formatFecha, getBitacoraByMarca } from '@/lib/bitacora';
+
+const GUIAS = [
+  {
+    id: 'preparar-predio',
+    titulo: 'Describe el predio tal como está hoy',
+    tema: 'Información del predio',
+    icono: 'mountain',
+    resumen: 'Una ficha clara empieza por datos concretos y separa lo observado de lo que todavía hace falta confirmar.',
+    puntos: [
+      'Ubicación y forma de llegar; indica qué parte del acceso está dentro del predio y cuál depende de terceros.',
+      'Área aproximada, linderos conocidos y diferencias entre mediciones o documentos, si las hay.',
+      'Vivienda, construcciones, cultivos, fuentes de agua, energía, saneamiento y conectividad.',
+      'Uso actual, labores que se realizan y condiciones para coordinar una visita.',
+    ],
+    cierre: 'Puedes anotar “según información del propietario”, “con soporte disponible” o “pendiente de verificar”. No hace falta resolver todas las dudas antes de iniciar la conversación.',
+  },
+  {
+    id: 'organizar-documentos',
+    titulo: 'Ordena los documentos que ya tienes',
+    tema: 'Documentos y trámites',
+    icono: 'files',
+    resumen: 'Reúne copias legibles, anota la fecha de cada documento y registra quién puede explicar su origen. Los requisitos concretos cambian según el predio y la operación.',
+    puntos: [
+      'Identifica la información registral y catastral disponible, sin asumir que una fuente sustituye a la otra.',
+      'Agrupa escrituras, certificados, planos, recibos, permisos, acuerdos de uso u otros soportes que ya existan.',
+      'Marca qué está vigente, qué requiere actualización y qué dato no coincide entre fuentes.',
+      'No envíes originales, claves, números completos de documentos personales ni archivos sensibles por el formulario inicial.',
+    ],
+    cierre: 'Para consultar fuentes oficiales, usa los portales de la Superintendencia de Notariado y Registro y del IGAC. Una consulta de orientación no reemplaza la revisión de un abogado, notario, topógrafo u otro profesional según el asunto.',
+  },
+  {
+    id: 'temas-por-revisar',
+    titulo: 'Haz una lista de temas para revisar con profesionales',
+    tema: 'Preguntas legales y técnicas',
+    icono: 'clipboard-list',
+    resumen: 'La lista ayuda a saber qué preguntas siguen abiertas; no es un diagnóstico jurídico ni una certificación del predio.',
+    puntos: [
+      'Diferencias entre área, linderos, nombre del predio o titulares en la información disponible.',
+      'Sucesiones, copropiedad, poderes, ocupaciones, contratos, gravámenes, servidumbres o acuerdos que deban explicarse.',
+      'Uso del suelo, restricciones ambientales, fuentes de agua y permisos relacionados con actividades que se realizan o se proyectan.',
+      'Impuestos, trámites o paz y salvos que podrían aplicar al caso concreto.',
+    ],
+    cierre: 'Anota la pregunta, el documento o entidad relacionada y quién puede resolverla. Iwagé puede ayudar a ordenar información, pero la interpretación y los trámites especializados corresponden a profesionales y autoridades competentes.',
+  },
+  {
+    id: 'acuerdos-familia',
+    titulo: 'Conversa con la familia y las demás personas involucradas',
+    tema: 'Acuerdos y decisiones',
+    icono: 'users-round',
+    resumen: 'Antes de difundir el predio, conviene entender quién participa, qué espera cada persona y quién está autorizado para tomar decisiones.',
+    puntos: [
+      'Invita a la conversación a titulares, copropietarios o representantes que deban participar.',
+      'Pongan en común el propósito de la venta, el plazo esperado y las condiciones que cada quien necesita proteger.',
+      'Acuerden quién será el contacto y qué información puede compartirse, con quién y por qué medio.',
+      'Si hay desacuerdos, dejen en pausa la publicación y busquen una conversación facilitada o asesoría adecuada al caso.',
+    ],
+    cierre: 'No asumimos que una persona puede autorizar por las demás. El alcance de cualquier representación debe confirmarse antes de publicar o coordinar una negociación.',
+  },
+  {
+    id: 'fotos-y-visitas',
+    titulo: 'Prepara imágenes, ubicación y visitas',
+    tema: 'Presentación y territorio',
+    icono: 'camera',
+    resumen: 'Una presentación útil muestra el predio con contexto y cuida la privacidad, la seguridad y la actividad cotidiana de quienes lo habitan.',
+    puntos: [
+      'Usa imágenes recientes y autorizadas; describe cuándo y desde dónde fueron tomadas.',
+      'Muestra accesos, construcciones y áreas productivas sin ocultar condiciones relevantes.',
+      'Define qué ubicación puede ser pública y qué información se comparte solo al coordinar una visita.',
+      'Acuerda horarios, acompañamiento, zonas de acceso y aviso previo para cada recorrido.',
+    ],
+    cierre: 'No se publica material ni se coordina una visita sin conversar primero el alcance y las autorizaciones correspondientes.',
+  },
+  {
+    id: 'condiciones-venta',
+    titulo: 'Aclara las condiciones antes de iniciar',
+    tema: 'Proceso de comercialización',
+    icono: 'handshake',
+    resumen: 'La comercialización empieza cuando las partes conocen y aceptan por escrito el servicio y sus condiciones.',
+    puntos: [
+      'Define quién puede aprobar el precio publicado y los cambios posteriores.',
+      'Revisa honorarios, gastos, plazo, exclusividad —si aplica— y responsabilidades de cada parte.',
+      'Aclara cómo se atenderán consultas, cómo se coordinarán visitas y qué información se podrá difundir.',
+      'Pregunta qué sucede si decides pausar el proceso o si la venta no se concreta.',
+    ],
+    cierre: 'Lee el proceso de venta para conocer cómo se radica un predio y qué acordamos antes de publicarlo.',
+  },
+];
+
+const { data: entradas } = await getBitacoraByMarca('tierras', { pageSize: 100 });
+const guiasEditoriales = entradas.filter((entrada) =>
+  (entrada.categoria || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '-') === 'guia-propietarios'
+);
+---
+
+<BrandLayout
+  brand="tierras"
+  title="Centro para propietarios · Iwagé Tierras"
+  description="Guías para preparar la información, los documentos, los acuerdos y las visitas de un predio rural antes de iniciar su comercialización."
+>
+  <Hero
+    titulo="Prepara tu predio para una venta clara"
+    subtitulo="Guías prácticas para ordenar la información, conversar con quienes participan y reconocer qué está documentado y qué falta confirmar."
+    imagen="/images/hero-tierras.webp"
+    label="Centro para propietarios"
+    cta_primario_texto="Explorar las guías"
+    cta_primario_url="#guias"
+    cta_secundario_texto="Ver proceso de venta"
+    cta_secundario_url="/tierras/vender"
+  />
+
+  <section class="border-b border-border bg-surface-sunken">
+    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-6 py-5 text-sm sm:flex-row sm:items-start">
+      <Icon name="info" class="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+      <p class="text-text-secondary"><strong class="text-text-primary">Para empezar no tienes que subir documentos.</strong> Comparte solo datos generales. Estas guías ayudan a organizar preguntas; no son asesoría legal ni una certificación. La publicación requiere autorización y un acuerdo de comercialización por escrito.</p>
+    </div>
+  </section>
+
+  <section id="guias" class="bg-surface py-10 md:py-14">
+    <div class="mx-auto max-w-6xl px-6">
+      <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-[0.24em] text-brand-light">Biblioteca de apoyo</p>
+          <h2 class="mt-2 text-2xl font-bold text-text-primary">Guías para cada parte de la preparación</h2>
+          <p class="mt-2 max-w-2xl text-sm text-text-secondary">Abre solo el tema que necesitas o busca una palabra. Puedes avanzar por etapas, sin tener que completar todo antes de conversar.</p>
+        </div>
+        <label class="relative block w-full md:max-w-sm">
+          <span class="sr-only">Buscar en las guías</span>
+          <Icon name="search" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+          <input id="seller-guide-search" type="search" placeholder="Buscar documentos, familia, visitas…" class="w-full rounded-xl border border-border bg-surface-raised py-3 pl-10 pr-4 text-sm text-text-primary outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+        </label>
+      </div>
+
+      <nav aria-label="Temas de preparación" class="mb-5 flex gap-2 overflow-x-auto pb-2 text-xs">
+        {GUIAS.map((guia) => <a href={`#${guia.id}`} class="shrink-0 rounded-full border border-border bg-surface-raised px-3 py-2 font-medium text-text-secondary hover:border-brand hover:text-brand">{guia.tema}</a>)}
+      </nav>
+
+      <div id="seller-guide-list" class="divide-y divide-border border-y border-border">
+        {GUIAS.map((guia) => (
+          <details id={guia.id} data-seller-guide class="group scroll-mt-24 py-1">
+            <summary class="flex cursor-pointer list-none items-start gap-4 py-5 marker:hidden">
+              <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-muted text-brand"><Icon name={guia.icono} class="h-4 w-4" /></span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-[10px] font-bold uppercase tracking-[0.16em] text-brand-light">{guia.tema}</span>
+                <span class="mt-1 block font-semibold text-text-primary">{guia.titulo}</span>
+                <span class="mt-1 block text-sm leading-relaxed text-text-secondary">{guia.resumen}</span>
+              </span>
+              <span class="mt-1 text-lg text-text-muted transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+            </summary>
+            <div class="pb-6 pl-[3.25rem] pr-2 sm:pr-10">
+              <ul class="space-y-2 text-sm leading-relaxed text-text-secondary">
+                {guia.puntos.map((punto) => <li class="flex gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-light"></span><span>{punto}</span></li>)}
+              </ul>
+              <p class="mt-4 rounded-xl bg-surface-sunken p-4 text-sm leading-relaxed text-text-secondary">{guia.cierre}</p>
+              {guia.id === 'organizar-documentos' && (
+                <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                  <a href="https://certificados.supernotariado.gov.co/certificado" target="_blank" rel="noopener noreferrer" class="font-semibold text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand">Portal oficial de certificados de la SNR <Icon name="external-link" class="inline h-3.5 w-3.5" /></a>
+                  <a href="https://tramites.igac.gov.co/geltramitesyservicios/listaTramites.seam" target="_blank" rel="noopener noreferrer" class="font-semibold text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand">Trámites y servicios del IGAC <Icon name="external-link" class="inline h-3.5 w-3.5" /></a>
+                </div>
+              )}
+              {guia.id === 'condiciones-venta' && <a href="/tierras/vender" class="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand hover:text-brand-light">Conocer el proceso de venta <Icon name="arrow-right" class="h-4 w-4" /></a>}
+            </div>
+          </details>
+        ))}
+      </div>
+
+      <p id="seller-guide-empty" class="hidden py-10 text-center text-sm text-text-secondary">No encontramos una guía con ese término. Prueba otra palabra o <a class="font-semibold text-brand underline" href="/tierras/contacto?interes=vender">pregúntanos directamente</a>.</p>
+    </div>
+  </section>
+
+  <section class="border-y border-border bg-surface-sunken py-10 md:py-12">
+    <div class="mx-auto grid max-w-6xl gap-8 px-6 md:grid-cols-[0.8fr_1.2fr]">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.24em] text-brand-light">Lecturas complementarias</p>
+        <h2 class="mt-2 text-xl font-bold text-text-primary">Artículos para propietarios</h2>
+        <p class="mt-2 text-sm text-text-secondary">Guías editoriales que el equipo publica y mantiene en la bitácora de Tierras.</p>
+      </div>
+      {guiasEditoriales.length > 0 ? (
+        <ul class="divide-y divide-border border-y border-border">
+          {guiasEditoriales.map((entrada) => (
+            <li class="py-4">
+              <a href={`/tierras/bitacora/${entrada.slug}`} class="font-semibold text-text-primary hover:text-brand">{entrada.titulo}<Icon name="arrow-right" class="ml-1 inline h-4 w-4" /></a>
+              {entrada.extracto && <p class="mt-1 text-sm text-text-secondary">{entrada.extracto}</p>}
+              {entrada.fecha && <p class="mt-2 text-xs text-text-muted">Actualizado {formatFecha(entrada.fecha)}</p>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="border-y border-border py-4 text-sm text-text-secondary">Las listas de preparación de esta página ya están disponibles. Las guías editoriales complementarias se irán sumando aquí cuando se publiquen.</p>
+      )}
+    </div>
+  </section>
+
+  <section class="bg-surface py-8">
+    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-6 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-text-secondary">¿Tienes dudas sobre una situación concreta? Revisa las preguntas frecuentes de venta o cuéntanos el caso sin adjuntar documentos sensibles.</p>
+      <div class="flex shrink-0 flex-wrap gap-x-5 gap-y-2">
+        <a href="/tierras/ayuda?category=venta" class="font-semibold text-brand hover:underline">Preguntas frecuentes</a>
+        <a href="/tierras/contacto?interes=vender" class="font-semibold text-brand hover:underline">Hablar con Iwagé</a>
+      </div>
+    </div>
+  </section>
+</BrandLayout>
+
+<script>
+  const input = document.getElementById('seller-guide-search') as HTMLInputElement | null;
+  const guides = Array.from(document.querySelectorAll<HTMLDetailsElement>('[data-seller-guide]'));
+  const empty = document.getElementById('seller-guide-empty');
+
+  input?.addEventListener('input', () => {
+    const query = input.value.trim().toLocaleLowerCase('es');
+    let visible = 0;
+    for (const guide of guides) {
+      const matches = !query || guide.textContent?.toLocaleLowerCase('es').includes(query);
+      guide.hidden = !matches;
+      if (matches) visible++;
+    }
+    empty?.classList.toggle('hidden', visible > 0);
+  });
+</script>

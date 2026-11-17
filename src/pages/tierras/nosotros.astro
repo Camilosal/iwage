@@ -4,23 +4,21 @@ import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 
 const VALUES = [
-  { icon: 'search', title: 'Transparencia Radical', desc: 'Cada predio pasa por verificación VAP de 5 fases. Publicamos hallazgos completos, incluso las banderas rojas.' },
-  { icon: 'sprout', title: 'Regeneración Territorial', desc: 'No solo vendemos tierra: protegemos ecosistemas. El 2% de cada operación financia restauración.' },
-  { icon: 'handshake', title: 'Comercio Justo', desc: 'Comisiones 3-5% vs 6-10% del mercado. El campesino recibe el valor real de su tierra.' },
-  { icon: 'bot', title: 'Tecnología con Propósito', desc: 'IA, PropTech y datos al servicio del territorio, no del extractivismo.' },
+  { icon: 'search', title: 'Información clara', desc: 'Diferenciamos los datos reportados, los documentos disponibles y los aspectos que necesitan confirmación.' },
+  { icon: 'sprout', title: 'Contexto territorial', desc: 'Una decisión sobre tierra también depende de su entorno, acceso, usos y relaciones locales.' },
+  { icon: 'handshake', title: 'Condiciones por escrito', desc: 'El alcance, los honorarios, los costos y las responsabilidades se acuerdan antes de iniciar un encargo.' },
+  { icon: 'bot', title: 'Tecnología como apoyo', desc: 'Las herramientas ayudan a ordenar información y escenarios; no sustituyen fuentes oficiales ni criterio profesional.' },
 ];
 
 const TEAM = [
   { name: 'Manuel Camilo Saldarriaga', role: 'Fundador & CEO', desc: 'Ingeniero de sistemas con maestría en IA. Hijo del campo tolimense, puente entre tecnología y territorio.', initials: 'MC' },
-  { name: 'Equipo VAP', role: 'Verificación & Auditoría', desc: 'Abogados, topógrafos y ambientalistas que garantizan la seguridad de cada inversión.', initials: 'VAP' },
-  { name: 'Red de Anfitriones', role: 'Operación Territorial', desc: 'Familias rurales certificadas que guían, hospedan y comparten su sabiduría ancestral.', initials: 'RA' },
+  { name: 'Especialistas del caso', role: 'Según el servicio acordado', desc: 'Si un asunto requiere conocimiento jurídico, catastral, ambiental o técnico, se define quién lo atiende y con qué alcance antes de avanzar.', initials: 'EC' },
 ];
 
 const MILESTONES = [
-  { year: '2023', event: 'Nace Iwagé como visión: unir PropTech con regeneración territorial en el Tolima.' },
-  { year: '2024', event: 'Primeros predios verificados con VAP. Lanzamiento del protocolo de 5 fases.' },
-  { year: '2025', event: 'Expansión a turismo regenerativo. Primeros anfitriones certificados. Modelo BIC.' },
-  { year: '2026', event: 'Plataforma unificada multi-marca. IA narrativa. Lab & Data. Comunidad activa.' },
+  { year: '01', event: 'Conocer el predio: ubicación, área, acceso, servicios y documentos disponibles.' },
+  { year: '02', event: 'Aclarar el encargo: objetivo, alcance, honorarios, costos y autorizaciones.' },
+  { year: '03', event: 'Avanzar con información vigente y asesoría especializada cuando el caso lo requiera.' },
 ];
 ---
 
@@ -38,7 +36,7 @@ const MILESTONES = [
         Tecnología con <span class="italic text-[#C8933E]">raíces</span>
       </h1>
       <p class="text-xl text-white/60 font-light max-w-2xl leading-relaxed">
-        Somos una empresa BIC que combina inteligencia artificial, verificación jurídica rigurosa y amor profundo por el campo colombiano.
+        Iwagé conecta tecnología, conocimiento territorial y servicios para quienes buscan comprar o comercializar tierra rural.
       </p>
     </div>
   </section>
@@ -63,7 +61,7 @@ const MILESTONES = [
     <div class="max-w-4xl mx-auto text-center">
       <h2 class="font-serif text-2xl md:text-3xl text-[#1A1E18] mb-6">Nuestra Misión</h2>
       <p class="text-lg text-gray-600 leading-relaxed font-serif italic max-w-3xl mx-auto">
-        "Democratizar el acceso a tierra segura en Colombia, usando tecnología de punta para eliminar la asimetría de información, mientras generamos ingresos dignos para las familias rurales que han sido guardianas del territorio."
+        "Mejorar el acceso a información y servicios para tomar decisiones sobre tierra rural, cuidando la relación entre las personas y el territorio."
       </p>
     </div>
   </section>
@@ -133,7 +131,7 @@ const MILESTONES = [
   <!-- Timeline -->
   <section class="py-16 px-6 bg-[#1A1E18] text-white">
     <div class="max-w-4xl mx-auto">
-      <h2 class="font-serif text-2xl md:text-3xl mb-10 text-center">Nuestro camino</h2>
+      <h2 class="font-serif text-2xl md:text-3xl mb-10 text-center">Cómo abordamos cada caso</h2>
       <div class="space-y-8">
         {MILESTONES.map((m) => (
           <div class="flex gap-6 items-start">
@@ -150,7 +148,7 @@ const MILESTONES = [
   <!-- Team -->
   <section class="py-16 px-6 bg-[#FAF8F5]">
     <div class="max-w-6xl mx-auto">
-      <h2 class="font-serif text-2xl md:text-3xl text-[#1A1E18] mb-10 text-center">El equipo</h2>
+      <h2 class="font-serif text-2xl md:text-3xl text-[#1A1E18] mb-10 text-center">Quién participa</h2>
       <div class="grid md:grid-cols-3 gap-8">
         {TEAM.map((member) => (
           <div class="bg-white rounded-2xl p-8 text-center border border-[#EDE5D4] shadow-sm">
@@ -204,7 +202,7 @@ const MILESTONES = [
         </a>
         <a href="/gestion/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">
           <span class="text-2xl">🏡</span>
-          <span class="text-sm font-semibold text-[#1A1E18] group-hover:text-[#C8933E] transition-colors">Gestión</span>
+          <span class="text-sm font-semibold text-[#1A1E18] group-hover:text-[#C8933E] transition-colors">Alojamientos</span>
           <span class="text-xs text-gray-500">Gestión de propiedades</span>
         </a>
         <a href="/granja/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">

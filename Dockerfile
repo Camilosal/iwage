@@ -14,7 +14,9 @@ RUN --mount=type=cache,target=/root/.npm \
 
 # Copy source and build
 ARG PUBLIC_RESERVAS_API=https://reservas.iwage.co
+ARG RESERVAS_API_URL=http://reservas_app:4326
 ENV PUBLIC_RESERVAS_API=$PUBLIC_RESERVAS_API
+ENV RESERVAS_API_URL=$RESERVAS_API_URL
 COPY . .
 RUN npm run build
 
@@ -43,6 +45,11 @@ COPY --from=build /app/public ./public
 # aparece en cada `include` de nginx.conf; lo cuida tests/cabeceras-seguridad.test.mjs.
 COPY --chown=root:nginx nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --chown=root:nginx nginx.conf /etc/nginx/http.d/default.conf
+
+# Nginx sirve los archivos multimedia a través del CMS. En local y producción usa
+# el servicio estándar; staging sustituye el destino por su CMS aislado.
+ARG IWAGE_STRAPI_SERVICE=iwage_strapi
+RUN sed -i "s|http://iwage_strapi:1337|http://${IWAGE_STRAPI_SERVICE}:1337|g" /etc/nginx/http.d/default.conf
 
 # Create non-root user for Astro
 RUN addgroup -S astro && adduser -S astro -G astro && \

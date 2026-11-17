@@ -22,6 +22,13 @@ const DYNAMIC_REDIRECTS: Array<[RegExp, (match: RegExpMatchArray) => string]> = 
   [/^\/gestion\/segunda-residencia\/?$/, () => '/gestion/propietarios/segunda-residencia'],
   // /gestion/operacion-turistica → /gestion/propietarios/operacion-turistica
   [/^\/gestion\/operacion-turistica\/?$/, () => '/gestion/propietarios/operacion-turistica'],
+  // /gestion/recursos* → /gestion/ayuda (centro unificado de ayuda y recursos)
+  [/^\/gestion\/recursos\/?$/, () => '/gestion/ayuda'],
+  [/^\/gestion\/recursos\/usuarios\/?$/, () => '/gestion/ayuda#explorar-reservar'],
+  [/^\/gestion\/recursos\/propietarios\/?$/, () => '/gestion/ayuda#modelos-alianzas'],
+  [/^\/gestion\/recursos\/clasificaciones-alojamientos\/?$/, () => '/gestion/ayuda#clasificaciones-senales'],
+  [/^\/gestion\/recursos\/estadia-y-reglas\/?$/, () => '/gestion/ayuda#reglas-paquetes'],
+  [/^\/gestion\/recursos\/guia-propietarios-operacion\/?$/, () => '/gestion/ayuda#portal-aliado'],
   // /gestion/propiedades → /gestion/alojamientos (las páginas se movieron en la migración)
   [/^\/gestion\/propiedades\/?$/, () => '/gestion/alojamientos'],
   [/^\/gestion\/propiedades\/([^/]+)\/?$/, (m) => `/gestion/alojamientos/${m[1]}`],

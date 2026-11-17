@@ -7,7 +7,7 @@ import { noindexDeIndice } from '@/lib/bitacora-noindex';
 import type { EntradaBitacora } from '@/lib/bitacora';
 
 const BRAND = 'gestion';
-const BRAND_TITLE = 'Bitácora · Iwagé Gestión';
+const BRAND_TITLE = 'Bitácora · Iwagé Alojamientos';
 const BRAND_DESC = 'Property management, renta corta y operación de propiedades rurales';
 
 const { data: articulos, fallo } = await getBitacoraByMarca(BRAND as any, { pageSize: 100 });
@@ -108,7 +108,7 @@ function normalizeSearch(a: EntradaBitacora): string {
   <section class="bg-surface-sunken py-16">
     <div class="max-w-xl mx-auto px-6 text-center">
       <h2 class="text-2xl font-bold text-text-primary mb-3">Recibe la bitácora</h2>
-      <p class="text-text-secondary mb-6">Un correo mensual con artículos, guías y noticias de Iwagé Gestión.</p>
+      <p class="text-text-secondary mb-6">Un correo mensual con artículos, guías y noticias de Iwagé Alojamientos.</p>
       <form class="flex gap-3" data-suscripcion="gestion">
         <input type="email" placeholder="tu@correo.com" required class="flex-1 rounded-full border border-border bg-surface px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
         <button type="submit" class="bg-brand text-white rounded-full px-6 py-3 font-medium hover:bg-brand-light transition-all shrink-0">Suscribir</button>

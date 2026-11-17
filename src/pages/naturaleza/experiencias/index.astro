@@ -28,6 +28,17 @@ const totalPages = Math.ceil(total / pageSize);
 const activeFilters = [categoria, dificultad?.toString(), tipo, search].filter(Boolean).length;
 
 const hero = await getHeroBySlug('/naturaleza/experiencias');
+const TRACKING_PARAMS = ['origen', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid'];
+
+function experienciaHref(slug: string) {
+  const tracking = new URLSearchParams();
+  TRACKING_PARAMS.forEach((key) => {
+    const value = url.searchParams.get(key);
+    if (value) tracking.set(key, value);
+  });
+  const query = tracking.toString();
+  return `/naturaleza/experiencias/${slug}${query ? `?${query}` : ''}`;
+}
 
 function buildUrl(overrides: Record<string, string>) {
   const params = new URLSearchParams(url.search);
@@ -125,7 +136,7 @@ function buildUrl(overrides: Record<string, string>) {
             const diff = dificultadInfo(exp.nivel_dificultad);
             const foto = experienciaImagen(exp);
             return (
-              <a href={`/naturaleza/experiencias/${exp.slug}`} class="group rounded-2xl overflow-hidden bg-white shadow-sm hover:shadow-xl transition-all duration-300">
+              <a href={experienciaHref(exp.slug)} class="group rounded-2xl overflow-hidden bg-white shadow-sm hover:shadow-xl transition-all duration-300">
                 <div class="relative h-48 overflow-hidden">
                   {foto ? (
                     <img src={foto.url} alt={foto.alt || exp.titulo} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
@@ -198,5 +209,8 @@ function buildUrl(overrides: Record<string, string>) {
     mapView?.classList.toggle('hidden', !showMap);
     if (gridView) gridView.style.display = showMap ? 'none' : '';
     if (label) label.textContent = showMap ? 'Ver lista' : 'Ver mapa';
+    if (showMap) {
+      setTimeout(() => window.dispatchEvent(new Event('iwage:map-invalidate')), 100);
+    }
   });
 </script>

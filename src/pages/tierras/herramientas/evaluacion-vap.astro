@@ -47,13 +47,13 @@ const VAP_SVGS: Record<string, string> = {
 };
 ---
 
-<BrandLayout brand="tierras" title="Evaluación VAP Interactiva · Iwagé Tierras" description="Herramienta interactiva para evaluar el Protocolo VAP (Verificación de Activos Rurales): checklist de auditoría, semáforo de riesgos y cálculo automático de sello.">
+<BrandLayout brand="tierras" title="Autoevaluación preliminar VAP · Iwagé Tierras" description="Lista interactiva para ordenar preguntas y datos iniciales sobre un predio rural. No es una auditoría, certificación ni concepto jurídico.">
 
   <section class="bg-[#0F120E] text-white py-12">
     <div class="max-w-4xl mx-auto px-6 text-center">
       <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#52B788] mb-2">Herramientas de Inversión</p>
-      <h1 class="text-3xl md:text-4xl font-bold">Evaluación <span class="text-[#52B788]">VAP</span> Interactiva</h1>
-      <p class="text-white/60 mt-3 max-w-xl mx-auto">Recorre las 3 fases del protocolo de auditoría, marca el checklist y obtén el semáforo de riesgos con cálculo automático de sello.</p>
+      <h1 class="text-3xl md:text-4xl font-bold">Autoevaluación <span class="text-[#52B788]">VAP</span></h1>
+      <p class="text-white/60 mt-3 max-w-xl mx-auto">Organiza preguntas y datos iniciales para una conversación posterior. El resultado es orientativo: no revisa documentos, no certifica el predio y no sustituye asesoría especializada.</p>
     </div>
   </section>
 
@@ -66,8 +66,7 @@ const VAP_SVGS: Record<string, string> = {
     <div class="max-w-3xl mx-auto px-6 text-center">
       <h2 class="text-2xl font-bold mb-3">¿Y ahora qué hacemos con esta evaluación?</h2>
       <p class="text-white/60 text-sm mb-7 max-w-xl mx-auto leading-relaxed">
-        El semáforo que acabas de calcular es insumo para una decisión concreta: tasar el predio,
-        radicarlo para venta, o pedir la revisión de un asesor.
+        Este ejercicio no evalúa jurídicamente el predio. Úsalo para ordenar preguntas antes de solicitar información o decidir si quieres conversar sobre una posible comercialización.
       </p>
       <div class="flex flex-wrap justify-center gap-3">
         <a href="/tierras/contacto" class="inline-flex items-center gap-2 bg-[#C8933E] text-white rounded-full px-6 py-3 text-sm font-bold hover:bg-[#C8933E]/90 transition-all">
@@ -77,7 +76,7 @@ const VAP_SVGS: Record<string, string> = {
           <span set:html={lucideSvg('file-text', 'w-4 h-4')} /> Radicar mi predio
         </a>
         <a href="/tierras/protocolo-vap" class="inline-flex items-center gap-2 text-white/60 text-sm font-bold hover:text-[#52B788] transition-colors">
-          <span set:html={lucideSvg('book-open', 'w-4 h-4')} /> El protocolo completo
+          <span set:html={lucideSvg('book-open', 'w-4 h-4')} /> Alcance del marco VAP
         </a>
       </div>
     </div>
@@ -99,49 +98,51 @@ const VAP_SVGS: Record<string, string> = {
     const CHECKLIST = [
       // Phase 1: Documentación
       { fase: 1, key: 'doc_titulo_propiedad', label: 'Título de propiedad o documento de posesión', tip: 'Escritura pública, acto administrativo (INCODER/ANT) o documento que pruebe la propiedad.', evidence: true },
-      { fase: 1, key: 'doc_certificado_libertad', label: 'Certificado de tradición y libertad (máx. 30 días)', tip: 'Revisar que no existan embargos, hipotecas vigentes o afectaciones a vivienda familiar.', evidence: true },
-      { fase: 1, key: 'doc_predial', label: 'Paz y salvo de impuesto predial vigente', tip: 'Es vital para realizar cualquier trámite de escrituración.', evidence: true },
-      { fase: 1, key: 'doc_cedula_catastral', label: 'Ficha catastral IGAC / Certificado de área', tip: 'Debe coincidir con el área del certificado de libertad.', evidence: true },
-      { fase: 1, key: 'doc_estado_juridico', label: 'Análisis de tenencia (Propiedad plena vs Posesión)', tip: 'Oro solo permite Propiedad Plena. Posesión o pro-indiviso → Plata/Bronce.', evidence: false },
-      { fase: 1, key: 'doc_restricciones_ambientales', label: 'Consulta de restricciones PBOT y ambientales', tip: 'Verificar si el predio está en zona de reserva, páramo o con restricciones de uso.', evidence: false },
+      { fase: 1, key: 'doc_certificado_libertad', label: 'Certificado de tradición y libertad actualizado', tip: 'Consulta el documento vigente y pide asesoría jurídica para interpretar sus anotaciones.', evidence: true },
+      { fase: 1, key: 'doc_predial', label: 'Información del impuesto predial', tip: 'Confirma estado y saldos con el municipio correspondiente.', evidence: true },
+      { fase: 1, key: 'doc_cedula_catastral', label: 'Información catastral y de área disponible', tip: 'Compara las fuentes y solicita aclaración si encuentras diferencias.', evidence: true },
+      { fase: 1, key: 'doc_estado_juridico', label: 'Situación de propiedad o posesión identificada', tip: 'La situación puede requerir revisión jurídica especializada.', evidence: false },
+      { fase: 1, key: 'doc_restricciones_ambientales', label: 'Consultas sobre uso del suelo y restricciones', tip: 'Confirma la normativa vigente con las autoridades competentes.', evidence: false },
       // Phase 2: Visita & GPS
-      { fase: 2, key: 'campo_visita_realizada', label: 'Visita de campo realizada (fecha y hora)', tip: 'Es la base de la veracidad técnica de Iwagé.', evidence: false },
+      { fase: 2, key: 'campo_visita_realizada', label: 'Visita al predio realizada (fecha)', tip: 'Anota qué observaste y qué aspectos no pudiste comprobar.', evidence: false },
       { fase: 2, key: 'campo_fotografias', label: 'Registro fotográfico georreferenciado', tip: 'Fotos del portón, linderos críticos, construcciones y fuentes de agua.', evidence: true },
-      { fase: 2, key: 'campo_gps_linderos', label: 'Georreferenciación GPS de linderos', tip: 'Fundamental para Sello Oro. Caminar los linderos con GPS.', evidence: true },
+      { fase: 2, key: 'campo_gps_linderos', label: 'Levantamiento o información georreferenciada disponible', tip: 'Un registro GPS preliminar no equivale a un levantamiento topográfico profesional.', evidence: true },
       { fase: 2, key: 'campo_verificacion_area', label: 'Cruce de áreas: GPS vs Escritura', tip: 'Si la diferencia es mayor al 10%, marcar como alerta amarilla.', evidence: false },
-      { fase: 2, key: 'campo_fuentes_agua', label: 'Verificación de fuentes de agua y concesiones', tip: 'Identificar si tiene agua propia, concesión activa o servidumbre.', evidence: true },
+      { fase: 2, key: 'campo_fuentes_agua', label: 'Fuentes de agua y documentos relacionados identificados', tip: 'Confirma derechos, vigencia y condiciones con la autoridad competente.', evidence: true },
       { fase: 2, key: 'campo_acceso_vial', label: 'Evaluación de acceso vial', tip: 'Describir si entra automóvil, camioneta 4x4 o acceso peatonal/mular.', evidence: false },
       { fase: 2, key: 'campo_colindantes', label: 'Verificación de colindantes y servidumbres', tip: 'Verificar invasiones, servidumbres no registradas o disputas.', evidence: false },
       // Phase 3: Sello
-      { fase: 3, key: 'informe_diagnostico_juridico', label: 'Diagnóstico jurídico final del auditor', tip: 'Resumen de la solidez legal. Base para la calificación del metal.', evidence: false },
-      { fase: 3, key: 'informe_nota_transparencia', label: 'Nota de transparencia redactada', tip: 'Obligatoria para Plata y Bronce. Explicar el riesgo sin tecnicismos.', evidence: false },
-      { fase: 3, key: 'informe_sello_propuesto', label: 'Sello propuesto justificado', tip: 'Argumentar por qué se otorga el sello elegido. Control de calidad final.', evidence: false },
+      { fase: 3, key: 'informe_diagnostico_juridico', label: 'Aspectos que requieren revisión jurídica identificados', tip: 'La herramienta no emite un concepto jurídico ni determina la titularidad.', evidence: false },
+      { fase: 3, key: 'informe_nota_transparencia', label: 'Observaciones y fuentes anotadas', tip: 'Describe qué se conoce, qué falta y de dónde proviene cada dato.', evidence: false },
+      { fase: 3, key: 'informe_sello_propuesto', label: 'Próximos pasos definidos', tip: 'Por ejemplo: solicitar documentos, consultar autoridad o contratar un especialista.', evidence: false },
     ];
 
     const FASES = [
       { num: 1, label: 'Documentación', desc: 'Recopilación y validación de documentos legales', icon: 'fase-1' },
       { num: 2, label: 'Visita & GPS', desc: 'Inspección física, fotografías y georreferenciación', icon: 'fase-2' },
-      { num: 3, label: 'Veredicto', desc: 'Semáforo de riesgos, diagnóstico y emisión de sello', icon: 'fase-3' },
+      { num: 3, label: 'Síntesis', desc: 'Ordena la información, las preguntas pendientes y próximos pasos', icon: 'fase-3' },
     ];
 
     const EJES = [
-      { id: 'titulos', label: 'Títulos y Propiedad', icon: 'eje-titulos' },
-      { id: 'linderos', label: 'Topografía y Linderos', icon: 'eje-linderos' },
-      { id: 'aguas', label: 'Recurso Hídrico', icon: 'eje-aguas' },
-      { id: 'uso_suelo', label: 'Uso de Suelo (PBOT)', icon: 'eje-uso_suelo' },
+      { id: 'titulos', label: 'Documentos de propiedad', icon: 'eje-titulos' },
+      { id: 'linderos', label: 'Área y linderos', icon: 'eje-linderos' },
+      { id: 'aguas', label: 'Agua y servicios', icon: 'eje-aguas' },
+      { id: 'uso_suelo', label: 'Uso del suelo y restricciones', icon: 'eje-uso_suelo' },
     ];
 
     const FLAG_STATES = [
-      { id: 'verde', label: 'Verificado', desc: 'Sin hallazgos', color: '#10B981', bg: 'bg-emerald-500' },
-      { id: 'amarilla', label: 'Advertencia', desc: 'Riesgo gestionable', color: '#F59E0B', bg: 'bg-amber-500' },
-      { id: 'roja', label: 'Crítico', desc: 'Bloqueo inmediato', color: '#EF4444', bg: 'bg-red-500' },
+      { id: 'sin_datos', label: 'Sin revisar', desc: 'Aún no evaluado', color: '#94A3B8', bg: 'bg-slate-400' },
+      { id: 'verde', label: 'Información reunida', desc: 'Según tu revisión inicial', color: '#10B981', bg: 'bg-emerald-500' },
+      { id: 'amarilla', label: 'Por aclarar', desc: 'Solicita más información', color: '#F59E0B', bg: 'bg-amber-500' },
+      { id: 'roja', label: 'Atención prioritaria', desc: 'Consulta a un profesional', color: '#EF4444', bg: 'bg-red-500' },
     ];
 
     const METALES = {
-      oro: { icon: 'metal-oro', label: 'Sello Oro', tagline: 'Total paz mental', desc: 'Escritura saneada, sin cargas, sin restricciones. Apta para financiamiento bancario.', style: 'border-amber-400 bg-amber-50 text-amber-900' },
-      plata: { icon: 'metal-plata', label: 'Sello Plata', tagline: 'Nudo gestionable', desc: 'Documentación sólida con nudo identificado. Ruta de saneamiento clara y presupuestada.', style: 'border-slate-300 bg-slate-50 text-slate-800' },
-      bronce: { icon: 'metal-bronce', label: 'Sello Bronce', tagline: 'Posesión informada', desc: 'Posesión histórica o nudos complejos. Venta de contado bajo consentimiento informado.', style: 'border-orange-300 bg-orange-50 text-orange-900' },
-      cuarentena: { icon: 'metal-cuarentena', label: 'Cuarentena', tagline: 'Bloqueo comercial', desc: 'Hallazgo crítico insalvable. La propiedad NO se comercializa hasta resolver.', style: 'border-red-300 bg-red-50 text-red-900' },
+      oro: { icon: 'metal-oro', label: 'Información reunida', tagline: 'Autorreporte inicial', desc: 'Marcaste los cuatro ejes como revisados. Esto no significa que no existan riesgos ni valida los datos o documentos.', style: 'border-emerald-300 bg-emerald-50 text-emerald-900' },
+      plata: { icon: 'metal-plata', label: 'Hay puntos por aclarar', tagline: 'Autorreporte inicial', desc: 'Anota las preguntas pendientes y solicita información actualizada antes de tomar decisiones.', style: 'border-slate-300 bg-slate-50 text-slate-800' },
+      bronce: { icon: 'metal-bronce', label: 'Varios puntos por aclarar', tagline: 'Autorreporte inicial', desc: 'Hay varios aspectos pendientes. Busca la orientación profesional adecuada para cada uno.', style: 'border-orange-300 bg-orange-50 text-orange-900' },
+      cuarentena: { icon: 'metal-cuarentena', label: 'Atención prioritaria', tagline: 'Autorreporte inicial', desc: 'Marcaste uno o más aspectos como prioritarios. No avances basándote solo en esta herramienta; busca asesoría especializada.', style: 'border-red-300 bg-red-50 text-red-900' },
+      sin_datos: { icon: 'metal-cuarentena', label: 'Completa la autoevaluación', tagline: 'Aún no hay datos suficientes', desc: 'No se puede resumir el estado hasta que revises los ejes. Esto no es una evaluación del predio.', style: 'border-slate-300 bg-slate-50 text-slate-800' },
     };
 
     // ── STATE ─────────────────────────────────────────────────────────────────
@@ -180,7 +181,8 @@ const VAP_SVGS: Record<string, string> = {
 
     // ── LOGIC: Calculate Seal ─────────────────────────────────────────────────
     function calcularSello() {
-      const flags = EJES.map(e => state.banderas[e.id] || 'verde');
+      const flags = EJES.map(e => state.banderas[e.id] || 'sin_datos');
+      if (flags.includes('sin_datos')) return 'sin_datos';
       if (flags.includes('roja')) return 'cuarentena';
       const amarillas = flags.filter(f => f === 'amarilla').length;
       if (amarillas === 0) return 'oro';
@@ -218,7 +220,7 @@ const VAP_SVGS: Record<string, string> = {
         <!-- Progress Bar -->
         <div class="mb-8">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Progreso de Auditoría</span>
+            <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Progreso de autoevaluación</span>
             <span class="text-xs font-bold text-[#1B4332]">${progress.done}/${progress.total} ítems · ${progress.pct}%</span>
           </div>
           <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
@@ -263,7 +265,7 @@ const VAP_SVGS: Record<string, string> = {
       return `
         <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
           <h2 class="text-xl font-bold text-[#1B4332] mb-1">Datos del Predio</h2>
-          <p class="text-sm text-gray-500 mb-6">Información básica de la propiedad a auditar.</p>
+          <p class="text-sm text-gray-500 mb-6">Información básica para identificar el predio en tu lista personal.</p>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Nombre del predio</label>
@@ -288,7 +290,7 @@ const VAP_SVGS: Record<string, string> = {
             </div>
           </div>
           <div class="mt-6 p-4 bg-[#52B788]/5 border border-[#52B788]/20 rounded-xl">
-            <p class="text-xs text-[#1B4332] font-medium">${ICONS.tip} <strong>Protocolo VAP</strong> = Verificación de Activos Rurales. 3 fases → 16 ítems de checklist → Semáforo de 4 ejes → Sello automático (Oro/Plata/Bronce/Cuarentena).</p>
+            <p class="text-xs text-[#1B4332] font-medium">${ICONS.tip} Esta autoevaluación se guarda solo en este navegador. No subas documentos ni datos sensibles: el resumen no verifica información ni constituye una certificación.</p>
           </div>
         </div>
       `;
@@ -372,13 +374,13 @@ const VAP_SVGS: Record<string, string> = {
 
           <!-- Semáforo VAP -->
           <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <h3 class="text-lg font-bold text-[#1B4332] mb-1">Semáforo de Riesgos</h3>
-            <p class="text-sm text-gray-500 mb-5">Estado de cada eje de auditoría. El sello se calcula automáticamente.</p>
+            <h3 class="text-lg font-bold text-[#1B4332] mb-1">Estado según tu revisión inicial</h3>
+            <p class="text-sm text-gray-500 mb-5">Elige una opción para cada eje. Es un resumen personal y no una conclusión profesional.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               ${EJES.map(eje => {
-                const current = state.banderas[eje.id] || 'verde';
+                const current = state.banderas[eje.id] || 'sin_datos';
                 return `
-                  <div class="p-4 rounded-xl border ${current === 'verde' ? 'border-emerald-200 bg-emerald-50/50' : current === 'amarilla' ? 'border-amber-200 bg-amber-50/50' : 'border-red-200 bg-red-50/50'}">
+                  <div class="p-4 rounded-xl border ${current === 'sin_datos' ? 'border-slate-200 bg-slate-50' : current === 'verde' ? 'border-emerald-200 bg-emerald-50/50' : current === 'amarilla' ? 'border-amber-200 bg-amber-50/50' : 'border-red-200 bg-red-50/50'}">
                     <div class="flex items-center gap-2 mb-3">
                       <span class="block text-[#1B4332]">${ICONS[eje.icon]}</span>
                       <span class="text-sm font-bold text-gray-800">${eje.label}</span>
@@ -399,15 +401,15 @@ const VAP_SVGS: Record<string, string> = {
 
           <!-- Nota de Transparencia + Conclusión -->
           <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <h3 class="text-lg font-bold text-[#1B4332] mb-4">Informe del Auditor</h3>
+            <h3 class="text-lg font-bold text-[#1B4332] mb-4">Notas personales y próximos pasos</h3>
             <div class="space-y-4">
               <div>
-                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Nota de transparencia <span class="text-red-400">(obligatoria para Plata/Bronce)</span></label>
-                <textarea id="inp-nota-transparencia" rows="3" class="vap-input resize-none" placeholder="Explicar el riesgo de forma que un comprador lo entienda sin tecnicismos...">${esc(state.notaTransparencia)}</textarea>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Observaciones</label>
+                <textarea id="inp-nota-transparencia" rows="3" class="vap-input resize-none" placeholder="¿Qué conoces, qué falta confirmar y de dónde proviene el dato?">${esc(state.notaTransparencia)}</textarea>
               </div>
               <div>
-                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Conclusión del auditor</label>
-                <textarea id="inp-conclusion" rows="2" class="vap-input resize-none" placeholder="Veredicto técnico final...">${esc(state.conclusionAuditor)}</textarea>
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Siguiente paso que quieres tomar</label>
+                <textarea id="inp-conclusion" rows="2" class="vap-input resize-none" placeholder="Por ejemplo: pedir un documento o consultar a un profesional...">${esc(state.conclusionAuditor)}</textarea>
               </div>
               <div>
                 <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Costo estimado de saneamiento (COP)</label>
@@ -440,7 +442,7 @@ const VAP_SVGS: Record<string, string> = {
 
           <!-- Semaphore Summary -->
           <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <h3 class="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">Semáforo de Riesgos</h3>
+            <h3 class="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">Resumen de tus respuestas</h3>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
               ${flags.map(f => {
                 const fs = FLAG_STATES.find(s => s.id === f.estado);
@@ -455,7 +457,7 @@ const VAP_SVGS: Record<string, string> = {
               }).join('')}
             </div>
             <div class="mt-4 flex items-center justify-center gap-4 text-xs text-gray-500">
-              <span>${ICONS['count-verde']} ${flags.filter(f=>f.estado==='verde').length} verificados</span>
+              <span>${ICONS['count-verde']} ${flags.filter(f=>f.estado==='verde').length} con información reunida</span>
               <span>${ICONS['count-amarilla']} ${amarillas} advertencias</span>
               <span>${ICONS['count-roja']} ${rojas} críticos</span>
             </div>
@@ -498,12 +500,12 @@ const VAP_SVGS: Record<string, string> = {
 
           <!-- Rules explanation -->
           <div class="bg-[#1B4332] rounded-2xl p-6 text-white">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-[#52B788] mb-3">Reglas de Cálculo del Sello</h3>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-[#52B788] mb-3">Cómo interpretar este resumen</h3>
             <ul class="space-y-2 text-xs text-white/70">
-              <li>${ICONS['rule-medal']} <strong class="text-white">Oro</strong> — 4 ejes en verde (0 advertencias)</li>
-              <li>${ICONS['rule-medal']} <strong class="text-white">Plata</strong> — Máximo 2 ejes en amarillo, sin rojos</li>
-              <li>${ICONS['rule-medal']} <strong class="text-white">Bronce</strong> — 3+ ejes en amarillo, sin rojos</li>
-              <li>${ICONS['rule-ban']} <strong class="text-white">Cuarentena</strong> — Cualquier eje en rojo (bloqueo total)</li>
+              <li>El resumen refleja únicamente las opciones que seleccionaste.</li>
+              <li>“Información reunida” no confirma que el dato sea correcto ni que no haya riesgos.</li>
+              <li>“Por aclarar” y “Atención prioritaria” son señales para pedir documentos o asesoría.</li>
+              <li>No compartas este resumen como certificado, aval o garantía del predio.</li>
             </ul>
           </div>
 

@@ -361,6 +361,7 @@ const hero = await getHeroBySlug('/cafe/menu');
                     historia: v.historia,
                     descripcion: v.descripcion,
                     imagen: itemImage(v),
+                    alergenos: v.alergenos || null,
                   };
                 })
               : [];
@@ -371,6 +372,7 @@ const hero = await getHeroBySlug('/cafe/menu');
                     nombre: item.nombre,
                     descripcion: item.descripcion,
                     historia: item.historia,
+                    alergenos: item.alergenos || null,
                     precio: item.precio,
                     precio_num: precioNum,
                     recurso_slug: recursoSlug,
@@ -596,6 +598,11 @@ const hero = await getHeroBySlug('/cafe/menu');
           <p id="modal-historia" class="text-xs sm:text-sm text-text-secondary leading-relaxed italic"></p>
         </div>
 
+        <div class="rounded-xl border border-border bg-surface-sunken/50 px-3 py-2.5">
+          <p class="text-[10px] font-mono uppercase tracking-widest text-text-muted mb-1">Alérgenos y precauciones</p>
+          <p id="modal-alergenos" class="text-xs sm:text-sm text-text-secondary leading-relaxed"></p>
+        </div>
+
         {/* Nota disponibilidad */}
         <div id="modal-nota-wrap" class="hidden">
           <p class="text-xs sm:text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
@@ -719,6 +726,10 @@ const hero = await getHeroBySlug('/cafe/menu');
     } else {
       histWrap.classList.add('hidden');
     }
+
+    const alergenos = e.alergenos || currentData?.alergenos;
+    document.getElementById('modal-alergenos')!.textContent = alergenos ||
+      'Esta información aún no está declarada para el producto. Si tienes una alergia o restricción alimentaria, consulta al equipo antes de pedir.';
 
     // Nota disponibilidad
     const notaWrap = document.getElementById('modal-nota-wrap')!;

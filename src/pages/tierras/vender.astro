@@ -13,76 +13,71 @@ const waPhone = getBrand('tierras')?.whatsapp || '573026693366';
 const hero = await getHeroBySlug('/tierras/vender');
 
 const INCLUIDO = [
-  { icon: 'shield', title: 'Auditoría VAP sin costo', desc: 'Estudio de títulos de 20 años, levantamiento GPS de linderos, verificación de concesiones de agua y análisis PBOT. Valor comercial: $2–5M. Para ti: gratis.' },
-  { icon: 'clapperboard', title: 'Producción audiovisual profesional', desc: 'Fotografía con drone, tour virtual 360°, video del predio y ficha técnica diseñada. Tu propiedad se presenta como merece.' },
-  { icon: 'target', title: 'Difusión segmentada por perfil', desc: 'No publicamos a ciegas: conectamos tu predio con compradores de perfil productivo, campestre, nómada, turístico o patrimonial según su vocación.' },
-  { icon: 'scale', title: 'Acompañamiento legal hasta el cierre', desc: 'Promesa de compraventa, paz y salvos, verificación de impuestos y escrituración. Cero fricción para ti y para el comprador.' },
+  { icon: 'clipboard-list', title: 'Revisión inicial de información', desc: 'Ordenamos los datos que compartas y señalamos qué aspectos necesitarían verificación especializada antes de publicar.' },
+  { icon: 'file-text', title: 'Ficha comercial clara', desc: 'Definimos qué información, documentos y material visual se pueden presentar, con tu autorización.' },
+  { icon: 'target', title: 'Búsqueda de compradores adecuados', desc: 'Acordamos el público y los canales de difusión según el tipo de predio y el alcance del encargo.' },
+  { icon: 'handshake', title: 'Coordinación del proceso', desc: 'Si decides avanzar, dejamos por escrito responsabilidades, honorarios, exclusividad, costos y pasos de la comercialización.' },
 ];
 
 const PASOS = [
-  { num: '01', title: 'Radicación', desc: 'Nos envías la información básica: ubicación, área, documentos que tengas. Sin compromiso y sin exclusividad inicial.' },
-  { num: '02', title: 'Auditoría VAP', desc: 'Nuestro equipo técnico verifica títulos, linderos GPS, agua y normativa. Sin costo para el propietario. Si hay hallazgos, te los reportamos con transparencia.' },
-  { num: '03', title: 'Producción Audiovisual', desc: 'Fotografía con drone, tour 360°, video y ficha técnica profesional. Tu propiedad se ve como merece.' },
-  { num: '04', title: 'Comercialización', desc: 'Publicación en catálogo auditado, difusión segmentada por perfil de comprador, visitas guiadas con agenda digital y acompañamiento al cierre.' },
-];
-
-const COMPARATIVA_VENTA = [
-  { criterio: 'Comisión', iwage: '5–8% (según exclusividad)', solo: '$0 pero sin alcance', tradicional: '6–10% sin valor agregado' },
-  { criterio: 'Precio de venta', iwage: 'Avalúo técnico + datos de mercado', solo: 'Sub/sobrevalorado por intuición', tradicional: 'Avalúo genérico' },
-  { criterio: 'Tiempo en mercado', iwage: '60–90 días promedio', solo: '6–18 meses', tradicional: '4–12 meses' },
-  { criterio: 'Riesgo legal', iwage: 'Auditoría VAP previa publicada', solo: 'Alto (demandas post-venta)', tradicional: 'Moderado' },
-  { criterio: 'Presentación', iwage: 'Drone, 360°, ficha técnica, IA', solo: 'Fotos de celular', tradicional: 'Fotos básicas' },
-  { criterio: 'Compradores', iwage: 'Calificados por perfil y presupuesto', solo: 'Curiosos de portales', tradicional: 'Mezcla sin filtro' },
+  { num: '01', title: 'Cuéntanos sobre el predio', desc: 'Comparte ubicación, área aproximada, tipo de inmueble y la información que ya tengas. No adjuntes documentos sensibles en este formulario.' },
+  { num: '02', title: 'Revisamos si encaja', desc: 'Conversamos sobre el estado de la información, las condiciones de venta y las verificaciones que harían falta.' },
+  { num: '03', title: 'Acordamos el encargo', desc: 'Antes de publicar, definimos por escrito alcance, plazo, honorarios, exclusividad, gastos y autorizaciones.' },
+  { num: '04', title: 'Publicación y seguimiento', desc: 'Si ambas partes acuerdan avanzar, preparamos la ficha autorizada, atendemos consultas y coordinamos visitas y próximos pasos.' },
 ];
 
 const FAQS_VENTA = [
   {
-    q: '¿Qué es la exclusividad y por qué ofrece mejor comisión?',
-    a: 'Con exclusividad, Iwagé es el único canal de venta por 90 días. A cambio, invertimos en auditoría completa y producción audiovisual sin costo. La comisión es 8%. Sin exclusividad (5%), la publicación es básica y el propietario asume parte de los costos de producción.',
+    q: '¿Cuánto cuesta vender con Iwagé?',
+    a: 'Los honorarios, el plazo, la exclusividad, los costos de verificación y el material comercial dependen del encargo. Te los presentamos por escrito para que puedas aceptarlos o rechazarlos antes de iniciar.',
   },
   {
     q: '¿Cuánto tarda en venderse mi propiedad?',
-    a: 'Depende del precio y la vocación del predio. Propiedades con sello VAP Oro y precio de mercado se venden en 60–90 días en promedio. Predios sobrevalorados pueden tomar más; te lo decimos con datos, no con promesas.',
+    a: 'No hay un plazo de venta que podamos garantizar. Influyen el precio, la documentación, la ubicación, las condiciones del predio y la demanda de compradores.',
   },
   {
     q: '¿Qué documentos necesito para radicar?',
-    a: 'Mínimo: copia de la escritura o folio de matrícula, cédula del propietario y ubicación del predio. Si no tienes todo, radicamos igual y nuestro equipo legal te ayuda a reconstruir la documentación.',
+    a: 'Para la primera conversación basta con la ubicación, el área aproximada, el tipo de predio y saber si actúas como propietario o representante. Si avanzamos, acordaremos un canal adecuado para revisar documentos.',
   },
   {
-    q: '¿Qué pasa si la auditoría VAP encuentra problemas?',
-    a: 'Te entregamos un reporte transparente con los hallazgos y las opciones: sanear antes de vender (te acompañamos en el proceso), vender con revelación plena al comprador, o retirar el predio. Nunca publicamos problemas ocultos.',
+    q: '¿Qué pasa si la revisión encuentra información incompleta o alertas?',
+    a: 'Te explicamos qué dato falta o qué punto requiere revisión de un profesional competente. No presentamos una revisión inicial como certificación ni publicamos información que no hayas autorizado.',
   },
   {
     q: '¿Puedo seguir usando mi finca mientras se vende?',
-    a: 'Sí. La comercialización no interrumpe tu operación. Las visitas se coordinan con agenda digital y siempre con aviso previo.',
+    a: 'Las condiciones de uso y las visitas se acuerdan contigo antes de publicar y se coordinan con aviso previo.',
   },
   {
-    q: '¿Venden propiedades con sucesión en curso?',
-    a: 'Sí, es nuestro segmento de "venta compleja" (10% de comisión). Nuestro equipo legal gestiona la sucesión ilíquida, obtiene los paz y salvos y coordina con todos los herederos hasta la escrituración.',
+    q: '¿Pueden revisar un predio con una sucesión o situación jurídica pendiente?',
+    a: 'Podemos conversar sobre el caso y determinar si hay condiciones para avanzar. La revisión o el trámite jurídico debe quedar a cargo de profesionales competentes y no se garantiza que el predio pueda comercializarse.',
   },
 ];
 ---
 
-<BrandLayout brand="tierras" title="Vender mi Propiedad · Iwagé Tierras" description="Vende tu tierra rural al precio justo: auditoría VAP gratuita, producción audiovisual con drone y tour 360°, compradores calificados y acompañamiento legal hasta el cierre.">
+<BrandLayout brand="tierras" title="Proceso de venta rural · Iwagé Tierras" description="Conoce las etapas, condiciones y datos básicos para proponer la comercialización de un predio rural con Iwagé Tierras.">
   {hero ? (
     <Hero
       titulo={hero.titulo}
       subtitulo={hero.subtitulo}
       imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
+      cta_primario_texto="Ver las etapas"
+      cta_primario_url="#proceso-venta"
+      cta_secundario_texto="Preparar mi predio"
+      cta_secundario_url="/tierras/vender/recursos"
       label="Inmobiliaria Rural · Tolima"
     />
   ) : (
     <header class="bg-[#0F120E] text-white py-14 md:py-20">
       <div class="max-w-4xl mx-auto px-6 text-center">
         <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#C8933E] mb-4">Para Propietarios</p>
-        <h1 class="text-3xl md:text-5xl font-bold mb-4">Vende tu tierra al <span class="text-[#C8933E]">precio justo</span>, sin dolores de cabeza</h1>
+        <h1 class="text-3xl md:text-5xl font-bold mb-4">Prepara tu propiedad rural para <span class="text-[#C8933E]">salir al mercado</span></h1>
         <p class="text-white/70 text-lg max-w-2xl mx-auto">
-          Si tienes tierra en el Tolima y quieres venderla con transparencia, Iwagé la audita, la produce y la comercializa ante compradores calificados.
+          Cuéntanos qué quieres vender y en qué estado está la información disponible. Revisaremos contigo los siguientes pasos antes de acordar cualquier encargo.
         </p>
+        <div class="mt-7 flex flex-wrap justify-center gap-3">
+          <a href="#proceso-venta" class="inline-flex items-center gap-2 rounded-full bg-[#52B788] px-6 py-3 text-sm font-bold text-[#0F120E]">Ver las etapas <Icon name="arrow-right" class="h-4 w-4" /></a>
+          <a href="/tierras/vender/recursos" class="inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Preparar mi predio</a>
+        </div>
       </div>
     </header>
   )}
@@ -91,8 +86,8 @@ const FAQS_VENTA = [
   <Section class="bg-white">
     <div class="max-w-5xl mx-auto">
       <div class="text-center mb-10">
-        <h2 class="text-2xl font-bold text-[#1B4332] mb-3">Todo lo que incluye radicar con Iwagé</h2>
-        <p class="text-gray-500 text-sm max-w-lg mx-auto">Invertimos en tu propiedad antes de cobrar un peso. Nuestra ganancia solo llega cuando tú vendes.</p>
+        <h2 class="text-2xl font-bold text-[#1B4332] mb-3">Primero claridad; después, un encargo definido</h2>
+        <p class="text-gray-500 text-sm max-w-lg mx-auto">Enviar la información inicial no autoriza la publicación ni crea una relación de intermediación.</p>
       </div>
       <div class="grid md:grid-cols-2 gap-6">
         {INCLUIDO.map((item) => (
@@ -111,9 +106,9 @@ const FAQS_VENTA = [
   </Section>
 
   <!-- Process -->
-  <Section class="bg-[#FAFAF7]">
+  <Section id="proceso-venta" class="bg-[#FAFAF7]">
     <div class="max-w-4xl mx-auto">
-      <h2 class="text-2xl font-bold text-[#1B4332] text-center mb-10">¿Cómo funciona?</h2>
+      <h2 class="text-2xl font-bold text-[#1B4332] text-center mb-10">Etapas de comercialización</h2>
       <div class="space-y-6">
         {PASOS.map((step) => (
           <div class="flex items-start gap-6 bg-white rounded-2xl p-6 border border-gray-100">
@@ -128,57 +123,15 @@ const FAQS_VENTA = [
     </div>
   </Section>
 
-  <!-- Comparison -->
-  <Section class="bg-white">
-    <div class="max-w-5xl mx-auto">
-      <div class="text-center mb-10">
-        <h2 class="text-2xl font-bold text-[#1B4332] mb-3">Vender con Iwagé vs. alternativas</h2>
-        <p class="text-gray-500 text-sm max-w-lg mx-auto">Tres caminos para vender tierra rural en Colombia. Solo uno incluye certeza para ambas partes.</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-gray-100 overflow-x-auto">
-        <div class="min-w-[640px]">
-          <div class="grid grid-cols-4 bg-[#1B4332] text-white text-xs font-bold uppercase tracking-wider">
-            <div class="p-4">Criterio</div>
-            <div class="p-4 text-[#52B788]">Iwagé Tierras</div>
-            <div class="p-4 text-white/60">Vender solo</div>
-            <div class="p-4 text-white/60">Inmobiliaria tradicional</div>
-          </div>
-          {COMPARATIVA_VENTA.map((fila, i) => (
-            <div class={`grid grid-cols-4 text-sm ${i % 2 === 0 ? 'bg-white' : 'bg-[#FAFAF7]'}`}>
-              <div class="p-4 font-bold text-[#1B4332]">{fila.criterio}</div>
-              <div class="p-4 text-gray-700">{fila.iwage}</div>
-              <div class="p-4 text-gray-400">{fila.solo}</div>
-              <div class="p-4 text-gray-400">{fila.tradicional}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  </Section>
-
-  <!-- Comisiones -->
+  <!-- Honorarios -->
   <Section class="bg-[#FAFAF7]">
     <div class="max-w-3xl mx-auto">
-      <h2 class="text-2xl font-bold text-[#1B4332] text-center mb-8">Comisiones</h2>
-      <div class="bg-white rounded-2xl p-6 border border-gray-100">
-        <div class="space-y-3 text-sm">
-          <div class="flex justify-between py-3 border-b border-gray-50">
-            <span class="text-gray-500">Venta con exclusividad (90 días)</span>
-            <span class="font-bold text-[#1B4332]">8%</span>
-          </div>
-          <div class="flex justify-between py-3 border-b border-gray-50">
-            <span class="text-gray-500">Venta compleja (sucesiones, etc.)</span>
-            <span class="font-bold text-[#1B4332]">10%</span>
-          </div>
-          <div class="flex justify-between py-3 border-b border-gray-50">
-            <span class="text-gray-500">Sin exclusividad</span>
-            <span class="font-bold text-[#1B4332]">5%</span>
-          </div>
-          <div class="flex justify-between py-3">
-            <span class="text-gray-500">Arriendo</span>
-            <span class="font-bold text-[#1B4332]">1 mes</span>
-          </div>
-        </div>
+      <div class="bg-white rounded-2xl p-6 md:p-8 border border-gray-100">
+        <p class="font-mono text-xs uppercase tracking-[0.2em] text-[#52B788] mb-3">Condiciones transparentes</p>
+        <h2 class="text-2xl font-bold text-[#1B4332] mb-3">Honorarios y alcance por escrito</h2>
+        <p class="text-sm text-gray-600 leading-relaxed">
+          Antes de iniciar, acordamos el servicio, los honorarios, los gastos adicionales, el plazo, la exclusividad —si aplica— y qué ocurre si la venta no se concreta. Puedes revisar la propuesta antes de autorizar publicación o asumir costos.
+        </p>
       </div>
     </div>
   </Section>
@@ -188,7 +141,7 @@ const FAQS_VENTA = [
     <div class="max-w-2xl mx-auto">
       <div class="text-center mb-8">
         <h2 class="text-2xl font-bold text-[#1B4332] mb-3">Radicar mi predio</h2>
-        <p class="text-gray-500 text-sm">Completa el formulario y te contactamos en menos de 24 horas. Sin compromiso.</p>
+        <p class="text-gray-500 text-sm">Comparte los datos básicos. Revisaremos la solicitud y te responderemos por el canal indicado.</p>
       </div>
       <form id="form-radicacion" class="bg-[#FAFAF7] rounded-2xl p-6 md:p-8 border border-gray-100 space-y-4">
         <div class="grid sm:grid-cols-2 gap-4">
@@ -283,34 +236,6 @@ const FAQS_VENTA = [
     </div>
   </Section>
 
-  <!-- CTA -->
-  <section class="py-16 bg-[#0F120E]">
-    <div class="max-w-2xl mx-auto px-6 text-center">
-      <h2 class="text-2xl font-bold text-white mb-4">Tu tierra merece ser vista</h2>
-      <p class="text-white/60 mb-8">Radicación sin compromiso. Respuesta en menos de 24 horas.</p>
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-        <a href="#form-radicacion" class="bg-[#C8933E] text-white px-10 py-4 rounded-full font-bold text-sm hover:bg-[#C8933E]/90 transition-all shadow-lg">
-          Radicar mi Predio
-        </a>
-        <a href={`https://wa.me/${waPhone}?text=${encodeURIComponent('Hola, quiero radicar mi predio para venta. ¿Cómo empiezo?')}`}
-          target="_blank" rel="noopener"
-          class="border border-[#52B788] text-[#52B788] px-10 py-4 rounded-full font-bold text-sm hover:bg-[#52B788] hover:text-[#0F120E] transition-all">
-          <Icon name="message-circle" class="w-4 h-4 inline" /> Radicar por WhatsApp
-        </a>
-      </div>
-      <div class="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
-        <a href="/tierras/protocolo-vap" class="text-white/60 hover:text-[#52B788] transition-colors inline-flex items-center gap-1.5">
-          <Icon name="book-open" class="w-4 h-4" /> Cómo evaluamos tu predio
-        </a>
-        <a href="/tierras/comprar" class="text-white/60 hover:text-[#52B788] transition-colors inline-flex items-center gap-1.5">
-          <Icon name="search" class="w-4 h-4" /> Ver predios disponibles
-        </a>
-        <a href="/tierras/contacto" class="text-white/60 hover:text-[#52B788] transition-colors inline-flex items-center gap-1.5">
-          <Icon name="phone" class="w-4 h-4" /> Hablar con un asesor
-        </a>
-      </div>
-    </div>
-  </section>
 </BrandLayout>
 
 <script>
@@ -341,13 +266,14 @@ const FAQS_VENTA = [
           municipio: fd.get('municipio'),
           tipo_proyecto: 'radicacion_venta',
           marca: 'tierras',
+          acepta_datos: fd.get('acepta_datos'),
           mensaje: `[RADICACIÓN] Tipo: ${tipoProp} | Área: ${area} | Precio esperado: ${precio} | ${(fd.get('mensaje') as string) || 'Sin detalles adicionales'}`,
         }),
       });
       const json = await res.json();
       if (res.ok) {
         status.className = 'text-center text-sm font-bold text-[#52B788]';
-        status.textContent = '✓ Radicación recibida. Te contactamos en menos de 24 horas.';
+        status.textContent = 'Solicitud recibida. Revisaremos la información y te responderemos por el canal indicado.';
         form.reset();
       } else {
         status.className = 'text-center text-sm font-bold text-red-500';

@@ -47,7 +47,7 @@ export interface Propiedad {
   energia_electrica: boolean;
   tipo_via: string | null;
   distancia_centro_poblado: number | null;
-  sello_vap: 'oro' | 'plata' | 'bronce' | 'cuarentena';
+  sello_vap: 'oro' | 'plata' | 'bronce' | 'cuarentena' | null;
   modelo_sugerido: { titulo?: string; valor?: string; icono?: string } | null;
   /**
    * Los dos campos son `type: media` en
@@ -97,7 +97,18 @@ export interface DetalleRural {
 
 export interface VerificacionVAP {
   tipo?: string;
-  reporte_banderas?: any;
+  fase?: number;
+  auditor?: string;
+  items_aprobados?: number;
+  items_total?: number;
+  items_total?: number;
+  reporte_banderas?: Array<{
+    id: string;
+    label: string;
+    estado: 'verde' | 'amarilla' | 'roja';
+    icon: string;
+    costo_saneamiento?: number;
+  }>;
   conclusion_auditor?: string;
   costo_estimado_saneamiento?: number;
   nota_transparencia?: string;
@@ -129,10 +140,10 @@ export const TIPOS_PROPIEDAD = [
 ] as const;
 
 export const SELLOS_VAP = [
-  { id: 'oro', label: 'Sello Oro', tagline: 'Total paz mental', icono: 'medal', desc: 'Escritura pública saneada, sin cargas ni gravámenes activos. Linderos milimétricos. Sin restricciones ambientales.' },
-  { id: 'plata', label: 'Sello Plata', tagline: 'Nudo gestionable', icono: 'medal', desc: 'Documentación sólida con un nudo jurídico identificado. Ruta de cierre clara.' },
-  { id: 'bronce', label: 'Sello Bronce', tagline: 'Oportunidad informada', icono: 'medal', desc: 'Posesión histórica documentada o nudos complejos. Venta de contado bajo consentimiento informado.' },
-  { id: 'cuarentena', label: 'Cuarentena', tagline: 'Bloqueo Comercial', icono: 'ban', desc: 'Hallazgo crítico insalvable. La propiedad no se comercializa.' },
+  { id: 'oro', label: 'Categoría VAP Oro', tagline: 'Resultado de revisión', icono: 'medal', desc: 'Categoría interna asignada según los aspectos revisados y documentados para este predio. No certifica ausencia de riesgos ni reemplaza verificaciones independientes.' },
+  { id: 'plata', label: 'Categoría VAP Plata', tagline: 'Resultado de revisión', icono: 'medal', desc: 'Categoría interna de revisión. Consulta las observaciones, los documentos y la fecha del registro; confirma su vigencia para una negociación.' },
+  { id: 'bronce', label: 'Categoría VAP Bronce', tagline: 'Resultado de revisión', icono: 'medal', desc: 'Categoría interna de revisión con aspectos por aclarar. Lee las observaciones y solicita asesoría pertinente antes de negociar.' },
+  { id: 'cuarentena', label: 'VAP · En revisión', tagline: 'No avanzar sin aclaraciones', icono: 'ban', desc: 'El registro señala aspectos que requieren aclaración. No tomes una decisión de compra basándote solo en esta ficha.' },
 ] as const;
 
 export const PERFILES_COMPRADOR: PerfilComprador[] = [
@@ -142,19 +153,19 @@ export const PERFILES_COMPRADOR: PerfilComprador[] = [
     label: 'Producción agropecuaria',
     headline: 'Tierra que trabaja para ti todos los días.',
     accentHeadline: 'para ti todos los días.',
-    subheadline: 'Buscas suelos productivos, agua garantizada y vías de acceso para maquinaria. Aquí encontrarás fincas auditadas con todo lo que necesitas saber antes de invertir.',
+    subheadline: 'Compara predios rurales según su ubicación, acceso, disponibilidad de agua y la información de uso del suelo publicada. Confirma cada condición directamente antes de negociar.',
     checks: [
-      { text: 'Concesión de agua verificada', detail: 'con Cortolima — caudal en litros/segundo y vigencia del permiso.' },
-      { text: 'Vocación del suelo según PBOT', detail: '— agrícola, ganadero o mixto, con usos permitidos claros.' },
-      { text: 'Tipo de vía de acceso', detail: '— pavimentada, placa huella o afirmado, y acceso para camiones.' },
-      { text: 'Topografía certificada', detail: '— área exacta, linderos y porcentaje de terreno plano.' },
+      { text: 'Disponibilidad de agua', detail: 'revisa la fuente, los documentos y las condiciones de uso reportadas.' },
+      { text: 'Uso del suelo', detail: 'consulta el instrumento de ordenamiento y confirma los usos aplicables.' },
+      { text: 'Vía de acceso', detail: 'revisa el tipo de vía y las condiciones de acceso para tu actividad.' },
+      { text: 'Área y topografía', detail: 'compara lo publicado con documentos y levantamientos vigentes.' },
     ],
     cta: 'Ver fincas productivas',
     tag: 'Fincas & Predios',
     metrics: [
-      { val: '18+', lbl: 'Fincas productivas' },
-      { val: '100%', lbl: 'Agua certificada' },
-      { val: '2–80', lbl: 'Hectáreas' },
+      { val: 'Agua', lbl: 'revisar fuente y soportes' },
+      { val: 'Suelo', lbl: 'consultar uso aplicable' },
+      { val: 'Acceso', lbl: 'confirmar en sitio' },
     ],
   },
   {
@@ -163,82 +174,82 @@ export const PERFILES_COMPRADOR: PerfilComprador[] = [
     label: 'Vivir en el campo',
     headline: 'El ruido de la ciudad ya no te pertenece.',
     accentHeadline: 'ya no te pertenece.',
-    subheadline: 'Quieres despertar con montañas en la ventana, estar a 30 minutos de todo y no renunciar a ninguna comodidad.',
+    subheadline: 'Encuentra casas y lotes campestres y compara distancias, servicios, acceso y entorno con la información disponible para cada predio.',
     checks: [
-      { text: 'Distancia real en minutos', detail: 'desde Ibagué, sin estimaciones optimistas.' },
-      { text: 'Conectividad verificada', detail: '— qué tipo de internet real hay en el predio.' },
-      { text: 'Entorno y vecindario', detail: '— condominios con vigilancia, vías pavimentadas.' },
-      { text: 'Fotografía aérea con drone', detail: 'en cada propiedad.' },
+      { text: 'Distancias y vías', detail: 'comprueba ruta, unidad de medida y tiempo en las condiciones de tu visita.' },
+      { text: 'Servicios disponibles', detail: 'confirma cobertura, conexión y costos directamente con los prestadores.' },
+      { text: 'Entorno y administración', detail: 'consulta las condiciones del conjunto o parcelación, si aplica.' },
+      { text: 'Material visual', detail: 'verifica la fecha y el alcance de las fotos o recorridos publicados.' },
     ],
     cta: 'Ver casas campestres',
     tag: 'Casas & Lotes',
     metrics: [
-      { val: '20 min', lbl: 'Promedio a Ibagué' },
-      { val: '$150M+', lbl: 'Desde' },
-      { val: '12+', lbl: 'Condominios activos' },
+      { val: 'Distancia', lbl: 'según cada ficha' },
+      { val: 'Servicios', lbl: 'confirmar cobertura' },
+      { val: 'Entorno', lbl: 'visitar y conocer' },
     ],
   },
   {
     id: 'nomada',
     num: '03',
     label: 'Nómada digital',
-    headline: 'Trabaja desde el campo. Sin perder señal.',
-    accentHeadline: 'Sin perder señal.',
-    subheadline: 'Generas ingresos desde cualquier lugar y quieres que ese lugar sea el Tolima. Aquí solo verás propiedades con internet real, verificado.',
+    headline: 'Trabaja desde el campo. Revisa la conectividad antes.',
+    accentHeadline: 'Revisa la conectividad antes.',
+    subheadline: 'Compara la información disponible sobre internet, energía y espacios de trabajo. La cobertura y la velocidad dependen del punto y deben comprobarse en el predio.',
     checks: [
-      { text: 'Sello Internet Verificado', detail: '— cielo despejado confirmado, +200 Mbps.' },
-      { text: 'Conectividad garantizada', detail: '— si no tiene internet real, no está en este catálogo.' },
-      { text: 'Espacios home office', detail: '— áreas adaptables para trabajo rural.' },
-      { text: 'Gestión remota 100%', detail: '— recorridos virtuales 360°, documentos digitales.' },
+      { text: 'Proveedor y tecnología', detail: 'confirma cobertura y disponibilidad para la ubicación exacta.' },
+      { text: 'Velocidad y estabilidad', detail: 'realiza pruebas en sitio y consulta condiciones del servicio.' },
+      { text: 'Energía disponible', detail: 'verifica continuidad, capacidad y costos según tu equipo.' },
+      { text: 'Espacio de trabajo', detail: 'evalúa distribución, señal y condiciones del lugar durante la visita.' },
     ],
     cta: 'Ver propiedades con Internet',
-    tag: 'Conectividad certificada',
+    tag: 'Trabajo remoto',
     metrics: [
-      { val: '200+', lbl: 'Mbps Internet' },
-      { val: '99.9%', lbl: 'Uptime' },
-      { val: 'USD', lbl: 'Pagos globales' },
+      { val: 'Cobertura', lbl: 'consultar por dirección' },
+      { val: 'Velocidad', lbl: 'medir en sitio' },
+      { val: 'Energía', lbl: 'revisar capacidad' },
     ],
   },
   {
     id: 'turistico',
     num: '04',
     label: 'Proyecto turístico',
-    headline: 'Un lote hoy. Un negocio mañana.',
-    accentHeadline: 'Un negocio mañana.',
-    subheadline: 'Buscas tierra con potencial turístico para montar glamping, ecoturismo o retiros. Nosotros ya hicimos el análisis de viabilidad.',
+    headline: 'Evalúa el predio antes de proyectar un negocio.',
+    accentHeadline: 'antes de proyectar un negocio.',
+    subheadline: 'Si exploras un proyecto turístico, reúne primero información sobre uso del suelo, acceso, servicios, restricciones y costos de operación. La viabilidad depende del sitio y del modelo.',
     checks: [
-      { text: 'Pre-viabilidad turística', detail: '— miradores, fuentes hídricas y vocación de suelo.' },
-      { text: 'Estimación de ROI', detail: '— proyección de ingresos reales para turismo rural.' },
-      { text: 'Internet verificado', detail: '— condición indispensable para huéspedes modernos.' },
-      { text: 'Property Management', detail: '— si compras, te administramos el proyecto.' },
+      { text: 'Uso permitido', detail: 'confirma requisitos con las autoridades competentes.' },
+      { text: 'Acceso y servicios', detail: 'estima obras, disponibilidad y costos de operación.' },
+      { text: 'Demanda y modelo', detail: 'construye supuestos propios antes de estimar ingresos.' },
+      { text: 'Operación', detail: 'define equipo, mantenimiento y obligaciones antes de invertir.' },
     ],
     cta: 'Ver lotes para glamping',
     tag: 'Glamping & Turismo',
     metrics: [
-      { val: '18–35%', lbl: 'ROI anual' },
-      { val: '$50M+', lbl: 'Lotes desde' },
-      { val: '100%', lbl: 'Pre-viabilidad' },
+      { val: 'Normativa', lbl: 'confirmar por predio' },
+      { val: 'Inversión', lbl: 'estimar costos completos' },
+      { val: 'Operación', lbl: 'definir el modelo' },
     ],
   },
   {
     id: 'patrimonial',
     num: '05',
     label: 'Inversión y patrimonio',
-    headline: 'La tierra no se devalúa. No la hackean.',
-    accentHeadline: 'No la hackean.',
-    subheadline: 'Quieres diversificar fuera de la bolsa y los CDTs. La tierra rural del Tolima ha valorizado consistentemente.',
+    headline: 'Evalúa la tierra como una decisión patrimonial.',
+    accentHeadline: 'una decisión patrimonial.',
+    subheadline: 'Compara precio, costos de cierre, liquidez, uso previsto y situación documental. La tierra tiene riesgos y horizontes distintos a otros activos; no hay valorización garantizada.',
     checks: [
-      { text: 'Estudio de títulos incluido', detail: '— verificamos la cadena de tradición.' },
-      { text: 'Análisis de valorización', detail: 'por corredor geográfico con datos proyectados.' },
-      { text: 'Avalúo certificado', detail: '— por profesionales inscritos en el RNA.' },
-      { text: 'Calculadora de gastos', detail: '— simula derechos y registro antes de comprometerte.' },
+      { text: 'Tradición y documentos', detail: 'solicita soportes actualizados y revisión jurídica independiente.' },
+      { text: 'Precio y comparables', detail: 'contrasta ofertas y avalúos con profesionales cuando corresponda.' },
+      { text: 'Costos de cierre', detail: 'estima gastos y confirma tarifas vigentes antes de negociar.' },
+      { text: 'Liquidez y horizonte', detail: 'considera cuánto tiempo podrías mantener el activo.' },
     ],
     cta: 'Ver propiedades de inversión',
     tag: 'Inversión & Patrimonio',
     metrics: [
-      { val: '+12%', lbl: 'Valorización anual' },
-      { val: '$150M', lbl: 'Ticket mínimo' },
-      { val: 'Títulos', lbl: '100% Claros' },
+      { val: 'Documentos', lbl: 'revisar vigencia' },
+      { val: 'Costos', lbl: 'estimar antes de ofertar' },
+      { val: 'Liquidez', lbl: 'evaluar horizonte' },
     ],
   },
 ];
@@ -397,7 +408,7 @@ export function normalizePropiedad(raw: any): Propiedad {
     energia_electrica: raw.energia_electrica || false,
     tipo_via: raw.tipo_via || null,
     distancia_centro_poblado: raw.distancia_centro_poblado ? Number(raw.distancia_centro_poblado) : null,
-    sello_vap: raw.sello_vap || 'plata',
+    sello_vap: raw.sello_vap || null,
     modelo_sugerido: raw.modelo_sugerido || null,
     // `toMediaList`/`toMediaItem` en vez de abrir el objeto media campo a campo. Lo que
     // arregla no es cosmética:
@@ -421,15 +432,49 @@ export function normalizePropiedad(raw: any): Propiedad {
   };
 }
 
+/** Publish an internal VAP record only when it is attributed, detailed and current. */
+export function propiedadTieneRegistroVAPPublicable(
+  propiedad: Pick<Propiedad, 'sello_vap' | 'verificacion_vap'>
+): boolean {
+  const revision = propiedad.verificacion_vap;
+  const fechaAprobacion = revision?.fecha_aprobacion ? Date.parse(revision.fecha_aprobacion) : NaN;
+  const fechaVencimiento = revision?.fecha_vencimiento
+    ? Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(revision.fecha_vencimiento)
+      ? `${revision.fecha_vencimiento}T23:59:59.999Z`
+      : revision.fecha_vencimiento)
+    : NaN;
+  const itemsTotal = Number(revision?.items_total);
+  const itemsAprobados = Number(revision?.items_aprobados);
+  const reporteTieneAspectos = Array.isArray(revision?.reporte_banderas) &&
+    revision.reporte_banderas.length > 0 &&
+    revision.reporte_banderas.every((eje) =>
+      typeof eje?.id === 'string' && eje.id.trim().length > 0 &&
+      typeof eje.label === 'string' && eje.label.trim().length > 0 &&
+      typeof eje.icon === 'string' && eje.icon.trim().length > 0 &&
+      ['verde', 'amarilla', 'roja'].includes(eje.estado || '')
+    );
+
+  return Boolean(
+    ['oro', 'plata', 'bronce', 'cuarentena'].includes(propiedad.sello_vap || '') &&
+    Number.isInteger(Number(revision?.fase)) && Number(revision?.fase) === 3 &&
+    Number.isFinite(fechaAprobacion) && fechaAprobacion <= Date.now() &&
+    revision?.auditor?.trim() &&
+    revision?.conclusion_auditor?.trim() &&
+    revision?.nota_transparencia?.trim() &&
+    Number.isInteger(itemsTotal) && itemsTotal > 0 &&
+    Number.isInteger(itemsAprobados) && itemsAprobados >= 0 && itemsAprobados <= itemsTotal &&
+    reporteTieneAspectos &&
+    (!revision?.fecha_vencimiento || (Number.isFinite(fechaVencimiento) && fechaVencimiento >= Date.now()))
+  );
+}
+
 /** Format price for display */
 export function formatPrecio(precio: number | null, moneda = 'COP'): string {
-  if (!precio) return 'Consultar';
-  if (moneda === 'COP') {
-    if (precio >= 1_000_000_000) return `$${(precio / 1_000_000_000).toFixed(1)}B`;
-    if (precio >= 1_000_000) return `$${(precio / 1_000_000).toFixed(0)}M`;
-    return `$${precio.toLocaleString('es-CO')}`;
-  }
-  return `$${precio.toLocaleString('es-CO')}`;
+  if (precio === null || !Number.isFinite(precio) || precio <= 0) return 'Consultar';
+  const valor = Math.round(precio).toLocaleString('es-CO');
+  const codigoMoneda = typeof moneda === 'string' ? moneda.trim().toUpperCase() : '';
+  const monedaSegura = /^[A-Z]{3}$/.test(codigoMoneda) ? codigoMoneda : 'COP';
+  return monedaSegura === 'COP' ? `$${valor} COP` : `${monedaSegura} ${valor}`;
 }
 
 /**
@@ -468,11 +513,11 @@ export function propiedadGaleria(prop: Propiedad): MediaItem[] {
 
 /** Format area display */
 export function formatArea(prop: Propiedad): string {
-  if (prop.area_hectareas && prop.area_hectareas >= 1) {
-    return `${prop.area_hectareas.toFixed(1)} ha`;
+  if (typeof prop.area_hectareas === 'number' && Number.isFinite(prop.area_hectareas) && prop.area_hectareas > 0) {
+    return `${prop.area_hectareas.toLocaleString('es-CO', { maximumFractionDigits: 3 })} ha`;
   }
-  if (prop.area_total) {
-    return `${prop.area_total.toLocaleString('es-CO')} m²`;
+  if (typeof prop.area_total === 'number' && Number.isFinite(prop.area_total) && prop.area_total > 0) {
+    return `${Math.round(prop.area_total).toLocaleString('es-CO')} m²`;
   }
   return '';
 }

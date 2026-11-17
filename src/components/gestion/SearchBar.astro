@@ -2,22 +2,35 @@
 import { MUNICIPIOS_TOLIMA } from '@/lib/gestion';
 
 interface Props {
+  action?: string;
   municipio?: string;
   checkin?: string;
   checkout?: string;
   huespedes?: string;
+  intencion?: string;
+  tipo?: string;
 }
 
-const { municipio = '', checkin = '', checkout = '', huespedes = '' } = Astro.props;
+const {
+  action = '/gestion/',
+  municipio = '',
+  checkin = '',
+  checkout = '',
+  huespedes = '',
+  intencion = '',
+  tipo = '',
+} = Astro.props;
 ---
 
-<form action="/gestion/alojamientos" method="get" class="w-full">
+<form action={`${action}#catalogo`} method="get" class="w-full">
+  {intencion && <input type="hidden" name="intencion" value={intencion} />}
+  {tipo && <input type="hidden" name="tipo" value={tipo} />}
   <div class="bg-white rounded-2xl border border-gray-200 shadow-lg p-4 md:p-5">
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
       <!-- Location -->
-      <div class="lg:col-span-1">
-        <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Destino</label>
-        <select name="municipio" class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-[#122640] bg-[#f8f9fb] focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] outline-none transition-colors">
+      <div class="lg:col-span-1 text-left">
+        <label for="gestion-search-municipio" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Destino</label>
+        <select id="gestion-search-municipio" name="municipio" class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-[#122640] bg-[#f8f9fb] focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] outline-none transition-colors">
           <option value="">Todo el Tolima</option>
           {MUNICIPIOS_TOLIMA.map((m) => (
             <option value={m} selected={municipio === m}>{m}</option>
@@ -26,9 +39,10 @@ const { municipio = '', checkin = '', checkout = '', huespedes = '' } = Astro.pr
       </div>
 
       <!-- Check-in -->
-      <div class="lg:col-span-1">
-        <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Llegada</label>
+      <div class="lg:col-span-1 text-left">
+        <label for="gestion-search-checkin" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Llegada</label>
         <input
+          id="gestion-search-checkin"
           type="date"
           name="checkin"
           value={checkin}
@@ -37,9 +51,10 @@ const { municipio = '', checkin = '', checkout = '', huespedes = '' } = Astro.pr
       </div>
 
       <!-- Check-out -->
-      <div class="lg:col-span-1">
-        <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Salida</label>
+      <div class="lg:col-span-1 text-left">
+        <label for="gestion-search-checkout" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Salida</label>
         <input
+          id="gestion-search-checkout"
           type="date"
           name="checkout"
           value={checkout}
@@ -48,9 +63,9 @@ const { municipio = '', checkin = '', checkout = '', huespedes = '' } = Astro.pr
       </div>
 
       <!-- Guests -->
-      <div class="lg:col-span-1">
-        <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Huéspedes</label>
-        <select name="huespedes" class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-[#122640] bg-[#f8f9fb] focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] outline-none transition-colors">
+      <div class="lg:col-span-1 text-left">
+        <label for="gestion-search-huespedes" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Huéspedes</label>
+        <select id="gestion-search-huespedes" name="huespedes" class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-[#122640] bg-[#f8f9fb] focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] outline-none transition-colors">
           <option value="">Cualquiera</option>
           {[1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20].map((n) => (
             <option value={String(n)} selected={huespedes === String(n)}>{n}+</option>

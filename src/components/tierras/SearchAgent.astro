@@ -17,7 +17,7 @@ const ICONS_JS = {
   arrowRight: lucideSvg('arrow-right', 'w-5 h-5 text-[#52B788] opacity-40 group-hover:opacity-100 transition-opacity shrink-0'),
 };
 /**
- * Minimal AI search bar: icon + name + input + button.
+ * Search bar for orientative matches against published property data.
  * Results render below as clickable cards linking to property detail pages.
  */
 ---
@@ -26,11 +26,11 @@ const ICONS_JS = {
   <!-- Search bar -->
   <div class="flex items-center gap-3 bg-white rounded-2xl px-4 py-3 shadow-lg shadow-black/10">
     <Icon name="search" class="w-5 h-5 shrink-0" />
-    <span class="hidden sm:block text-sm font-bold text-[#1B4332] whitespace-nowrap shrink-0">Búsqueda Inteligente</span>
+    <span class="hidden sm:block text-sm font-bold text-[#1B4332] whitespace-nowrap shrink-0">Buscar por descripción</span>
     <input
       type="text"
       data-search-input
-      placeholder="Describe lo que buscas... ej: finca cafetera con agua propia"
+      placeholder="Describe lo que buscas... ej: predio rural cerca de Ibagué"
       class="flex-1 min-w-0 text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none bg-transparent"
     />
     <button
@@ -45,7 +45,7 @@ const ICONS_JS = {
   <div data-loading class="hidden mt-4 py-6 text-center">
     <div class="inline-flex items-center gap-3 bg-white rounded-xl px-5 py-3 text-sm text-gray-500 shadow-sm">
       <svg class="animate-spin w-4 h-4 text-[#52B788]" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-      Analizando propiedades con IA...
+      Buscando posibles coincidencias...
     </div>
   </div>
 
@@ -71,11 +71,12 @@ const ICONS_JS = {
     const matchesEl = agent.querySelector('[data-matches]') as HTMLElement;
     const insightsEl = agent.querySelector('[data-insights]') as HTMLElement;
 
-    function formatPrecio(v: number | null): string {
-      if (!v) return 'Consultar';
-      if (v >= 1e9) return `$${(v / 1e9).toFixed(1)}B`;
-      if (v >= 1e6) return `$${(v / 1e6).toFixed(0)}M`;
-      return `$${v.toLocaleString('es-CO')}`;
+    function formatPrecio(v: number | null, moneda = 'COP'): string {
+      if (v === null || !Number.isFinite(v) || v <= 0) return 'Consultar';
+      const valor = Math.round(v).toLocaleString('es-CO');
+      const codigoMoneda = typeof moneda === 'string' ? moneda.trim().toUpperCase() : '';
+      const monedaSegura = /^[A-Z]{3}$/.test(codigoMoneda) ? codigoMoneda : 'COP';
+      return monedaSegura === 'COP' ? `$${valor} COP` : `${monedaSegura} ${valor}`;
     }
 
     function escapeHtml(str: string): string {
@@ -115,18 +116,19 @@ const ICONS_JS = {
         matchesEl.innerHTML = matches.map((m: any) => {
           const slug = m.slug ? String(m.slug).trim() : '';
           const href = slug ? `/tierras/propiedades/${encodeURIComponent(slug)}` : '/tierras/propiedades';
-          const score = typeof m.match_score === 'number' ? m.match_score : 0;
-          const scoreColor = score >= 80 ? 'bg-emerald-500' : score >= 60 ? 'bg-amber-500' : 'bg-gray-400';
+          const area = Number(m.area_hectareas);
+          const areaLabel = Number.isFinite(area) && area > 0
+            ? `${area.toLocaleString('es-CO', { maximumFractionDigits: 3 })} ha`
+            : '';
           return `
             <a href="${href}" class="block bg-white p-4 rounded-xl border border-gray-100 hover:border-[#52B788]/50 hover:shadow-md transition-all group cursor-pointer">
               <div class="flex items-center justify-between gap-4">
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2 mb-1">
                     <h3 class="font-bold text-sm text-[#1B4332] group-hover:text-[#2D6A4F] transition-colors truncate">${escapeHtml(m.titulo || 'Propiedad')}</h3>
-                    ${score > 0 ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-bold text-white ${scoreColor} shrink-0">${score}%</span>` : ''}
                   </div>
-                  <p class="text-xs text-gray-500 mb-1.5">${ICONS.mapPin} ${escapeHtml(m.ubicacion_municipio || 'Tolima')}${m.area_hectareas ? ` · ${m.area_hectareas} ha` : ''} · ${formatPrecio(m.precio)}</p>
-                  ${m.match_reason ? `<p class="text-xs text-gray-600 bg-gray-50 rounded-lg px-3 py-2">${escapeHtml(m.match_reason)}</p>` : ''}
+                  <p class="text-xs text-gray-500 mb-1.5">${ICONS.mapPin} ${escapeHtml(m.ubicacion_municipio || 'Tolima')}${areaLabel ? ` · ${escapeHtml(areaLabel)}` : ''} · ${formatPrecio(m.precio, m.moneda)}</p>
+                  ${m.tipo_propiedad ? `<p class="text-xs text-gray-500 capitalize">${escapeHtml(String(m.tipo_propiedad).replace(/_/g, ' '))}</p>` : ''}
                 </div>
                 ${ICONS.arrowRight}
               </div>

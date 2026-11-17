@@ -4,13 +4,13 @@ import Icon from '@/components/shared/Icon.astro';
 export const prerender = true;
 ---
 
-<BrandLayout brand="tierras" title="Calculadora Notarial · Iwagé Tierras" description="Estima los gastos de escrituración, registro, beneficencia y retención para tu compra de propiedad rural en Colombia. Desglose completo comprador y vendedor.">
+<BrandLayout brand="tierras" title="Organizador de gastos de compraventa · Iwagé Tierras" description="Organiza costos de compraventa rural informados por la notaría, la ORIP y las entidades correspondientes. No reemplaza una liquidación oficial.">
 
   <section class="bg-[#0F120E] text-white py-12">
     <div class="max-w-4xl mx-auto px-6 text-center">
       <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#52B788] mb-2">Herramientas de Inversión</p>
-      <h1 class="text-3xl md:text-4xl font-bold">Calculadora de Gastos Notariales</h1>
-      <p class="text-white/60 mt-3 max-w-xl mx-auto">Desglose completo de costos de escrituración para compraventa de inmuebles rurales en Colombia. Basado en la legislación vigente.</p>
+      <h1 class="text-3xl md:text-4xl font-bold">Organiza los gastos de compraventa</h1>
+      <p class="text-white/60 mt-3 max-w-xl mx-auto">Ingresa los valores que te informen la notaría, la ORIP y las entidades correspondientes. Las tarifas dependen del acto y pueden cambiar.</p>
     </div>
   </section>
 
@@ -21,35 +21,40 @@ export const prerender = true;
         <!-- Input Panel -->
         <div class="lg:col-span-1">
           <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm sticky top-24">
-            <h2 class="font-bold text-[#1B4332] mb-4">Datos de la operación</h2>
+            <h2 class="font-bold text-[#1B4332] mb-4">Valores informados para tu caso</h2>
             <div class="space-y-5">
               <div>
                 <label class="block text-sm font-medium text-[#1B4332] mb-1.5">Valor del inmueble (COP)</label>
-                <input type="text" id="valor-inmueble" value="200.000.000" inputmode="numeric"
+                <input type="text" id="valor-inmueble" value="" inputmode="numeric"
                   class="w-full border border-gray-200 rounded-xl px-4 py-3 text-lg font-medium focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-colors" />
-                <p class="text-xs text-gray-400 mt-1">Ej: 200.000.000 = $200 millones</p>
+                <p class="text-xs text-gray-400 mt-1">Se usa solo para calcular la proporción del total. Si llegaste desde una ficha, el valor publicado se carga como referencia y puedes editarlo.</p>
               </div>
-              <div>
-                <label class="block text-sm font-medium text-[#1B4332] mb-1.5">Tipo de operación</label>
-                <select id="tipo-operacion" class="w-full border border-gray-200 rounded-xl px-4 py-3 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788]">
-                  <option value="compraventa">Compraventa</option>
-                  <option value="arriendo">Arrendamiento</option>
-                </select>
-              </div>
+              {[
+                ['notaria-comprador', 'Notaría · comprador'],
+                ['registro-comprador', 'Registro ORIP · comprador'],
+                ['impuestos-comprador', 'Impuestos y otros cobros · comprador'],
+                ['certificados-comprador', 'Certificados y copias · comprador'],
+                ['notaria-vendedor', 'Notaría · vendedor'],
+                ['retenciones-vendedor', 'Retenciones · vendedor'],
+                ['otros-vendedor', 'Otros costos · vendedor'],
+              ].map(([id, label]) => (
+                <div>
+                  <label for={`costo-${id}`} class="block text-sm font-medium text-[#1B4332] mb-1.5">{label} (COP)</label>
+                  <input type="text" id={`costo-${id}`} class="currency-input w-full border border-gray-200 rounded-xl px-4 py-3 text-sm font-medium focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-colors" inputmode="numeric" placeholder="Ingresa el valor que te informaron" />
+                </div>
+              ))}
               <button id="btn-calcular" class="w-full bg-[#1B4332] text-white py-3.5 rounded-xl font-bold hover:bg-[#1B4332]/90 transition-all active:scale-[0.98]">
-                Calcular Gastos
+                Sumar valores
               </button>
             </div>
 
             <!-- Info box -->
             <div class="mt-6 p-4 bg-[#52B788]/5 rounded-xl border border-[#52B788]/15">
-              <h3 class="text-xs font-bold text-[#1B4332] uppercase tracking-wider mb-2">¿Qué incluye?</h3>
+              <h3 class="text-xs font-bold text-[#1B4332] uppercase tracking-wider mb-2">Fuentes oficiales</h3>
               <ul class="space-y-1.5 text-xs text-gray-500">
-                <li class="flex items-start gap-1.5"><span class="text-[#52B788]">•</span> Derechos notariales (escrituración)</li>
-                <li class="flex items-start gap-1.5"><span class="text-[#52B788]">•</span> Impuesto de beneficencia y registro</li>
-                <li class="flex items-start gap-1.5"><span class="text-[#52B788]">•</span> Derechos de inscripción (ORIP)</li>
-                <li class="flex items-start gap-1.5"><span class="text-[#52B788]">•</span> Certificado de Tradición y Libertad</li>
-                <li class="flex items-start gap-1.5"><span class="text-[#52B788]">•</span> Retención en la fuente (vendedor)</li>
+                <li><a class="underline" href="https://www.supernotariado.gov.co/prensa/noticias/ya-estan-en-vigencia-las-nuevas-tarifas-notariales/" target="_blank" rel="noopener">Tarifas notariales 2026 · SNR</a></li>
+                <li><a class="underline" href="https://www.supernotariado.gov.co/prensa/noticias/supernotariado-actualiza-tarifas-registrales/" target="_blank" rel="noopener">Tarifas registrales 2026 · SNR</a></li>
+                <li>Confirma impuestos territoriales y retenciones con las entidades correspondientes.</li>
               </ul>
             </div>
           </div>
@@ -60,8 +65,8 @@ export const prerender = true;
           <!-- Empty state -->
           <div id="empty-state" class="bg-white rounded-2xl p-12 border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center min-h-[400px]">
             <Icon name="clipboard-list" class="w-12 h-12 mb-4 text-[#52B788]" />
-            <h3 class="text-lg font-bold text-[#1B4332] mb-2">Ingresa el valor del inmueble</h3>
-            <p class="text-gray-500 text-sm max-w-xs">Haz clic en "Calcular Gastos" para ver el desglose completo de costos para comprador y vendedor.</p>
+              <h3 class="text-lg font-bold text-[#1B4332] mb-2">Ingresa los valores confirmados</h3>
+            <p class="text-gray-500 text-sm max-w-xs">Esta herramienta suma los montos que ingreses; no estima tarifas oficiales ni determina quién debe pagarlos.</p>
           </div>
 
           <!-- Results (hidden initially) -->
@@ -105,14 +110,14 @@ export const prerender = true;
 
             <!-- Legal note -->
             <div class="p-4 bg-blue-50 border border-blue-100 rounded-xl">
-              <p class="text-sm text-blue-800"><strong>Nota legal:</strong> Los valores son referenciales basados en la legislación colombiana vigente (Decreto 960 de 1970, Ley 1537 de 2012). Los porcentajes pueden variar según el municipio y la notaría. Consulte con un abogado o notaría para valores exactos.</p>
+              <p class="text-sm text-blue-800"><strong>Importante:</strong> Este organizador solo suma los valores ingresados por ti. La liquidación depende de la operación, el inmueble, el círculo registral y las normas vigentes. Confirma cada concepto con la notaría, la ORIP y las entidades competentes.</p>
             </div>
 
             <!-- CTA -->
             <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
               <div>
                 <h3 class="font-bold text-[#1B4332]">¿Necesitas asesoría especializada?</h3>
-                <p class="text-sm text-gray-500">Contamos con red de notarías y abogados especializados en propiedad rural.</p>
+                <p class="text-sm text-gray-500">Si necesitas apoyo con una operación concreta, cuéntanos y revisaremos si podemos acompañarte.</p>
               </div>
               <div class="flex gap-3 shrink-0">
                 <a href="/tierras/propiedades" class="px-5 py-2.5 bg-[#52B788] text-[#0F120E] rounded-full text-sm font-bold hover:bg-[#52B788]/90 transition-all">Ver propiedades</a>
@@ -133,7 +138,15 @@ export const prerender = true;
     }
 
     const valorInput = document.getElementById('valor-inmueble') as HTMLInputElement;
+    const valorReferencia = new URLSearchParams(window.location.search).get('valor');
+    if (valorReferencia && /^\d{1,15}$/.test(valorReferencia)) {
+      const valorNumerico = Number(valorReferencia);
+      if (Number.isSafeInteger(valorNumerico) && valorNumerico > 0) valorInput.value = valorNumerico.toLocaleString('es-CO');
+    }
     valorInput.addEventListener('input', () => formatInput(valorInput));
+    document.querySelectorAll<HTMLInputElement>('.currency-input').forEach((input) => {
+      input.addEventListener('input', () => formatInput(input));
+    });
 
     function parseValor(str: string): number {
       return Number(str.replace(/\./g, '').replace(/,/g, '')) || 0;
@@ -145,50 +158,20 @@ export const prerender = true;
 
     document.getElementById('btn-calcular')!.addEventListener('click', () => {
       const valor = parseValor(valorInput.value);
-      const tipo = (document.getElementById('tipo-operacion') as HTMLSelectElement).value;
-
       if (valor <= 0) return;
 
-      let items: { label: string; desc: string; amount: number; side: 'comprador' | 'vendedor' | 'ambos' }[] = [];
-      let totalComprador = 0;
-      let totalVendedor = 0;
-
-      if (tipo === 'compraventa') {
-        // Colombian notarial costs — Decreto 960/1970 + Ley 1537/2012
-        const derechosNotarialesTotal = valor * 0.003; // 0.3% (tope máximo)
-        const derechosComprador = derechosNotarialesTotal / 2;
-        const derechosVendedor = derechosNotarialesTotal / 2;
-        const retencionFuente = valor * 0.01; // 1% retención en la fuente (vendedor)
-        const beneficencia = valor * 0.01; // 1% impuesto de beneficencia y registro
-        const inscripcion = valor * 0.005; // 0.5% derechos de inscripción ORIP
-        const certificado = 23000; // Certificado de Tradición y Libertad (fijo)
-        const ivaNotarial = derechosComprador * 0.19; // IVA sobre derechos notariales
-
-        totalComprador = derechosComprador + ivaNotarial + beneficencia + inscripcion + certificado;
-        totalVendedor = derechosVendedor + retencionFuente;
-
-        items = [
-          { label: 'Derechos notariales (comprador)', desc: 'Honorarios de escrituración — 50% del 0.3%', amount: derechosComprador, side: 'comprador' },
-          { label: 'IVA derechos notariales', desc: '19% sobre honorarios de escrituración', amount: ivaNotarial, side: 'comprador' },
-          { label: 'Impuesto de beneficencia y registro', desc: '1% del valor del inmueble (Gobernación)', amount: beneficencia, side: 'comprador' },
-          { label: 'Derechos de inscripción (ORIP)', desc: '0.5% — Oficina de Registro de Instrumentos Públicos', amount: inscripcion, side: 'comprador' },
-          { label: 'Certificado de Tradición y Libertad', desc: 'Documento necesario para la transacción', amount: certificado, side: 'comprador' },
-          { label: 'Derechos notariales (vendedor)', desc: 'Honorarios de escrituración — 50% del 0.3%', amount: derechosVendedor, side: 'vendedor' },
-          { label: 'Retención en la fuente (vendedor)', desc: '1% del valor de la venta (DIAN)', amount: retencionFuente, side: 'vendedor' },
-        ];
-      } else {
-        // Arriendo
-        const derechosNotariales = 150000;
-        const certificado = 23000;
-        totalComprador = derechosNotariales / 2 + certificado; // arrendatario
-        totalVendedor = derechosNotariales / 2; // arrendador
-
-        items = [
-          { label: 'Derechos notariales (arrendador)', desc: 'Autenticación del contrato', amount: derechosNotariales / 2, side: 'vendedor' },
-          { label: 'Derechos notariales (arrendatario)', desc: 'Autenticación del contrato', amount: derechosNotariales / 2, side: 'comprador' },
-          { label: 'Certificado de Tradición y Libertad', desc: 'Verificación de propiedad', amount: certificado, side: 'comprador' },
-        ];
-      }
+      const valorCosto = (id: string) => parseValor((document.getElementById(id) as HTMLInputElement).value);
+      const items: { label: string; desc: string; amount: number; side: 'comprador' | 'vendedor' }[] = [
+        { label: 'Notaría', desc: 'Valor informado para el comprador', amount: valorCosto('costo-notaria-comprador'), side: 'comprador' },
+        { label: 'Registro ORIP', desc: 'Valor informado para el comprador', amount: valorCosto('costo-registro-comprador'), side: 'comprador' },
+        { label: 'Impuestos y otros cobros', desc: 'Valor informado para el comprador', amount: valorCosto('costo-impuestos-comprador'), side: 'comprador' },
+        { label: 'Certificados y copias', desc: 'Valor informado para el comprador', amount: valorCosto('costo-certificados-comprador'), side: 'comprador' },
+        { label: 'Notaría', desc: 'Valor informado para el vendedor', amount: valorCosto('costo-notaria-vendedor'), side: 'vendedor' },
+        { label: 'Retenciones', desc: 'Valor informado para el vendedor', amount: valorCosto('costo-retenciones-vendedor'), side: 'vendedor' },
+        { label: 'Otros costos', desc: 'Valor informado para el vendedor', amount: valorCosto('costo-otros-vendedor'), side: 'vendedor' },
+      ].filter((item) => item.amount > 0);
+      const totalComprador = items.filter((item) => item.side === 'comprador').reduce((total, item) => total + item.amount, 0);
+      const totalVendedor = items.filter((item) => item.side === 'vendedor').reduce((total, item) => total + item.amount, 0);
 
       const totalOperacion = totalComprador + totalVendedor;
 
@@ -213,7 +196,7 @@ export const prerender = true;
       `).join('');
 
       // Percentage bar
-      const pctTotal = (totalOperacion / valor) * 100;
+      const pctTotal = valor > 0 ? (totalOperacion / valor) * 100 : 0;
       const pctComp = (totalComprador / valor) * 100;
       const pctVend = (totalVendedor / valor) * 100;
       document.getElementById('pct-bar')!.style.width = Math.min(pctTotal * 3, 100) + '%';

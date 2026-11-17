@@ -3,8 +3,8 @@ import type { BrandConfig } from './types';
 export const tierras: BrandConfig = {
   slug: 'tierras',
   name: 'Tierras',
-  tagline: 'Inmobiliaria Rural & Valoración VAP',
-  slogan: 'Propiedades rurales con verificación técnica y valoración algorítmica en el Tolima.',
+  tagline: 'Inmobiliaria Rural · Tolima',
+  slogan: 'Conectamos propósito, territorio y datos rurales para evaluar predios con mejor contexto.',
   colors: {
     brand: '#1B4332',
     brandLight: '#52B788',
@@ -21,23 +21,32 @@ export const tierras: BrandConfig = {
   nav: [
     {
       label: 'Comprar',
-      href: '/tierras/propiedades',
+      href: '/tierras/comprar',
       children: [
-        { label: 'Catálogo de Propiedades', href: '/tierras/propiedades' },
-        { label: 'Usos del Predio', href: '/tierras/perfiles' },
         { label: 'Guía de Compra', href: '/tierras/comprar' },
+        { label: 'Propiedades', href: '/tierras/propiedades' },
+        { label: 'Usos del Predio', href: '/tierras/perfiles' },
+        { label: 'Revisión VAP', href: '/tierras/protocolo-vap' },
       ],
     },
-    { label: 'Vender', href: '/tierras/vender' },
-    { label: 'Protocolo VAP', href: '/tierras/protocolo-vap' },
+    {
+      label: 'Vender',
+      href: '/tierras/vender',
+      children: [
+        { label: 'Proceso de venta', href: '/tierras/vender' },
+        { label: 'Centro para propietarios', href: '/tierras/vender/recursos' },
+        { label: 'Presentar un predio', href: '/tierras/vender#form-radicacion' },
+      ],
+    },
+    { label: 'Territorio', href: '/tierras/territorio' },
     {
       label: 'Herramientas',
       href: '/tierras/lab',
       children: [
-        { label: 'Iwagé Lab', href: '/tierras/lab' },
-        { label: 'Calculadora Notarial', href: '/tierras/herramientas/calculadora-notarial' },
-        { label: 'ROI Calculator', href: '/tierras/herramientas/roi-calculator' },
-        { label: 'Evaluación VAP', href: '/tierras/herramientas/evaluacion-vap' },
+        { label: 'Centro de herramientas', href: '/tierras/lab' },
+        { label: 'Gastos de cierre', href: '/tierras/herramientas/calculadora-notarial' },
+        { label: 'Simulador de escenarios', href: '/tierras/herramientas/roi-calculator' },
+        { label: 'Autoevaluación VAP', href: '/tierras/herramientas/evaluacion-vap' },
       ],
     },
     {
@@ -47,15 +56,14 @@ export const tierras: BrandConfig = {
         { label: 'Bitácora', href: '/tierras/bitacora' },
         { label: 'Nosotros', href: '/tierras/nosotros' },
         { label: 'Ayuda', href: '/tierras/ayuda' },
-        { label: 'Legal y Políticas', href: '/legal/' },
-        { label: 'Contacto', href: '/tierras/contacto' },
+        { label: 'Políticas y Legal', href: '/tierras/ayuda?tema=politica-cancelaciones' },
       ],
     },
   ],
   seo: {
     defaultTitle: 'Iwagé Tierras · Inmobiliaria Rural · Tolima, Colombia',
     defaultDescription:
-      'Propiedades rurales con verificación técnica, conocimiento territorial y valoración algorítmica en el Tolima. Fincas productivas, campestres y turísticas.',
+      'Conoce el territorio, filtra predios por el uso que buscas y revisa datos, estado VAP y herramientas antes de conversar sobre compra o venta.',
   },
   whatsapp: '573026693366',
   instagram: '@iwage.tierras',

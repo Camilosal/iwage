@@ -41,7 +41,7 @@ const enPages = (f) => relative(SRC, f).split('\\').join('/');
 function paginaDestino(path, origen) {
   if (/^[a-z]+:\/\//i.test(path) || path.startsWith('//')) return null;
   if (path === '') return origen;
-  const limpio = path.replace(/\$\{[^`]*\}/g, '').replace(/\/+$/, '');
+  const limpio = path.split('?')[0].replace(/\$\{[^`]*\}/g, '').replace(/\/+$/, '');
   if (!limpio.startsWith('/') || limpio.includes('${')) return undefined;
   const base = join(PAGES, limpio);
   for (const candidato of [`${base}/index.astro`, `${base}.astro`]) {

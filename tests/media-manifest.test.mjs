@@ -1215,8 +1215,8 @@ const ESQUEMAS = esquemasLeidos();
 test('I4 el barrido del esquema no está vacío ni apunta al lado equivocado', () => {
   // Sin esta, un `join` roto daría un barrido de cero archivos y los testes de
   // abajo pasarían por vacíos: el candado se quedaría mirando a otro lado.
-  assert.ok(ESQUEMAS.hojas.length >= 20, `se esperaban los 22 content-types de src/api y el barrido trajo ${ESQUEMAS.hojas.length}`);
-  assert.equal(ESQUEMAS.hojas.length, 26, 'Incluye los nuevos tipos proyecto experimental y evidencia.');
+  assert.ok(ESQUEMAS.hojas.length >= 20, `se esperaban al menos 20 content-types de src/api y el barrido trajo ${ESQUEMAS.hojas.length}`);
+  assert.equal(ESQUEMAS.hojas.length, 38, 'Incluye proyecto experimental, evidencia, los doce tipos de Alojamientos y sus registros de pólizas.');
   const faltantes = Object.keys(ENDPOINTS_CON_MEDIO).filter((e) => !ESQUEMAS.porPlural.has(e));
   assert.deepEqual(faltantes, [], `endpoints de la tabla que ningún content-type declara como pluralName: ${faltantes.join(', ')}`);
 });

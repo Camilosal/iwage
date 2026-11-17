@@ -1,115 +1,141 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
 
-interface Props {
-  slug: string;
-  titulo: string;
-  cachedNarrativas?: Record<string, { narrativa: string; gancho: string }>;
-}
-
-const { slug, titulo, cachedNarrativas } = Astro.props;
-
 const PERFILES = [
-  { id: 'productor', label: 'Productor Agrícola', icon: 'wheat' },
-  { id: 'campestre', label: 'Vivienda Campestre', icon: 'home' },
-  { id: 'nomada', label: 'Nómada Digital', icon: 'monitor' },
-  { id: 'turistico', label: 'Emprendedor Turístico', icon: 'tent' },
-  { id: 'patrimonial', label: 'Inversionista Patrimonial', icon: 'trending-up' },
+  {
+    id: 'productor',
+    label: 'Producción',
+    icon: 'wheat',
+    preguntas: [
+      '¿El uso previsto está permitido para esta actividad en este predio?',
+      '¿Qué fuente de agua existe y qué documentos o autorizaciones aplican?',
+      '¿El área y los linderos coinciden entre la ficha, los documentos y el levantamiento disponible?',
+      '¿Qué inversión, insumos, trabajo y acceso requiere el sistema productivo que planeas?',
+    ],
+  },
+  {
+    id: 'campestre',
+    label: 'Vivienda',
+    icon: 'home',
+    preguntas: [
+      '¿Qué construcciones o usos permite la norma aplicable al predio?',
+      '¿Cómo se accede al lugar durante invierno y verano?',
+      '¿Qué servicios están conectados y cuáles deben confirmarse con sus prestadores?',
+      '¿Qué condiciones de parcelación, administración o vecindad aplican, si existen?',
+    ],
+  },
+  {
+    id: 'nomada',
+    label: 'Trabajo remoto',
+    icon: 'monitor',
+    preguntas: [
+      '¿Qué operador ofrece servicio en el punto exacto del predio?',
+      '¿Se puede probar la velocidad y estabilidad de la conexión durante una visita?',
+      '¿Qué capacidad y continuidad tiene el servicio eléctrico para tus equipos?',
+      '¿El espacio de trabajo y el acceso funcionan para tu rutina durante todo el año?',
+    ],
+  },
+  {
+    id: 'turistico',
+    label: 'Turismo',
+    icon: 'tent',
+    preguntas: [
+      '¿El uso turístico que propones está permitido y qué permisos requiere?',
+      '¿Qué restricciones ambientales, de agua, saneamiento o residuos aplican?',
+      '¿Qué inversión inicial y costos recurrentes requiere la operación completa?',
+      '¿Qué demanda y temporada podrías respaldar con información verificable?',
+    ],
+  },
+  {
+    id: 'patrimonial',
+    label: 'Patrimonio',
+    icon: 'trending-up',
+    preguntas: [
+      '¿Qué documentos actualizados describen la situación jurídica del inmueble?',
+      '¿Cómo se compara el precio con avalúos u ofertas realmente comparables?',
+      '¿Qué gastos de compra, tenencia, mantenimiento y venta debes incluir?',
+      '¿Por cuánto tiempo puedes mantener el activo y qué tan fácil sería venderlo?',
+    ],
+  },
 ];
+
+const perfilInicial = PERFILES[0];
 ---
 
-<div class="storytelling bg-white rounded-2xl p-6 border border-gray-100" data-slug={slug}>
-  <div class="flex items-center gap-2 mb-4">
-    <Icon name="sparkles" class="w-5 h-5" />
-    <h3 class="font-black text-[#1B4332] tracking-tight text-sm uppercase">Tu Historia con Esta Propiedad</h3>
-    <span class="ml-auto text-[9px] font-bold uppercase tracking-widest text-[#C8933E] bg-[#C8933E]/10 px-2 py-1 rounded-full">IA</span>
+<section class="property-review-questions bg-white rounded-2xl p-6 border border-gray-100" aria-labelledby="property-review-title">
+  <div class="flex items-center gap-2 mb-2">
+    <Icon name="list-checks" class="w-5 h-5 text-[#52B788]" />
+    <h3 id="property-review-title" class="font-bold text-[#1B4332] tracking-tight text-sm">Preguntas para tu decisión</h3>
   </div>
+  <p class="text-xs text-gray-500 mb-5">Elige el uso que tienes en mente. Son preguntas para orientar tu revisión; no describen ni certifican las condiciones del predio.</p>
 
-  <!-- Profile Tabs -->
-  <div class="flex flex-wrap gap-2 mb-6">
-    {PERFILES.map((p) => (
+  <div class="flex flex-wrap gap-2 mb-5" role="group" aria-label="Uso que quieres revisar">
+    {PERFILES.map((perfil, index) => (
       <button
-        class="st-tab px-3 py-2 rounded-xl text-xs font-bold border transition-all"
-        data-perfil={p.id}
+        type="button"
+        class:list={['pq-tab px-3 py-2 rounded-xl text-xs font-semibold border transition-colors', index === 0 && 'active']}
+        data-preguntas={JSON.stringify(perfil.preguntas)}
+        data-etiqueta={perfil.label}
+        aria-pressed={index === 0 ? 'true' : 'false'}
       >
-        <Icon name={p.icon} class="w-4 h-4" /> {p.label}
+        <Icon name={perfil.icon} class="w-4 h-4 inline align-[-3px]" /> {perfil.label}
       </button>
     ))}
   </div>
 
-  <!-- Narrative Display -->
-  <div class="st-content min-h-[120px]">
-    <div class="st-placeholder text-center py-6">
-      <p class="text-sm text-gray-400">Selecciona tu perfil para descubrir cómo esta propiedad se conecta con tu proyecto de vida.</p>
-    </div>
-    <div class="st-narrative hidden">
-      <p class="st-gancho text-lg font-black text-[#C8933E] mb-3 italic"></p>
-      <p class="st-text text-gray-700 leading-relaxed"></p>
-    </div>
-    <div class="st-loading hidden text-center py-6">
-      <div class="inline-block w-6 h-6 border-2 border-[#C8933E] border-t-transparent rounded-full animate-spin"></div>
-      <p class="text-xs text-gray-400 mt-2">Escribiendo tu historia...</p>
-    </div>
+  <div class="rounded-xl bg-[#FAFAF7] p-4 border border-gray-100">
+    <h4 class="text-xs font-bold uppercase tracking-wide text-[#1B4332] mb-3" data-preguntas-titulo>Para producción</h4>
+    <ul class="space-y-2" data-preguntas-lista>
+      {perfilInicial.preguntas.map((pregunta) => (
+        <li class="flex gap-2 text-sm text-gray-600 leading-relaxed">
+          <span class="text-[#52B788] shrink-0" aria-hidden="true">•</span>
+          <span>{pregunta}</span>
+        </li>
+      ))}
+    </ul>
   </div>
-</div>
+</section>
 
 <style>
-  .st-tab { border-color: #e5e7eb; color: #6b7280; background: white; }
-  .st-tab:hover { border-color: #52B788; color: #1B4332; }
-  .st-tab.active { background: #1B4332; color: white; border-color: #1B4332; }
+  .pq-tab { border-color: #e5e7eb; color: #6b7280; background: white; }
+  .pq-tab:hover { border-color: #52B788; color: #1B4332; }
+  .pq-tab.active { background: #1B4332; color: white; border-color: #1B4332; }
 </style>
 
 <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const container = document.querySelector('.storytelling');
-    if (!container) return;
-    const slug = container.getAttribute('data-slug');
-    const tabs = container.querySelectorAll('.st-tab');
-    const placeholder = container.querySelector('.st-placeholder');
-    const narrative = container.querySelector('.st-narrative');
-    const loading = container.querySelector('.st-loading');
-    const ganchoEl = container.querySelector('.st-gancho');
-    const textEl = container.querySelector('.st-text');
-    const cache: Record<string, any> = {};
+  document.querySelectorAll<HTMLElement>('.property-review-questions').forEach((container) => {
+    const tabs = Array.from(container.querySelectorAll<HTMLButtonElement>('.pq-tab'));
+    const title = container.querySelector<HTMLElement>('[data-preguntas-titulo]');
+    const list = container.querySelector<HTMLUListElement>('[data-preguntas-lista]');
 
     tabs.forEach((tab) => {
-      tab.addEventListener('click', async () => {
-        const perfil = tab.getAttribute('data-perfil')!;
-        tabs.forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
+      tab.addEventListener('click', () => {
+        tabs.forEach((item) => {
+          item.classList.toggle('active', item === tab);
+          item.setAttribute('aria-pressed', item === tab ? 'true' : 'false');
+        });
 
-        if (cache[perfil]) {
-          showNarrative(cache[perfil]);
-          return;
-        }
-
-        placeholder?.classList.add('hidden');
-        narrative?.classList.add('hidden');
-        loading?.classList.remove('hidden');
-
+        let preguntas: string[] = [];
         try {
-          const res = await fetch('/api/storytelling', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ slug, perfil }),
-          });
-          if (!res.ok) throw new Error('Failed');
-          const data = await res.json();
-          cache[perfil] = data;
-          showNarrative(data);
+          preguntas = JSON.parse(tab.dataset.preguntas || '[]');
         } catch {
-          loading?.classList.add('hidden');
-          placeholder?.classList.remove('hidden');
+          preguntas = [];
         }
+
+        title!.textContent = `Para ${tab.dataset.etiqueta?.toLocaleLowerCase() || 'tu uso'}`;
+        list!.replaceChildren(...preguntas.map((pregunta) => {
+          const item = document.createElement('li');
+          item.className = 'flex gap-2 text-sm text-gray-600 leading-relaxed';
+          const bullet = document.createElement('span');
+          bullet.className = 'text-[#52B788] shrink-0';
+          bullet.setAttribute('aria-hidden', 'true');
+          bullet.textContent = '•';
+          const text = document.createElement('span');
+          text.textContent = pregunta;
+          item.append(bullet, text);
+          return item;
+        }));
       });
     });
-
-    function showNarrative(data: any) {
-      loading?.classList.add('hidden');
-      placeholder?.classList.add('hidden');
-      narrative?.classList.remove('hidden');
-      ganchoEl!.textContent = data.gancho || '';
-      textEl!.textContent = data.narrativa || '';
-    }
   });
 </script>

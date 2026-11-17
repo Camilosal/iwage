@@ -21,6 +21,16 @@ export interface CafeConfig {
   historia: string | null;
   imagen_hero: { url: string } | null;
   mapa_url: string | null;
+  preguntas_frecuentes?: CafePreguntaFrecuente[] | null;
+}
+
+export interface CafePreguntaFrecuente {
+  id?: number;
+  pregunta: string;
+  respuesta: string;
+  categoria: 'menu' | 'proveedores' | 'visitas' | 'general';
+  orden?: number | null;
+  publicado?: boolean | null;
 }
 
 export interface ItemMenu {
@@ -39,6 +49,7 @@ export interface ItemMenu {
   disponible: boolean;
   temporada: boolean;
   nota_disponibilidad: string | null;
+  alergenos?: string | null;
   // ── Variaciones (productos de la misma familia: tamaño, sabor, ...) ──
   /** Clave que agrupa las variaciones de un mismo producto (p.ej. 'cafe-ambala'). */
   familia?: string | null;
@@ -136,8 +147,11 @@ export interface HistoriaVisitante {
 export async function getCafeConfig(): Promise<CafeConfig | null> {
   try {
     return await strapiSingle<CafeConfig>('cafe-config', {
-      ttl: CACHE_TTL.config,
-      populate: ['imagen_hero'],
+      // La configuración del Café incluye FAQ, contacto y enlaces operativos;
+      // mantenerla corta permite que los cambios editoriales lleguen sin rebuild.
+      ttl: 300,
+      populate: ['imagen_hero', 'preguntas_frecuentes'],
+      cacheKey: 'strapi:single:cafe-config:v2',
     });
   } catch {
     return null;
@@ -160,6 +174,7 @@ export async function getMenuItems(categoria?: string): Promise<ItemMenu[]> {
       ...item,
       disponible: item.disponible !== false,
       temporada: item.temporada === true,
+      alergenos: item.alergenos?.trim() || null,
       tags: item.tags ?? [],
       familia: item.familia || null,
       etiqueta_variacion: item.etiqueta_variacion || null,

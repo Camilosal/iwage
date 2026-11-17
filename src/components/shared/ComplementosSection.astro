@@ -1,53 +1,62 @@
 ---
-import Icon from '@/components/shared/Icon.astro';
-import type { MediaItem } from '@/lib/media';
-
 /**
- * ComplementosSection — Sección interactiva de servicios adicionales.
- * Muestra una grilla de complementos (comidas, espectáculos, compras, etc.)
- * de a 4 por fila. La tarjeta invita a "Ver detalle": un modal presenta la
- * información completa (imagen de referencia, descripción íntegra, precio)
- * con selector de cantidad y estado "Agregado" persistente sincronizado con
- * el carrito unificado (cart-store, evento iwage:cart-updated).
+ * ComplementosSection — Servicios adicionales seleccionables (comidas, shows,
+ * compras locales, transporte...) vinculables a un alojamiento o experiencia.
+ *
+ * Muestra cuadrícula de tarjetas; el clic en "Ver detalle" o sobre la tarjeta
+ * abre un modal con la foto/descripción completa sin romper el flujo rápido
+ * de añadir desde la cuadrícula. Soporta límite inicial colapsable y experiencias
+ * conectadas al cierre de la sección.
  */
+import Icon from './Icon.astro';
+import { etiquetaMomentoComplemento, type Complemento } from '@/lib/gestion';
+
+export interface ExperienciaConectada {
+  id: number;
+  slug: string;
+  titulo: string;
+  categoria?: string;
+  precio_desde?: number;
+}
+
 export interface Props {
-  complementos: Array<{
-    id: number;
-    documentId: string;
-    slug: string;
-    nombre: string;
-    descripcion: string | null;
-    categoria: string;
-    precio: number;
-    moneda: string;
-    precio_por: string;
-    icono: string | null;
-    /** MediaItem ya normalizado por el módulo (gestion/naturaleza): null -> mosaico Icon. */
-    imagen: MediaItem | null;
-  }>;
+  complementos: Complemento[];
+  /** Identificador de origen para la analítica y el checkout (iwage_complementos) */
   origen?: string;
-  brand: string;
-  parentNombre: string;
+  /** Marca del alojamiento o experiencia padre (para agrupar en el carrito) */
+  brand?: 'gestion' | 'naturaleza';
+  /** Nombre del alojamiento o experiencia para contextualizar cada adicional */
+  parentNombre?: string;
   titulo?: string;
-  /** Oculta el encabezado propio (útil cuando la sección vive dentro de un acordeón con título) */
+  subtitulo?: string;
+  intencionActivaNombre?: string | null;
+  limiteInicial?: number;
+  experienciasConectadas?: ExperienciaConectada[];
+  mostrarExperienciasConectadas?: boolean;
+  /** Si se pasa, oculta el encabezado propio (cuando la página padre ya pone título) */
   sinEncabezado?: boolean;
 }
 
 const {
-  complementos,
+  complementos = [],
   origen = 'iwage_complementos',
-  brand,
-  parentNombre,
-  titulo = 'Complementa tu experiencia',
+  brand = 'gestion',
+  parentNombre = 'tu reserva',
+  titulo = 'Complementa tu visita',
+  subtitulo,
+  intencionActivaNombre = null,
+  limiteInicial = 0,
+  experienciasConectadas = [],
+  mostrarExperienciasConectadas = true,
   sinEncabezado = false,
 } = Astro.props;
 
 const ICONOS_CATEGORIA: Record<string, string> = {
   comida: 'utensils',
-  espectaculo: 'drama',
-  compra_local: 'shopping-bag',
-  transporte: 'car',
-  actividad: 'leaf',
+  espectaculo: 'music',
+  compra_local: 'package',
+  transporte: 'truck',
+  actividad: 'footprints',
   otro: 'sparkles',
 };
 
@@ -59,136 +68,198 @@ const LABELS_PRECIO_POR: Record<string, string> = {
 };
 
 const LABELS_CATEGORIA: Record<string, string> = {
-  comida: 'Gastronomía',
+  comida: 'Alimentación',
   espectaculo: 'Espectáculo',
-  compra_local: 'Compras locales',
+  compra_local: 'Para llevar',
   transporte: 'Transporte',
   actividad: 'Actividad',
   otro: 'Adicional',
 };
 
 function fmtCOP(n: number): string {
-  return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
+  return `$${n.toLocaleString('es-CO')}`;
 }
 
-// Colores por marca
 const accentColor = brand === 'naturaleza' ? '#4a7c23' : '#52B788';
 const accentDark = brand === 'naturaleza' ? '#2d5016' : '#122640';
+
+const splitLimit = limiteInicial > 0 && complementos.length > limiteInicial ? limiteInicial : complementos.length;
+const iniciales = complementos.slice(0, splitLimit);
+const adicionalesExtra = complementos.slice(splitLimit);
+const gruposDeTarjetas = adicionalesExtra.length > 0 ? [iniciales, adicionalesExtra] : [iniciales];
 ---
 
 {complementos.length > 0 && (
   <section class="complementos-section" style={`--comp-accent: ${accentColor}; --comp-accent-dark: ${accentDark}`}>
     {!sinEncabezado && (
-      <>
+      <div class="mb-6">
         <div class="flex items-center gap-2 mb-2">
           <span class="w-6 h-[1px]" style={`background-color: ${accentColor}`}></span>
           <span class="text-[10px] font-bold uppercase tracking-[0.3em]" style={`color: ${accentColor}`}>Servicios adicionales</span>
         </div>
-        <h2 class="text-xl lg:text-2xl font-light mb-6" style={`color: ${accentDark}`}>{titulo}</h2>
-      </>
+        <h2 class="text-xl lg:text-2xl font-light" style={`color: ${accentDark}`}>{titulo}</h2>
+        {(subtitulo || intencionActivaNombre) && (
+          <p class="mt-1.5 text-xs text-gray-500">
+            {subtitulo || (intencionActivaNombre
+              ? `Ordenados para "${intencionActivaNombre}". Nada preseleccionado: agrega solo lo que quieras y págalo junto con tu estadía.`
+              : 'Nada preseleccionado: agrega solo lo que quieras y págalo junto con tu estadía.')}
+          </p>
+        )}
+      </div>
     )}
 
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {complementos.map((comp) => {
-        const icono = comp.icono || ICONOS_CATEGORIA[comp.categoria] || 'sparkles';
-        const labelCat = LABELS_CATEGORIA[comp.categoria] || 'Adicional';
-        const labelPrecio = LABELS_PRECIO_POR[comp.precio_por] || 'por persona';
-        const esGratis = comp.precio === 0;
-        return (
-          <div
-            class="comp-card group relative flex flex-col rounded-2xl border border-gray-100 bg-white p-5 shadow-sm hover:shadow-md hover:border-gray-200 transition-all cursor-pointer"
-            data-key={`complemento-${comp.slug}`}
-            data-name={comp.nombre}
-            data-price={String(comp.precio)}
-            data-brand={brand}
-            data-origen={origen}
-            data-requiere-pago={esGratis ? 'false' : 'true'}
-          >
-            {/* Category badge */}
-            <span class="absolute top-3 right-3 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gray-50 text-gray-400 border border-gray-100">
-              {labelCat}
-            </span>
-
-            {/* Icon + "added" check */}
-            <div class="relative w-11 h-11 rounded-xl flex items-center justify-center mb-3" style={`background-color: ${accentColor}10`}>
-              <Icon name={icono} class="w-5 h-5" style={`color: ${accentColor}`} />
-              <span class="comp-check hidden absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-white text-[9px] font-bold leading-4 text-center" style={`background-color: ${accentColor}`}>✓</span>
-            </div>
-
-            {/* Content */}
-            <h3 class="text-sm font-semibold mb-1.5 pr-10 leading-snug" style={`color: ${accentDark}`}>{comp.nombre}</h3>
-            <button type="button" class="comp-open self-start inline-flex items-center gap-1 text-[11px] font-semibold mb-3 hover:underline" style={`color: ${accentColor}`}>
-              Ver detalle
-              <Icon name="arrow-right" class="w-3 h-3" />
-            </button>
-
-            {/* Price + qty stepper + Add button */}
-            <div class="mt-auto pt-3 border-t border-gray-50">
-              <div class="flex items-baseline gap-1.5 mb-2.5 min-h-[1.25rem]">
-                {esGratis ? (
-                  <span class="text-sm font-bold text-green-600">Gratis</span>
-                ) : (
-                  <>
-                    <span class="text-sm font-bold" style={`color: ${accentDark}`}>{fmtCOP(comp.precio)}</span>
-                    <span class="text-[9px] text-gray-400">{labelPrecio}</span>
-                  </>
-                )}
-              </div>
-              <div class="flex items-center rounded-xl border border-gray-200 overflow-hidden mb-2">
-                <button type="button" class="comp-minus flex-1 h-8 text-sm font-bold text-gray-500 hover:bg-gray-50 transition-colors" aria-label={`Quitar una unidad de ${comp.nombre}`}>−</button>
-                <span class="comp-qty w-8 text-center text-xs font-bold tabular-nums border-x border-gray-100" style={`color: ${accentDark}`}>1</span>
-                <button type="button" class="comp-plus flex-1 h-8 text-sm font-bold text-gray-500 hover:bg-gray-50 transition-colors" aria-label={`Agregar una unidad de ${comp.nombre}`}>+</button>
-              </div>
-              <button
-                type="button"
-                class="comp-add w-full py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-colors"
-                style={`background-color: ${accentColor}15; color: ${accentColor}; border: 1px solid ${accentColor}30`}
+    {gruposDeTarjetas.map((lote, loteIdx) => {
+      const grid = (
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {lote.map((comp) => {
+            const icono = comp.icono || ICONOS_CATEGORIA[comp.categoria] || 'sparkles';
+            const labelGrupo = etiquetaMomentoComplemento(comp);
+            const labelCat = LABELS_CATEGORIA[comp.categoria] || 'Adicional';
+            const labelPrecio = LABELS_PRECIO_POR[comp.precio_por] || 'por persona';
+            const esGratis = comp.precio === 0;
+            const tieneOperador = Boolean(comp.operador_nombre || comp.operador_rnt);
+            return (
+              <div
+                class="comp-card group relative flex flex-col rounded-2xl border border-gray-100 bg-white p-5 shadow-sm hover:shadow-md hover:border-gray-200 transition-all cursor-pointer"
+                data-key={`complemento-${comp.slug}`}
+                data-name={comp.nombre}
+                data-price={String(comp.precio)}
+                data-brand={brand}
+                data-origen={origen}
+                data-requiere-pago={esGratis ? 'false' : 'true'}
               >
-                Agregar
-              </button>
-              <span class="comp-added-note hidden text-[10px] font-semibold mt-1.5 block" style={`color: ${accentColor}`}>En tu reserva — ajusta la cantidad con − / +</span>
-            </div>
+                <span class="absolute top-3 right-3 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gray-50 text-gray-500 border border-gray-100">
+                  {labelGrupo}
+                </span>
 
-            {/* Contenido completo del detalle (se clona dentro del modal) */}
-            <template class="comp-detail-tpl">
-              {comp.imagen ? (
-                <img src={comp.imagen.url} alt={comp.imagen.alt || `Imagen de referencia de ${comp.nombre}`} class="w-full h-52 object-cover" loading="lazy" />
-              ) : (
-                <div class="w-full h-44 flex flex-col items-center justify-center gap-2" style={`background: linear-gradient(135deg, ${accentColor}14, ${accentColor}30)`}>
-                  <Icon name={icono} class="w-14 h-14" style={`color: ${accentColor}`} />
-                  <span class="text-[10px] uppercase tracking-widest font-semibold" style={`color: ${accentColor}`}>{labelCat}</span>
+                <div class="relative w-11 h-11 rounded-xl flex items-center justify-center mb-3" style={`background-color: ${accentColor}10`}>
+                  <Icon name={icono} class="w-5 h-5" style={`color: ${accentColor}`} />
+                  <span class="comp-check hidden absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-white text-[9px] font-bold leading-4 text-center" style={`background-color: ${accentColor}`}>✓</span>
                 </div>
-              )}
-              <div class="px-6 pt-5 pb-4">
-                <div class="flex items-center gap-2 mb-2">
-                  <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gray-50 text-gray-500 border border-gray-100">{labelCat}</span>
-                  {esGratis && (
-                    <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-green-50 text-green-600 border border-green-100">Sin costo</span>
-                  )}
-                </div>
-                <h3 class="text-lg font-semibold leading-snug mb-1" style={`color: ${accentDark}`}>{comp.nombre}</h3>
-                <p class="text-[11px] text-gray-400 mb-3">Disponible con {parentNombre}</p>
-                <div class="flex items-baseline gap-1.5 mb-4">
-                  {esGratis ? (
-                    <span class="text-base font-bold text-green-600">Gratis</span>
-                  ) : (
-                    <>
-                      <span class="text-base font-bold" style={`color: ${accentDark}`}>{fmtCOP(comp.precio)}</span>
-                      <span class="text-[10px] text-gray-400">{labelPrecio}</span>
-                    </>
-                  )}
-                </div>
-                {comp.descripcion ? (
-                  <p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line">{comp.descripcion}</p>
-                ) : (
-                  <p class="text-sm text-gray-400 italic">El anfitrión aún no agregó una descripción detallada. Escríbenos antes de reservar si tienes dudas.</p>
+
+                <h3 class="text-sm font-semibold mb-1.5 pr-12 leading-snug" style={`color: ${accentDark}`}>{comp.nombre}</h3>
+                {comp.antelacion_horas && (
+                  <p class="text-[11px] font-medium text-amber-700 mb-1">
+                    Pedir con {comp.antelacion_horas} h de antelación
+                  </p>
                 )}
+                {comp.nota_reserva && (
+                  <p class="text-[11px] text-gray-500 mb-2">· {comp.nota_reserva}</p>
+                )}
+                <button type="button" class="comp-open self-start inline-flex items-center gap-1 text-[11px] font-semibold mb-3 hover:underline" style={`color: ${accentColor}`}>
+                  Ver detalle
+                  <Icon name="arrow-right" class="w-3 h-3" />
+                </button>
+
+                <div class="mt-auto pt-3 border-t border-gray-50">
+                  <div class="flex items-baseline gap-1.5 mb-2.5 min-h-[1.25rem]">
+                    {esGratis ? (
+                      <span class="text-sm font-bold text-green-600">Gratis</span>
+                    ) : (
+                      <>
+                        <span class="text-sm font-bold" style={`color: ${accentDark}`}>{fmtCOP(comp.precio)}</span>
+                        <span class="text-[9px] text-gray-400">{labelPrecio}</span>
+                      </>
+                    )}
+                  </div>
+                  <div class="flex items-center rounded-xl border border-gray-200 overflow-hidden mb-2">
+                    <button type="button" class="comp-minus flex-1 h-8 text-sm font-bold text-gray-500 hover:bg-gray-50 transition-colors" aria-label={`Quitar una unidad de ${comp.nombre}`}>−</button>
+                    <span class="comp-qty w-8 text-center text-xs font-bold tabular-nums border-x border-gray-100" style={`color: ${accentDark}`}>1</span>
+                    <button type="button" class="comp-plus flex-1 h-8 text-sm font-bold text-gray-500 hover:bg-gray-50 transition-colors" aria-label={`Agregar una unidad de ${comp.nombre}`}>+</button>
+                  </div>
+                  <button
+                    type="button"
+                    class="comp-add w-full py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-colors"
+                    style={`background-color: ${accentColor}15; color: ${accentColor}; border: 1px solid ${accentColor}30`}
+                  >
+                    Agregar
+                  </button>
+                  <span class="comp-added-note hidden text-[10px] font-semibold mt-1.5 block" style={`color: ${accentColor}`}>En tu reserva — ajusta la cantidad con − / +</span>
+                  {tieneOperador && (
+                    <p class="mt-2 text-[10px] text-gray-400 leading-snug">
+                      Operado por {comp.operador_nombre || 'operador aliado'}{comp.operador_rnt ? ` · RNT ${comp.operador_rnt}` : ''}
+                    </p>
+                  )}
+                </div>
+
+                <template class="comp-detail-tpl">
+                  {comp.imagen ? (
+                    <img src={comp.imagen.url} alt={comp.imagen.alt || `Imagen de referencia de ${comp.nombre}`} class="w-full h-52 object-cover" loading="lazy" />
+                  ) : (
+                    <div class="w-full h-44 flex flex-col items-center justify-center gap-2" style={`background: linear-gradient(135deg, ${accentColor}14, ${accentColor}30)`}>
+                      <Icon name={icono} class="w-14 h-14" style={`color: ${accentColor}`} />
+                      <span class="text-[10px] uppercase tracking-widest font-semibold" style={`color: ${accentColor}`}>{labelCat}</span>
+                    </div>
+                  )}
+                  <div class="px-6 pt-5 pb-4">
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                      <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gray-50 text-gray-500 border border-gray-100">{labelGrupo}</span>
+                      {esGratis && (
+                        <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-green-50 text-green-600 border border-green-100">Sin costo</span>
+                      )}
+                      {comp.antelacion_horas && (
+                        <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100">Pedir con {comp.antelacion_horas} h de antelación</span>
+                      )}
+                    </div>
+                    <h3 class="text-lg font-semibold leading-snug mb-1" style={`color: ${accentDark}`}>{comp.nombre}</h3>
+                    <p class="text-[11px] text-gray-400 mb-3">Disponible con {parentNombre}</p>
+                    <div class="flex items-baseline gap-1.5 mb-4">
+                      {esGratis ? (
+                        <span class="text-base font-bold text-green-600">Gratis</span>
+                      ) : (
+                        <>
+                          <span class="text-base font-bold" style={`color: ${accentDark}`}>{fmtCOP(comp.precio)}</span>
+                          <span class="text-[10px] text-gray-400">{labelPrecio}</span>
+                        </>
+                      )}
+                    </div>
+                    {comp.nota_reserva && (
+                      <p class="text-xs text-gray-600 bg-gray-50 rounded-lg px-3 py-2 mb-3">· {comp.nota_reserva}</p>
+                    )}
+                    {comp.descripcion ? (
+                      <p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line">{comp.descripcion}</p>
+                    ) : (
+                      <p class="text-sm text-gray-400 italic">El anfitrión aún no agregó una descripción detallada. Escríbenos antes de reservar si tienes dudas.</p>
+                    )}
+                    {tieneOperador && (
+                      <p class="mt-4 pt-3 border-t border-gray-100 text-xs text-gray-500">
+                        Operado por {comp.operador_nombre || 'operador aliado'}{comp.operador_rnt ? ` · RNT ${comp.operador_rnt}` : ''}
+                      </p>
+                    )}
+                  </div>
+                </template>
               </div>
-            </template>
-          </div>
-        );
-      })}
-    </div>
+            );
+          })}
+        </div>
+      );
+      return loteIdx === 0 ? grid : (
+        <details class="mt-4">
+          <summary class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold hover:underline" style={`color: ${accentDark}`}>
+            Ver los {complementos.length} adicionales ({lote.length} más)
+          </summary>
+          <div class="mt-4">{grid}</div>
+        </details>
+      );
+    })}
+
+    {mostrarExperienciasConectadas && experienciasConectadas.length > 0 && (
+      <div class="mt-5 rounded-2xl border border-gray-100 bg-white p-4">
+        <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-2.5">Experiencias conectadas de Iwagé Naturaleza</p>
+        <div class="flex flex-wrap gap-2.5">
+          {experienciasConectadas.map((exp) => (
+            <a
+              href={`/naturaleza/experiencias/${exp.slug}`}
+              class="inline-flex items-center gap-2 rounded-full border border-[#2E7D32]/20 bg-[#2E7D32]/5 px-3.5 py-1.5 text-xs font-medium text-[#2E7D32] hover:bg-[#2E7D32]/10 transition-colors"
+            >
+              <span>{exp.titulo}</span>
+              {exp.precio_desde && <span class="text-[11px] text-gray-500">· desde {fmtCOP(exp.precio_desde)}</span>}
+              <Icon name="arrow-right" class="w-3 h-3" />
+            </a>
+          ))}
+        </div>
+      </div>
+    )}
 
     {/* Modal de detalle del complemento */}
     <div class="comp-modal fixed inset-0 z-[90] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Detalle del servicio adicional">

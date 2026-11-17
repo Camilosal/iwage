@@ -8,15 +8,15 @@ const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
 
 const RECURSOS = [
   { titulo: 'Pon tu experiencia en Iwagé', desc: 'Aprende a crear y publicar tus experiencias turísticas en la plataforma.', icon: 'compass', color: 'bg-emerald-100', enlace: '/naturaleza/experiencias' },
-  { titulo: 'Conviértete en anfitrión', desc: 'Únete a la red de aliados Iwagé y comienza a generar ingresos.', icon: 'user', color: 'bg-blue-100', enlace: '/gestion/modelo-alianzas' },
+  { titulo: 'Conviértete en anfitrión', desc: 'Únete a la red de aliados Iwagé y comienza a generar ingresos.', icon: 'user', color: 'bg-blue-100', enlace: '/gestion/propietarios/modelo-alianzas' },
   { titulo: 'Gestiona tu glamping', desc: 'Todo sobre administración, precios y atención a huéspedes.', icon: 'tent', color: 'bg-amber-100', enlace: '/gestion/' },
   { titulo: 'Escalafón de Anfitriones', desc: 'Conoce los niveles y cómo hacer crecer tu perfil.', icon: 'trending-up', color: 'bg-purple-100', enlace: '/naturaleza/escalafon' },
 ];
 
 const GUIAS = [
-  { titulo: 'Guía de Inicio', desc: 'Todo lo básico para empezar como anfitrión.', icon: 'book-open', enlaces: [{ label: 'Cómo unirme a la red', url: '/naturaleza/se-anfitrion' }, { label: 'Ver experiencias de la red', url: '/naturaleza/experiencias' }, { label: 'Subir fotos profesionales', url: '/ayuda/anfitriones/fotos-profesionales' }] },
-  { titulo: 'Cómo Gestionar', desc: 'Administra reservas, pagos y comunicación.', icon: 'calendar', enlaces: [{ label: 'Cómo reservan tus huéspedes', url: '/ayuda/usuarios/reservas' }, { label: 'Política de cancelación', url: '/legal/cancelaciones-y-reembolsos' }, { label: 'Precios dinámicos', url: '/gestion/propietarios/renta-corta' }] },
-  { titulo: 'Mejorar tu Servicio', desc: 'Consejos para destacar y ganar reseñas.', icon: 'star', enlaces: [{ label: 'Cómo conseguir 5 estrellas', url: '/ayuda/anfitriones/conseguir-5-estrellas' }, { label: 'Manejar reseñas negativas', url: '/ayuda/anfitriones/manejar-resenas-negativas' }, { label: 'Tips de hospitalidad', url: '/ayuda/anfitriones/tips-de-hospitalidad' }] },
+  { titulo: 'Guía de Inicio', desc: 'Todo lo básico para empezar como anfitrión.', icon: 'book-open', enlaces: [{ label: 'Cómo unirme a la red', url: '/naturaleza/se-anfitrion' }, { label: 'Ver experiencias de la red', url: '/naturaleza/experiencias' }, { label: 'Subir fotos profesionales', url: '/naturaleza/ayuda#anfitriones' }] },
+  { titulo: 'Cómo Gestionar', desc: 'Administra reservas, pagos y comunicación.', icon: 'calendar', enlaces: [{ label: 'Cómo reservan tus huéspedes', url: '/naturaleza/ayuda#reservas' }, { label: 'Política de cancelación', url: '/legal/cancelaciones-y-reembolsos' }, { label: 'Precios dinámicos', url: '/gestion/propietarios/renta-corta' }] },
+  { titulo: 'Mejorar tu Servicio', desc: 'Consejos para destacar y ganar reseñas.', icon: 'star', enlaces: [{ label: 'Cómo conseguir 5 estrellas', url: '/naturaleza/ayuda#anfitriones' }, { label: 'Manejar reseñas negativas', url: '/naturaleza/ayuda#anfitriones' }, { label: 'Tips de hospitalidad', url: '/naturaleza/ayuda#anfitriones' }] },
 ];
 
 const BENEFICIOS = [
@@ -59,7 +59,7 @@ const BENEFICIOS = [
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { icon: 'home', label: 'Pon tu experiencia', url: '/naturaleza/experiencias' },
-          { icon: 'users', label: 'Únete a la red', url: '/gestion/modelo-alianzas' },
+          { icon: 'users', label: 'Únete a la red', url: '/gestion/propietarios/modelo-alianzas' },
           { icon: 'shield', label: 'Verificar Títulos', url: '/tierras/protocolo-vap' },
           { icon: 'bar-chart-2', label: 'Dossier Técnico', url: '/tierras/lab' },
         ].map((item) => (

@@ -1,0 +1,412 @@
+---
+import type { BrandAyudaSlug } from './AyudaCuentaYPagos.astro';
+import Icon from '@/components/shared/Icon.astro';
+
+interface Props {
+  brand: BrandAyudaSlug;
+  /** En marcas con dos roles, permite filtrar las secciones legales cuando corresponda */
+  roleAttr?: boolean;
+}
+
+const { brand, roleAttr = false } = Astro.props;
+
+interface BrandLegalProfile {
+  brandName: string;
+  scopeTitle: string;
+  scopeText: string;
+  cancelTitle: string;
+  cancelIntro: string;
+  cancelRows: Array<{ label: string; rule: string }>;
+  cancelNotes: string[];
+  termsBullets: string[];
+  ownerTermsBullets?: string[];
+  dataRows: Array<{ context: string; details: string }>;
+  dataRetentionNote: string;
+  contactoHref: string;
+  hasProducts: boolean;
+}
+
+const PORTAL_HOST = (import.meta.env.PUBLIC_RESERVAS_API || 'https://reservas.iwage.co').replace(/^https?:\/\//, '');
+
+const PROFILES: Record<BrandAyudaSlug, BrandLegalProfile> = {
+  gestion: {
+    brandName: 'Iwagé Alojamientos',
+    scopeTitle: 'Cancelaciones, reembolsos y reglas de estadía',
+    scopeText:
+      'Aplica a reservas de fincas, cabañas, casas campestres, glampings y paquetes adicionales gestionados desde Iwagé Alojamientos.',
+    cancelTitle: 'Política de cancelaciones y reembolsos de estadías',
+    cancelIntro:
+      'Antes de confirmar fechas ves las 12 reglas verificadas del predio y el desglose del monto. Para cancelar o reprogramar puedes escribir a info@iwage.co, usar WhatsApp oficial o gestionar desde Mi Cuenta con tu código de reserva.',
+    cancelRows: [
+      { label: 'Más de 48 horas antes del check-in', rule: 'Reembolso del 100% o cambio de fecha sin penalidad (sujeto a disponibilidad).' },
+      { label: 'Entre 24 y 48 horas antes', rule: 'Reembolso del 50% o reprogramación gratuita por única vez según calendario del predio.' },
+      { label: 'Menos de 24 horas o no presentación', rule: 'Sin reembolso, salvo fuerza mayor acreditada o acuerdo explícito previo con el anfitrión.' },
+      { label: 'Clima extremo o cancelación del aliado', rule: 'Reembolso del 100% o reprogramación prioritaria sin costo adicional.' },
+    ],
+    cancelNotes: [
+      'Los paquetes adicionales contratados por noche, por persona o tarifa fija siguen la misma ventana de anticipación que la reserva principal.',
+      'Si el predio exige depósito reembolsable por daños o cumplimiento de aforo, su monto y condición de devolución quedan visibles en la ficha antes de pagar.',
+    ],
+    termsBullets: [
+      'Debes ser mayor de 18 años para realizar reservas, usar el carrito unificado o firmar acuerdos de alianza.',
+      'Las reseñas verificadas solo pueden publicarse por el titular después de completar el check-out y reflejan la coherencia entre la intención prometida y la estadía real.',
+      'El cumplimiento de aforo máximo, horario de silencio, fogatas, drones, visitantes externos y uso con mascotas o menores es obligatorio durante toda la estancia.',
+    ],
+    ownerTermsBullets: [
+      'La solicitud de valoración crea una ficha prospecto privada en estado hipótesis; nunca se publica ni recibe reservas comerciales sin visita técnica, acuerdo de modelo y firma.',
+      'Los propietarios aliados gestionan bloqueos de uso propio desde Mi Cuenta (Portal Aliado) con un aviso mínimo de 15 días calendario y sin reservas confirmadas o pendientes en el rango.',
+      'Las señales verificadas tienen una vigencia máxima de 12 meses desde su medición; vencido el plazo pasan a estado desactualizado hasta nueva revisión con evidencia.',
+    ],
+    dataRows: [
+      { context: 'Reservas y check-in', details: 'Nombre, documento de identidad, correo, WhatsApp, número de huéspedes, fechas, paquetes elegidos y mensajes de llegada.' },
+      { context: 'Valoración de predios', details: 'Datos de contacto del propietario (privados y nunca expuestos en fichas públicas), ubicación rural y características declaradas del inmueble.' },
+      { context: 'Sesión y carrito unificado', details: 'Preferencias de búsqueda, intención seleccionada durante la sesión e identificador de seguimiento en Mi Cuenta.' },
+    ],
+    dataRetentionNote:
+      'Iwagé trata los datos personales bajo la Ley 1581 de 2012 y el Decreto 1377 de 2013. Ningún dato personal de propietarios en evaluación ni reportes agregados de demanda (anónimos por ventana de 90 días) se exponen públicamente.',
+    contactoHref: '/gestion/contacto',
+    hasProducts: false,
+  },
+  naturaleza: {
+    brandName: 'Iwagé Naturaleza',
+    scopeTitle: 'Cancelaciones, seguridad en campo y acuerdos con anfitriones',
+    scopeText:
+      'Aplica a experiencias de turismo regenerativo, recorridos guiados, programas territoriales y alianzas con anfitriones locales.',
+    cancelTitle: 'Política de cancelaciones y reprogramaciones de salidas',
+    cancelIntro:
+      'Las salidas dependen de condiciones meteorológicas y disponibilidad del guía local certificado. Puedes cancelar o reprogramar indicando tu código de reserva.',
+    cancelRows: [
+      { label: 'Más de 48 horas antes de la salida', rule: 'Reembolso del 100% o cambio de fecha sin costo.' },
+      { label: 'Entre 24 y 48 horas antes', rule: 'Reembolso del 50% o reprogramación por única vez dentro de los 90 días siguientes.' },
+      { label: 'Menos de 24 horas o inasistencia', rule: 'Sin reembolso por logística y guía ya asignados en terreno.' },
+      { label: 'Lluvia intensa, alerta vial o cancelación del guía', rule: 'Reembolso del 100% o reprogramación inmediata sin penalidad.' },
+    ],
+    cancelNotes: [
+      'Cada ficha especifica edad mínima recomendada, nivel de exigencia física (suave, moderada o exigente) e indumentaria obligatoria.',
+      'El anfitrión conserva autonomía de seguridad para ajustar o suspender un recorrido si las condiciones climáticas del corredor ponen en riesgo al grupo.',
+    ],
+    termsBullets: [
+      'Al reservar declaras haber revisado la dificultad física, duración y restricciones médicas o etarias de la experiencia.',
+      'En recorridos de avistamiento y senderos rurales está prohibido extraer fauna/flora, encender fuego o dejar residuos.',
+      'Los pagos digitales se procesan por Bold (PSE, tarjeta o Nequi) o por coordinación acordada en experiencias que indiquen pago en punto de encuentro.',
+    ],
+    ownerTermsBullets: [
+      'Los anfitriones participan bajo niveles transparentes del Escalafón (Semilla a Sabio Ancestral) y reciben liquidaciones detalladas según acuerdo.',
+      'Toda ficha debe mantener actualizada la información real de punto de encuentro, inclusiones, cupos y exclusiones.',
+    ],
+    dataRows: [
+      { context: 'Reserva de experiencias', details: 'Nombre, documento para registro de seguro/asistencia cuando aplique, correo, WhatsApp y talla o restricciones declaradas.' },
+      { context: 'Postulación de anfitriones', details: 'Datos de contacto, territorio propuesto, formación y reseñas verificadas de participantes.' },
+    ],
+    dataRetentionNote:
+      'Cumplimos la Ley 1581 de 2012 (Habeas Data). Tus datos solo se comparten con el anfitrión asignado para coordinar la salida y el seguro de asistencia.',
+    contactoHref: '/naturaleza/contacto',
+    hasProducts: false,
+  },
+  tierras: {
+    brandName: 'Iwagé Tierras',
+    scopeTitle: 'Alcance técnico, visitas VAP y tratamiento de información rural',
+    scopeText:
+      'Aplica a radicación de predios, visitas de Verificación Ambiental y Predial (VAP), calculadoras notariales/ROI y asesoría territorial.',
+    cancelTitle: 'Política de visitas en campo y alcance de herramientas',
+    cancelIntro:
+      'Las visitas técnicas a predios y sesiones de revisión documental se agendan con previa verificación de disponibilidad de propietario y equipo.',
+    cancelRows: [
+      { label: 'Reprogramación de visita con más de 24 horas', rule: 'Sin costo; se reasigna nueva ventana horaria con el propietario y asesor.' },
+      { label: 'Cierre vial o lluvia que impida acceso rural', rule: 'Reprogramación prioritaria sin penalidad para el comprador o propietario.' },
+      { label: 'Evaluación técnica o informes pagados en línea', rule: 'Si el servicio no se ha iniciado en campo ni emitido informe, aplica reembolso del 100%.' },
+    ],
+    cancelNotes: [
+      'Las calculadoras de gastos notariales, escenarios ROI y autoevaluación VAP tienen carácter informativo y referencial: no sustituyen estudio de títulos, avalúo certificado ni asesoría jurídica o tributaria formal.',
+      'En cada ficha distinguimos explícitamente entre datos verificados físicamente en campo (protocolo VAP) y proyecciones declaradas o estimadas.',
+    ],
+    termsBullets: [
+      'Iwagé Tierras no garantiza rendimientos futuros sobre inversiones inmobiliarias ni sustituye la debida diligencia notarial ante Registro de Instrumentos Públicos.',
+      'Quien radica un predio declara contar con autorización legítima o titularidad para presentar información técnica y fotográfica del inmueble.',
+    ],
+    dataRows: [
+      { context: 'Agenda de visitas y compradores', details: 'Nombre, teléfono/WhatsApp, correo electrónico, perfil de búsqueda y presupuesto referencial.' },
+      { context: 'Radicación de predios', details: 'Datos de contacto del propietario/oferente, ubicación del predio, matrícula o información básica declarada (tratada con reserva).' },
+    ],
+    dataRetentionNote:
+      'Bajo la Ley 1581 de 2012, los documentos de identificación del propietario, folios y datos privados del predio se utilizan únicamente para evaluación VAP y coordinación de visitas autorizadas.',
+    contactoHref: '/tierras/contacto',
+    hasProducts: false,
+  },
+  meliponas: {
+    brandName: 'Iwagé Meliponario',
+    scopeTitle: 'Devoluciones, retracto, garantía y servicios de polinización',
+    scopeText:
+      'Aplica a compras en tienda (miel Angelita, cajas tecnificadas INPA/AF, soportes y kits), asesorías y proyectos de meliponicultura.',
+    cancelTitle: 'Devoluciones, derecho de retracto y garantía (Ley 1480 de 2011)',
+    cancelIntro:
+      'Nuestras ventas a distancia se rigen por el Estatuto del Consumidor colombiano (Ley 1480 de 2011, Art. 47) y las condiciones sanitarias propias de productos apícolas naturales.',
+    cancelRows: [
+      { label: 'Cajas, soportes y artículos no perecederos sellados', rule: 'Derecho de retracto dentro de los 5 días hábiles siguientes a la entrega, en perfecto estado y empaque original.' },
+      { label: 'Miel Angelita y productos alimenticios', rule: 'Por tratarse de alimento natural sin conservantes, no aplica retracto tras abrir el sello de seguridad o alterar condiciones de conservación.' },
+      { label: 'Garantía por daño en transporte o defecto', rule: 'Reporte dentro de las 48 horas siguientes a la recepción con fotografía para reposición o reembolso total.' },
+      { label: 'Visitas, asistencias o talleres agendados', rule: 'Reprogramación o reembolso del 100% cancelando con al menos 48 horas de anticipación.' },
+    ],
+    cancelNotes: [
+      'Cuando proceda retracto de producto no perecedero, el transporte de retorno corre por cuenta del comprador (Art. 47 Ley 1480) y el reembolso se efectúa dentro de los 30 días calendario.',
+      'La miel de Tetragonisca angustula puede variar naturalmente en color, aroma floral y fluidez según cosecha estacional; esto refleja pureza de origen y no constituye defecto.',
+    ],
+    termsBullets: [
+      'Todos los precios se expresan en pesos colombianos (COP) e indican condiciones de envío nacional o entrega en Ibagué antes de confirmar el pago en Bold.',
+      'Las guías técnicas, experimentación en colmenas y simulador financiero tienen propósito educativo e investigativo.',
+    ],
+    dataRows: [
+      { context: 'Tienda y despachos', details: 'Nombre, documento para facturación/envío, dirección de entrega, ciudad, correo y WhatsApp.' },
+      { context: 'Proyectos y polinización', details: 'Datos de contacto de finca o institución, ubicación del proyecto y requerimientos técnicos.' },
+    ],
+    dataRetentionNote:
+      'Tratamos tus datos conforme a la Ley 1581 de 2012 únicamente para procesar pedidos, despachos con transportadora, garantía legal y soporte técnico.',
+    contactoHref: '/meliponas/contacto',
+    hasProducts: true,
+  },
+  cafe: {
+    brandName: 'Café Iwagé',
+    scopeTitle: 'Pedidos de café, reservas en sede y derecho de retracto',
+    scopeText:
+      'Aplica a pedidos de café tostado de origen, productos de despensa local, reservas de catas o visitas en Ambalá y compras en tienda.',
+    cancelTitle: 'Devoluciones, retracto y garantías (Ley 1480 de 2011)',
+    cancelIntro:
+      'Aplicamos el Estatuto del Consumidor de Colombia atendiendo la naturaleza perecedera del café recién tostado y alimentos locales.',
+    cancelRows: [
+      { label: 'Café en grano o molido con empaque sellado', rule: 'Revisión dentro de los 5 días hábiles; por ser producto perecedero tostado bajo pedido no aplica retracto si el empaque fue abierto.' },
+      { label: 'Accesorios y artículos no alimenticios sin uso', rule: 'Derecho de retracto dentro de los 5 días hábiles posteriores a la entrega en su empaque original.' },
+      { label: 'Error de molienda, avería de paquete o defecto', rule: 'Reposición sin costo o reembolso total reportando evidencia fotográfica en las 48 horas posteriores a la entrega.' },
+      { label: 'Catas y visitas en sede Ambalá', rule: 'Reprogramación o reembolso del 100% cancelando con mínimo 24 horas de anticipación.' },
+    ],
+    cancelNotes: [
+      'Verifica siempre la selección de molienda (grano entero, espresso, prensa o filtrado) antes de confirmar tu orden en el carrito unificado.',
+      'Los reembolsos aprobados se gestionan al medio de pago utilizado dentro de los plazos legales vigentes.',
+    ],
+    termsBullets: [
+      'Los pedidos combinados con miel, experiencias o alojamientos comparten una sola orden y liquidación segura en Bold.',
+      'Los precios pueden actualizarse según cosecha o lote de productores aliados respetando siempre el valor vigente al momento de tu pago confirmado.',
+    ],
+    dataRows: [
+      { context: 'Pedidos y domicilios', details: 'Nombre, teléfono/WhatsApp, dirección de entrega o indicación de recogida en Ambalá y correo para comprobante.' },
+      { context: 'Proveedores y catas', details: 'Datos de contacto de caficultores, productores locales o asistentes registrados.' },
+    ],
+    dataRetentionNote:
+      'Conforme a la Ley 1581 de 2012, utilizamos tu información exclusivamente para preparar, entregar y facturar pedidos o coordinar visitas en sede.',
+    contactoHref: '/cafe/contacto',
+    hasProducts: true,
+  },
+  granja: {
+    brandName: 'Iwagé Granja',
+    scopeTitle: 'Visitas educativas, talleres, tienda y datos de investigación',
+    scopeText:
+      'Aplica a reservas de visitas guiadas, talleres técnicos, productos o kits de la granja y solicitudes de colaboración en campo.',
+    cancelTitle: 'Cancelaciones de visitas/talleres y devoluciones (Ley 1480 de 2011)',
+    cancelIntro:
+      'Las actividades en agroecosistema están sujetas a condiciones de campo en el corredor Ambalá y manejo seguro en zonas productivas.',
+    cancelRows: [
+      { label: 'Visitas guiadas y talleres (más de 48 horas)', rule: 'Reembolso del 100% o traslado de cupo a una fecha equivalente.' },
+      { label: 'Visitas guiadas (entre 24 y 48 horas)', rule: 'Reprogramación gratuita por una vez o reembolso del 50%.' },
+      { label: 'Lluvia fuerte o ajuste operativo en granja', rule: 'Reembolso del 100% o reprogramación prioritaria sin costo.' },
+      { label: 'Productos/insumos físicos en tienda', rule: 'Retracto dentro de 5 días hábiles para artículos no perecederos sellados; garantía de 48h por avería en envío.' },
+    ],
+    cancelNotes: [
+      'Durante visitas en zonas de colmenas, agua, herramientas o compostaje es obligatorio seguir las indicaciones de bioseguridad del guía.',
+      'Las mediciones experimentales publicadas en subsistemas son registros abiertos de aprendizaje y no constituyen asesoría agronómica vinculante sin visita técnica.',
+    ],
+    termsBullets: [
+      'Los menores de edad que asistan a visitas o talleres deben estar acompañados por un adulto responsable.',
+      'Las colaboraciones bajo figura de minga, pasantía, apadrinamiento o investigación se formalizan mediante acuerdos específicos de alcance y seguridad.',
+    ],
+    dataRows: [
+      { context: 'Reservas de visitas y tienda', details: 'Nombre, correo, WhatsApp, asistentes registrados y dirección de despacho si adquieres kits físicos.' },
+      { context: 'Propuestas de colaboración e investigación', details: 'Organización o perfil técnico, intereses de aprendizaje y datos de contacto.' },
+    ],
+    dataRetentionNote:
+      'Aplicamos la Ley 1581 de 2012 (Habeas Data). Nunca comercializamos datos de visitantes ni colaboradores.',
+    contactoHref: '/granja/contacto',
+    hasProducts: true,
+  },
+};
+
+const p = PROFILES[brand];
+---
+
+<div class="space-y-8">
+  <!-- 1. Política de Cancelaciones / Devoluciones / Visitas -->
+  <section
+    id="politica-cancelaciones"
+    data-ayuda-article
+    data-ayuda-rol={roleAttr ? 'ambos' : undefined}
+    class="scroll-mt-24 space-y-5"
+  >
+    <div class="border-b border-border pb-4">
+      <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">
+        Políticas y Legal · {p.brandName}
+      </p>
+      <h2 class="text-2xl font-bold text-text-primary">{p.cancelTitle}</h2>
+      <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">{p.scopeText}</p>
+    </div>
+
+    <p class="text-sm text-text-secondary leading-relaxed">{p.cancelIntro}</p>
+
+    <div class="bg-surface-raised border border-border rounded-xl overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-border bg-surface-sunken">
+            <th class="text-left px-4 py-3 font-semibold text-text-primary">Escenario / Anticipación</th>
+            <th class="text-left px-4 py-3 font-semibold text-text-primary">Condición aplicable</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border text-text-secondary">
+          {p.cancelRows.map((row) => (
+            <tr>
+              <td class="px-4 py-3 font-medium text-text-primary">{row.label}</td>
+              <td class="px-4 py-3">{row.rule}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="space-y-2 text-sm text-text-secondary list-disc pl-5">
+      {p.cancelNotes.map((note) => (
+        <li>{note}</li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- 2. Términos de Uso y Acuerdos específicos de la marca -->
+  <section
+    id="politica-terminos"
+    data-ayuda-article
+    data-ayuda-rol={roleAttr ? 'ambos' : undefined}
+    class="scroll-mt-24 space-y-5"
+  >
+    <div class="border-b border-border pb-4">
+      <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">
+        Condiciones de servicio · {p.brandName}
+      </p>
+      <h2 class="text-2xl font-bold text-text-primary">Términos de uso y operación de {p.brandName}</h2>
+      <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+        Reglas específicas de uso de la plataforma, reservas, compras y responsabilidades aplicables dentro de {p.brandName}.
+      </p>
+    </div>
+
+    <div class="space-y-4">
+      <h3 class="text-base font-bold text-text-primary">1. Condiciones para usuarios, compradores y visitantes</h3>
+      <ul class="space-y-2 text-sm text-text-secondary list-disc pl-5">
+        {p.termsBullets.map((item) => (
+          <li>{item}</li>
+        ))}
+        <li>
+          Los pagos en línea se procesan a través de <strong>Bold</strong> (tarjetas, PSE y Nequi) bajo cifrado TLS. La confirmación definitiva se emite al validar la transacción o al confirmarse la coordinación acordada.
+        </li>
+      </ul>
+    </div>
+
+    {p.ownerTermsBullets && (
+      <div class="bg-surface-sunken border border-border rounded-xl p-5 space-y-3">
+        <h3 class="text-base font-bold text-text-primary flex items-center gap-2">
+          <Icon name="shield-check" class="w-4 h-4 text-brand" />
+          2. Acuerdos específicos para propietarios y anfitriones
+        </h3>
+        <ul class="space-y-2 text-sm text-text-secondary list-disc pl-5">
+          {p.ownerTermsBullets.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </section>
+
+  <!-- 3. Tratamiento de Datos Personales -->
+  <section
+    id="politica-datos"
+    data-ayuda-article
+    data-ayuda-rol={roleAttr ? 'ambos' : undefined}
+    class="scroll-mt-24 space-y-5"
+  >
+    <div class="border-b border-border pb-4">
+      <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">
+        Privacidad y Habeas Data · {p.brandName}
+      </p>
+      <h2 class="text-2xl font-bold text-text-primary">Tratamiento de datos personales (Ley 1581 de 2012)</h2>
+      <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+        Responsable: Proyecto Iwagé · Corredor Ambalá, Ibagué, Tolima · <code class="text-xs font-mono">info@iwage.co</code>.
+      </p>
+    </div>
+
+    <div class="bg-surface-raised border border-border rounded-xl overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-border bg-surface-sunken">
+            <th class="text-left px-4 py-3 font-semibold text-text-primary">Flujo en {p.brandName}</th>
+            <th class="text-left px-4 py-3 font-semibold text-text-primary">Información tratada</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border text-text-secondary">
+          {p.dataRows.map((row) => (
+            <tr>
+              <td class="px-4 py-3 font-medium text-text-primary">{row.context}</td>
+              <td class="px-4 py-3">{row.details}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-sm text-text-secondary leading-relaxed">{p.dataRetentionNote}</p>
+
+    <div class="bg-surface-raised border border-border rounded-xl p-5 text-sm text-text-secondary space-y-2">
+      <p class="font-semibold text-text-primary">Cómo ejercer tus derechos (conocer, actualizar, rectificar o suprimir)</p>
+      <p>
+        Puedes solicitar acceso, corrección o supresión de tus datos en cualquier momento escribiendo a{' '}
+        <a href="mailto:info@iwage.co" class="text-brand font-semibold hover:underline">info@iwage.co</a> o mediante{' '}
+        <a href={p.contactoHref} class="text-brand font-semibold hover:underline">el canal de contacto de {p.brandName}</a>.
+      </p>
+    </div>
+  </section>
+
+  <!-- 4. Cookies y Sesión del Portal -->
+  <section
+    id="politica-cookies"
+    data-ayuda-article
+    data-ayuda-rol={roleAttr ? 'ambos' : undefined}
+    class="scroll-mt-24 space-y-5"
+  >
+    <div class="border-b border-border pb-4">
+      <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">
+        Sesión técnica · {p.brandName}
+      </p>
+      <h2 class="text-2xl font-bold text-text-primary">Cookies y almacenamiento de sesión</h2>
+      <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+        Usamos almacenamiento local y cookies estrictamente técnicas; no utilizamos publicidad de terceros ni rastreadores intrusivos.
+      </p>
+    </div>
+
+    <div class="bg-surface-raised border border-border rounded-xl overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-border bg-surface-sunken">
+            <th class="text-left px-4 py-3 font-semibold text-text-primary">Elemento</th>
+            <th class="text-left px-4 py-3 font-semibold text-text-primary">Finalidad en {p.brandName}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border text-text-secondary">
+          <tr>
+            <td class="px-4 py-3 font-mono text-xs text-text-primary">Carrito unificado</td>
+            <td class="px-4 py-3">Conservar los ítems, fechas y datos de contacto básicos entre pantallas para que no llenes formularios repetitivos.</td>
+          </tr>
+          <tr>
+            <td class="px-4 py-3 font-mono text-xs text-text-primary">Sesión Mi Cuenta ({PORTAL_HOST})</td>
+            <td class="px-4 py-3">Mantener autenticada tu cuenta de Cliente{brand === 'gestion' || brand === 'naturaleza' ? ' o Aliado' : ''} al consultar reservas, pedidos o liquidaciones.</td>
+          </tr>
+          <tr>
+            <td class="px-4 py-3 font-mono text-xs text-text-primary">Preferencias locales</td>
+            <td class="px-4 py-3">Recordar tema visual y estado de ayudas consultadas en tu navegador.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

@@ -52,7 +52,7 @@ for (let i = startOffset; i < 14; i++) {
   data-wa={whatsapp}
 >
   <h3 class="font-bold text-[#1B4332] mb-1"><Icon name="calendar" class="w-5 h-5 inline" /> Agendar Visita</h3>
-  <p class="text-xs text-gray-400 mb-4">Visita guiada gratuita con nuestro equipo territorial.</p>
+  <p class="text-xs text-gray-400 mb-4">Esta visita gratuita es para conocer este predio específico. Si aún estás explorando la zona, puedes reservar una <a href="/naturaleza/experiencias?origen=tierras" class="font-semibold text-[#1B4332] underline underline-offset-2">experiencia guiada de pago</a>.</p>
 
   <!-- Step 1: Date -->
   <div data-step="fecha">
@@ -89,31 +89,56 @@ for (let i = startOffset; i < 14; i++) {
     </p>
   </div>
 
-  <!-- Step 3: Contact form -->
+  <!-- Step 3: Itinerary first, direct contact only on demand -->
   <div data-step="form" class="hidden">
     <div class="flex items-center justify-between mb-3">
       <p class="text-xs text-gray-500"><span class="font-bold text-[#1B4332]" data-fecha-label></span> · <span data-slot-label class="font-bold text-[#52B788]"></span></p>
       <button type="button" data-back-slots class="text-[11px] text-[#52B788] font-bold hover:underline">← Cambiar</button>
     </div>
     <div class="space-y-3">
-      <input type="text" data-nombre placeholder="Tu nombre *"
-        class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all" />
-      <input type="tel" data-telefono placeholder="WhatsApp / Teléfono *"
-        class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all" />
-      <input type="email" data-email placeholder="Email (opcional)"
-        class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all" />
-      <textarea data-notas rows="2" placeholder="¿Algo que debamos saber? (opcional)"
-        class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all resize-none"></textarea>
-      <button type="button" data-confirmar
-        class="w-full bg-[#52B788] text-[#0F120E] py-3 rounded-xl font-bold text-sm hover:bg-[#52B788]/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-        Confirmar Visita
-      </button>
       <button type="button" data-add-itinerario
-        class="w-full border border-[#52B788] text-[#1B4332] py-2.5 rounded-xl font-bold text-sm hover:bg-[#52B788]/10 transition-all">
+        class="w-full bg-[#52B788] text-[#0F120E] py-3 rounded-xl font-bold text-sm hover:bg-[#52B788]/90 transition-all">
         + Agregar al itinerario
       </button>
       <p data-itinerario-ok class="text-xs text-[#52B788] font-bold text-center hidden">✓ Agregado a tu itinerario</p>
-      <p data-form-error class="text-xs text-red-500 text-center hidden"></p>
+      <button type="button" data-ver-itinerario
+        class="hidden w-full border border-[#52B788]/50 bg-[#52B788]/10 text-[#1B4332] py-2 rounded-xl font-bold text-xs hover:bg-[#52B788]/20 transition-all">
+        Ver carrito y finalizar pedido →
+      </button>
+
+      <button type="button" data-open-directo
+        class="w-full border border-gray-200 text-gray-600 py-2.5 rounded-xl font-bold text-xs hover:border-[#52B788] hover:text-[#1B4332] transition-all">
+        Agendar visita directo (sin pasar por el carrito)
+      </button>
+
+      <div data-directo-panel class="hidden space-y-3 rounded-xl border border-[#52B788]/30 bg-[#52B788]/5 p-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-bold text-[#1B4332]">Confirmación directa (solo esta visita)</p>
+          <button type="button" data-close-directo class="text-[11px] font-semibold text-gray-500 hover:text-gray-800">
+            Ocultar
+          </button>
+        </div>
+        <input type="text" data-nombre placeholder="Tu nombre *"
+          class="w-full text-sm border border-gray-200 rounded-lg bg-white px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all" />
+        <input type="tel" data-telefono placeholder="WhatsApp / Teléfono *"
+          class="w-full text-sm border border-gray-200 rounded-lg bg-white px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all" />
+        <input type="email" data-email placeholder="Email (opcional)"
+          class="w-full text-sm border border-gray-200 rounded-lg bg-white px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all" />
+        <textarea data-notas rows="2" placeholder="¿Algo que debamos saber? (opcional)"
+          class="w-full text-sm border border-gray-200 rounded-lg bg-white px-3 py-2.5 focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788] transition-all resize-none"></textarea>
+        <div class="flex items-start gap-2.5">
+          <input type="checkbox" data-consentimiento id="visita-consentimiento" class="mt-0.5 h-4 w-4 shrink-0" />
+          <label for="visita-consentimiento" class="text-[11px] leading-relaxed text-gray-500">
+            Autorizo el tratamiento de mis datos para gestionar esta visita, según la
+            <a href="/legal/tratamiento-de-datos" target="_blank" rel="noopener" class="underline text-[#1B4332]">Política de Tratamiento de Datos</a>.
+          </label>
+        </div>
+        <button type="button" data-confirmar
+          class="w-full border border-[#1B4332] bg-white text-[#1B4332] py-2.5 rounded-xl font-bold text-sm hover:bg-[#1B4332]/5 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+          Confirmar Visita
+        </button>
+        <p data-form-error class="text-xs text-red-500 text-center hidden"></p>
+      </div>
     </div>
   </div>
 
@@ -141,6 +166,14 @@ for (let i = startOffset; i < 14; i++) {
 
 <script>
   import { addItem } from '@/lib/cart-store';
+  import { registrarEventoIwage } from '@/lib/attribution';
+  import {
+    CONTACT_EVENT,
+    getGuestContact,
+    openUnifiedCart,
+    saveGuestContact,
+    type GuestContactEventDetail,
+  } from '@/lib/guest-contact';
 
   document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('agendar-visita');
@@ -242,11 +275,53 @@ for (let i = startOffset; i < 14; i++) {
             (root.querySelector('[data-fecha-label]') as HTMLElement).textContent =
               new Date(fechaSel + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
             (root.querySelector('[data-slot-label]') as HTMLElement).textContent = slotLabel;
+            toggleDirecto(false);
             showStep('form');
           });
           grid.appendChild(b);
         });
       });
+    });
+
+    const nombreInput = root.querySelector('[data-nombre]') as HTMLInputElement | null;
+    const telInput = root.querySelector('[data-telefono]') as HTMLInputElement | null;
+    const emailInput = root.querySelector('[data-email]') as HTMLInputElement | null;
+    const openDirectoBtn = root.querySelector('[data-open-directo]') as HTMLElement | null;
+    const closeDirectoBtn = root.querySelector('[data-close-directo]') as HTMLElement | null;
+    const directoPanel = root.querySelector('[data-directo-panel]') as HTMLElement | null;
+    const verItinerarioBtn = root.querySelector('[data-ver-itinerario]') as HTMLElement | null;
+
+    function toggleDirecto(open: boolean) {
+      directoPanel?.classList.toggle('hidden', !open);
+      openDirectoBtn?.classList.toggle('hidden', open);
+    }
+
+    openDirectoBtn?.addEventListener('click', () => toggleDirecto(true));
+    closeDirectoBtn?.addEventListener('click', () => toggleDirecto(false));
+    verItinerarioBtn?.addEventListener('click', () => openUnifiedCart());
+
+    // Sincronización de contacto en sessionStorage (no vuelve a pedir datos ya escritos).
+    const initialContact = getGuestContact();
+    if (nombreInput && initialContact.nombre) nombreInput.value = initialContact.nombre;
+    if (telInput && initialContact.telefono) telInput.value = initialContact.telefono;
+    if (emailInput && initialContact.email) emailInput.value = initialContact.email;
+
+    nombreInput?.addEventListener('input', () =>
+      saveGuestContact({ nombre: nombreInput.value }, 'agendar-visita')
+    );
+    telInput?.addEventListener('input', () =>
+      saveGuestContact({ telefono: telInput.value }, 'agendar-visita')
+    );
+    emailInput?.addEventListener('input', () =>
+      saveGuestContact({ email: emailInput.value }, 'agendar-visita')
+    );
+
+    window.addEventListener(CONTACT_EVENT, (e) => {
+      const detail = (e as CustomEvent<GuestContactEventDetail>).detail;
+      if (!detail || detail.source === 'agendar-visita') return;
+      if (nombreInput && nombreInput.value !== detail.contact.nombre) nombreInput.value = detail.contact.nombre;
+      if (telInput && telInput.value !== detail.contact.telefono) telInput.value = detail.contact.telefono;
+      if (emailInput && emailInput.value !== detail.contact.email) emailInput.value = detail.contact.email;
     });
 
     // Add to unified itinerary (cart)
@@ -268,6 +343,7 @@ for (let i = startOffset; i < 14; i++) {
       });
       const okEl = root.querySelector('[data-itinerario-ok]') as HTMLElement;
       okEl?.classList.remove('hidden');
+      verItinerarioBtn?.classList.remove('hidden');
       window.setTimeout(() => okEl?.classList.add('hidden'), 2000);
     });
 
@@ -281,6 +357,7 @@ for (let i = startOffset; i < 14; i++) {
       const telefono = (root.querySelector('[data-telefono]') as HTMLInputElement).value.trim();
       const email = (root.querySelector('[data-email]') as HTMLInputElement).value.trim();
       const notas = (root.querySelector('[data-notas]') as HTMLTextAreaElement).value.trim();
+      const consentimiento = (root.querySelector('[data-consentimiento]') as HTMLInputElement).checked;
       const errorEl = root.querySelector('[data-form-error]') as HTMLElement;
       const btn = root.querySelector('[data-confirmar]') as HTMLButtonElement;
 
@@ -295,11 +372,23 @@ for (let i = startOffset; i < 14; i++) {
         errorEl.classList.remove('hidden');
         return;
       }
+      if (!consentimiento) {
+        errorEl.textContent = 'Autoriza el tratamiento de datos para gestionar la visita.';
+        errorEl.classList.remove('hidden');
+        return;
+      }
 
       btn.disabled = true;
       btn.textContent = 'Agendando...';
 
       try {
+        const origenUrl = new URL(window.location.href);
+        try {
+          const atribucion = JSON.parse(sessionStorage.getItem('iwage:attribution') || '{}') as Record<string, string>;
+          ['origen', 'ultimo_origen', 'marca_entrada', 'pagina_entrada', 'dominio_referente', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid'].forEach((key) => {
+            if (atribucion[key]) origenUrl.searchParams.set(key, atribucion[key]);
+          });
+        } catch {}
         const res = await fetch(`${reservasUrl}/api/reservas`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -308,12 +397,18 @@ for (let i = startOffset; i < 14; i++) {
             disponibilidad_id: slotId,
             cliente: { nombre, telefono, email: email || undefined, origen: 'iwage' },
             cantidad_personas: 1,
-            notas: notas ? `Visita a: ${titulo}. ${notas}` : `Visita a: ${titulo}`,
-            origen_url: window.location.href,
+            notas: [
+              `Visita a: ${titulo}`,
+              notas || undefined,
+              'La persona aceptó el tratamiento de datos para gestionar esta visita mediante el formulario web.',
+            ].filter(Boolean).join('\n'),
+            origen_url: origenUrl.toString(),
           }),
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'No se pudo agendar');
+
+        registrarEventoIwage('tierras_property_visit_created', 'tierras', 'ficha_predio');
 
         (root.querySelector('[data-codigo]') as HTMLElement).textContent = json.data?.codigo || 'CONFIRMADA';
         showStep('ok');

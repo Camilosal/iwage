@@ -66,7 +66,7 @@ const orgJsonLd = {
 // ── BreadcrumbList (auto-generated from URL path) ──
 const BRAND_LABELS: Record<string, string> = {
   meliponas: 'Meliponario', cafe: 'Café', tierras: 'Tierras',
-  naturaleza: 'Naturaleza', gestion: 'Gestión', granja: 'Granja',
+  naturaleza: 'Naturaleza', gestion: 'Alojamientos', granja: 'Granja',
 };
 const SECTION_LABELS: Record<string, string> = {
   tienda: 'Tienda', nosotros: 'Nosotros', bitacora: 'Bitácora',
@@ -234,14 +234,59 @@ if (props.article) {
     )}
   </head>
   <body class="min-h-screen flex flex-col">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:font-semibold focus:text-[#122640] focus:shadow-lg"
+    >
+      Saltar al contenido principal
+    </a>
     <BrandNavbar brand={brandConfig} />
-    <main class="flex-1">
+    <main id="main-content" class="flex-1" tabindex="-1">
       <slot />
     </main>
     <BrandFooter brand={brandConfig} />
     <ChatWidget />
     <SearchOverlay />
     <UnifiedCart client:only="react" />
+
+    <!-- Conserva atribución de primera y última entrada entre páginas del ecosistema. -->
+    <script is:inline>
+      (function () {
+        try {
+          var storageKey = 'iwage:attribution';
+          var attribution = {};
+          try { attribution = JSON.parse(sessionStorage.getItem(storageKey) || '{}'); } catch (_) {}
+          var params = new URLSearchParams(window.location.search);
+          var clean = function (value) { return value ? value.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 120) : ''; };
+          if (!attribution.marca_entrada) attribution.marca_entrada = document.documentElement.getAttribute('data-brand') || '';
+          if (!attribution.pagina_entrada) attribution.pagina_entrada = clean(window.location.pathname);
+          var origenActual = clean(params.get('origen') || '');
+          if (origenActual) {
+            if (!attribution.origen) attribution.origen = origenActual;
+            attribution.ultimo_origen = origenActual;
+          }
+          ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid'].forEach(function (key) {
+            var value = clean(params.get(key) || '');
+            if (value && !attribution[key]) attribution[key] = value;
+          });
+          if (!attribution.origen && (attribution.utm_source || params.has('gclid') || params.has('fbclid'))) {
+            attribution.origen = 'publicidad';
+            attribution.ultimo_origen = 'publicidad';
+          }
+          if (!attribution.dominio_referente && document.referrer) {
+            try {
+              var referrer = new URL(document.referrer);
+              if (referrer.hostname && referrer.hostname !== window.location.hostname) {
+                attribution.dominio_referente = clean(referrer.hostname);
+                if (!attribution.origen) attribution.origen = 'externo';
+                if (!attribution.ultimo_origen) attribution.ultimo_origen = 'externo';
+              }
+            } catch (_) {}
+          }
+          sessionStorage.setItem(storageKey, JSON.stringify(attribution));
+        } catch (_) {}
+      })();
+    </script>
 
     <script>
       import { addItem } from '@/lib/cart-store';
@@ -287,8 +332,10 @@ if (props.article) {
         <script src={SWETRIX.scriptSrc} defer></script>
         <script is:inline define:vars={{ projectId: SWETRIX.projectId, apiURL: SWETRIX.apiURL }}>
           document.addEventListener('DOMContentLoaded', function() {
-            swetrix.init(projectId, { apiURL: apiURL })
-            swetrix.trackViews()
+            if (typeof window.swetrix !== 'undefined') {
+              window.swetrix.init(projectId, { apiURL: apiURL })
+              window.swetrix.trackViews()
+            }
           })
         </script>
         <noscript>

@@ -150,8 +150,10 @@ const { title, description } = Astro.props;
         <script src={SWETRIX.scriptSrc} defer></script>
         <script is:inline define:vars={{ projectId: SWETRIX.projectId, apiURL: SWETRIX.apiURL }}>
           document.addEventListener('DOMContentLoaded', function() {
-            swetrix.init(projectId, { apiURL: apiURL })
-            swetrix.trackViews()
+            if (typeof window.swetrix !== 'undefined') {
+              window.swetrix.init(projectId, { apiURL: apiURL })
+              window.swetrix.trackViews()
+            }
           })
         </script>
         <noscript>

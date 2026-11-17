@@ -2,11 +2,20 @@
 export const prerender = true;
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
+import { PERFILES_COMPRADOR } from '@/lib/tierras';
 
-const INTERESES = [{"value": "comprar", "label": "Comprar propiedad", "link": "/tierras/propiedades"}, {"value": "vender", "label": "Vender propiedad", "link": "/tierras/vender"}, {"value": "vap", "label": "Verificación VAP", "link": "/tierras/protocolo-vap"}, {"value": "herramientas", "label": "Herramientas / Lab", "link": "/tierras/lab"}, {"value": "otro", "label": "Otro", "link": "/tierras/ayuda"}];
+const INTERESES = [{"value": "comprar", "label": "Comprar propiedad", "link": "/tierras/propiedades"}, {"value": "arrendar", "label": "Arrendar propiedad", "link": "/tierras/propiedades?operacion=arriendo"}, {"value": "vender", "label": "Vender propiedad", "link": "/tierras/vender"}, {"value": "vap", "label": "Verificación VAP", "link": "/tierras/protocolo-vap"}, {"value": "herramientas", "label": "Herramientas / Lab", "link": "/tierras/lab"}, {"value": "otro", "label": "Otro", "link": "/tierras/ayuda"}];
+const profileLabels = Object.fromEntries(PERFILES_COMPRADOR.map((profile) => [profile.id, profile.label]));
+const decisionMoments = [
+  { value: 'explorando', label: 'Estoy conociendo el territorio' },
+  { value: 'definiendo', label: 'Estoy definiendo el uso y mis criterios' },
+  { value: 'comparando', label: 'Estoy comparando predios y escenarios' },
+  { value: 'listo_para_visitar', label: 'Quiero revisar o visitar un predio concreto' },
+  { value: 'sin_fecha', label: 'Estoy explorando, todavía sin fecha' },
+];
 ---
 
-<BrandLayout brand="tierras" title="Contacto · Iwagé Tierras" description="Contáctanos por WhatsApp, email o formulario. Respondemos en minutos durante horario de oficina.">
+  <BrandLayout brand="tierras" title="Contacto · Iwagé Tierras" description="Cuéntanos si buscas comprar, arrendar o vender una propiedad rural, o si necesitas información sobre la revisión VAP.">
   <!-- Hero -->
   <section class="bg-surface pt-12 pb-8">
     <div class="max-w-5xl mx-auto px-6">
@@ -14,7 +23,7 @@ const INTERESES = [{"value": "comprar", "label": "Comprar propiedad", "link": "/
       <h1 class="text-3xl md:text-4xl font-serif text-text-primary mb-4">
         ¿En qué podemos <span class="italic text-brand">ayudarte</span>?
       </h1>
-      <p class="text-text-secondary max-w-xl">Estamos disponibles por múltiples canales. Cuéntanos qué necesitas: comprar, vender o verificar una propiedad rural.</p>
+      <p class="text-text-secondary max-w-xl">Cuéntanos qué buscas y en qué momento estás. Así podemos relacionar tu uso, escenario y horizonte con la información disponible del territorio y de cada predio.</p>
     </div>
   </section>
 
@@ -22,7 +31,7 @@ const INTERESES = [{"value": "comprar", "label": "Comprar propiedad", "link": "/
     <div class="grid lg:grid-cols-2 gap-16">
       <!-- Contact Form -->
       <div>
-        <form id="contact-form" class="space-y-5">
+        <form id="contact-form" class="space-y-5" data-profile-labels={JSON.stringify(profileLabels)}>
           <div class="grid sm:grid-cols-2 gap-4">
             <div>
               <label for="nombre" class="block text-sm font-medium text-text-secondary mb-2">Nombre *</label>
@@ -46,11 +55,57 @@ const INTERESES = [{"value": "comprar", "label": "Comprar propiedad", "link": "/
               ))}
             </select>
           </div>
+          <div id="property-request-wrap" class="hidden">
+            <p id="property-context" class="mb-3 rounded-xl border border-[#52B788]/20 bg-[#52B788]/5 px-4 py-3 text-sm text-[#1B4332]" aria-live="polite"></p>
+            <label for="accion_propiedad" class="block text-sm font-medium text-text-secondary mb-2">¿Qué necesitas sobre este predio?</label>
+            <select id="accion_propiedad" name="accion_propiedad" class="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm text-text-secondary focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand">
+              <option value="informacion">Ampliar información</option>
+              <option value="documentos">Consultar documentos o datos pendientes</option>
+              <option value="negociacion">Conversar una posible oferta, sin compromiso</option>
+            </select>
+          </div>
+          <div id="buyer-context-wrap" class="hidden space-y-4 rounded-xl border border-border bg-surface-raised p-4">
+            <p class="text-xs text-text-secondary">Esta información nos ayuda a responder según tu momento. Puedes dejarla sin definir y precisarla después.</p>
+            <div>
+              <label for="perfil_comprador" class="block text-sm font-medium text-text-secondary mb-2">¿Qué uso imaginas para el predio?</label>
+              <select id="perfil_comprador" name="perfil_comprador" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-secondary focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand">
+                <option value="">Aún no lo tengo definido</option>
+                {PERFILES_COMPRADOR.map((profile) => <option value={profile.id}>{profile.label}</option>)}
+              </select>
+              <p id="profile-context" class="hidden mt-2 rounded-xl border border-[#52B788]/20 bg-[#52B788]/5 px-4 py-3 text-sm text-[#1B4332]" aria-live="polite"></p>
+            </div>
+            <div>
+              <label for="momento_decision" class="block text-sm font-medium text-text-secondary mb-2">¿En qué momento estás?</label>
+              <select id="momento_decision" name="momento_decision" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-secondary focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand">
+                <option value="">Prefiero contarlo en el mensaje</option>
+                {decisionMoments.map((moment) => <option value={moment.value}>{moment.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label for="escenario_uso" class="block text-sm font-medium text-text-secondary mb-2">¿Qué escenario te gustaría evaluar?</label>
+              <input type="text" id="escenario_uso" name="escenario_uso" maxlength="500" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Por ejemplo, vivir, producir, recibir visitantes o combinar usos" />
+            </div>
+          </div>
           <div>
-            <label for="mensaje" class="block text-sm font-medium text-text-secondary mb-2">Mensaje</label>
-            <textarea id="mensaje" name="mensaje" rows="4" class="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand resize-none" placeholder="Cuéntanos más..."></textarea>
+            <label for="mensaje" class="block text-sm font-medium text-text-secondary mb-2">¿Qué necesitas confirmar?</label>
+            <textarea id="mensaje" name="mensaje" rows="4" class="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand resize-none" placeholder="Comparte cualquier condición, duda o escenario que te ayude a decidir."></textarea>
           </div>
           <input type="hidden" name="marca" value="tierras" />
+          <input type="hidden" name="referencia_tipo" id="referencia_tipo" />
+          <input type="hidden" name="referencia_slug" id="referencia_slug" />
+          <input type="hidden" name="referencia_titulo" id="referencia_titulo" />
+          <input type="hidden" name="origen" id="origen" />
+          <input type="hidden" name="ultimo_origen" id="ultimo_origen" />
+          <input type="hidden" name="marca_entrada" id="marca_entrada" />
+          <input type="hidden" name="pagina_entrada" id="pagina_entrada" />
+          <input type="hidden" name="dominio_referente" id="dominio_referente" />
+          <input type="hidden" name="utm_source" id="utm_source" />
+          <input type="hidden" name="utm_medium" id="utm_medium" />
+          <input type="hidden" name="utm_campaign" id="utm_campaign" />
+          <input type="hidden" name="utm_content" id="utm_content" />
+          <input type="hidden" name="utm_term" id="utm_term" />
+          <input type="hidden" name="gclid" id="gclid" />
+          <input type="hidden" name="fbclid" id="fbclid" />
           <div class="flex items-start gap-3">
             <input type="checkbox" id="acepta_datos" name="acepta_datos" value="si" required class="mt-1 h-4 w-4 shrink-0" />
             <label for="acepta_datos" class="text-xs text-text-secondary leading-relaxed">
@@ -74,14 +129,14 @@ const INTERESES = [{"value": "comprar", "label": "Comprar propiedad", "link": "/
               <span class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-lg group-hover:scale-110 transition-transform"><Icon name="message-circle" class="w-5 h-5 text-green-600" /></span>
               <div>
                 <p class="text-sm font-medium text-text-primary">WhatsApp</p>
-                <p class="text-xs text-text-muted">Respuesta en &lt; 2h (horario laboral)</p>
+                <p class="text-xs text-text-muted">Escríbenos para iniciar una conversación</p>
               </div>
             </a>
             <a href="mailto:info@iwage.co" class="flex items-center gap-4 group">
               <span class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-lg group-hover:scale-110 transition-transform"><Icon name="mail" class="w-5 h-5 text-blue-600" /></span>
               <div>
                 <p class="text-sm font-medium text-text-primary">Email</p>
-                <p class="text-xs text-text-muted">info@iwage.co · Respuesta en 24h</p>
+                <p class="text-xs text-text-muted">info@iwage.co</p>
               </div>
             </a>
             <div class="flex items-center gap-4">
@@ -105,8 +160,8 @@ const INTERESES = [{"value": "comprar", "label": "Comprar propiedad", "link": "/
 
         <div class="bg-brand/5 rounded-2xl border border-brand/10 p-6">
           <p class="text-sm text-text-secondary leading-relaxed">
-            <span class="font-semibold text-text-primary">⏱️ Tiempos de respuesta:</span><br/>
-            WhatsApp: &lt; 2 horas · Formulario: &lt; 24 horas · Email: &lt; 48 horas
+            <span class="font-semibold text-text-primary">¿Qué sigue?</span><br/>
+            Revisaremos tu consulta y te indicaremos el siguiente paso según se trate de compra, venta o revisión de un predio.
           </p>
         </div>
       </div>
@@ -115,8 +170,86 @@ const INTERESES = [{"value": "comprar", "label": "Comprar propiedad", "link": "/
 </BrandLayout>
 
 <script>
+  import { registrarEventoIwage } from '@/lib/attribution';
+
   const form = document.getElementById('contact-form') as HTMLFormElement;
   const status = document.getElementById('form-status') as HTMLElement;
+  const interest = document.getElementById('interes') as HTMLSelectElement;
+  const buyerContextWrap = document.getElementById('buyer-context-wrap') as HTMLElement;
+  const params = new URLSearchParams(window.location.search);
+  let attribution: Record<string, string> = {};
+  try {
+    attribution = JSON.parse(sessionStorage.getItem('iwage:attribution') || '{}') as Record<string, string>;
+  } catch {
+    attribution = {};
+  }
+  const attributionKeys = ['origen', 'ultimo_origen', 'marca_entrada', 'pagina_entrada', 'dominio_referente', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid'];
+  attributionKeys.forEach((key) => {
+    const field = document.getElementById(key) as HTMLInputElement | null;
+    if (field) field.value = attribution[key] || params.get(key) || '';
+  });
+
+  const requestedInterest = params.get('interes');
+  if (requestedInterest && [...interest.options].some((option) => option.value === requestedInterest)) {
+    interest.value = requestedInterest;
+  }
+
+  const referenceType = document.getElementById('referencia_tipo') as HTMLInputElement;
+  const referenceSlug = document.getElementById('referencia_slug') as HTMLInputElement;
+  const referenceTitle = document.getElementById('referencia_titulo') as HTMLInputElement;
+  const propertyRequestWrap = document.getElementById('property-request-wrap') as HTMLElement;
+  const propertyContext = document.getElementById('property-context') as HTMLElement;
+  const propertyAction = document.getElementById('accion_propiedad') as HTMLSelectElement;
+  const profileContext = document.getElementById('profile-context') as HTMLElement;
+  const buyerProfile = document.getElementById('perfil_comprador') as HTMLSelectElement;
+  const momentDecision = document.getElementById('momento_decision') as HTMLSelectElement;
+  const profileLabels = JSON.parse(form?.dataset.profileLabels || '{}') as Record<string, string>;
+  const requestedReferenceType = params.get('referencia_tipo');
+  const requestedReferenceSlug = params.get('referencia_slug');
+  const requestedReferenceTitle = params.get('referencia_titulo');
+  const requestedPropertyOperation = params.get('referencia_operacion');
+  if (requestedReferenceType === 'propiedad' && requestedReferenceSlug && /^[a-z0-9][a-z0-9-]{0,119}$/.test(requestedReferenceSlug)) {
+    referenceType.value = 'propiedad';
+    referenceSlug.value = requestedReferenceSlug;
+    referenceTitle.value = requestedReferenceTitle?.slice(0, 180) || '';
+    propertyContext.textContent = requestedReferenceTitle
+      ? `Tu consulta quedará asociada al predio “${requestedReferenceTitle}”. La disponibilidad puede cambiar y se confirmará al responderte.`
+      : 'Tu consulta quedará asociada al predio seleccionado. La disponibilidad se confirmará al responderte.';
+    propertyRequestWrap.classList.remove('hidden');
+    if (requestedPropertyOperation === 'arriendo') {
+      const negotiationOption = [...propertyAction.options].find((option) => option.value === 'negociacion');
+      if (negotiationOption) negotiationOption.textContent = 'Conversar condiciones de arriendo, sin compromiso';
+    }
+    const requestedAction = params.get('accion');
+    if (requestedAction && [...propertyAction.options].some((option) => option.value === requestedAction)) {
+      propertyAction.value = requestedAction;
+    }
+  }
+  const requestedProfile = params.get('perfil');
+  if (requestedProfile && Object.hasOwn(profileLabels, requestedProfile)) {
+    buyerProfile.value = requestedProfile;
+    profileContext.textContent = `Anotaremos que buscas un predio para “${profileLabels[requestedProfile]}” y usaremos ese contexto al responderte.`;
+    profileContext.classList.remove('hidden');
+  }
+
+  const syncInterestContext = () => {
+    const isLandSearch = interest.value === 'comprar' || interest.value === 'arrendar';
+    buyerContextWrap.classList.toggle('hidden', !isLandSearch);
+  };
+  const syncBuyerProfile = () => {
+    const label = profileLabels[buyerProfile.value];
+    profileContext.textContent = label
+      ? `Usaremos “${label}” como punto de partida. Cada predio requiere una revisión propia.`
+      : '';
+    profileContext.classList.toggle('hidden', !label);
+  };
+  syncInterestContext();
+  interest.addEventListener('change', syncInterestContext);
+  buyerProfile.addEventListener('change', syncBuyerProfile);
+  form?.addEventListener('reset', () => setTimeout(() => {
+    syncInterestContext();
+    syncBuyerProfile();
+  }, 0));
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -126,6 +259,7 @@ const INTERESES = [{"value": "comprar", "label": "Comprar propiedad", "link": "/
 
     try {
       const data = new FormData(form);
+      if (referenceType.value === 'propiedad') data.set('accion_propiedad', propertyAction.value);
       const res = await fetch('/api/contacto', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -133,8 +267,14 @@ const INTERESES = [{"value": "comprar", "label": "Comprar propiedad", "link": "/
       });
       const result = await res.json();
       if (res.ok) {
-        status.textContent = '¡Mensaje enviado! Te contactaremos pronto.';
+        status.textContent = 'Tu solicitud fue recibida. Revisaremos la información y te responderemos por el canal indicado.';
         status.className = 'text-sm text-center text-brand';
+        registrarEventoIwage('tierras_lead_created', 'tierras', referenceType.value === 'propiedad' ? 'ficha_predio' : buyerProfile.value ? 'perfil_uso' : 'contacto_general', {
+          interes: interest.value,
+          accion: referenceType.value === 'propiedad' ? propertyAction.value : '',
+          perfil_uso: buyerProfile.value,
+          momento_decision: momentDecision.value,
+        });
         form.reset();
       } else {
         status.textContent = result.error || 'Error al enviar. Intenta de nuevo.';

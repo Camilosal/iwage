@@ -1,0 +1,109 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+import type { RecursoSeccion } from '@/data/gestion-recursos';
+
+interface Props {
+  secciones: RecursoSeccion[];
+  accentTone?: 'guest' | 'owner';
+}
+
+const { secciones, accentTone = 'guest' } = Astro.props;
+
+const badgeStyles: Record<string, string> = {
+  Guía: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  Clasificación: 'bg-sky-50 text-sky-800 border-sky-200',
+  Documentación: 'bg-amber-50 text-amber-800 border-amber-200',
+  Legal: 'bg-slate-100 text-slate-700 border-slate-200',
+  Portal: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+  FAQ: 'bg-teal-50 text-teal-800 border-teal-200',
+};
+---
+
+<div class="space-y-12" data-recursos-directorio>
+  {secciones.map((sec) => (
+    <section id={sec.id} class="scroll-mt-24" data-recurso-seccion>
+      <div class="flex items-start gap-3 mb-5">
+        <div
+          class:list={[
+            'w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
+            accentTone === 'owner'
+              ? 'bg-[#1e3a5f] text-[#52B788]'
+              : 'bg-[#52B788]/15 text-[#1e3a5f]',
+          ]}
+        >
+          <Icon name={sec.icon} class="w-5 h-5" />
+        </div>
+        <div>
+          <h2 class="text-xl sm:text-2xl font-semibold text-[#122640]">{sec.titulo}</h2>
+          <p class="text-sm text-gray-600 mt-1">{sec.subtitulo}</p>
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        {sec.items.map((item) => (
+          <a
+            href={item.href}
+            data-recurso-card
+            data-recurso-text={`${item.titulo} ${item.desc} ${item.etiqueta} ${sec.titulo}`.toLowerCase()}
+            class="group flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-5 hover:border-[#52B788] hover:shadow-md transition-all"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="w-9 h-9 rounded-xl bg-[#f8f9fb] border border-gray-100 flex items-center justify-center text-[#1e3a5f] group-hover:text-[#52B788] transition-colors">
+                  <Icon name={item.icon} class="w-4 h-4" />
+                </span>
+                <span class={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${badgeStyles[item.etiqueta] || 'bg-gray-100 text-gray-700 border-gray-200'}`}>
+                  {item.etiqueta}
+                </span>
+              </div>
+              <h3 class="text-base font-bold text-[#122640] group-hover:text-[#1e3a5f] transition-colors">
+                {item.titulo}
+              </h3>
+              <p class="text-sm text-gray-600 leading-relaxed mt-1.5">{item.desc}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs font-semibold text-[#2d5a8f] group-hover:text-[#52B788]">
+              <span>Consultar recurso</span>
+              <Icon name="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  <div data-recurso-empty class="hidden rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center">
+    <p class="text-sm font-semibold text-[#122640]">No hay recursos que coincidan con tu búsqueda.</p>
+    <p class="text-xs text-gray-500 mt-1">Prueba con palabras clave como «reservas», «reglas», «señales», «alianzas» o «cancelaciones».</p>
+  </div>
+</div>
+
+<script>
+  const input = document.querySelector('[data-recurso-search]') as HTMLInputElement | null;
+  const cards = Array.from(document.querySelectorAll('[data-recurso-card]')) as HTMLElement[];
+  const sections = Array.from(document.querySelectorAll('[data-recurso-seccion]')) as HTMLElement[];
+  const empty = document.querySelector('[data-recurso-empty]') as HTMLElement | null;
+
+  function filtrar() {
+    const q = (input?.value || '').toLowerCase().trim();
+    let totalVisibles = 0;
+
+    sections.forEach((sec) => {
+      const secCards = Array.from(sec.querySelectorAll('[data-recurso-card]')) as HTMLElement[];
+      let visiblesEnSec = 0;
+      secCards.forEach((card) => {
+        const txt = card.dataset.recursoText || '';
+        const match = !q || txt.includes(q);
+        card.classList.toggle('hidden', !match);
+        if (match) {
+          visiblesEnSec++;
+          totalVisibles++;
+        }
+      });
+      sec.classList.toggle('hidden', visiblesEnSec === 0);
+    });
+
+    empty?.classList.toggle('hidden', totalVisibles > 0);
+  }
+
+  input?.addEventListener('input', filtrar);
+</script>

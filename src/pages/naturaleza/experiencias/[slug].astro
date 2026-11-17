@@ -7,8 +7,13 @@ import { tipoAlojamientoInfo } from '@/lib/gestion';
 import { getBrand } from '@/config/brands';
 import BookingWidget from '@/components/reservas/BookingWidget';
 import ComplementosSection from '@/components/shared/ComplementosSection.astro';
+import ExperienciasMap from '@/components/naturaleza/ExperienciasMap.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
+import GaleriaRecorrido from '@/components/gestion/GaleriaRecorrido';
+import GaleriaHeroVacio from '@/components/shared/GaleriaHeroVacio.astro';
+import { construirGaleriaCategorizada, extraerMediosNoImagen } from '@/lib/gestion-galeria';
 import { proveedorSlug } from '@/lib/cafe';
+import { paquetesUpsellPublicables } from '@/lib/paquetes-publicables.mjs';
 
 const { slug } = Astro.params;
 const exp = await getExperienciaBySlug(slug!);
@@ -18,8 +23,16 @@ if (!exp) {
 }
 
 const diff = dificultadInfo(exp.nivel_dificultad);
+const paquetesUpsell = paquetesUpsellPublicables(exp.paquetes_upsell);
 const heroImg = experienciaImagen(exp);
 const galeriaItems = experienciaGaleria(exp);
+const galeriaCategorizada = construirGaleriaCategorizada({
+  ambito: 'experiencia',
+  titulo: exp.titulo,
+  imagen_principal: heroImg,
+  galeria: galeriaItems,
+});
+const mediosAudiovisuales = extraerMediosNoImagen(galeriaItems);
 const safety = exp.safety_content || { title: 'Tranquilidad total en la montaña', description: 'Guías locales certificados, póliza de asistencia y rutas exploradas previamente.', features: ['Seguro contra accidentes', 'Guías certificados', 'Rutas exploradas previamente'] };
 
 // Primary host (first linked anfitrion)
@@ -99,33 +112,99 @@ const jsonLd = {
 <BrandLayout brand="naturaleza" title={exp.seo_titulo || `${exp.titulo} · Iwagé Naturaleza`} description={exp.seo_descripcion || exp.resumen || ''}>
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-  <!-- Hero -->
-  <section class="relative min-h-[60vh] flex items-end overflow-hidden bg-[#0e1a08]">
-    {heroImg ? (
-      <img src={heroImg.url} alt={heroImg.alt || exp.titulo} class="absolute inset-0 w-full h-full object-cover opacity-50" loading="eager" />
-    ) : (
-      <div class="absolute inset-0 flex items-center justify-center" role="img" aria-label={`Sin foto de ${exp.titulo}`}>
-        <Icon name="mountain" class="w-40 h-40 text-white/10" />
-      </div>
-    )}
-    <div class="absolute inset-0 bg-gradient-to-t from-[#0e1a08] via-transparent to-[#0e1a08]/30"></div>
-    <div class="relative z-10 w-full max-w-6xl mx-auto px-4 pb-12">
-      <div class="flex flex-wrap items-center gap-3 mb-4">
-        <span class="px-3 py-1 rounded-full bg-[#4a7c23]/90 text-white text-[10px] font-bold uppercase tracking-wider">{exp.categoria}</span>
-        <span class="px-3 py-1 rounded-full bg-white/10 text-white/80 text-[10px] font-medium">{diff.label}</span>
-        {exp.tipo_propiedad === 'iwage-managed' && <span class="px-3 py-1 rounded-full bg-[#d4920a]/90 text-white text-[10px] font-bold uppercase">Iwagé Gestionada</span>}
-      </div>
-      <h1 class="text-4xl lg:text-6xl font-light text-white mb-4">{exp.titulo}</h1>
-      <p class="text-lg text-white/70 max-w-2xl">{exp.resumen}</p>
+  <!-- Breadcrumb -->
+  <div class="bg-white border-b border-gray-100 py-2.5 px-4">
+    <div class="max-w-6xl mx-auto flex items-center gap-2 text-xs text-gray-400">
+      <a href="/naturaleza/" class="hover:text-[#4a7c23]">Naturaleza</a>
+      <span>/</span>
+      <a href="/naturaleza/experiencias" class="hover:text-[#4a7c23]">Experiencias</a>
+      <span>/</span>
+      <span class="text-[#1a3009] font-medium truncate">{exp.titulo}</span>
+    </div>
+  </div>
 
-      <!-- Quick Facts -->
-      <div class="flex flex-wrap gap-6 mt-8 text-sm text-white/80">
-        {exp.duracion && <span class="inline-flex items-center gap-1"><Icon name="timer" class="w-4 h-4" /> {exp.duracion}</span>}
-        {exp.ubicacion && <span class="inline-flex items-center gap-1"><Icon name="map-pin" class="w-4 h-4" /> {exp.ubicacion}</span>}
-        {exp.tiempo_desde_ciudad && <span class="inline-flex items-center gap-1"><Icon name="car" class="w-4 h-4" /> {exp.tiempo_desde_ciudad} desde {exp.ciudad_referencia || 'Ibagué'}</span>}
-        <span class="inline-flex items-center gap-1"><Icon name="users" class="w-4 h-4" /> {exp.cupo_maximo_desc || '6-8 personas'}</span>
-        {exp.precio_desde && <span class="font-bold text-[#d4920a]">{formatPrecioCOP(exp.precio_desde)}</span>}
+  <!-- Encabezado Editorial y Galería Interactiva -->
+  <section id="fotos" class="bg-[#0e1a08] text-white">
+    <div class="max-w-6xl mx-auto px-4 pt-6 pb-8">
+      <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8BC34A] mb-2">
+        {exp.categoria}
+        {exp.ubicacion ? ` · ${exp.ubicacion}` : ''}
+        {exp.tiempo_desde_ciudad ? ` · ${exp.tiempo_desde_ciudad} desde ${exp.ciudad_referencia || 'Ibagué'}` : ''}
+      </p>
+
+      <h1 class="text-3xl lg:text-4xl font-light text-white mb-2">{exp.titulo}</h1>
+      {exp.resumen && (
+        <p class="text-sm text-white/75 max-w-3xl mb-4 leading-relaxed">{exp.resumen}</p>
+      )}
+
+      <p class="text-sm text-white/80 flex flex-wrap items-center gap-x-2 gap-y-1 mb-4">
+        {exp.duracion && <span>{exp.duracion}</span>}
+        {exp.duracion && <span>·</span>}
+        <span>Dificultad {diff.label}</span>
+        <span>·</span>
+        <span>{exp.cupo_maximo_desc || '6-8 personas'}</span>
+        {exp.distancia_km && (
+          <>
+            <span>·</span>
+            <span>A {exp.distancia_km} de {exp.ciudad_referencia || 'Ibagué'}</span>
+          </>
+        )}
+        <span>·</span>
+        <span class="font-semibold text-[#d4920a]">
+          {exp.precio_desde ? `Desde ${formatPrecioCOP(exp.precio_desde)} por persona` : 'Precio a consultar'}
+        </span>
+      </p>
+
+      <div class="flex flex-wrap items-center gap-2 mb-5">
+        <span class="inline-flex items-center rounded-full bg-[#4a7c23]/30 border border-[#8BC34A]/35 px-3 py-1 text-xs font-medium text-[#d4efae]">
+          {exp.categoria}
+        </span>
+        <span class="inline-flex items-center rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium text-white/90">
+          {diff.label}
+        </span>
+        {exp.tipo_propiedad === 'iwage-managed' && (
+          <span class="inline-flex items-center rounded-full bg-[#d4920a] px-3 py-1 text-xs font-bold text-white">
+            Iwagé Gestionada
+          </span>
+        )}
+        {exp.es_destacado && (
+          <span class="inline-flex items-center gap-1 rounded-full bg-[#d4920a]/25 border border-[#d4920a]/45 px-3 py-1 text-xs font-semibold text-[#f3cb6a]">
+            <Icon name="star" class="w-3 h-3" /> Destacada
+          </span>
+        )}
+        {exp.ofrece_transporte && (
+          <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-medium text-emerald-200">
+            <Icon name="car" class="w-3.5 h-3.5" /> Transporte incluido
+          </span>
+        )}
       </div>
+
+      {galeriaCategorizada.fotos.length > 0 ? (
+        <GaleriaRecorrido
+          client:load
+          ambito="experiencia"
+          slug={exp.slug}
+          titulo={exp.titulo}
+          fotos={galeriaCategorizada.fotos}
+          categorias={galeriaCategorizada.categorias}
+          tipoLabel={exp.categoria}
+          tipoColor="#4a7c23"
+          videoUrl={exp.video_url}
+          tour360Url={exp.tour_360_url}
+          droneUrl={exp.link_drone}
+        />
+      ) : (
+        <GaleriaHeroVacio
+          iconName="mountain"
+          tipoLabel={exp.categoria}
+          tipoColor="#4a7c23"
+          accentBgClass="bg-[#16270e]/70"
+          mensaje="Galería en territorio próximamente · Explora el itinerario sensorial y los saberes locales abajo."
+          videoUrl={exp.video_url}
+          tour360Url={exp.tour_360_url}
+          droneUrl={exp.link_drone}
+        />
+      )}
     </div>
   </section>
 
@@ -223,43 +302,55 @@ const jsonLd = {
         </section>
       )}
 
-      <!-- How to Get There -->
-      {(exp.tiempo_desde_ciudad || exp.estado_via || exp.ofrece_transporte) && (
-        <section class="p-6 rounded-2xl bg-white border border-gray-100">
-          <div class="flex items-center gap-2 mb-4">
-            <Icon name="car" class="w-5 h-5 text-[#2d5016]" />
-            <h2 class="text-lg font-semibold text-[#1a3009]">Cómo llegar</h2>
-          </div>
-          <div class="grid sm:grid-cols-3 gap-4 mb-4">
-            {exp.tiempo_desde_ciudad && (
-              <div class="text-center p-3 rounded-xl bg-[#f8faf5]">
-                <p class="text-lg font-bold text-[#2d5016]">{exp.tiempo_desde_ciudad}</p>
-                <p class="text-[10px] text-gray-500 uppercase font-bold">Desde {exp.ciudad_referencia || 'Ibagué'}</p>
-              </div>
-            )}
-            {exp.estado_via && (
-              <div class="text-center p-3 rounded-xl bg-[#f8faf5]">
-                <p class="text-lg font-bold text-[#2d5016] capitalize">{exp.estado_via}</p>
-                <p class="text-[10px] text-gray-500 uppercase font-bold">Estado de la vía</p>
-              </div>
-            )}
-            {exp.ofrece_transporte && (
-              <div class="text-center p-3 rounded-xl bg-[#f8faf5]">
-                <p class="text-lg font-bold text-green-600">✓ Incluido</p>
-                <p class="text-[10px] text-gray-500 uppercase font-bold">Transporte</p>
-              </div>
+      <!-- How to Get There & Location Map -->
+      {(exp.tiempo_desde_ciudad || exp.estado_via || exp.ofrece_transporte || (exp.ubicacion_latitud && exp.ubicacion_longitud)) && (
+        <section class="p-6 rounded-2xl bg-white border border-gray-100 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <Icon name="car" class="w-5 h-5 text-[#2d5016]" />
+              <h2 class="text-lg font-semibold text-[#1a3009]">Cómo llegar y ubicación</h2>
+            </div>
+            {(exp.ciudad_referencia || exp.ubicacion) && (
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#2d5016] bg-[#eef2e8] px-3 py-1 rounded-full">
+                {exp.ciudad_referencia || exp.ubicacion}
+              </span>
             )}
           </div>
+          {exp.ubicacion_latitud && exp.ubicacion_longitud && (
+            <ExperienciasMap experiencias={[exp]} mode="detail" mapId="exp-ficha-map" heightClass="h-[280px] sm:h-[320px]" />
+          )}
+          {(exp.tiempo_desde_ciudad || exp.estado_via || exp.ofrece_transporte) && (
+            <div class="grid sm:grid-cols-3 gap-4">
+              {exp.tiempo_desde_ciudad && (
+                <div class="text-center p-3 rounded-xl bg-[#f8faf5]">
+                  <p class="text-lg font-bold text-[#2d5016]">{exp.tiempo_desde_ciudad}</p>
+                  <p class="text-[10px] text-gray-500 uppercase font-bold">Desde {exp.ciudad_referencia || 'Ibagué'}</p>
+                </div>
+              )}
+              {exp.estado_via && (
+                <div class="text-center p-3 rounded-xl bg-[#f8faf5]">
+                  <p class="text-lg font-bold text-[#2d5016] capitalize">{exp.estado_via}</p>
+                  <p class="text-[10px] text-gray-500 uppercase font-bold">Estado de la vía</p>
+                </div>
+              )}
+              {exp.ofrece_transporte && (
+                <div class="text-center p-3 rounded-xl bg-[#f8faf5]">
+                  <p class="text-lg font-bold text-green-600">✓ Incluido</p>
+                  <p class="text-[10px] text-gray-500 uppercase font-bold">Transporte</p>
+                </div>
+              )}
+            </div>
+          )}
           {exp.distancia_km && (
             <p class="text-sm text-gray-600 inline-flex items-center gap-1"><Icon name="ruler" class="w-4 h-4" /> A {exp.distancia_km} de {exp.ciudad_referencia || 'Ibagué'}</p>
           )}
         </section>
       )}
 
-      <!-- Gallery: la única galería del sitio, con el mismo lightbox que las demás fichas -->
-      {galeriaItems.length > 0 && (
+      <!-- Contenido audiovisual embebido/video propio via MediaGallery -->
+      {mediosAudiovisuales.length > 0 && (
         <section>
-          <MediaGallery items={galeriaItems} title="Galería" columns={3} />
+          <MediaGallery items={mediosAudiovisuales} title="Video y recorrido audiovisual" columns={3} />
         </section>
       )}
 
@@ -587,7 +678,7 @@ const jsonLd = {
           </summary>
           <div class="px-6 lg:px-8 pb-6 lg:pb-8 border-t border-[#4a7c23]/10 pt-6">
             <p class="text-sm text-gray-600 max-w-2xl mb-6">
-              Tu anfitrión es el embajador que te abre la puerta: te conecta con alojamientos para prolongar tu estadía, con predios en venta auditados por Iwagé Tierras y con la administración de Iwagé Gestión para que la tierra que te enamoró siga viva y productiva.
+              Tu anfitrión puede orientarte hacia alojamientos para prolongar tu estadía, predios publicados por Iwagé Tierras y servicios de Iwagé Alojamientos. Si una opción inmobiliaria despierta tu interés, revisa su ficha y verifica sus condiciones por separado.
             </p>
 
             {/* Alojamientos recomendados: quédate a dormir cerca de la ruta */}
@@ -640,7 +731,7 @@ const jsonLd = {
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Properties for sale (Tierras) */}
               {exp.propiedades?.map((prop) => (
-                <a href={`/tierras/propiedades/${prop.slug}`} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#1B4332]/30 hover:shadow-md transition-all">
+                <a href={`/tierras/propiedades/${prop.slug}?origen=naturaleza`} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#1B4332]/30 hover:shadow-md transition-all">
                   <div class="flex items-center gap-2 mb-2">
                     <span class="text-lg"><Icon name="home" class="w-5 h-5 text-[#1B4332]" /></span>
                     <span class="text-[9px] font-bold uppercase tracking-wider text-[#1B4332] bg-[#1B4332]/5 px-2 py-0.5 rounded-full">En venta · Tierras</span>
@@ -656,7 +747,7 @@ const jsonLd = {
                 <a href={`/gestion/alojamientos/${pg.slug}`} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#2d5a8f]/30 hover:shadow-md transition-all">
                   <div class="flex items-center gap-2 mb-2">
                     <span class="text-lg"><Icon name="key-round" class="w-5 h-5 text-[#2d5a8f]" /></span>
-                    <span class="text-[9px] font-bold uppercase tracking-wider text-[#2d5a8f] bg-[#2d5a8f]/5 px-2 py-0.5 rounded-full">Gestionada · Gestión</span>
+                    <span class="text-[9px] font-bold uppercase tracking-wider text-[#2d5a8f] bg-[#2d5a8f]/5 px-2 py-0.5 rounded-full">Gestionada por Iwagé Alojamientos</span>
                   </div>
                   <h3 class="text-sm font-semibold text-[#1a3009] line-clamp-2">{pg.titulo}</h3>
                   {pg.ubicacion_municipio && <p class="text-[10px] text-gray-500 mt-1 inline-flex items-center gap-1"><Icon name="map-pin" class="w-3 h-3" /> {pg.ubicacion_municipio}</p>}
@@ -793,7 +884,7 @@ const jsonLd = {
   </div>
 
   <!-- Bundle Upsell -->
-  {exp.paquetes_upsell && exp.paquetes_upsell.length > 0 && (
+  {paquetesUpsell.length > 0 && (
     <section class="max-w-6xl mx-auto px-4 pb-12">
       <div class="flex items-center gap-2 mb-6">
         <span class="w-6 h-[1px] bg-[#d4920a]"></span>
@@ -801,7 +892,7 @@ const jsonLd = {
       </div>
       <h2 class="text-2xl font-light text-[#1a3009] mb-6">Vive el fin de semana completo</h2>
       <div class="space-y-6">
-        {exp.paquetes_upsell.map((bundle) => (
+        {paquetesUpsell.map((bundle) => (
           <div class="p-6 rounded-2xl bg-[#f8faf5] border border-[#4a7c23]/10">
             <div class="flex flex-wrap items-center gap-3 text-[10px] font-bold text-[#d4920a] uppercase tracking-wider mb-2">
               {bundle.duration && <span class="inline-flex items-center gap-1"><Icon name="calendar" class="w-3 h-3" /> {bundle.duration}</span>}

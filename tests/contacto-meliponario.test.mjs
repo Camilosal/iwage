@@ -10,12 +10,14 @@ before(async () => {
   vite = await createServer({
     configFile: false,
     appType: 'custom',
+    resolve: { alias: { '@/lib/tierras': new URL('../src/lib/tierras.ts', import.meta.url).pathname } },
     server: { middlewareMode: true, hmr: false, ws: false },
     plugins: [{
       name: 'contacto-servicios-simulados',
       resolveId(id) {
         if (id === '@/lib/mailer') return '\0contacto-mailer';
         if (id === '@/lib/contacts') return '\0contacto-contacts';
+        if (id === '@/lib/gestion-valoracion') return '\0contacto-gestion-valoracion';
       },
       load(id) {
         if (id === '\0contacto-mailer') return `
@@ -26,6 +28,9 @@ before(async () => {
         if (id === '\0contacto-contacts') return `
           export const registrarContacto = async (...args) => globalThis.__contactoTest.registrar(...args);
           export const persistirContacto = async (...args) => globalThis.__contactoTest.persistir(...args);
+        `;
+        if (id === '\0contacto-gestion-valoracion') return `
+          export const registrarProspectoValoracion = async () => {};
         `;
       },
     }],

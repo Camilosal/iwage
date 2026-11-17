@@ -3,13 +3,20 @@ import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import StayBookingWidget from '@/components/reservas/StayBookingWidget';
 import ComplementosSection from '@/components/shared/ComplementosSection.astro';
+import GaleriaRecorrido from '@/components/gestion/GaleriaRecorrido';
+import AlojamientosMap from '@/components/gestion/AlojamientosMap.astro';
+import { construirGaleriaCategorizada } from '@/lib/gestion-galeria';
 import {
+  agruparAmenidadesFicha,
+  getIntencionesGestion,
   getPropiedadGestionBySlug,
-  getAllPropiedadGestionSlugs,
+  ordenarComplementosPorIntencion,
   propiedadGestionImagen,
   formatPrecioGestion,
+  tipoAlojamientoInfo,
   tipoGestionInfo,
   modeloAlianzaInfo,
+  traducirModeloAlianzaHuesped,
 } from '@/lib/gestion';
 import { absUrl } from '@/lib/media';
 import { getBrand } from '@/config/brands';
@@ -28,105 +35,239 @@ if (!prop) {
 const checkin = Astro.url.searchParams.get('checkin') || '';
 const checkout = Astro.url.searchParams.get('checkout') || '';
 const huespedes = Astro.url.searchParams.get('huespedes') || '';
+const mostrarIntenciones = process.env.FF_INTENCIONES === 'true';
+const validarCondiciones = process.env.FF_REGLAS_PROPIETARIO === 'true';
+const intenciones = mostrarIntenciones ? await getIntencionesGestion() : [];
+const intencionSolicitada = Astro.url.searchParams.get('intencion') || '';
+const intencionActiva = (mostrarIntenciones
+  ? intenciones.find((item) => item.slug === intencionSolicitada)
+  : undefined) || null;
+const intencionParaFiltro = intencionActiva?.slug || (intencionSolicitada || null);
 
 const tipo = tipoGestionInfo(prop.tipo_gestion);
+const tipoAlojamiento = tipoAlojamientoInfo(prop.tipo_alojamiento);
 const modelo = modeloAlianzaInfo(prop.modelo_alianza);
-// `propiedadGestionImagen()` y `prop.galeria` ya vienen como `MediaItem` de `gestion.ts`:
-// el frontmatter no abre la forma de Strapi ni reduce hosts, así que el `alt` del admin
-// existe y puede bajar al HTML (antes `heroImg` era un string y el alt era el título).
+const modeloTraducido = traducirModeloAlianzaHuesped(prop.modelo_alianza);
 const heroImg = propiedadGestionImagen(prop);
-const galeriaImgs = prop.galeria;
+const galeriaCategorizada = construirGaleriaCategorizada(prop);
 const precio = formatPrecioGestion(prop);
 
-// WhatsApp desde la configuración de marca
 const waPhone = getBrand('gestion')?.whatsapp || '573026693366';
 
-const title = prop.seo_titulo || `${prop.titulo} · Iwagé Gestión`;
-const description = prop.seo_descripcion || `Ficha de gestión de ${prop.titulo} en ${prop.ubicacion_municipio || 'Tolima'}. ${tipo.label} por Iwagé Gestión.`;
+const title = prop.seo_titulo || `${prop.titulo} · Iwagé Alojamientos`;
+const description =
+  prop.seo_descripcion ||
+  `Ficha de gestión de ${prop.titulo} en ${prop.zona_referencia || prop.ubicacion_municipio || 'Tolima'}. ${tipo.label} por Iwagé Alojamientos.`;
 
-// Productos locales recomendados (cross-selling con la tienda del meliponario)
 const productosRec = (prop.productos || []).filter((p) => p.stock_disponible).slice(0, 6);
 const fmtCOP = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 
-// Schema: LodgingBusiness + Place with GeoCoordinates for "near me" searches
+// Privacidad Decisión 5: solo emitir coordenadas exactas cuando ocultar_ubicacion_exacta === false
+const publicarGeoExacta = prop.ocultar_ubicacion_exacta === false && Boolean(prop.ubicacion_latitud && prop.ubicacion_longitud);
+const zonaPublica = prop.zona_referencia || prop.ubicacion_municipio || 'Ibagué';
+
 const lodgingJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'LodgingBusiness',
   name: prop.titulo,
-  description: description,
+  description,
   url: `https://iwage.co/gestion/alojamientos/${prop.slug}`,
   address: {
     '@type': 'PostalAddress',
-    addressLocality: prop.ubicacion_municipio || 'Ibagué',
+    addressLocality: zonaPublica,
     addressRegion: 'Tolima',
     addressCountry: 'CO',
   },
-  ...(prop.ubicacion_latitud && prop.ubicacion_longitud && {
+  ...(publicarGeoExacta && {
     geo: { '@type': 'GeoCoordinates', latitude: prop.ubicacion_latitud, longitude: prop.ubicacion_longitud },
   }),
   ...(prop.precio_noche && {
     priceRange: `$${prop.precio_noche.toLocaleString('es-CO')} COP/noche`,
   }),
   ...(heroImg && { image: absUrl(heroImg.url) }),
-  containedInPlace: { '@type': 'AdministrativeArea', name: prop.ubicacion_municipio || 'Ibagué' },
+  containedInPlace: { '@type': 'AdministrativeArea', name: zonaPublica },
 };
+
+// Derivaciones limpias para §1–§15
+const senalPorSlug = new Map((prop.senales_certificadas || []).map((s) => [s.slug, s]));
+const hayResenas = Boolean(prop.resenas_resumen && prop.resenas_resumen.total > 0);
+const esVerificado = Boolean(prop.verificado_en || prop.intenciones_verificadas?.length || prop.senales_certificadas?.length);
+
+const amenidadesAgrupadas = agruparAmenidadesFicha(prop);
+const tieneAmenidades =
+  amenidadesAgrupadas.en_unidad.length > 0 ||
+  amenidadesAgrupadas.en_predio.length > 0 ||
+  amenidadesAgrupadas.en_naturaleza.length > 0 ||
+  Boolean(prop.lo_que_no_hay?.length) ||
+  Boolean(prop.servicios_basicos?.length);
+
+const complementosOrdenados = ordenarComplementosPorIntencion(prop.complementos || [], intencionParaFiltro);
+const experienciasNoMostradasEnComplementos = complementosOrdenados.length > 0 ? [] : (prop.experiencias || []);
+const transporteComplemento = (prop.complementos || []).find((c) => c.categoria === 'transporte' || c.momento_estadia === 'llegar');
+
+const anfitrionesEstadia = (prop.anfitriones || []).filter((a) => a.rol_anfitrion === 'anfitrion_estadia' || a.rol_anfitrion === 'ambos');
+const guiasExperiencia = (prop.anfitriones || []).filter((a) => a.rol_anfitrion !== 'anfitrion_estadia');
+
+const tieneDondeDormir = Boolean(
+  prop.unidad_nombre ||
+  prop.camas_detalle ||
+  prop.bano_privado !== null && prop.bano_privado !== undefined ||
+  prop.agua_caliente !== null && prop.agua_caliente !== undefined ||
+  prop.calefaccion !== null && prop.calefaccion !== undefined ||
+  prop.equipamiento_unidad?.length ||
+  prop.detalle_especial_unidad,
+);
+
+const actividadesEntornoCerca = Array.isArray(prop.entorno_facets?.actividades_cerca)
+  ? prop.entorno_facets.actividades_cerca
+      .map((item) =>
+        typeof item === 'string'
+          ? { nombre: item, estado: 'En la zona' }
+          : {
+              nombre: item.nombre || item.actividad || '',
+              estado: [item.distancia, item.acceso, item.estado].filter(Boolean).join(' · ') || 'En la zona',
+            },
+      )
+      .filter((a) => Boolean(a.nombre))
+  : [];
+const actividadesEntorno = actividadesEntornoCerca.length > 0
+  ? actividadesEntornoCerca
+  : [
+      ...(prop.experiencias || []).map((e) => ({ nombre: e.titulo, estado: 'Experiencia de Naturaleza' })),
+      ...(prop.complementos || [])
+        .filter((c) => c.categoria === 'actividad' || c.momento_estadia === 'explorar')
+        .map((c) => ({ nombre: c.nombre, estado: c.precio > 0 ? 'Con costo adicional' : 'Incluida' })),
+    ];
+const tieneEntorno = Boolean(
+  prop.entorno_facets?.vistas?.length ||
+  prop.entorno_facets?.terreno?.length ||
+  actividadesEntorno.length > 0,
+);
+
+const tieneQueEsperar = Boolean(
+  prop.expectativa_privacidad ||
+  prop.expectativa_comodidad ||
+  prop.expectativa_ruido ||
+  prop.expectativa_conexion ||
+  prop.intenciones_verificadas?.length ||
+  prop.no_es_para?.length,
+);
 ---
 
 <BrandLayout brand="gestion" title={title} description={description}>
   <script type="application/ld+json" set:html={JSON.stringify(lodgingJsonLd)} />
 
   <!-- Breadcrumb -->
-  <div class="bg-white border-b border-gray-100 px-4 py-3">
+  <div
+    class="bg-white border-b border-gray-100 px-4 py-3"
+    data-iwage-property-view={prop.slug}
+    data-iwage-intencion={intencionActiva?.slug || ''}
+  >
     <div class="max-w-6xl mx-auto flex items-center gap-2 text-xs text-gray-400">
-      <a href="/gestion/" class="hover:text-[#52B788]">Gestión</a>
-      <span>/</span>
-      <a href="/gestion/alojamientos" class="hover:text-[#52B788]">Alojamientos</a>
+      <a href="/gestion/" class="hover:text-[#52B788]">Alojamientos</a>
       <span>/</span>
       <span class="text-[#122640] font-medium">{prop.titulo}</span>
     </div>
   </div>
 
-  <!-- Gallery -->
-  <section class="bg-[#0c1520]">
-    <div class="max-w-6xl mx-auto px-4 py-6">
-      <div class="grid grid-cols-1 lg:grid-cols-4 gap-2 rounded-2xl overflow-hidden h-[300px] lg:h-[420px]">
-        <!-- Main image -->
-        <div class="lg:col-span-2 relative h-full">
-          {heroImg ? (
-            <img src={heroImg.url} alt={heroImg.alt || prop.titulo} class="w-full h-full object-cover" loading="eager" />
-          ) : (
-            <div class="w-full h-full flex items-center justify-center bg-[#1e3a5f]/30">
-              <span class="text-6xl"><Icon name={tipo.icon} class="w-16 h-16 text-white/40" /></span>
-            </div>
-          )}
+  <!-- §1 Encabezado y Galería -->
+  <section id="fotos" class="bg-[#0c1520] text-white">
+    <div class="max-w-6xl mx-auto px-4 pt-6 pb-5">
+      <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#52B788] mb-2">
+        {tipoAlojamiento.label} · {zonaPublica}
+        {prop.distancia_ciudad_min ? ` · ${prop.distancia_ciudad_min} min de ${prop.ciudad_referencia || 'Ibagué'}` : ''}
+      </p>
+
+      <h1 class="text-3xl lg:text-4xl font-light text-white mb-2">
+        {prop.subtitulo_ficha || prop.titulo}
+      </h1>
+      {prop.subtitulo_ficha && (
+        <p class="text-sm text-white/70 mb-2">{prop.titulo}</p>
+      )}
+
+      <!-- Línea esencial en una sola fila -->
+      <p class="text-sm text-white/80 flex flex-wrap items-center gap-x-2 gap-y-1 mb-4">
+        <span>{prop.capacidad_huespedes || 1} {(prop.capacidad_huespedes || 1) === 1 ? 'huésped' : 'huéspedes'}</span>
+        <span>·</span>
+        <span>{prop.numero_habitaciones || 1} {(prop.numero_habitaciones || 1) === 1 ? 'habitación' : 'habitaciones'}</span>
+        {prop.camas_detalle && (
+          <>
+            <span>·</span>
+            <span>{prop.camas_detalle}</span>
+          </>
+        )}
+        <span>·</span>
+        <span>{prop.numero_banos || 1} {(prop.numero_banos || 1) === 1 ? 'baño' : 'baños'}</span>
+        <span>·</span>
+        <span class="font-semibold text-[#7fc4a2]">
+          {prop.precio_noche ? `Desde ${fmtCOP.format(prop.precio_noche)} por noche` : precio}
+        </span>
+      </p>
+
+      <!-- Fila de insignias de confianza -->
+      <div class="flex flex-wrap items-center gap-2 mb-5">
+        {esVerificado && (
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-medium text-emerald-200">
+            Verificado por Iwagé{prop.verificado_en ? ` · visita ${new Date(`${prop.verificado_en}T12:00:00`).toLocaleDateString('es-CO')}` : ''}
+          </span>
+        )}
+        {prop.rnt_numero && (
+          <span class="inline-flex items-center rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium text-white/90">
+            RNT {prop.rnt_numero}
+          </span>
+        )}
+        {prop.es_nuevo !== false && !hayResenas && (
+          <span class="inline-flex items-center rounded-full bg-[#2d5a8f]/40 border border-[#52B788]/30 px-3 py-1 text-xs font-semibold text-white">
+            Nuevo
+          </span>
+        )}
+        {prop.es_destacado && (
+          <span class="inline-flex items-center rounded-full bg-[#C8933E] px-3 py-1 text-xs font-bold text-white">
+            Destacado
+          </span>
+        )}
+        {hayResenas && prop.resenas_resumen && (
+          <span class="inline-flex items-center rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium text-white">
+            {prop.resenas_resumen.total} {prop.resenas_resumen.total === 1 ? 'reseña verificada' : 'reseñas verificadas'}
+          </span>
+        )}
+      </div>
+
+      {/* Galería interactiva categorizada estilo Airbnb / GlampingHub */}
+      {galeriaCategorizada.fotos.length > 0 ? (
+        <GaleriaRecorrido
+          client:load
+          slug={prop.slug}
+          titulo={prop.titulo}
+          fotos={galeriaCategorizada.fotos}
+          categorias={galeriaCategorizada.categorias}
+          tipoLabel={tipo.label}
+          tipoColor={tipo.color}
+          videoUrl={prop.video_recorrido_url}
+          videoDuracionSeg={prop.video_duracion_seg}
+        />
+      ) : (
+        <div class="relative rounded-2xl overflow-hidden h-[280px] lg:h-[360px] flex items-center justify-center bg-[#1e3a5f]/30">
+          <Icon name={tipo.icon} class="w-16 h-16 text-white/40" />
           <span class="absolute top-4 left-4 text-[11px] font-bold px-3 py-1 rounded-full uppercase text-white inline-flex items-center gap-1" style={`background-color: ${tipo.color}`}>
             <Icon name={tipo.icon} class="w-3.5 h-3.5" /> {tipo.label}
           </span>
         </div>
-        <!-- Thumbnails -->
-        {galeriaImgs.length > 0 ? (
-          <div class="hidden lg:col-span-2 lg:grid grid-cols-2 gap-2">
-            {galeriaImgs.slice(0, 4).map((img, i) => (
-              <div class="relative h-full min-h-[130px]">
-                <img src={img.url} alt={img.alt || `${prop.titulo} - ${i + 1}`} class="w-full h-full object-cover" loading="lazy" />
-                {i === 3 && galeriaImgs.length > 4 && (
-                  <div class="absolute inset-0 bg-black/50 flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">+{galeriaImgs.length - 4} fotos</span>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div class="hidden lg:col-span-2 lg:grid grid-cols-2 gap-2">
-            <div class="col-span-2 flex items-center justify-center bg-[#1e3a5f]/20 rounded-lg">
-              <p class="text-white/40 text-sm">Fotos próximamente</p>
-            </div>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   </section>
+
+  <!-- Barra de anclas sticky (§1) -->
+  <nav aria-label="Secciones de la ficha" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-gray-200 px-4">
+    <div class="max-w-6xl mx-auto flex items-center gap-5 overflow-x-auto py-3 text-xs font-semibold text-gray-600 whitespace-nowrap">
+      <a href="#que-esperar" class="hover:text-[#122640] transition-colors">Qué esperar</a>
+      <a href="#que-ofrece" class="hover:text-[#122640] transition-colors">Qué ofrece</a>
+      <a href="#que-hacer" class="hover:text-[#122640] transition-colors">Qué hacer</a>
+      <a href="#como-llegar" class="hover:text-[#122640] transition-colors">Cómo llegar</a>
+      <a href="#reglas" class="hover:text-[#122640] transition-colors">Reglas</a>
+      <a href="#resenas" class="hover:text-[#122640] transition-colors">Reseñas</a>
+    </div>
+  </nav>
 
   <!-- Main content -->
   <section class="py-10 px-4 bg-[#f8f9fb]">
@@ -134,106 +275,558 @@ const lodgingJsonLd = {
 
       <!-- Left: Details -->
       <div class="lg:col-span-2 space-y-8">
-        <!-- Header -->
-        <div>
-          <div class="flex items-center gap-3 mb-3">
-            <h1 class="text-3xl lg:text-4xl font-light text-[#122640]">{prop.titulo}</h1>
-            {prop.es_destacado && <span class="bg-[#C8933E] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">★</span>}
-          </div>
-          <p class="text-gray-500 flex items-center gap-2">
-            <Icon name="map-pin" class="w-4 h-4 text-gray-400" /> {prop.ubicacion_municipio || 'Tolima'}, Colombia
-            <span class="text-gray-300">|</span>
-            <span class="text-[#2d5a8f] font-medium">{modelo.label}</span>
-          </p>
-        </div>
 
-        <!-- Stats row -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {prop.numero_habitaciones && (
-            <div class="bg-white rounded-xl p-4 text-center border border-gray-100">
-              <div class="text-2xl mb-1"><Icon name="bed" class="w-7 h-7 text-[#2d5a8f] mx-auto" /></div>
-              <div class="text-lg font-bold text-[#122640]">{prop.numero_habitaciones}</div>
-              <div class="text-[10px] text-gray-400 uppercase">Habitaciones</div>
-            </div>
-          )}
-          {prop.numero_banos && (
-            <div class="bg-white rounded-xl p-4 text-center border border-gray-100">
-              <div class="text-2xl mb-1"><Icon name="bath" class="w-7 h-7 text-[#2d5a8f] mx-auto" /></div>
-              <div class="text-lg font-bold text-[#122640]">{prop.numero_banos}</div>
-              <div class="text-[10px] text-gray-400 uppercase">Baños</div>
-            </div>
-          )}
-          {prop.capacidad_huespedes && (
-            <div class="bg-white rounded-xl p-4 text-center border border-gray-100">
-              <div class="text-2xl mb-1"><Icon name="users" class="w-7 h-7 text-[#2d5a8f] mx-auto" /></div>
-              <div class="text-lg font-bold text-[#122640]">{prop.capacidad_huespedes}</div>
-              <div class="text-[10px] text-gray-400 uppercase">Huéspedes</div>
-            </div>
-          )}
-          {prop.area_hectareas && (
-            <div class="bg-white rounded-xl p-4 text-center border border-gray-100">
-              <Icon name="leaf" class="w-6 h-6 block mx-auto text-[#2d5a8f]" />
-              <div class="text-lg font-bold text-[#122640]">{prop.area_hectareas >= 1 ? `${prop.area_hectareas.toFixed(1)}` : `${(prop.area_hectareas * 10000).toFixed(0)}`}</div>
-              <div class="text-[10px] text-gray-400 uppercase">{prop.area_hectareas >= 1 ? 'Hectáreas' : 'm²'}</div>
-            </div>
-          )}
-        </div>
+        <!-- §3 Qué esperar -->
+        {tieneQueEsperar && (
+          <section id="que-esperar" class="scroll-mt-20 bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#52B788] mb-1">Claridad antes de reservar</p>
+            <h2 class="text-xl font-semibold text-[#122640] mb-4">Qué esperar</h2>
 
-        <!-- Highlights -->
+            <dl class="divide-y divide-gray-100 text-sm">
+              {(prop.expectativa_privacidad || senalPorSlug.has('distancia_vecino_m') || senalPorSlug.has('distancia_zonas_comunes_m')) && (
+                <div class="py-2.5 grid sm:grid-cols-3 gap-1 sm:gap-4">
+                  <dt class="font-semibold text-[#122640]">Privacidad</dt>
+                  <dd class="sm:col-span-2 text-gray-600">
+                    {prop.expectativa_privacidad || 'Consulta los detalles de privacidad en la reserva.'}
+                    {senalPorSlug.get('distancia_vecino_m') && (
+                      <span class="block text-xs text-gray-500 mt-0.5">
+                        Distancia al vecino más cercano: {senalPorSlug.get('distancia_vecino_m')!.valor} {senalPorSlug.get('distancia_vecino_m')!.unidad || ''}
+                      </span>
+                    )}
+                    {senalPorSlug.get('distancia_zonas_comunes_m') && (
+                      <span class="block text-xs text-gray-500 mt-0.5">
+                        Distancia a zonas comunes: {senalPorSlug.get('distancia_zonas_comunes_m')!.valor} {senalPorSlug.get('distancia_zonas_comunes_m')!.unidad || ''}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
+
+              {(prop.expectativa_comodidad || prop.agua_caliente !== null || prop.calefaccion !== null) && (
+                <div class="py-2.5 grid sm:grid-cols-3 gap-1 sm:gap-4">
+                  <dt class="font-semibold text-[#122640]">Comodidad</dt>
+                  <dd class="sm:col-span-2 text-gray-600">
+                    {prop.expectativa_comodidad}
+                    {(prop.agua_caliente !== null || prop.calefaccion !== null) && (
+                      <span class="block text-xs text-gray-500 mt-0.5">
+                        {[
+                          prop.agua_caliente === true ? 'Agua caliente confirmada' : prop.agua_caliente === false ? 'Sin agua caliente' : null,
+                          prop.calefaccion === true ? 'Calefacción incluida' : prop.calefaccion === false ? 'Sin calefacción' : null,
+                        ].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
+
+              {(prop.expectativa_ruido || senalPorSlug.has('ruido_db')) && (
+                <div class="py-2.5 grid sm:grid-cols-3 gap-1 sm:gap-4">
+                  <dt class="font-semibold text-[#122640]">Ruido</dt>
+                  <dd class="sm:col-span-2 text-gray-600">
+                    {prop.expectativa_ruido || 'Entorno rural'}
+                    {senalPorSlug.get('ruido_db') && (
+                      <span class="block text-xs text-gray-500 mt-0.5">
+                        Nivel medido: {senalPorSlug.get('ruido_db')!.valor} {senalPorSlug.get('ruido_db')!.unidad || 'dB'}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
+
+              {(prop.expectativa_conexion || prop.operadores_moviles?.length || senalPorSlug.has('mbps_bajada') || senalPorSlug.has('cobertura_movil')) && (
+                <div class="py-2.5 grid sm:grid-cols-3 gap-1 sm:gap-4">
+                  <dt class="font-semibold text-[#122640]">Conexión</dt>
+                  <dd class="sm:col-span-2 text-gray-600">
+                    {prop.expectativa_conexion}
+                    {prop.operadores_moviles && prop.operadores_moviles.length > 0 && (
+                      <span class="block text-xs text-gray-500 mt-0.5">
+                        Señal móvil verificada: {prop.operadores_moviles.join(', ')}
+                      </span>
+                    )}
+                    {senalPorSlug.get('mbps_bajada') && (
+                      <span class="block text-xs text-gray-500 mt-0.5">
+                        Velocidad medida en zonas comunes: {senalPorSlug.get('mbps_bajada')!.valor} {senalPorSlug.get('mbps_bajada')!.unidad || 'Mbps'}
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              )}
+            </dl>
+
+            {(prop.intenciones_verificadas?.length || prop.no_es_para?.length) && (
+              <div class="mt-5 pt-5 border-t border-gray-100 grid sm:grid-cols-2 gap-5">
+                {prop.intenciones_verificadas && prop.intenciones_verificadas.length > 0 && (
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-[#2D5A27] mb-2">Ideal para</p>
+                    <div class="flex flex-wrap gap-2">
+                      {prop.intenciones_verificadas.map((item) => (
+                        <a
+                          href={`/gestion/alojamientos?intencion=${encodeURIComponent(item.slug)}`}
+                          class="rounded-full border border-[#2D5A27]/20 bg-[#f4f8f2] px-3 py-1 text-xs font-semibold text-[#2D5A27] hover:border-[#2D5A27]/40"
+                        >
+                          {item.nombre}{item.es_principal ? ' · principal' : ''}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {prop.no_es_para && prop.no_es_para.length > 0 && (
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">No es para</p>
+                    <ul class="space-y-1.5 text-xs text-gray-600">
+                      {prop.no_es_para.map((item) => (
+                        <li class="flex items-start gap-2">
+                          <span class="text-amber-600 font-bold">·</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        <!-- §2 Lo destacado (máximo 3 tarjetas) -->
         {prop.highlights && prop.highlights.length > 0 && (
-          <div>
+          <section>
             <h2 class="text-lg font-semibold text-[#122640] mb-4">Lo destacado</h2>
-            <div class="grid sm:grid-cols-2 gap-3">
-              {prop.highlights.map((h) => (
-                <div class="flex items-start gap-3 bg-white rounded-xl p-4 border border-gray-100">
-                  <span class="text-[#52B788] mt-0.5">✓</span>
-                  <span class="text-sm text-gray-700">{h}</span>
+            <div class="grid sm:grid-cols-3 gap-3">
+              {prop.highlights.slice(0, 3).map((h) => (
+                <div class="flex items-start gap-2.5 bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+                  <span class="text-[#52B788] font-bold mt-0.5">✓</span>
+                  <span class="text-sm text-gray-700 leading-relaxed">{h}</span>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        <!-- Description -->
+        <!-- Desglose verificable de señales certificadas (Staging) -->
+        {prop.senales_certificadas && prop.senales_certificadas.length > 0 && (
+          <section class="rounded-2xl border border-[#2D5A27]/15 bg-[#FAFAF7] p-5 sm:p-6" aria-labelledby="evidencia-alojamiento">
+            <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#6B7066]">Información comprobada</p>
+            <h2 id="evidencia-alojamiento" class="mt-1 text-lg font-semibold text-[#1A1E18]">Lo que medimos en sitio</h2>
+            <div class="mt-4 grid gap-2 sm:grid-cols-3">
+              {prop.senales_certificadas.slice(0, 3).map((senal) => (
+                <div class="rounded-xl border border-black/5 bg-white p-3">
+                  <p class="text-xs text-[#6B7066]">{senal.nombre}</p>
+                  <p class="mt-1 text-sm font-semibold text-[#1A1E18]">{senal.valor}{senal.unidad ? ` ${senal.unidad}` : ''}</p>
+                  {senal.medida_en && <p class="mt-1 text-[10px] text-[#6B7066]">Medida: {new Date(senal.medida_en).toLocaleDateString('es-CO')}</p>}
+                  {senal.evidencia_url && <a href={senal.evidencia_url} target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-[10px] font-semibold text-[#2D5A27] underline">Ver respaldo</a>}
+                </div>
+              ))}
+            </div>
+            {prop.senales_certificadas.length > 3 && (
+              <details class="mt-3 text-xs text-[#6B7066]">
+                <summary class="cursor-pointer font-medium">Ver {prop.senales_certificadas.length - 3} señales adicionales</summary>
+                <ul class="mt-2 grid gap-2 sm:grid-cols-2">
+                  {prop.senales_certificadas.slice(3).map((senal) => (
+                    <li class="rounded-lg bg-white px-3 py-2">{senal.nombre}: <strong>{senal.valor}{senal.unidad ? ` ${senal.unidad}` : ''}</strong></li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </section>
+        )}
+
+        <!-- §4 Quién te recibe y Quién opera qué -->
+        <section class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+          <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#52B788] mb-1">Acompañamiento</p>
+          <h2 class="text-xl font-semibold text-[#122640] mb-4">Quién te recibe</h2>
+
+          {anfitrionesEstadia.length > 0 ? (
+            <div class="space-y-4">
+              {anfitrionesEstadia.map((anf) => {
+                const fotoHost = anf.foto_perfil;
+                return (
+                  <div class="flex items-start gap-4">
+                    {fotoHost ? (
+                      <img src={fotoHost.url} alt={fotoHost.alt || anf.nombre} class="w-14 h-14 rounded-full object-cover shrink-0" loading="lazy" />
+                    ) : (
+                      <div class="w-14 h-14 rounded-full bg-[#1e3a5f]/10 flex items-center justify-center shrink-0">
+                        <Icon name="user" class="w-6 h-6 text-[#1e3a5f]" />
+                      </div>
+                    )}
+                    <div class="flex-1 min-w-0">
+                      <p class="text-base font-semibold text-[#122640]">{anf.nombre}</p>
+                      {anf.bio_corta_estadia && (
+                        <p class="text-sm text-gray-600 mt-0.5">{anf.bio_corta_estadia}</p>
+                      )}
+                      <p class="text-xs text-gray-500 mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                        {anf.idiomas && anf.idiomas.length > 0 && <span>Idiomas: {anf.idiomas.join(', ')}</span>}
+                        {anf.horario_atencion && <span>Atención: {anf.horario_atencion}</span>}
+                        {anf.te_escribe_antes_llegada !== false && <span>Te escribe antes de tu llegada</span>}
+                      </p>
+                      <a
+                        href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`Hola, tengo una pregunta sobre ${prop.titulo}.`)}`}
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-block mt-2 text-xs font-semibold text-[#2d5a8f] hover:text-[#52B788] underline"
+                      >
+                        Escribir por WhatsApp de Iwagé
+                        {anf.tiempo_respuesta_horas ? ` · respuesta estimada < ${anf.tiempo_respuesta_horas} h` : ''}
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-full bg-[#52B788]/15 flex items-center justify-center shrink-0">
+                <Icon name="user" class="w-6 h-6 text-[#2D5A27]" />
+              </div>
+              <div class="flex-1">
+                <p class="text-base font-semibold text-[#122640]">Equipo anfitrión de Iwagé Gestión</p>
+                <p class="text-sm text-gray-600 mt-0.5">
+                  Te acompaña antes y durante tu estadía con indicaciones de llegada y coordinación del predio.
+                </p>
+                <a
+                  href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`Hola, quiero consultar detalles de ${prop.titulo}.`)}`}
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-block mt-2 text-xs font-semibold text-[#2d5a8f] hover:text-[#52B788] underline"
+                >
+                  Escríbenos por WhatsApp oficial de Iwagé
+                </a>
+              </div>
+            </div>
+          )}
+
+          <div class="mt-4 pt-4 border-t border-gray-100 text-xs text-gray-600 flex flex-wrap items-center justify-between gap-2">
+            <p>
+              <strong class="text-[#122640]">Quién opera qué ({modelo.label}):</strong>{' '}
+              Reservas y atención: {modeloTraducido.reservas_y_atencion}. Operación del predio: {modeloTraducido.operacion_predio}.
+            </p>
+            <div class="flex flex-wrap items-center gap-3 shrink-0">
+              <a href="/gestion/propietarios/modelo-alianzas" class="font-semibold text-[#2d5a8f] hover:text-[#52B788] underline">
+                Conocer modelos de operación →
+              </a>
+              <a href="/gestion/propietarios/valoracion" class="font-semibold text-[#1e3a5f] hover:text-[#52B788]">
+                Ofrecer un predio similar
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- §5 Dónde dormirás + §6 Qué ofrece + §6B Entorno -->
+        <div id="que-ofrece" class="scroll-mt-20 space-y-6">
+          {tieneDondeDormir && (
+            <section class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+              <h2 class="text-lg font-semibold text-[#122640] mb-4">Dónde dormirás</h2>
+              <div class="grid sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Unidad</p>
+                  <p class="text-[#122640] font-medium mt-0.5">{prop.unidad_nombre || tipoAlojamiento.label}</p>
+                </div>
+                {(prop.camas_detalle || prop.capacidad_huespedes) && (
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Capacidad y camas</p>
+                    <p class="text-gray-700 mt-0.5">
+                      {prop.camas_detalle || `Hasta ${prop.capacidad_huespedes || 1} ${(prop.capacidad_huespedes || 1) === 1 ? 'huésped' : 'huéspedes'}`}
+                    </p>
+                  </div>
+                )}
+                {(prop.bano_privado !== null || prop.agua_caliente !== null || prop.numero_banos) && (
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Baño</p>
+                    <p class="text-gray-700 mt-0.5">
+                      {[
+                        prop.numero_banos ? `${prop.numero_banos} ${prop.numero_banos === 1 ? 'baño' : 'baños'}` : null,
+                        prop.bano_privado === true ? 'Privado' : prop.bano_privado === false ? 'Compartido' : null,
+                        prop.agua_caliente === true ? 'Agua caliente' : prop.agua_caliente === false ? 'Agua fría' : null,
+                      ].filter(Boolean).join(' · ') || 'Según distribución del predio'}
+                    </p>
+                  </div>
+                )}
+                {prop.detalle_especial_unidad && (
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Lo especial</p>
+                    <p class="text-gray-700 mt-0.5">{prop.detalle_especial_unidad}</p>
+                  </div>
+                )}
+              </div>
+              {prop.equipamiento_unidad && prop.equipamiento_unidad.length > 0 && (
+                <div class="mt-4 pt-4 border-t border-gray-100">
+                  <p class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Qué tiene la unidad</p>
+                  <div class="flex flex-wrap gap-2">
+                    {prop.equipamiento_unidad.map((eq) => (
+                      <span class="rounded-full bg-[#f8f9fb] border border-gray-100 px-3 py-1 text-xs text-gray-700">{eq}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {tieneAmenidades && (
+            <section class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+              <h2 class="text-lg font-semibold text-[#122640] mb-4">Qué ofrece</h2>
+              <div class="grid sm:grid-cols-3 gap-6">
+                {[
+                  { titulo: 'En tu alojamiento', items: amenidadesAgrupadas.en_unidad },
+                  { titulo: 'En el predio', items: amenidadesAgrupadas.en_predio },
+                  { titulo: 'En la naturaleza', items: amenidadesAgrupadas.en_naturaleza },
+                ].filter((col) => col.items.length > 0).map((col) => (
+                  <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2.5">{col.titulo}</h3>
+                    <ul class="space-y-1.5 text-sm text-gray-700">
+                      {col.items.slice(0, 5).map((item) => (
+                        <li class="flex items-start gap-2">
+                          <span class="text-[#52B788]">•</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {col.items.length > 5 && (
+                      <details class="mt-2 text-xs text-[#2d5a8f]">
+                        <summary class="cursor-pointer font-semibold">Ver todas ({col.items.length})</summary>
+                        <ul class="mt-1.5 space-y-1 text-sm text-gray-700">
+                          {col.items.slice(5).map((item) => (
+                            <li class="flex items-start gap-2">
+                              <span class="text-[#52B788]">•</span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {prop.lo_que_no_hay && prop.lo_que_no_hay.length > 0 && (
+                <div class="mt-5 pt-4 border-t border-gray-100 text-xs text-gray-600">
+                  <strong class="text-[#122640]">Lo que no hay:</strong>{' '}
+                  {prop.lo_que_no_hay.join(' · ')}
+                </div>
+              )}
+
+              {prop.servicios_basicos && prop.servicios_basicos.length > 0 && (
+                <div class="mt-3 text-xs text-gray-600">
+                  <strong class="text-[#122640]">Servicios básicos:</strong>{' '}
+                  {prop.servicios_basicos.join(' · ')}
+                </div>
+              )}
+            </section>
+          )}
+
+          {tieneEntorno && (
+            <section class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+              <h2 class="text-lg font-semibold text-[#122640] mb-4">Entorno y paisaje</h2>
+              <div class="space-y-3 text-sm">
+                {prop.entorno_facets?.vistas && prop.entorno_facets.vistas.length > 0 && (
+                  <p><strong class="text-[#122640]">Vistas:</strong> <span class="text-gray-600">{prop.entorno_facets.vistas.join(' · ')}</span></p>
+                )}
+                {prop.entorno_facets?.terreno && prop.entorno_facets.terreno.length > 0 && (
+                  <p><strong class="text-[#122640]">Terreno:</strong> <span class="text-gray-600">{prop.entorno_facets.terreno.join(' · ')}</span></p>
+                )}
+                {actividadesEntorno.length > 0 && (
+                  <div>
+                    <p class="font-semibold text-[#122640] mb-2">Actividades cerca</p>
+                    <div class="flex flex-wrap gap-2">
+                      {actividadesEntorno.map((act) => (
+                        <span class="rounded-full bg-[#f8f9fb] border border-gray-200 px-3 py-1 text-xs text-gray-700">
+                          {act.nombre}
+                          {act.estado && <span class="text-gray-400"> · {act.estado}</span>}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <!-- Sobre la propiedad -->
         {prop.descripcion && (
-          <div>
-            <h2 class="text-lg font-semibold text-[#122640] mb-4">Sobre la propiedad</h2>
+          <section>
+            <h2 class="text-lg font-semibold text-[#122640] mb-3">Sobre la propiedad</h2>
             <div class="prose prose-sm max-w-none text-gray-600 leading-relaxed" set:html={prop.descripcion} />
+          </section>
+        )}
+
+        <!-- §7 Qué puedes hacer: Para lo que buscas -->
+        {complementosOrdenados.length > 0 && (
+          <div id="que-hacer" class="scroll-mt-20">
+            <ComplementosSection
+              complementos={complementosOrdenados}
+              origen="iwage_complementos"
+              brand="gestion"
+              parentNombre={prop.titulo}
+              titulo="Para lo que buscas"
+              intencionActivaNombre={intencionActiva?.nombre_huesped || null}
+              limiteInicial={4}
+              experienciasConectadas={prop.experiencias || []}
+              mostrarExperienciasConectadas={false}
+            />
           </div>
         )}
 
-        <!-- Amenities -->
-        {prop.amenidades && prop.amenidades.length > 0 && (
-          <div>
-            <h2 class="text-lg font-semibold text-[#122640] mb-4">Amenidades</h2>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {prop.amenidades.map((a) => (
-                <div class="flex items-center gap-2 text-sm text-gray-600 bg-white rounded-lg px-3 py-2 border border-gray-100">
-                  <span class="text-[#52B788]">•</span>
-                  {a}
+        {/* Experiencias conectadas de Iwagé Naturaleza + Experiencias cercanas y conexiones en la misma fila */}
+        {(() => {
+          const hayExpIzq = Boolean(prop.experiencias && prop.experiencias.length > 0);
+          const hayConexionesDer = Boolean(prop.propiedad_tierras || experienciasNoMostradasEnComplementos.length > 0 || guiasExperiencia.length > 0 || (prop.proveedores && prop.proveedores.length > 0));
+          if (!hayExpIzq && !hayConexionesDer) return null;
+          return (
+            <section class={hayExpIzq && hayConexionesDer ? 'grid lg:grid-cols-2 gap-6 items-stretch' : 'grid grid-cols-1 gap-6'}>
+              {hayExpIzq && prop.experiencias && (
+                <div class="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm flex flex-col">
+                  <h2 class="text-base font-semibold text-[#122640] mb-4">Experiencias conectadas de Iwagé Naturaleza</h2>
+                  <div class="space-y-3">
+                    {prop.experiencias.map((exp) => (
+                      <a
+                        href={`/naturaleza/experiencias/${exp.slug}`}
+                        class="group flex items-center justify-between gap-4 w-full p-4 rounded-xl bg-[#f8f9fb] border border-gray-100 hover:border-[#2E7D32]/30 hover:shadow-md transition-all"
+                      >
+                        <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                          <div class="w-10 h-10 rounded-full bg-[#2E7D32]/10 flex items-center justify-center shrink-0">
+                            <Icon name="leaf" class="w-4 h-4 text-[#2E7D32]" />
+                          </div>
+                          <div class="min-w-0 flex-1">
+                            <h3 class="text-sm font-bold text-[#122640] group-hover:text-[#2E7D32] transition-colors">{exp.titulo}</h3>
+                            <p class="text-xs text-gray-500 mt-0.5">
+                              {exp.categoria || 'Iwagé Naturaleza'}
+                              {exp.precio_desde ? ` · desde ${fmtCOP.format(exp.precio_desde)}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <span class="text-xs font-bold text-[#2E7D32] shrink-0 inline-flex items-center gap-1 whitespace-nowrap">
+                          Ver experiencia <Icon name="arrow-right" class="w-3.5 h-3.5" />
+                        </span>
+                      </a>
+                    ))}
+                  </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
+              )}
 
-        <!-- Complementos / Adicionales -->
-        {prop.complementos && prop.complementos.length > 0 && (
-          <ComplementosSection
-            complementos={prop.complementos}
-            origen="iwage_complementos"
-            brand="gestion"
-            parentNombre={prop.titulo}
-            titulo="Complementa tu estadía"
-          />
-        )}
+              {hayConexionesDer && (
+                <div class="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm flex flex-col">
+                  <h2 class="text-base font-semibold text-[#122640] mb-4">Experiencias cercanas y conexiones</h2>
+                  <div class="space-y-4">
+                    {prop.propiedad_tierras && (
+                      <div>
+                        <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2.5 inline-flex items-center gap-1.5">
+                          <Icon name="home" class="w-3.5 h-3.5" /> En Inmobiliaria Tierras
+                        </h3>
+                        <a href={`/tierras/propiedades/${prop.propiedad_tierras.slug}?origen=gestion`} class="group flex items-center justify-between gap-4 w-full p-4 rounded-xl bg-[#f8f9fb] border border-gray-100 hover:border-[#2E7D32]/30 hover:shadow-md transition-all">
+                          <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                            <div class="w-10 h-10 rounded-full bg-[#1B4332]/10 flex items-center justify-center shrink-0">
+                              <Icon name="home" class="w-4 h-4 text-[#1B4332]" />
+                            </div>
+                            <div class="min-w-0 flex-1">
+                              <h4 class="text-sm font-bold text-[#122640] group-hover:text-[#2E7D32] transition-colors">{prop.propiedad_tierras.titulo}</h4>
+                              <p class="text-xs text-gray-500 mt-0.5">
+                                {prop.propiedad_tierras.operacion === 'venta' ? 'En venta' : 'En arriendo'}
+                                {prop.propiedad_tierras.precio ? ` · $${(prop.propiedad_tierras.precio / 1_000_000).toFixed(0)}M` : ''}
+                              </p>
+                            </div>
+                          </div>
+                          <span class="text-xs font-bold text-[#2E7D32] shrink-0 inline-flex items-center gap-1 whitespace-nowrap">
+                            Ver ficha <Icon name="arrow-right" class="w-3.5 h-3.5" />
+                          </span>
+                        </a>
+                      </div>
+                    )}
 
-        <!-- Productos locales recomendados (cross-selling tienda meliponario) -->
+                    {experienciasNoMostradasEnComplementos.length > 0 && (
+                      <div>
+                        <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2.5 inline-flex items-center gap-1.5">
+                          <Icon name="leaf" class="w-3.5 h-3.5" /> Experiencia{experienciasNoMostradasEnComplementos.length > 1 ? 's' : ''} en Naturaleza
+                        </h3>
+                        <div class="space-y-3">
+                          {experienciasNoMostradasEnComplementos.map((exp) => (
+                            <a href={`/naturaleza/experiencias/${exp.slug}`} class="group flex items-center justify-between gap-4 w-full p-4 rounded-xl bg-[#f8f9fb] border border-gray-100 hover:border-[#2E7D32]/30 hover:shadow-md transition-all">
+                              <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                                <div class="w-10 h-10 rounded-full bg-[#2E7D32]/10 flex items-center justify-center shrink-0">
+                                  <Icon name="leaf" class="w-4 h-4 text-[#2E7D32]" />
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                  <h4 class="text-sm font-bold text-[#122640] group-hover:text-[#2E7D32] transition-colors">{exp.titulo}</h4>
+                                  <p class="text-xs text-gray-500 mt-0.5">{exp.categoria || 'Iwagé Naturaleza'}{exp.precio_desde ? ` · desde ${fmtCOP.format(exp.precio_desde)}` : ''}</p>
+                                </div>
+                              </div>
+                              <span class="text-xs font-bold text-[#2E7D32] shrink-0 inline-flex items-center gap-1 whitespace-nowrap">
+                                Ver experiencia <Icon name="arrow-right" class="w-3.5 h-3.5" />
+                              </span>
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {guiasExperiencia.length > 0 && (
+                      <div>
+                        <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2.5 inline-flex items-center gap-1.5">
+                          <Icon name="user" class="w-3.5 h-3.5" /> Guía{guiasExperiencia.length > 1 ? 's' : ''} de experiencias conectadas
+                        </h3>
+                        <div class="space-y-3">
+                          {guiasExperiencia.map((anf) => {
+                            const foto = anf.foto_perfil;
+                            return (
+                              <a href={`/naturaleza/anfitriones/${anf.slug}`} class="group flex items-center justify-between gap-4 w-full p-4 rounded-xl bg-[#f8f9fb] border border-gray-100 hover:border-[#2E7D32]/30 hover:shadow-md transition-all">
+                                <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                                  {foto ? (
+                                    <img src={foto.url} alt={foto.alt || anf.nombre} class="w-10 h-10 rounded-full object-cover shrink-0" loading="lazy" />
+                                  ) : (
+                                    <div class="w-10 h-10 rounded-full bg-[#1e3a5f]/10 flex items-center justify-center shrink-0"><Icon name="user" class="w-4 h-4 text-[#1e3a5f]" /></div>
+                                  )}
+                                  <div class="min-w-0 flex-1">
+                                    <h4 class="text-sm font-bold text-[#122640] group-hover:text-[#2E7D32] transition-colors">{anf.nombre}</h4>
+                                    <p class="text-xs text-gray-500 mt-0.5">{anf.especialidad || 'Anfitrión de experiencia'}{anf.nivel_escalafon ? ` · Nivel ${anf.nivel_escalafon}` : ''}</p>
+                                  </div>
+                                </div>
+                                <span class="text-xs font-bold text-[#2E7D32] shrink-0 inline-flex items-center gap-1 whitespace-nowrap">
+                                  Ver perfil <Icon name="arrow-right" class="w-3.5 h-3.5" />
+                                </span>
+                              </a>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {prop.proveedores && prop.proveedores.length > 0 && (
+                      <div>
+                        <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2.5 inline-flex items-center gap-1.5">
+                          <Icon name="coffee" class="w-3.5 h-3.5" /> Proveedor{prop.proveedores.length > 1 ? 'es' : ''} de Café
+                        </h3>
+                        <div class="space-y-3">
+                          {prop.proveedores.map((prov) => (
+                            <a href={`/cafe/proveedores#${proveedorSlug(prov)}`} class="group flex items-center justify-between gap-4 w-full p-4 rounded-xl bg-[#f8f9fb] border border-gray-100 hover:border-[#2E7D32]/30 hover:shadow-md transition-all">
+                              <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                                <div class="w-10 h-10 rounded-full bg-[#6D4C41]/10 flex items-center justify-center shrink-0">
+                                  <Icon name="coffee" class="w-4 h-4 text-[#6D4C41]" />
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                  <h4 class="text-sm font-bold text-[#122640] group-hover:text-[#2E7D32] transition-colors">{prov.nombre}</h4>
+                                  <p class="text-xs text-gray-500 mt-0.5">{prov.producto || 'Proveedor'}{prov.ubicacion ? ` · ${prov.ubicacion}` : ''}</p>
+                                </div>
+                              </div>
+                              <span class="text-xs font-bold text-[#2E7D32] shrink-0 inline-flex items-center gap-1 whitespace-nowrap">
+                                Ver proveedor <Icon name="arrow-right" class="w-3.5 h-3.5" />
+                              </span>
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+          );
+        })()}
+
+        <!-- §12 De la finca a tu mesa / Productos locales recomendados -->
         {productosRec.length > 0 && (
-          <div>
+          <section>
             <div class="flex items-center gap-2 mb-2">
               <span class="w-6 h-[1px] bg-[#C8933E]"></span>
-              <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#C8933E]">Sabores del territorio</span>
+              <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#C8933E]">De la finca a tu mesa</span>
             </div>
             <h2 class="text-xl lg:text-2xl font-light text-[#122640] mb-6">Productos locales recomendados</h2>
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -285,120 +878,180 @@ const lodgingJsonLd = {
             <a href="/meliponas/tienda" class="inline-flex items-center gap-1 mt-4 text-xs font-bold text-[#52B788] hover:text-[#2d5a8f] transition-colors">
               Ver toda la tienda del meliponario <Icon name="arrow-right" class="w-3.5 h-3.5" />
             </a>
-          </div>
+          </section>
         )}
 
-        <!-- Reviews placeholder -->
-        <div>
-          <h2 class="text-lg font-semibold text-[#122640] mb-4">Reseñas de huéspedes</h2>
-          <div class="bg-white rounded-2xl border border-gray-100 p-8 text-center">
-            <div class="text-3xl mb-3"><Icon name="star" class="w-8 h-8 text-[#C8933E] mx-auto" /></div>
-            <p class="text-sm text-gray-500 mb-2">Este alojamiento aún no tiene reseñas.</p>
-            <p class="text-xs text-gray-400">Sé el primero en compartir tu experiencia.</p>
+        <!-- §8 Cómo llegar (ancho completo en su propia fila) -->
+        <section id="como-llegar" class="scroll-mt-20 bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-semibold text-[#122640]">Cómo llegar y ubicación</h2>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#2D5A27] bg-[#e7efe5] px-3 py-1 rounded-full">
+              {publicarGeoExacta ? 'Ubicación verificada' : 'Zona aproximada'} · {zonaPublica}
+            </span>
           </div>
-        </div>
+          <AlojamientosMap propiedades={[prop]} mode="detail" mapId="ficha-alojamiento-map" heightClass="h-[300px] sm:h-[360px]" />
+          {(prop.distancia_ciudad_min || prop.tipo_via || prop.vehiculo_recomendado || prop.cupos_parqueadero || prop.instrucciones_sin_senal || (prop.cercanias_referencia && prop.cercanias_referencia.length > 0)) && (
+            <ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-xs text-gray-600 pt-1">
+              {prop.distancia_ciudad_min && (
+                <li><strong>Tiempo desde {prop.ciudad_referencia || 'Ibagué'}:</strong> {prop.distancia_ciudad_min} min aprox.</li>
+              )}
+              {prop.tipo_via && <li><strong>Tipo de vía:</strong> {prop.tipo_via}</li>}
+              {prop.vehiculo_recomendado && <li><strong>Vehículo recomendado:</strong> {prop.vehiculo_recomendado}</li>}
+              {prop.cupos_parqueadero && <li><strong>Parqueadero:</strong> {prop.cupos_parqueadero} cupo(s) en el predio</li>}
+              {prop.instrucciones_sin_senal && <li><strong>Si pierdes señal móvil:</strong> {prop.instrucciones_sin_senal}</li>}
+              {prop.cercanias_referencia && prop.cercanias_referencia.length > 0 && (
+                <li>
+                  <strong>Cercanías:</strong>{' '}
+                  {prop.cercanias_referencia.map((c) => `${c.lugar}${c.minutos ? ` (${c.minutos} min)` : ''}`).join(' · ')}
+                </li>
+              )}
+            </ul>
+          )}
+          <div class="w-full pt-3 border-t border-gray-100 space-y-2 text-xs">
+            {transporteComplemento && (
+              <p class="text-[#2D5A27] bg-[#f4f8f2] rounded-lg px-3.5 py-2.5 w-full">
+                ¿No quieres conducir? Puedes agregar <strong>{transporteComplemento.nombre}</strong> ({fmtCOP.format(transporteComplemento.precio)}) en la sección <a href="#que-hacer" class="underline font-semibold">Para lo que buscas</a>.
+              </p>
+            )}
+            <p class="text-xs text-gray-500 w-full leading-relaxed">
+              Ubicación aproximada antes de reservar. Te enviamos el punto exacto y las indicaciones paso a paso al confirmar tu reserva.
+            </p>
+          </div>
+        </section>
 
-        <!-- Experiencias cercanas & Ecosistema -->
-        {(prop.propiedad_tierras || (prop.experiencias && prop.experiencias.length > 0) || (prop.anfitriones && prop.anfitriones.length > 0) || (prop.proveedores && prop.proveedores.length > 0)) && (
+        <!-- §9 Reglas y cuidado (ancho completo en su propia fila) -->
+        <section id="reglas" class="scroll-mt-20 bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+          <h2 class="text-lg font-semibold text-[#122640] mb-4">Reglas y cuidado</h2>
+          <div class={prop.codigo_conducta && prop.codigo_conducta.length > 0 ? 'grid md:grid-cols-2 gap-6 items-start' : ''}>
+            <ul class="space-y-2 text-xs sm:text-sm text-gray-700">
+              {(prop.hora_checkin || prop.hora_checkout) && (
+                <li>
+                  <strong>Horarios:</strong>
+                  {prop.hora_checkin ? ` Entrada ${prop.hora_checkin}` : ''}
+                  {prop.hora_checkout ? ` · Salida ${prop.hora_checkout}` : ''}
+                </li>
+              )}
+              {prop.capacidad_huespedes && (
+                <li><strong>Capacidad:</strong> máximo {prop.capacidad_huespedes} {prop.capacidad_huespedes === 1 ? 'huésped' : 'huéspedes'}</li>
+              )}
+              {(prop.reglas_publicas || []).map((regla) => (
+                <li>{regla.texto}</li>
+              ))}
+            </ul>
+            {prop.codigo_conducta && prop.codigo_conducta.length > 0 && (
+              <div class="rounded-xl bg-[#FAFAF7] border border-gray-100 p-4">
+                <p class="text-xs font-bold text-[#122640] mb-2">Cuida este lugar</p>
+                <ul class="space-y-1.5 text-xs text-gray-600">
+                  {prop.codigo_conducta.map((linea) => (
+                    <li class="flex items-start gap-2">
+                      <span class="text-[#52B788]">·</span>
+                      <span>{linea}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <!-- §10 Seguridad y §11 Qué traer -->
+        <section class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-5">
           <div>
-            <h2 class="text-lg font-semibold text-[#122640] mb-4">Experiencias cercanas y conexiones</h2>
-            <div class="space-y-6">
-
-              {/* Propiedad en Tierras (inmobiliaria) */}
-              {prop.propiedad_tierras && (
-                <div>
-                    <h3 class="text-xs font-bold uppercase text-gray-400 mb-3 inline-flex items-center gap-1"><Icon name="home" class="w-3.5 h-3.5" /> En Inmobiliaria Tierras</h3>
-                  <a href={`/tierras/propiedades/${prop.propiedad_tierras.slug}`} class="group flex items-center gap-4 p-5 rounded-2xl bg-white border border-gray-100 hover:border-[#1B4332]/30 hover:shadow-lg transition-all">
-                    <Icon name="home" class="w-6 h-6 shrink-0 text-[#1B4332]" />
-                    <div class="flex-1 min-w-0">
-                      <h4 class="text-sm font-bold text-[#1B4332] group-hover:text-[#52B788] transition-colors truncate">{prop.propiedad_tierras.titulo}</h4>
-                      <p class="text-xs text-gray-500">
-                        {prop.propiedad_tierras.operacion === 'venta' ? 'En venta' : 'En arriendo'}
-                        {prop.propiedad_tierras.precio ? ` · $${(prop.propiedad_tierras.precio / 1_000_000).toFixed(0)}M` : ''}
-                      </p>
-                    </div>
-                    <span class="text-xs font-bold text-[#52B788] shrink-0 inline-flex items-center gap-1">Ver ficha <Icon name="arrow-right" class="w-3.5 h-3.5" /></span>
-                  </a>
-                </div>
-              )}
-
-              {/* Experiencias en Naturaleza */}
-              {prop.experiencias && prop.experiencias.length > 0 && (
-                <div>
-                  <h3 class="text-xs font-bold uppercase text-gray-400 mb-3 inline-flex items-center gap-1"><Icon name="leaf" class="w-3.5 h-3.5" /> Experiencia{prop.experiencias.length > 1 ? 's' : ''} en Naturaleza</h3>
-                  <div class="grid sm:grid-cols-2 gap-3">
-                    {prop.experiencias.map((exp) => (
-                      <a href={`/naturaleza/experiencias/${exp.slug}`} class="group flex items-center gap-3 p-4 rounded-2xl bg-white border border-gray-100 hover:border-[#2E7D32]/30 hover:shadow-lg transition-all">
-                        <Icon name="leaf" class="w-5 h-5 shrink-0 text-[#2E7D32]" />
-                        <div class="flex-1 min-w-0">
-                          <h4 class="text-sm font-bold text-[#2E7D32] group-hover:text-[#52B788] transition-colors truncate">{exp.titulo}</h4>
-                          <p class="text-[11px] text-gray-400">{exp.categoria || 'Naturaleza'}{exp.precio_desde ? ` · desde $${(exp.precio_desde / 1000).toFixed(0)}k` : ''}</p>
-                        </div>
-                        <span class="text-[10px] font-bold text-[#52B788] shrink-0"><Icon name="arrow-right" class="w-3 h-3" /></span>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Anfitriones del territorio */}
-              {prop.anfitriones && prop.anfitriones.length > 0 && (
-                <div>
-                  <h3 class="text-xs font-bold uppercase text-gray-400 mb-3 inline-flex items-center gap-1"><Icon name="user" class="w-3.5 h-3.5" /> Anfitrión{prop.anfitriones.length > 1 ? 'es' : ''} que la ofrecen</h3>
-                  <div class="grid sm:grid-cols-2 gap-3">
-                    {prop.anfitriones.map((anf) => {
-                      // El módulo ya resolvió media/twin y dejó el `alternativeText` en `alt`.
-                      const foto = anf.foto_perfil;
-                      return (
-                        <a href={`/naturaleza/anfitriones/${anf.slug}`} class="group flex items-center gap-3 p-4 rounded-2xl bg-white border border-gray-100 hover:border-[#1e3a5f]/30 hover:shadow-lg transition-all">
-                          {foto ? (
-                            <img src={foto.url} alt={foto.alt || anf.nombre} class="w-10 h-10 rounded-full object-cover shrink-0" loading="lazy" />
-                          ) : (
-                            <div class="w-10 h-10 rounded-full bg-[#1e3a5f]/10 flex items-center justify-center shrink-0"><Icon name="user" class="w-5 h-5 text-[#1e3a5f]" /></div>
-                          )}
-                          <div class="flex-1 min-w-0">
-                            <h4 class="text-sm font-bold text-[#1e3a5f] group-hover:text-[#52B788] transition-colors truncate">{anf.nombre}</h4>
-                            <p class="text-[11px] text-gray-400">{anf.especialidad || 'Anfitrión del territorio'}{anf.nivel_escalafon ? ` · Nivel ${anf.nivel_escalafon}` : ''}</p>
-                          </div>
-                          <span class="text-[10px] font-bold text-[#52B788] shrink-0 inline-flex items-center gap-1">Ver perfil <Icon name="arrow-right" class="w-3 h-3" /></span>
-                        </a>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Proveedores del Café */}
-              {prop.proveedores && prop.proveedores.length > 0 && (
-                <div>
-                  <h3 class="text-xs font-bold uppercase text-gray-400 mb-3 inline-flex items-center gap-1"><Icon name="coffee" class="w-3.5 h-3.5" /> Proveedor{prop.proveedores.length > 1 ? 'es' : ''} de Café</h3>
-                  <div class="grid sm:grid-cols-2 gap-3">
-                    {prop.proveedores.map((prov) => (
-                      <a href={`/cafe/proveedores#${proveedorSlug(prov)}`} class="group flex items-center gap-3 p-4 rounded-2xl bg-white border border-gray-100 hover:border-[#6D4C41]/30 hover:shadow-lg transition-all">
-                        <Icon name="coffee" class="w-5 h-5 shrink-0 text-[#6D4C41]" />
-                        <div class="flex-1 min-w-0">
-                          <h4 class="text-sm font-bold text-[#6D4C41] group-hover:text-[#52B788] transition-colors truncate">{prov.nombre}</h4>
-                          <p class="text-[11px] text-gray-400">{prov.producto || 'Proveedor'}{prov.ubicacion ? ` · ${prov.ubicacion}` : ''}</p>
-                        </div>
-                        <span class="text-[10px] font-bold text-[#52B788] shrink-0"><Icon name="arrow-right" class="w-3 h-3" /></span>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            </div>
+            <h2 class="text-lg font-semibold text-[#122640] mb-2">Seguridad y respaldo</h2>
+            <ul class="space-y-1.5 text-xs text-gray-600">
+              <li><strong>Senderos y caminatas:</strong> solo senderos evaluados, grupos de máximo 8 personas por guía.</li>
+              <li><strong>Clima:</strong> si hay lluvia intensa o alerta, la actividad guiada se modifica o reprograma sin penalidad.</li>
+              {prop.seguridad_detalle?.vigilancia && <li><strong>Vigilancia:</strong> {prop.seguridad_detalle.vigilancia}</li>}
+              {prop.seguridad_detalle?.botiquin_primeros_auxilios && <li><strong>Botiquín y primeros auxilios:</strong> {prop.seguridad_detalle.botiquin_primeros_auxilios}</li>}
+              {prop.seguridad_detalle?.atencion_medica_cercana && <li><strong>Atención médica más cercana:</strong> {prop.seguridad_detalle.atencion_medica_cercana}</li>}
+              {prop.seguridad_detalle?.riesgos_terreno && <li><strong>Terreno:</strong> {prop.seguridad_detalle.riesgos_terreno}</li>}
+              {prop.seguridad_detalle?.poliza_vigente_hasta && <li><strong>Póliza vigente hasta:</strong> {prop.seguridad_detalle.poliza_vigente_hasta}</li>}
+            </ul>
           </div>
-        )}
+
+          {(prop.que_traer?.length || prop.medios_pago_sitio) && (
+            <div class="pt-4 border-t border-gray-100">
+              <h3 class="text-sm font-semibold text-[#122640] mb-2">Qué traer</h3>
+              {prop.que_traer && prop.que_traer.length > 0 && (
+                <div class="flex flex-wrap gap-2 mb-2">
+                  {prop.que_traer.map((item) => (
+                    <span class="rounded-full bg-[#f8f9fb] border border-gray-200 px-3 py-1 text-xs text-gray-700">{item}</span>
+                  ))}
+                </div>
+              )}
+              {prop.medios_pago_sitio && (
+                <p class="text-xs text-gray-500"><strong>Pagos en sitio:</strong> {prop.medios_pago_sitio}</p>
+              )}
+            </div>
+          )}
+        </section>
+
+        <!-- §14 Reseñas y confianza -->
+        <section id="resenas" class="scroll-mt-20">
+          <h2 class="text-lg font-semibold text-[#122640] mb-4">Reseñas y confianza</h2>
+          {hayResenas && prop.resenas_resumen ? (
+            <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center gap-3 text-sm">
+                <strong class="text-[#122640]">
+                  {prop.resenas_resumen.total} {prop.resenas_resumen.total === 1 ? 'estadía evaluada' : 'estadías evaluadas'}
+                </strong>
+                <span class="text-gray-300">|</span>
+                <span class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-0.5">
+                  Cumplió lo esperado: {prop.resenas_resumen.cumplio_si}
+                </span>
+                {prop.resenas_resumen.cumplio_parcialmente > 0 && (
+                  <span class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-0.5">
+                    Parcialmente: {prop.resenas_resumen.cumplio_parcialmente}
+                  </span>
+                )}
+              </div>
+              {prop.resenas_resumen.menciones_intencion.length > 0 && (
+                <div class="flex flex-wrap gap-2">
+                  {prop.resenas_resumen.menciones_intencion.map((m) => (
+                    <span class="rounded-full bg-[#f4f8f2] border border-[#2D5A27]/20 px-3 py-1 text-xs text-[#2D5A27]">
+                      Ideal para {m.nombre.toLowerCase()}: {m.conteo} {m.conteo === 1 ? 'mención' : 'menciones'}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+              <p class="text-sm text-gray-700 mb-3">
+                Este alojamiento aún no tiene reseñas. Mientras llegan, esto es lo que verificamos y medimos nosotros:
+              </p>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <span class="rounded-full bg-[#f4f8f2] border border-[#2D5A27]/20 px-3 py-1 text-[#2D5A27]">
+                  {esVerificado
+                    ? `Verificado por Iwagé${prop.verificado_en ? ` · ${new Date(`${prop.verificado_en}T12:00:00`).toLocaleDateString('es-CO')}` : ''}`
+                    : 'Operado con acompañamiento de Iwagé Gestión'}
+                </span>
+                {prop.rnt_numero && (
+                  <span class="rounded-full bg-[#f8f9fb] border border-gray-200 px-3 py-1 text-gray-700">
+                    RNT {prop.rnt_numero}
+                  </span>
+                )}
+                {(prop.senales_certificadas && prop.senales_certificadas.length > 0
+                  ? prop.senales_certificadas.slice(0, 4).map((senal) => `${senal.nombre}: ${senal.valor}${senal.unidad ? ` ${senal.unidad}` : ''}`)
+                  : (prop.highlights || []).slice(0, 3)
+                ).map((pill) => (
+                  <span class="rounded-full bg-[#f8f9fb] border border-gray-200 px-3 py-1 text-gray-700">
+                    {pill}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
       </div>
 
-      <!-- Right: Sidebar -->
+      <!-- §15 Right: Sticky Booking Sidebar -->
       <div class="lg:col-span-1">
-        <div class="sticky top-24 space-y-6">
-          <!-- Booking card -->
+        <div class="sticky top-16 space-y-6">
           <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
             <div class="text-2xl font-bold text-[#122640] mb-1">{precio}</div>
-            <p class="text-xs text-gray-400 mb-5">{tipo.label} · {modelo.label}</p>
+            <p class="text-xs text-gray-400 mb-5">{tipoAlojamiento.label} · {zonaPublica}</p>
 
             {prop.precio_noche ? (
               <StayBookingWidget
@@ -411,6 +1064,16 @@ const lodgingJsonLd = {
                 initialCheckin={checkin || undefined}
                 initialCheckout={checkout || undefined}
                 initialHuespedes={huespedes ? Number(huespedes) : undefined}
+                initialIntencion={intencionActiva?.slug || undefined}
+                validarCondiciones={validarCondiciones}
+                intenciones={intenciones.map(({ slug, nombre_huesped }) => ({ slug, nombre_huesped }))}
+                paquetes={prop.paquetes_estadia || []}
+                incluyeTarifa={prop.incluye_tarifa}
+                noIncluyeTarifa={prop.no_incluye_tarifa}
+                cancelacionGratisHoras={prop.cancelacion_gratis_horas}
+                cancelacionParcialHoras={prop.cancelacion_parcial_horas}
+                cancelacionReembolsoParcialPct={prop.cancelacion_reembolso_parcial_pct}
+                cancelacionNota={prop.cancelacion_nota}
               />
             ) : (
               <div class="space-y-3">
@@ -425,21 +1088,11 @@ const lodgingJsonLd = {
                 <a href="/gestion/contacto" class="block w-full text-center text-xs text-[#52B788] hover:underline">
                   ¿Prefieres formulario? Déjanos tus datos →
                 </a>
-                <p class="text-center text-xs text-gray-400">Respuesta por WhatsApp en menos de 2 horas</p>
+                <p class="text-center text-xs text-gray-400">Respuesta por WhatsApp oficial de Iwagé</p>
               </div>
             )}
           </div>
 
-          {/* Model info */}
-          <div class="bg-[#1e3a5f] rounded-2xl p-6 text-white">
-            <h3 class="font-bold text-sm mb-3 text-[#52B788]">Modelo: {modelo.label}</h3>
-            <p class="text-white/70 text-sm leading-relaxed">{modelo.desc}</p>
-            <a href="/gestion/propietarios/modelo-alianzas" class="inline-block mt-4 text-xs font-bold text-[#52B788] hover:text-[#7fc4a2] transition-colors">
-              Conocer todos los modelos <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
-            </a>
-          </div>
-
-          {/* Back to listing */}
           <a href="/gestion/alojamientos" class="block text-center text-sm text-gray-400 hover:text-[#52B788] transition-colors">
             ← Volver a alojamientos
           </a>
@@ -448,3 +1101,16 @@ const lodgingJsonLd = {
     </div>
   </section>
 </BrandLayout>
+
+<script>
+  import { registrarEventoIwage } from '@/lib/attribution';
+  const fichaAlojamiento = document.querySelector<HTMLElement>('[data-iwage-property-view]');
+  if (fichaAlojamiento) {
+    const property = fichaAlojamiento.dataset.iwagePropertyView || '';
+    const intent = fichaAlojamiento.dataset.iwageIntencion || 'sin_intencion';
+    registrarEventoIwage('iwage_gestion_property_view', 'gestion', 'ficha_alojamiento', {
+      propiedad: property,
+      intencion: intent,
+    });
+  }
+</script>

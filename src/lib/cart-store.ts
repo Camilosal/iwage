@@ -30,6 +30,15 @@ export interface CartItem {
   /** Fechas de la estadía (solo items de rango_fechas / propiedad_estancia) */
   fecha_checkin?: string;
   fecha_checkout?: string;
+  /** Intención elegida para la estadía, si la búsqueda comenzó desde el catálogo. */
+  intencion_declarada_slug?: string;
+  /** Paquete opcional elegido en una reserva de alojamiento. */
+  paquete_slug?: string;
+  paquete_nombre?: string;
+  /** Declaraciones opcionales de condiciones del grupo para el alojamiento. */
+  mascotas?: boolean;
+  menores?: boolean;
+  eventos?: boolean;
   /** URL pública del producto/página de origen */
   url?: string;
 }
@@ -45,12 +54,14 @@ function makeKey(
   recursoSlug: string,
   disponibilidadId?: string,
   fechaCheckin?: string,
-  fechaCheckout?: string
+  fechaCheckout?: string,
+  paqueteSlug?: string,
 ): string {
-  if (disponibilidadId) return `${recursoSlug}::${disponibilidadId}`;
+  const paqueteKey = paqueteSlug ? `::paquete:${paqueteSlug}` : '';
+  if (disponibilidadId) return `${recursoSlug}::${disponibilidadId}${paqueteKey}`;
   // Estadías: el mismo recurso en fechas distintas NO debe fusionarse
-  if (fechaCheckin && fechaCheckout) return `${recursoSlug}::${fechaCheckin}>${fechaCheckout}`;
-  return recursoSlug;
+  if (fechaCheckin && fechaCheckout) return `${recursoSlug}::${fechaCheckin}>${fechaCheckout}${paqueteKey}`;
+  return `${recursoSlug}${paqueteKey}`;
 }
 
 function notify(): void {
@@ -89,7 +100,7 @@ export function addItem(item: Omit<CartItem, 'key'> & { key?: string }): CartIte
   const items = getCart();
   const key =
     item.key ||
-    makeKey(item.recurso_slug, item.disponibilidad_id, item.fecha_checkin, item.fecha_checkout);
+    makeKey(item.recurso_slug, item.disponibilidad_id, item.fecha_checkin, item.fecha_checkout, item.paquete_slug);
   const existing = items.find((i) => i.key === key);
 
   if (existing) {

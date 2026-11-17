@@ -6,6 +6,8 @@ dist/
 # dependencies
 node_modules/
 strapi/node_modules/
+strapi/.strapi/
+strapi/.strapi-updater.json
 
 # logs
 npm-debug.log*
@@ -43,6 +45,10 @@ strapi/scripts/*
 !strapi/scripts/migrar-capas-investigacion.mjs
 !strapi/scripts/proyecto-000-modelo-iwage.manifest.json
 !strapi/scripts/publicar-proyecto-000-modelo-iwage.cjs
+!strapi/scripts/importar-aptitudes-alojamientos.mjs
+!strapi/plantillas/
+!strapi/plantillas/alojamientos/
+!strapi/plantillas/alojamientos/*.csv
 /.superpowers/
 
 # Andamios de trabajo de este proyecto (116 MB): capturas, renders y PNG sin procesar que el

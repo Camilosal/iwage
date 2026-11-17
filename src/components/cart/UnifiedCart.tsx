@@ -10,6 +10,8 @@ import {
   CART_EVENT,
   type CartItem,
 } from '../../lib/cart-store';
+import { registrarEventoIwage, urlConAtribucion } from '../../lib/attribution';
+import { useGuestContact } from '../../lib/use-guest-contact';
 
 const RESERVAS_API = import.meta.env.PUBLIC_RESERVAS_API || '';
 const WHATSAPP = '573026693366';
@@ -19,13 +21,13 @@ const BRAND_LABELS: Record<string, string> = {
   iwage_meliponas: 'Meliponas',
   iwage_cafe: 'Café',
   iwage_naturaleza: 'Naturaleza',
-  iwage_gestion: 'Gestión',
+  iwage_gestion: 'Alojamientos',
   iwage_tierras: 'Tierras',
   iwage_granja: 'Granja',
   meliponas: 'Meliponas',
   cafe: 'Café',
   naturaleza: 'Naturaleza',
-  gestion: 'Gestión',
+  gestion: 'Alojamientos',
   tierras: 'Tierras',
   granja: 'Granja',
 };
@@ -101,9 +103,8 @@ export default function UnifiedCart() {
   const [items, setItems] = useState<CartItem[]>([]);
   const [open, setOpen] = useState(false);
   const [checkout, setCheckout] = useState(false);
-  const [nombre, setNombre] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [email, setEmail] = useState('');
+  const { nombre, telefono, email, setNombre, setTelefono, setEmail, persistContact } =
+    useGuestContact('unified-cart');
   // Canal de pago del checkout: online (Bold) o en el sitio
   const [metodoPago, setMetodoPago] = useState<'online' | 'en_sitio'>('online');
   const [loading, setLoading] = useState(false);
@@ -184,6 +185,7 @@ export default function UnifiedCart() {
       return;
     }
 
+    persistContact({ nombre: nombre.trim(), telefono: telefono.trim(), email: email.trim() });
     setLoading(true);
     try {
       const payload = {
@@ -194,11 +196,18 @@ export default function UnifiedCart() {
           disponibilidad_id: i.disponibilidad_id || undefined,
           fecha_checkin: i.fecha_checkin || undefined,
           fecha_checkout: i.fecha_checkout || undefined,
+          intencion_declarada_slug: i.intencion_declarada_slug || undefined,
+          paquete_slug: i.paquete_slug || undefined,
+          ...(i.tipo === 'propiedad_estancia' ? {
+            mascotas: i.mascotas === true,
+            menores: i.menores === true,
+            eventos: i.eventos === true,
+          } : {}),
           // Líneas de aporte: el precio lo elige el aportante, viaja explícito.
           ...(i.tipo === 'aporte' ? { precio: i.precio, nombre: i.nombre } : {}),
         })),
         metodo_pago: hasPaidItems ? metodoPago : undefined,
-        origen_url: typeof window !== 'undefined' ? window.location.href : undefined,
+        origen_url: urlConAtribucion(),
         descuento_reutilizable: descuentoReutilizable > 0 ? descuentoReutilizable : undefined,
       };
 
@@ -212,6 +221,10 @@ export default function UnifiedCart() {
 
       const data = json.data as OrdenResponse;
       setResult(data);
+      registrarEventoIwage(data.checkout_url ? 'iwage_order_checkout_started' : 'iwage_order_created', 'ecosistema', 'carrito', {
+        contiene_pago: hasPaidItems ? 'si' : 'no',
+        cantidad_items: String(items.length),
+      });
 
       if (data.checkout_url) {
         // Paid order: redirect to Bold gateway
@@ -354,6 +367,9 @@ export default function UnifiedCart() {
                         <div key={item.key} className="flex items-start gap-3 p-3 bg-surface-sunken rounded-xl">
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-text-primary leading-snug">{item.nombre}</p>
+                            {item.paquete_nombre && (
+                              <p className="mt-0.5 text-xs text-emerald-800">Incluye: {item.paquete_nombre}</p>
+                            )}
                             {item.disponibilidad_label && (
                               <p className="text-xs text-text-secondary mt-0.5">{item.disponibilidad_label}</p>
                             )}

@@ -35,7 +35,7 @@ if (fechaInicio && diasProteccion > 0) {
       <div class="flex-1">
         <div class="flex justify-between items-center mb-2">
           <p class={`text-sm font-bold ${isNearExpiry ? 'text-yellow-800' : 'text-green-800'}`}>
-            Período de Protección Activo
+            Período indicado en la ficha
           </p>
           <span class={`text-sm font-black ${isNearExpiry ? 'text-yellow-700' : 'text-green-700'}`}>
             {daysRemaining} días
@@ -48,11 +48,11 @@ if (fechaInicio && diasProteccion > 0) {
           ></div>
         </div>
         <p class={`text-xs ${isNearExpiry ? 'text-yellow-700' : 'text-green-700'}`}>
-          Los leads presentados durante este período están protegidos bajo los términos del contrato de intermediación.
+          El plazo se calcula con la fecha y duración registradas. Confirma el contrato y sus condiciones con quien gestiona la comercialización.
         </p>
         {isNearExpiry && (
           <p class="text-xs text-yellow-700 mt-2 font-semibold">
-            <Icon name="alert-triangle" class="w-3.5 h-3.5 inline" /> El período expira pronto. Asegúrate de cerrar cualquier negociación pendiente.
+            <Icon name="alert-triangle" class="w-3.5 h-3.5 inline" /> El plazo registrado está próximo a terminar. Confirma su vigencia y alcance con quien gestiona la comercialización.
           </p>
         )}
       </div>

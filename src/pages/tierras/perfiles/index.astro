@@ -31,41 +31,41 @@ const SIN_IMAGEN_TILE = (
 const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
   const extended: Record<string, { descripcion: string; idealPara: string; incluye: string[]; imagen: string | null; imagenAlt: string; color: string }> = {
     productivo: {
-      descripcion: 'Fincas con vocación agropecuaria verificada por el PBOT municipal. Cada predio incluye análisis de suelos, concesión de agua vigente ante Cortolima, y acceso vial confirmado para maquinaria agrícola. Sabrás exactamente qué puedes producir, cuánta agua tienes disponible y cómo sacar tu cosecha al mercado.',
-      idealPara: 'Agricultores, ganaderos, inversionistas agropecuarios y familias que quieren producir su propio alimento en tierra fértil del Tolima.',
-      incluye: ['Análisis de vocación productiva del suelo', 'Concesión de agua con caudal verificado (L/s)', 'Topografía certificada con % de terreno plano', 'Registro fotográfico aéreo con drone', 'Historial productivo del predio (últimos 5 años)', 'Acceso vial confirmado para camiones'],
+      descripcion: 'Compara predios rurales para producción y revisa qué información se publica sobre agua, uso del suelo, área, topografía y acceso. La aptitud depende del predio, la actividad y las autorizaciones aplicables.',
+      idealPara: 'Personas y organizaciones que evalúan predios para agricultura, ganadería u otros sistemas productivos.',
+      incluye: ['Datos disponibles de uso del suelo', 'Información reportada sobre agua y concesiones', 'Área y topografía disponibles', 'Condiciones de acceso reportadas', 'Documentos y datos por confirmar antes de negociar'],
       imagen: null, // sin foto: la tarjeta cae al mosaico Icon
       imagenAlt: 'Finca productiva con cultivos y sistema de riego en el Tolima',
       color: '#2D6A4F',
     },
     campestre: {
-      descripcion: 'Casas y lotes en condominios campestres o parcelaciones con vigilancia, vías pavimentadas y todos los servicios. A máximo 30 minutos de Ibagué, con la tranquilidad del campo y la conectividad de la ciudad. Cada propiedad incluye distancia real medida en minutos, no estimaciones optimistas.',
-      idealPara: 'Familias que buscan calidad de vida, retirados activos, profesionales que trabajan híbrido y cualquiera que quiera despertar con montañas en la ventana.',
-      incluye: ['Distancia real en minutos desde Ibagué (GPS)', 'Verificación de servicios: acueducto, energía, gas', 'Estado del condominio: vigilancia, zonas comunes', 'Fotografía aérea con drone incluida', 'Entorno y vecindario documentado', 'Potencial de ampliación o remodelación'],
+      descripcion: 'Compara casas y lotes campestres según ubicación, acceso, servicios y entorno. Confirma distancias, disponibilidad y condiciones directamente con los prestadores y durante una visita.',
+      idealPara: 'Personas y familias que comparan vivienda o lotes rurales fuera del casco urbano.',
+      incluye: ['Ubicación y distancias indicadas en la ficha', 'Servicios reportados para el predio', 'Condiciones de conjunto o parcelación, si aplica', 'Material visual disponible', 'Información del entorno por confirmar en visita'],
       imagen: null, // sin foto: la tarjeta cae al mosaico Icon
       imagenAlt: 'Casa campestre moderna con vista a montañas del Tolima',
       color: '#40916C',
     },
     nomada: {
-      descripcion: 'Propiedades con internet real verificado en sitio. No promesas de cobertura: medimos la velocidad en el predio y solo listamos las que superan 200 Mbps. Espacios adaptables para home office, cielo despejado confirmado para antenas satelitales, y gestión 100% remota con recorridos virtuales 360°.',
-      idealPara: 'Nómadas digitales, freelancers internacionales, creadores de contenido y emprendedores remotos que ganan en USD y quieren vivir en el campo colombiano.',
-      incluye: ['Sello Internet Verificado (medición en sitio)', 'Velocidad mínima garantizada: 200 Mbps', 'Cielo despejado confirmado para Starlink/antenas', 'Espacios home office identificados en plano', 'Recorrido virtual 360° disponible', 'Documentos digitales para cierre remoto'],
+      descripcion: 'Compara información reportada sobre internet, energía y espacios de trabajo. La cobertura, velocidad y estabilidad deben verificarse en la ubicación exacta con el prestador y durante la visita.',
+      idealPara: 'Personas que trabajan a distancia y necesitan revisar conectividad, energía y acceso en una ubicación concreta.',
+      incluye: ['Proveedor y tecnología reportados', 'Cobertura por confirmar para la ubicación exacta', 'Velocidad y estabilidad por medir en sitio', 'Energía y espacios de trabajo por evaluar', 'Fotos o recorridos disponibles en cada ficha'],
       imagen: null, // sin foto: la tarjeta cae al mosaico Icon
       imagenAlt: 'Espacio de trabajo con laptop y vista al campo verde',
       color: '#52B788',
     },
     turistico: {
-      descripcion: 'Lotes y fincas con pre-viabilidad turística analizada: miradores naturales, fuentes hídricas, vocación de suelo compatible y acceso para visitantes. Incluimos estimación de ROI basada en proyectos comparables de glamping y ecoturismo en la región. Si compras, te administramos el proyecto.',
+      descripcion: 'Para explorar un proyecto turístico, compara acceso, servicios, entorno e información de uso del suelo. La viabilidad requiere revisar normativa, demanda, inversión, operación y condiciones específicas del sitio.',
       idealPara: 'Inversionistas de hospitality, operadores de glamping, emprendedores de ecoturismo y familias que quieren un negocio de experiencias en su tierra.',
-      incluye: ['Pre-viabilidad turística del predio', 'Análisis de atractivos: miradores, ríos, cascadas', 'Estimación de ROI anual (18–35% típico)', 'Internet verificado (indispensable para huéspedes)', 'Normativa de uso turístico confirmada', 'Opción de Property Management Iwagé'],
+      incluye: ['Atractivos y características reportadas', 'Uso del suelo por confirmar ante las autoridades', 'Costos de acceso, servicios e infraestructura por estimar', 'Demanda y modelo de operación por validar', 'Supuestos propios antes de proyectar ingresos'],
       imagen: null, // sin foto: la tarjeta cae al mosaico Icon
       imagenAlt: 'Glamping con domo geodésico y vista panorámica al valle',
       color: '#74C69D',
     },
     patrimonial: {
-      descripcion: 'Tierra rural como vehículo de inversión y protección patrimonial. Estudio de títulos completo con cadena de tradición, avalúo certificado por profesionales RNA, y análisis de valorización por corredor geográfico. La tierra del Tolima ha valorizado +12% anual sostenido. Sin volatilidad de bolsa, sin riesgo de hackeo.',
-      idealPara: 'Inversionistas conservadores, familias que construyen patrimonio generacional, empresarios que diversifican fuera del sistema financiero tradicional.',
-      incluye: ['Estudio de títulos con cadena de tradición', 'Avalúo certificado por profesional RNA', 'Análisis de valorización por corredor (5 años)', 'Calculadora de gastos notariales y registro', 'Sello VAP Oro o Plata (máxima seguridad jurídica)', 'Acompañamiento legal hasta escrituración'],
+      descripcion: 'Evalúa la compra de tierra como una decisión patrimonial de largo plazo. Compara precio, costos de cierre, liquidez, uso previsto y documentación disponible; la valorización y la posibilidad de venta futura no están garantizadas.',
+      idealPara: 'Compradores que comparan la tierra como una tenencia patrimonial de largo plazo y consideran su liquidez y riesgos.',
+      incluye: ['Documentos disponibles en la ficha', 'Revisión jurídica independiente antes de negociar', 'Avalúo profesional cuando corresponda', 'Estimación inicial de gastos de cierre', 'Análisis personal de liquidez y horizonte'],
       imagen: null, // sin foto: la tarjeta cae al mosaico Icon
       imagenAlt: 'Vista aérea de terreno rural con linderos definidos y escritura',
       color: '#1B4332',
@@ -75,7 +75,7 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
 });
 ---
 
-<BrandLayout brand="tierras" title="Usos del Predio · Iwagé Tierras" description="Define el uso de tu próxima tierra rural: productivo, campestre, nómada, turístico o patrimonial. Propiedades curadas con la documentación exacta que necesitas en el Tolima.">
+<BrandLayout brand="tierras" title="Usos del Predio · Iwagé Tierras" description="Explora criterios para comparar predios rurales según su posible uso: productivo, campestre, trabajo remoto, turístico o patrimonial.">
 
   <!-- Hero -->
   <section class="bg-[#0F120E] text-white py-16 md:py-24 relative overflow-hidden">
@@ -83,10 +83,10 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
       <div class="absolute top-0 right-0 w-96 h-96 rounded-full bg-[#52B788] blur-[120px]"></div>
       <div class="absolute bottom-0 left-0 w-64 h-64 rounded-full bg-[#2D6A4F] blur-[100px]"></div>
     </div>
-    <div class="max-w-4xl mx-auto px-6 text-center relative">
+      <div class="max-w-4xl mx-auto px-6 text-center relative">
       <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#52B788] mb-4">¿Para qué buscas tu tierra?</p>
       <h1 class="text-3xl md:text-5xl font-bold leading-tight mb-4">Usos del Predio</h1>
-      <p class="text-white/70 text-lg max-w-2xl mx-auto mb-8">No todas las tierras sirven para lo mismo. Define el uso que le darás a tu predio y accede a propiedades curadas con la documentación exacta que necesitas.</p>
+      <p class="text-white/70 text-lg max-w-2xl mx-auto mb-8">Estos cinco arquetipos resumen los usos e intereses de las personas que llegan al territorio. Elige el que más se acerca a tu búsqueda: ayuda a ordenar preguntas, pero no certifica que un predio sea apto.</p>
       <div class="flex flex-wrap justify-center gap-3">
         {PERFILES_EXTENDED.map((p) => (
           <a href={`#perfil-${p.id}`} class="px-4 py-2 rounded-full border border-white/15 text-xs font-medium text-white/70 hover:border-[#52B788] hover:text-[#52B788] transition-all">
@@ -138,7 +138,7 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
                 <h3 class="text-sm font-bold text-[#1B4332] uppercase tracking-wide mb-3">Ideal para</h3>
                 <p class="text-sm text-gray-600 mb-5">{perfil.ext.idealPara}</p>
 
-                <h3 class="text-sm font-bold text-[#1B4332] uppercase tracking-wide mb-3">Qué incluye cada propiedad</h3>
+                <h3 class="text-sm font-bold text-[#1B4332] uppercase tracking-wide mb-3">Qué conviene revisar</h3>
                 <ul class="space-y-2">
                   {perfil.ext.incluye.map((item) => (
                     <li class="flex items-start gap-2 text-sm text-gray-600">
@@ -168,7 +168,7 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
 
                 <!-- Verification checks -->
                 <div class="bg-[#FAFAF7] rounded-xl p-4 border border-gray-100">
-                  <h4 class="text-xs font-bold text-[#1B4332] uppercase tracking-wide mb-3"><Icon name="shield" class="w-3.5 h-3.5 inline" /> Verificaciones VAP incluidas</h4>
+                  <h4 class="text-xs font-bold text-[#1B4332] uppercase tracking-wide mb-3"><Icon name="shield" class="w-3.5 h-3.5 inline" /> Preguntas para comparar predios</h4>
                   <div class="space-y-2">
                     {perfil.checks.map((check) => (
                       <div class="flex items-start gap-2">
@@ -185,6 +185,7 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
                     {perfil.cta} <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
                   </a>
                   <a href={`https://wa.me/573026693366?text=${encodeURIComponent(`Hola, me interesa el perfil: ${perfil.label}. ¿Qué opciones tienen?`)}`}
+                    data-iwage-event="tierras_profile_whatsapp_click" data-iwage-front="tierras" data-iwage-location={perfil.id}
                     target="_blank" rel="noopener"
                     class="flex-1 text-center px-5 py-3 rounded-full border-2 border-[#1B4332]/15 text-[#1B4332] text-sm font-bold hover:border-[#52B788] hover:text-[#52B788] transition-all">
                     <Icon name="message-circle" class="w-4 h-4 inline" /> Asesoría directa
@@ -202,36 +203,48 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
   <Section class="bg-white">
     <div class="max-w-4xl mx-auto text-center">
       <h2 class="text-2xl font-bold text-[#1B4332] mb-3">¿Cómo funciona?</h2>
-      <p class="text-gray-500 text-sm mb-10 max-w-xl mx-auto">Tres pasos entre tú y tu tierra. Sin intermediarios ocultos, sin sorpresas jurídicas.</p>
+      <p class="text-gray-500 text-sm mb-10 max-w-xl mx-auto">Tres pasos para comparar opciones, revisar información y decidir si quieres avanzar.</p>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="p-6 rounded-2xl bg-[#FAFAF7] border border-gray-100">
           <div class="w-10 h-10 rounded-full bg-[#52B788]/10 flex items-center justify-center mx-auto mb-4 text-lg">1️⃣</div>
           <h3 class="font-bold text-[#1B4332] text-sm mb-2">Identifica tu perfil</h3>
-          <p class="text-xs text-gray-500">Cada perfil tiene propiedades curadas con la documentación exacta que necesitas.</p>
+          <p class="text-xs text-gray-500">Cada perfil ayuda a filtrar propiedades publicadas y preguntas que conviene resolver; no confirma aptitud ni disponibilidad.</p>
         </div>
         <div class="p-6 rounded-2xl bg-[#FAFAF7] border border-gray-100">
           <div class="w-10 h-10 rounded-full bg-[#52B788]/10 flex items-center justify-center mx-auto mb-4 text-lg">2️⃣</div>
-          <h3 class="font-bold text-[#1B4332] text-sm mb-2">Recibe selección personalizada</h3>
-          <p class="text-xs text-gray-500">Te enviamos opciones que cumplen tu perfil. Sin spam, sin propiedades irrelevantes.</p>
+          <h3 class="font-bold text-[#1B4332] text-sm mb-2">Consulta opciones disponibles</h3>
+          <p class="text-xs text-gray-500">Escríbenos para consultar qué propiedades están publicadas y qué información falta en cada ficha.</p>
         </div>
         <div class="p-6 rounded-2xl bg-[#FAFAF7] border border-gray-100">
           <div class="w-10 h-10 rounded-full bg-[#52B788]/10 flex items-center justify-center mx-auto mb-4 text-lg">3️⃣</div>
-          <h3 class="font-bold text-[#1B4332] text-sm mb-2">Cierra con seguridad VAP</h3>
-          <p class="text-xs text-gray-500">Acompañamiento legal completo hasta escrituración. Protocolo VAP en cada paso.</p>
+          <h3 class="font-bold text-[#1B4332] text-sm mb-2">Revisa antes de negociar</h3>
+          <p class="text-xs text-gray-500">Solicita documentos vigentes, confirma condiciones con asesoría profesional y acuerda por escrito los siguientes pasos.</p>
         </div>
       </div>
     </div>
   </Section>
 
+  <section class="bg-[#0F120E] px-6 pb-14 text-white">
+    <div class="mx-auto flex max-w-4xl flex-col items-start justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 p-6 sm:flex-row sm:items-center">
+      <div>
+        <p class="text-sm font-semibold">¿Aún estás conociendo la zona?</p>
+        <p class="mt-1 text-sm text-white/60">Reserva una experiencia guiada; cada ficha indica precio, disponibilidad y condiciones.</p>
+      </div>
+      <a href="/naturaleza/experiencias?origen=tierras" class="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#52B788] px-5 py-3 text-sm font-bold text-[#0F120E] hover:bg-[#52B788]/90">
+        Explorar el territorio <Icon name="arrow-right" class="w-4 h-4" />
+      </a>
+    </div>
+  </section>
+
   <!-- CTA Final -->
   <section class="py-16 bg-[#0F120E] text-white">
     <div class="max-w-2xl mx-auto px-6 text-center">
       <h2 class="text-2xl md:text-3xl font-bold mb-4">¿No sabes cuál es tu perfil?</h2>
-      <p class="text-white/60 mb-8 text-sm">Cuéntanos qué buscas en 2 minutos y te asignamos el perfil correcto con propiedades disponibles.</p>
+      <p class="text-white/60 mb-8 text-sm">Cuéntanos qué buscas y te orientamos sobre el perfil de consulta y la información que conviene revisar.</p>
       <a href="https://wa.me/573026693366?text=Hola%2C%20quiero%20que%20me%20ayuden%20a%20identificar%20mi%20perfil%20de%20comprador%20de%20tierra."
         target="_blank" rel="noopener"
         class="inline-block bg-[#52B788] text-[#0F120E] px-10 py-4 rounded-full font-bold text-sm hover:bg-[#52B788]/90 transition-all shadow-lg shadow-[#52B788]/20">
-        <Icon name="message-circle" class="w-4 h-4 inline" /> Diagnóstico Gratuito
+        <Icon name="message-circle" class="w-4 h-4 inline" /> Consultar mi perfil
       </a>
     </div>
   </section>

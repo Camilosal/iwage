@@ -87,6 +87,12 @@ const TIPO_DE = {
   'etapa-proyectos': 'etapa-proyecto',
   'experiencias': 'experiencia',
   'experimentos': 'experimento',
+  'activos-intenciones': 'activo-intencion',
+  'activos-paquetes': 'activo-paquete',
+  'activos-reglas': 'activo-regla',
+  'activos-senales': 'activo-senal',
+  'resenas': 'resena',
+  'intenciones': 'intencion',
   'evidencias': 'evidencia',
   'hero-configuracions': 'hero-configuracion',
   'historia-visitantes': 'historia-visitante',
@@ -134,7 +140,13 @@ const CONTRATOS = {
   'src/lib/gestion.ts': [
     { ep: 'propiedades-gestion', poblar: ['galeria', 'imagen_principal'] },
     { ep: 'propiedades-gestion', poblar: ['galeria', 'imagen_principal'] },
+    { ep: 'activos-intenciones', poblar: [], motivo: 'lee aptitud e intención; el tipo relacionado no contiene media' },
+    { ep: 'activos-senales', poblar: ['evidencia'] },
+    { ep: 'activos-paquetes', poblar: [], motivo: 'lee el paquete habilitado y su intención; la tarjeta no consume media' },
+    { ep: 'activos-reglas', poblar: [], motivo: 'lee reglas estructuradas del alojamiento; el tipo no contiene media' },
+    { ep: 'resenas', poblar: [], motivo: 'agrega resumen de expectativas e intenciones; el tipo no contiene media' },
     { ep: 'propiedades-gestion', poblar: [], motivo: 'getAllPropiedadGestionSlugs solo devuelve slugs' },
+    { ep: 'intenciones', poblar: [], motivo: 'el catálogo solo lee campos de texto, estado y orden' },
     { ep: 'experiencias', poblar: ['imagen_hero'], motivo: 'la tarjeta cross-sell no pinta galería' },
   ],
   'src/lib/granja-experimentos.ts': [
@@ -280,7 +292,7 @@ function archivosConLlamadas() {
 
 // ── 1. Cobertura: ninguna llamada se queda sin clasificar ────────────────────
 
-test('las 50 llamadas a Strapi del repo están clasificadas, ni una más ni una menos', () => {
+test('las llamadas a Strapi del repo están clasificadas, ni una más ni una menos', () => {
   const encontrados = archivosConLlamadas().sort();
   assert.deepEqual(
     encontrados,
@@ -303,7 +315,7 @@ test('las 50 llamadas a Strapi del repo están clasificadas, ni una más ni una 
         'Una llamada nueva sin contrato es exactamente el C1 esperando a pasar.',
     );
   }
-  assert.equal(total, 51, `se esperaban 51 llamadas en todo src/ y hay ${total}`);
+  assert.equal(total, 57, `se esperaban 57 llamadas en todo src/ y hay ${total}`);
 });
 
 // ── 2. C1: lo que la fila consume está pedido ────────────────────────────────

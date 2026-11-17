@@ -11,6 +11,7 @@
 import { strapiFetch, CACHE_TTL } from './strapi';
 import { PERFILES_COMPRADOR } from './tierras';
 import { getCultivos } from './polinizacion';
+import { filtroPaquetePublicable } from './paquetes-publicables.mjs';
 import { getProveedores, proveedorSlug } from './cafe';
 import { rutaExperimento } from './granja-experimentos';
 import { getProyectos } from './granja-proyectos';
@@ -130,7 +131,7 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
     fetchAllSlugs('propiedades-gestion', { publicado: { $eq: true } }, failed),
     fetchAllSlugs('experiencias', { publicado: { $eq: true } }, failed),
     fetchAllSlugs('anfitriones', { publicado: { $eq: true } }, failed),
-    fetchAllSlugs('paquetes', { activo: { $eq: true } }, failed),
+    fetchAllSlugs('paquetes', filtroPaquetePublicable(), failed),
   ]);
 
   const urls: SitemapUrl[] = STATIC_PAGES.map(([path, priority, changefreq]) => ({

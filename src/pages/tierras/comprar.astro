@@ -3,91 +3,96 @@ import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import Section from '@/components/Section.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
-import { getBrand } from '@/config/brands';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 
-
-const waPhone = getBrand('tierras')?.whatsapp || '573026693366';
-
 const hero = await getHeroBySlug('/tierras/comprar');
 
-const PASOS_COMPRA = [
+type PasoCompra = {
+  num: string;
+  icon: string;
+  title: string;
+  desc: string;
+  link: { href: string; label: string };
+  secondaryLink?: { href: string; label: string };
+};
+
+const PASOS_COMPRA: PasoCompra[] = [
   {
     num: '01',
-    icon: 'target',
-    title: 'Define tu uso del predio',
-    desc: '¿Producción agropecuaria? ¿Casa campestre? ¿Turismo? ¿Inversión patrimonial? Cada uso exige condiciones distintas de suelo, agua y normativa. Nuestros perfiles te ayudan a clarificar.',
-    link: { href: '/tierras/perfiles', label: 'Explorar usos del predio' },
+    icon: 'footprints',
+    title: 'Conoce el territorio',
+    desc: 'Empieza, si te sirve, con una experiencia guiada de pago para recorrer la zona y conocer a sus anfitriones. Cada ficha muestra precio, disponibilidad y condiciones; no te compromete a comprar.',
+    link: { href: '/naturaleza/experiencias?origen=tierras', label: 'Explorar experiencias y precios' },
+    secondaryLink: { href: '/tierras/perfiles', label: 'Ya conozco la zona: definir mi búsqueda' },
   },
   {
     num: '02',
-    icon: 'search',
-    title: 'Explora el catálogo auditado',
-    desc: 'Filtra por tipo, municipio, precio y área. Usa la Búsqueda Inteligente para describir lo que necesitas en lenguaje natural y dejar que la IA encuentre tu match.',
-    link: { href: '/tierras/propiedades', label: 'Ver catálogo' },
+    icon: 'target',
+    title: 'Aclara para qué buscas tierra',
+    desc: 'Los cinco arquetipos de uso nacen de observar a quienes llegan al territorio. Elige el que mejor expresa tu interés para ordenar preguntas y criterios de búsqueda.',
+    link: { href: '/tierras/perfiles', label: 'Explorar los cinco perfiles de uso' },
   },
   {
     num: '03',
-    icon: 'footprints',
-    title: 'Vive la propiedad antes de decidir',
-    desc: 'Agenda una visita guiada o participa en una experiencia de Iwagé Naturaleza en el predio: recorre los linderos, conoce el agua, siente el territorio con quien lo habita.',
-    link: { href: '/naturaleza/experiencias', label: 'Experiencias en el territorio' },
+    icon: 'search',
+    title: 'Compara predios según tu perfil',
+    desc: 'Abre el catálogo desde un perfil para filtrar la oferta publicada por uso, y combínalo con tipo, municipio, área y precio. La clasificación orienta la búsqueda; no certifica aptitud.',
+    link: { href: '/tierras/propiedades?origen=tierras', label: 'Ver propiedades publicadas' },
   },
   {
     num: '04',
     icon: 'shield',
-    title: 'Verifica con el Protocolo VAP',
-    desc: 'Cada propiedad publicada ya pasó por auditoría: títulos de 20 años, linderos GPS, concesiones de agua y compatibilidad PBOT. Revisa el sello y el reporte de banderas.',
-    link: { href: '/tierras/protocolo-vap', label: 'Conocer el protocolo' },
+    title: 'Reduce incertidumbre con datos y herramientas',
+    desc: 'Revisa el estado VAP, los documentos disponibles y los datos rurales del predio. Usa las calculadoras para explorar escenarios y costos, y confirma los puntos relevantes con profesionales de tu elección.',
+    link: { href: '/tierras/protocolo-vap', label: 'Entender la revisión VAP' },
+    secondaryLink: { href: '/tierras/lab', label: 'Ver herramientas de evaluación' },
   },
   {
     num: '05',
-    icon: 'pen-tool',
-    title: 'Cierra con acompañamiento legal',
-    desc: 'Estimación de gastos notariales, revisión de promesa de compraventa, verificación de paz y salvos y acompañamiento hasta la escrituración. Presencial o 100% remoto.',
-    link: { href: '/tierras/herramientas/calculadora-notarial', label: 'Calcular gastos de cierre' },
+    icon: 'calendar',
+    title: 'Visita el predio que elegiste',
+    desc: 'Cuando una ficha encaje con tu interés, solicita una visita desde esa misma página. La agenda confirma fechas disponibles para ese predio.',
+    link: { href: '/tierras/propiedades?origen=tierras', label: 'Elegir un predio y consultar su agenda' },
   },
-];
-
-const COMPARATIVA = [
-  { criterio: 'Comisión', iwage: '3–5%', tradicional: '6–10%' },
-  { criterio: 'Certeza legal', iwage: 'Auditoría VAP de 4 ejes publicada', tradicional: 'Depende de la buena fe del vendedor' },
-  { criterio: 'Tecnología', iwage: 'Drone, tour 360°, GPS submétrico, IA', tradicional: 'Fotos de celular y coordenadas aproximadas' },
-  { criterio: 'Agua verificada', iwage: 'Concesiones ante Cortolima confirmadas', tradicional: 'Rara vez se verifica' },
-  { criterio: 'Compra remota', iwage: 'Recorridos virtuales + cierre digital', tradicional: 'Presencial obligatoria' },
-  { criterio: 'Post-compra', iwage: 'Gestión, administración y puesta productiva', tradicional: 'Ninguna' },
+  {
+    num: '06',
+    icon: 'pen-tool',
+    title: 'Conversa condiciones para avanzar',
+    desc: 'Inicia una conversación no vinculante desde la ficha del predio para que la consulta llegue asociada a esa propiedad. Precio, anticipos, plazos y obligaciones deben acordarse y documentarse entre las partes.',
+    link: { href: '/tierras/propiedades?origen=tierras', label: 'Elegir un predio para conversar' },
+  },
 ];
 
 const FAQS = [
   {
     q: '¿Cómo funciona la reserva o arras?',
-    a: 'Una vez eliges propiedad, se firma una promesa de compraventa con arras del 10% que aseguran el precio por 30 días. Si la auditoría legal posterior revela problemas, las arras se devuelven íntegramente.',
+    a: 'El monto, la naturaleza del anticipo, los plazos y las condiciones de devolución deben quedar expresamente acordados en los documentos de la negociación. Revísalos con asesoría jurídica antes de entregar dinero.',
   },
   {
     q: '¿Puedo comprar desde el exterior o desde otra ciudad?',
-    a: 'Sí. Ofrecemos recorridos virtuales 360°, videollamadas en el predio, poder notarial para terceros y cierre con firmas digitales. Varios de nuestros compradores viven fuera de Colombia.',
+    a: 'Escríbenos para revisar qué información, visitas y gestiones pueden hacerse a distancia para el predio que te interesa. Los pasos de firma y representación dependen del caso y de los requisitos aplicables.',
   },
   {
     q: '¿Ofrecen financiación?',
-    a: 'No somos entidad financiera, pero te conectamos con bancos con línea agropecuaria (Finagro), cooperativas locales y en algunos casos negociamos financiación directa con el propietario.',
+    a: 'Iwagé no ofrece crédito. Puedes consultar directamente con entidades financieras y preguntar al vendedor si contempla alguna forma de pago acordada entre las partes.',
   },
   {
     q: '¿Qué pasa si la propiedad tiene problemas de títulos?',
-    a: 'No se publica. El Protocolo VAP filtra propiedades con falsa tradición, sucesiones ilíquidas o embargos antes de que lleguen al catálogo. Si compras con nosotros, solo verás predios con cadena de tradición limpia.',
+    a: 'Una revisión preliminar puede identificar información que requiere aclaración, pero no garantiza que no existan riesgos. Solicita documentos actualizados y consulta a un profesional jurídico antes de comprometerte.',
   },
   {
     q: '¿Cuánto tarda el proceso de compra?',
-    a: 'Desde la visita hasta la escrituración: típicamente 4–8 semanas. El estudio de títulos toma 2 semanas y la notaría 1–2 más. Con financiación bancaria, agrega 3–4 semanas.',
+    a: 'Depende de la documentación, los acuerdos entre las partes, las verificaciones y los tiempos de las entidades que intervienen. No hay un plazo único que podamos asegurar.',
   },
   {
     q: '¿Qué incluye el acompañamiento post-compra?',
-    a: 'Acceso al ecosistema Iwagé: administración de la propiedad (Gestión), experiencias turísticas (Naturaleza), proveedores de café especial y servicios de polinización (Meliponas). Tu tierra no queda sola después de la firma.',
+    a: 'Podemos presentarte las líneas de Iwagé que podrían ser pertinentes. La disponibilidad, el alcance y los costos de cada servicio se revisan por separado.',
   },
 ];
 ---
 
-<BrandLayout brand="tierras" title="Guía de Compra · Iwagé Tierras" description="Cómo comprar tierra rural en el Tolima sin riesgos: proceso de 5 pasos, verificación VAP, acompañamiento legal y compra remota.">
+<BrandLayout brand="tierras" title="Guía de Compra · Iwagé Tierras" description="Explora propiedades rurales y conoce los pasos para evaluar la información antes de tomar una decisión de compra.">
   {hero ? (
     <Hero
       titulo={hero.titulo}
@@ -103,9 +108,9 @@ const FAQS = [
     <header class="bg-[#0F120E] text-white py-14 md:py-20">
       <div class="max-w-4xl mx-auto px-6 text-center">
         <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#52B788] mb-4">Para Compradores</p>
-        <h1 class="text-3xl md:text-5xl font-bold mb-4">Compra tierra rural <span class="text-[#52B788]">sin riesgos</span></h1>
+        <h1 class="text-3xl md:text-5xl font-bold mb-4">Compra tierra rural con <span class="text-[#52B788]">mejor información</span></h1>
         <p class="text-white/70 text-lg max-w-2xl mx-auto">
-          El campo colombiano tiene riesgos reales: falsa tradición, linderos fantasma, agua sin concesión. Nuestro proceso de compra los elimina uno por uno.
+          Revisa qué se conoce del predio, qué información falta y qué especialistas pueden ayudarte a evaluar cada aspecto antes de negociar.
         </p>
       </div>
     </header>
@@ -114,7 +119,8 @@ const FAQS = [
   <!-- 5 Steps -->
   <Section class="bg-white">
     <div class="max-w-4xl mx-auto">
-      <h2 class="text-2xl font-bold text-[#1B4332] text-center mb-10">El proceso paso a paso</h2>
+      <h2 class="text-2xl font-bold text-[#1B4332] text-center mb-3">El proceso paso a paso</h2>
+      <p class="mx-auto mb-10 max-w-2xl text-center text-sm text-gray-500">La búsqueda conecta tu perfil de uso y el escenario que imaginas con las condiciones del predio, la información disponible y el momento de cada decisión.</p>
       <div class="space-y-6">
         {PASOS_COMPRA.map((paso) => (
           <ScrollReveal>
@@ -126,34 +132,13 @@ const FAQS = [
                 <p class="text-[10px] font-mono text-[#52B788] font-bold mb-1">PASO {paso.num}</p>
                 <h3 class="font-bold text-[#1B4332] mb-2">{paso.title}</h3>
                 <p class="text-sm text-gray-500 mb-3">{paso.desc}</p>
-                <a href={paso.link.href} class="text-sm font-bold text-[#52B788] hover:underline">{paso.link.label} <Icon name="arrow-right" class="w-3.5 h-3.5 inline" /></a>
+                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                  <a href={paso.link.href} data-iwage-event={paso.num === '01' ? 'tierras_experiencia_click' : undefined} data-iwage-front="tierras" data-iwage-location={`guia_paso_${paso.num}`} class="text-sm font-bold text-[#52B788] hover:underline">{paso.link.label} <Icon name="arrow-right" class="w-3.5 h-3.5 inline" /></a>
+                  {paso.secondaryLink && <a href={paso.secondaryLink.href} class="text-sm font-medium text-gray-500 hover:text-[#1B4332] hover:underline">{paso.secondaryLink.label} <Icon name="arrow-right" class="w-3.5 h-3.5 inline" /></a>}
+                </div>
               </div>
             </div>
           </ScrollReveal>
-        ))}
-      </div>
-    </div>
-  </Section>
-
-  <!-- Comparison Table -->
-  <Section class="bg-[#FAFAF7]">
-    <div class="max-w-4xl mx-auto">
-      <div class="text-center mb-10">
-        <h2 class="text-2xl font-bold text-[#1B4332] mb-3">¿Por qué comprar con Iwagé?</h2>
-        <p class="text-gray-500 text-sm max-w-lg mx-auto">Comparación honesta frente al modelo tradicional de compraventa rural en Colombia.</p>
-      </div>
-      <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden">
-        <div class="grid grid-cols-3 bg-[#1B4332] text-white text-xs font-bold uppercase tracking-wider">
-          <div class="p-4">Criterio</div>
-          <div class="p-4 text-[#52B788]">Iwagé Tierras</div>
-          <div class="p-4 text-white/60">Tradicional</div>
-        </div>
-        {COMPARATIVA.map((fila, i) => (
-          <div class={`grid grid-cols-3 text-sm ${i % 2 === 0 ? 'bg-white' : 'bg-[#FAFAF7]'}`}>
-            <div class="p-4 font-bold text-[#1B4332]">{fila.criterio}</div>
-            <div class="p-4 text-gray-700">{fila.iwage}</div>
-            <div class="p-4 text-gray-400">{fila.tradicional}</div>
-          </div>
         ))}
       </div>
     </div>
@@ -181,15 +166,13 @@ const FAQS = [
   <section class="py-16 bg-[#0F120E]">
     <div class="max-w-2xl mx-auto px-6 text-center">
       <h2 class="text-2xl font-bold text-white mb-4">¿Listo para encontrar tu tierra?</h2>
-      <p class="text-white/60 mb-8">Explora el catálogo auditado o habla directamente con un asesor territorial.</p>
+      <p class="text-white/60 mb-8">Explora la oferta publicada o cuéntanos qué buscas para orientar la conversación.</p>
       <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
         <a href="/tierras/propiedades" class="bg-[#52B788] text-[#0F120E] px-10 py-4 rounded-full font-bold text-sm hover:bg-[#52B788]/90 transition-all shadow-lg">
-          Ver Catálogo Auditado
+          Ver propiedades
         </a>
-        <a href={`https://wa.me/${waPhone}?text=${encodeURIComponent('Hola, quiero asesoría para comprar tierra rural en el Tolima.')}`}
-          target="_blank" rel="noopener"
-          class="border border-[#52B788] text-[#52B788] px-10 py-4 rounded-full font-bold text-sm hover:bg-[#52B788] hover:text-[#0F120E] transition-all">
-          <Icon name="message-circle" class="w-4 h-4 inline" /> Hablar con un Asesor
+        <a href="/tierras/contacto?interes=comprar" class="border border-white/25 text-white px-10 py-4 rounded-full font-bold text-sm hover:border-[#52B788] hover:text-[#52B788] transition-all">
+          Hablar con Iwagé
         </a>
       </div>
     </div>

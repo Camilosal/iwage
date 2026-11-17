@@ -1,0 +1,545 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+import type { BrandAyudaSlug } from './AyudaCuentaYPagos.astro';
+
+export interface AyudaNavItem {
+  id: string;
+  label: string;
+  icon: string;
+  rol?: 'huesped' | 'propietario' | 'ambos';
+}
+
+export interface AyudaNavGroup {
+  title: string;
+  rol?: 'huesped' | 'propietario' | 'ambos';
+  items: AyudaNavItem[];
+}
+
+interface Props {
+  brand: BrandAyudaSlug;
+  brandName: string;
+  eyebrow?: string;
+  title: string;
+  subtitle: string;
+  searchPlaceholder?: string;
+  groups: AyudaNavGroup[];
+  showRoleFilter?: boolean;
+  roleLabels?: { todos: string; huesped: string; propietario: string };
+  defaultTopic?: string;
+  contactoHref: string;
+}
+
+const {
+  brand,
+  brandName,
+  eyebrow = `Guía y Centro de Ayuda · ${brandName}`,
+  title,
+  subtitle,
+  searchPlaceholder = 'Buscar en guías, políticas y preguntas frecuentes...',
+  groups,
+  showRoleFilter = false,
+  roleLabels = {
+    todos: 'Ver ambos perfiles',
+    huesped: 'Soy Huésped / Viajero',
+    propietario: 'Soy Propietario / Aliado',
+  },
+  defaultTopic = 'inicio',
+  contactoHref,
+} = Astro.props;
+
+const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label: i.label })));
+---
+
+<div class="ayuda-guia-root" data-default-topic={defaultTopic} data-brand={brand}>
+  <!-- Cabecera editorial compacta -->
+  <section class="bg-[#0c1520] text-white pt-10 pb-8 px-4 border-b border-white/10">
+    <div class="max-w-7xl mx-auto">
+      <nav aria-label="Migas de pan" class="flex items-center gap-2 text-xs text-white/50 mb-4 font-mono uppercase tracking-wider">
+        <a href={`/${brand}/`} class="hover:text-[#52B788] transition-colors">{brandName}</a>
+        <span>/</span>
+        <span class="text-white">Centro de Ayuda y Recursos</span>
+      </nav>
+
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div class="max-w-2xl">
+          <span class="inline-flex items-center gap-2 rounded-full bg-[#52B788]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#52B788] mb-3">
+            {eyebrow}
+          </span>
+          <h1 class="text-3xl sm:text-4xl font-light tracking-tight">{title}</h1>
+          <p class="mt-2.5 text-sm sm:text-base text-white/75 leading-relaxed">{subtitle}</p>
+        </div>
+
+        <div class="w-full lg:max-w-md space-y-3">
+          {showRoleFilter && (
+            <div class="flex flex-wrap gap-1.5 rounded-2xl bg-white/5 border border-white/10 p-1.5" role="tablist" aria-label="Filtrar ayuda por perfil">
+              <button type="button" data-role-tab="todos" class="role-tab rounded-xl px-3.5 py-1.5 text-xs font-bold bg-[#52B788] text-[#0c1520] transition-colors">
+                {roleLabels.todos}
+              </button>
+              <button type="button" data-role-tab="huesped" class="role-tab rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white/80 hover:text-white transition-colors">
+                {roleLabels.huesped}
+              </button>
+              <button type="button" data-role-tab="propietario" class="role-tab rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white/80 hover:text-white transition-colors">
+                {roleLabels.propietario}
+              </button>
+            </div>
+          )}
+
+          <div class="relative">
+            <input
+              type="search"
+              id="faq-search"
+              placeholder={searchPlaceholder}
+              class="w-full rounded-full border border-white/20 bg-white/10 px-5 py-2.5 pl-11 text-sm text-white placeholder-white/50 focus:outline-none focus:border-[#52B788] focus:bg-white/15"
+            />
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-white/60">
+              <Icon name="search" class="w-4 h-4" />
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cuerpo estilo Guía de la plataforma Iwagé (Sidebar sticky + Artículo unificado) -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+    <div class="flex gap-8 items-start">
+      <!-- Sidebar escritorio -->
+      <aside class="hidden lg:block w-64 xl:w-72 shrink-0" aria-label="Índice del Centro de Ayuda">
+        <div class="sticky top-24 space-y-5 max-h-[calc(100vh-7.5rem)] overflow-y-auto pr-2 pb-8">
+          <div class="space-y-1">
+            <button
+              type="button"
+              data-topic-link={defaultTopic}
+              class="ayuda-nav-btn w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition-colors bg-brand-muted text-brand font-semibold"
+            >
+              <Icon name="home" class="w-4 h-4 shrink-0" />
+              <span>Vista general</span>
+            </button>
+            <button
+              type="button"
+              id="ayuda-toggle-all"
+              class="w-full text-left flex items-center gap-2.5 px-3 py-1.5 text-xs rounded-lg text-text-muted hover:text-brand hover:bg-brand-muted/40 transition-colors"
+            >
+              <Icon name="layers" class="w-3.5 h-3.5 shrink-0" />
+              <span data-toggle-all-label>Ver toda la guía continua</span>
+            </button>
+          </div>
+
+          {groups.map((group) => (
+            <div data-ayuda-group data-ayuda-rol={group.rol || 'ambos'}>
+              <h3 class="text-[11px] font-bold uppercase tracking-widest text-accent mb-2 px-3">
+                {group.title}
+              </h3>
+              <ul class="space-y-0.5">
+                {group.items.map((item) => (
+                  <li data-ayuda-nav-item data-ayuda-rol={item.rol || group.rol || 'ambos'}>
+                    <button
+                      type="button"
+                      data-topic-link={item.id}
+                      class="ayuda-nav-btn w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition-colors text-text-secondary hover:text-brand hover:bg-brand-muted/50"
+                    >
+                      <Icon name={item.icon} class="w-4 h-4 shrink-0" />
+                      <span class="leading-snug">{item.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </aside>
+
+      <!-- Navegador móvil flotante -->
+      <div class="lg:hidden fixed bottom-4 right-4 z-40">
+        <details id="ayuda-mobile-drawer" class="group">
+          <summary class="list-none flex items-center gap-2 bg-brand text-white text-sm font-medium px-4 py-2.5 rounded-full shadow-lg cursor-pointer">
+            <Icon name="book-open" class="w-4 h-4" />
+            Índice de ayuda
+          </summary>
+          <div class="absolute bottom-14 right-0 w-72 max-h-[70vh] overflow-y-auto bg-surface-raised border border-border rounded-2xl shadow-2xl p-3 space-y-4">
+            <button
+              type="button"
+              data-topic-link={defaultTopic}
+              class="ayuda-nav-btn w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition-colors text-text-secondary hover:text-brand"
+            >
+              <Icon name="home" class="w-4 h-4 shrink-0" />
+              <span>Vista general</span>
+            </button>
+            {groups.map((group) => (
+              <div data-ayuda-group data-ayuda-rol={group.rol || 'ambos'}>
+                <p class="text-[10px] font-bold uppercase tracking-widest text-accent mb-1.5 px-3">
+                  {group.title}
+                </p>
+                <div class="space-y-0.5">
+                  {group.items.map((item) => (
+                    <button
+                      type="button"
+                      data-topic-link={item.id}
+                      data-ayuda-rol={item.rol || group.rol || 'ambos'}
+                      class="ayuda-nav-btn w-full text-left flex items-center gap-2 px-3 py-2 text-xs rounded-lg transition-colors text-text-secondary hover:text-brand"
+                    >
+                      <Icon name={item.icon} class="w-3.5 h-3.5 shrink-0" />
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
+      </div>
+
+      <!-- Columna principal de lectura -->
+      <article id="ayuda-reading-pane" class="flex-1 min-w-0 max-w-4xl space-y-10">
+        <div id="ayuda-search-banner" class="hidden rounded-xl border border-brand/20 bg-brand-muted/40 px-4 py-3 text-xs text-text-primary flex items-center justify-between gap-3">
+          <span id="ayuda-search-count">Mostrando coincidencias en toda la guía</span>
+          <button type="button" id="ayuda-clear-search" class="font-semibold text-brand hover:underline">
+            Limpiar búsqueda
+          </button>
+        </div>
+
+        <slot />
+
+        <div id="ayuda-no-results" class="hidden text-center py-12 bg-surface-raised border border-border rounded-2xl px-6">
+          <Icon name="help-circle" class="w-8 h-8 mx-auto text-text-muted mb-3" />
+          <p class="text-sm font-semibold text-text-primary">No encontramos guías o preguntas que coincidan con esa búsqueda.</p>
+          <p class="text-xs text-text-secondary mt-1">Prueba con otra palabra o escribe directamente a nuestro equipo.</p>
+        </div>
+
+        <!-- Navegación anterior / siguiente dentro del mismo centro -->
+        <div id="ayuda-prev-next" class="pt-6 border-t border-border flex flex-wrap items-center justify-between gap-3 text-xs">
+          <button type="button" id="ayuda-prev-btn" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-border bg-surface-raised text-text-primary font-semibold hover:border-brand transition-colors">
+            <Icon name="arrow-left" class="w-3.5 h-3.5" />
+            <span id="ayuda-prev-label">Anterior</span>
+          </button>
+          <button type="button" id="ayuda-next-btn" class="ml-auto hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-border bg-surface-raised text-text-primary font-semibold hover:border-brand transition-colors">
+            <span id="ayuda-next-label">Siguiente</span>
+            <Icon name="arrow-right" class="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <!-- Soporte directo de la marca -->
+        <div class="pt-4">
+          <div class="bg-surface-sunken border border-border rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <p class="text-sm font-bold text-text-primary">¿Aún necesitas acompañamiento directo en {brandName}?</p>
+              <p class="text-xs text-text-secondary mt-1">
+                Escríbenos desde el canal de soporte propio de {brandName} o a info@iwage.co.
+              </p>
+            </div>
+            <a
+              href={contactoHref}
+              class="shrink-0 inline-flex items-center gap-2 bg-brand text-white text-xs font-bold uppercase tracking-wider px-5 py-2.5 rounded-full hover:bg-brand-light transition-colors"
+            >
+              Contactar soporte <Icon name="arrow-right" class="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</div>
+
+<script define:vars={{ allTopicIds, defaultTopic }}>
+  (function () {
+    const root = document.querySelector('.ayuda-guia-root');
+    if (!root) return;
+
+    const searchInput = document.getElementById('faq-search');
+    const searchBanner = document.getElementById('ayuda-search-banner');
+    const searchCount = document.getElementById('ayuda-search-count');
+    const clearSearchBtn = document.getElementById('ayuda-clear-search');
+    const noResultsEl = document.getElementById('ayuda-no-results');
+    const toggleAllBtn = document.getElementById('ayuda-toggle-all');
+    const toggleAllLabel = document.querySelector('[data-toggle-all-label]');
+    const mobileDrawer = document.getElementById('ayuda-mobile-drawer');
+    const roleTabs = Array.from(document.querySelectorAll('.role-tab'));
+    const navButtons = Array.from(document.querySelectorAll('.ayuda-nav-btn'));
+    const navItems = Array.from(document.querySelectorAll('[data-ayuda-nav-item]'));
+    const navGroups = Array.from(document.querySelectorAll('[data-ayuda-group]'));
+    const articles = Array.from(document.querySelectorAll('[data-ayuda-article]'));
+    const faqItems = Array.from(document.querySelectorAll('.faq-item'));
+    const catPills = Array.from(document.querySelectorAll('.cat-pill'));
+    const faqEmpty = document.getElementById('faq-empty');
+    const prevBtn = document.getElementById('ayuda-prev-btn');
+    const nextBtn = document.getElementById('ayuda-next-btn');
+    const prevLabel = document.getElementById('ayuda-prev-label');
+    const nextLabel = document.getElementById('ayuda-next-label');
+
+    let activeTopic = defaultTopic;
+    let activeRol = 'todos';
+    let activeCat = 'todos';
+    let showAllMode = false;
+
+    const topicOrder = allTopicIds;
+
+    function resolveTopicForId(rawId) {
+      if (!rawId) return '';
+      const clean = rawId.replace(/^#/, '');
+      const direct = articles.find((a) => a.id === clean);
+      if (direct) return direct.id;
+      const targetEl = document.getElementById(clean);
+      if (targetEl) {
+        const parentArticle = targetEl.closest('[data-ayuda-article]');
+        if (parentArticle && parentArticle.id) return parentArticle.id;
+      }
+      return '';
+    }
+
+    function applyRoleFilter() {
+      roleTabs.forEach((tab) => {
+        const r = tab.getAttribute('data-role-tab') || 'todos';
+        const selected = r === activeRol;
+        tab.classList.toggle('bg-[#52B788]', selected);
+        tab.classList.toggle('text-[#0c1520]', selected);
+        tab.classList.toggle('font-bold', selected);
+        tab.classList.toggle('text-white/80', !selected);
+        tab.classList.toggle('font-semibold', !selected);
+      });
+
+      navItems.forEach((li) => {
+        const r = li.getAttribute('data-ayuda-rol') || 'ambos';
+        const show = activeRol === 'todos' || r === 'ambos' || r === activeRol;
+        li.classList.toggle('hidden', !show);
+      });
+
+      navGroups.forEach((grp) => {
+        const gRol = grp.getAttribute('data-ayuda-rol') || 'ambos';
+        const groupVisible = activeRol === 'todos' || gRol === 'ambos' || gRol === activeRol;
+        grp.classList.toggle('hidden', !groupVisible);
+      });
+
+      document.querySelectorAll('.ayuda-role-card[data-ayuda-rol]').forEach((card) => {
+        const cRol = card.getAttribute('data-ayuda-rol') || 'ambos';
+        const show = activeRol === 'todos' || cRol === 'ambos' || cRol === activeRol;
+        card.classList.toggle('hidden', !show);
+      });
+    }
+
+    function filterFaqs(query) {
+      let visibleFaqs = 0;
+      faqItems.forEach((el) => {
+        const cat = el.getAttribute('data-cat') || '';
+        const rol = el.getAttribute('data-rol') || 'todos';
+        const text = (el.textContent || '').toLowerCase();
+        const matchCat = activeCat === 'todos' || cat === activeCat;
+        const matchRol = activeRol === 'todos' || rol === activeRol;
+        const matchSearch = !query || text.includes(query);
+        const visible = matchCat && matchRol && matchSearch;
+        el.style.display = visible ? '' : 'none';
+        if (visible) visibleFaqs++;
+      });
+      if (faqEmpty) faqEmpty.classList.toggle('hidden', visibleFaqs > 0);
+      return visibleFaqs;
+    }
+
+    function updatePrevNext() {
+      const idx = topicOrder.findIndex((t) => t.id === activeTopic);
+      if (showAllMode || (searchInput && searchInput.value.trim())) {
+        prevBtn?.classList.add('hidden');
+        nextBtn?.classList.add('hidden');
+        return;
+      }
+      if (idx > 0) {
+        const prev = topicOrder[idx - 1];
+        if (prevBtn && prevLabel) {
+          prevLabel.textContent = prev.label;
+          prevBtn.setAttribute('data-jump-topic', prev.id);
+          prevBtn.classList.remove('hidden');
+        }
+      } else {
+        prevBtn?.classList.add('hidden');
+      }
+
+      if (idx >= 0 && idx < topicOrder.length - 1) {
+        const next = topicOrder[idx + 1];
+        if (nextBtn && nextLabel) {
+          nextLabel.textContent = next.label;
+          nextBtn.setAttribute('data-jump-topic', next.id);
+          nextBtn.classList.remove('hidden');
+        }
+      } else if (activeTopic === defaultTopic && topicOrder.length > 0) {
+        const first = topicOrder[0];
+        if (nextBtn && nextLabel) {
+          nextLabel.textContent = first.label;
+          nextBtn.setAttribute('data-jump-topic', first.id);
+          nextBtn.classList.remove('hidden');
+        }
+      } else {
+        nextBtn?.classList.add('hidden');
+      }
+    }
+
+    function renderView() {
+      const query = (searchInput && searchInput.value ? searchInput.value : '').toLowerCase().trim();
+      const visibleFaqs = filterFaqs(query);
+      let visibleArticles = 0;
+
+      articles.forEach((article) => {
+        const aRol = article.getAttribute('data-ayuda-rol') || 'ambos';
+        const roleOk = activeRol === 'todos' || aRol === 'ambos' || aRol === activeRol;
+
+        if (query) {
+          if (article.id === defaultTopic) {
+            article.classList.add('hidden');
+            return;
+          }
+          const isFaqSection = article.id === 'faqs';
+          const textMatch = (article.textContent || '').toLowerCase().includes(query);
+          const show = roleOk && (isFaqSection ? visibleFaqs > 0 : textMatch);
+          article.classList.toggle('hidden', !show);
+          if (show) visibleArticles++;
+        } else if (showAllMode) {
+          const show = article.id !== defaultTopic && roleOk;
+          article.classList.toggle('hidden', !show);
+          if (show) visibleArticles++;
+        } else {
+          const show = article.id === activeTopic;
+          article.classList.toggle('hidden', !show);
+          if (show) visibleArticles++;
+        }
+      });
+
+      if (searchBanner && searchCount) {
+        searchBanner.classList.toggle('hidden', !query);
+        if (query) {
+          searchCount.textContent = `${visibleArticles} sección${visibleArticles === 1 ? '' : 'es'} coincidente${visibleArticles === 1 ? '' : 's'} para «${searchInput.value.trim()}»`;
+        }
+      }
+
+      if (noResultsEl) {
+        noResultsEl.classList.toggle('hidden', !(query && visibleArticles === 0));
+      }
+
+      navButtons.forEach((btn) => {
+        const target = btn.getAttribute('data-topic-link') || '';
+        const isCurrent = !showAllMode && !query && target === activeTopic;
+        btn.classList.toggle('bg-brand-muted', isCurrent);
+        btn.classList.toggle('text-brand', isCurrent);
+        btn.classList.toggle('font-semibold', isCurrent);
+        btn.classList.toggle('text-text-secondary', !isCurrent);
+      });
+
+      if (toggleAllLabel) {
+        toggleAllLabel.textContent = showAllMode ? 'Volver a vista por tema' : 'Ver toda la guía continua';
+      }
+
+      updatePrevNext();
+    }
+
+    function selectTopic(topicId, scrollAnchorId) {
+      const resolved = resolveTopicForId(topicId) || defaultTopic;
+      activeTopic = resolved;
+      showAllMode = false;
+      if (searchInput && searchInput.value) searchInput.value = '';
+      renderView();
+
+      try {
+        const url = new URL(window.location.href);
+        if (resolved === defaultTopic) {
+          url.searchParams.delete('tema');
+        } else {
+          url.searchParams.set('tema', resolved);
+        }
+        url.hash = scrollAnchorId && scrollAnchorId !== resolved ? `#${scrollAnchorId}` : '';
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      } catch {}
+
+      if (mobileDrawer) mobileDrawer.removeAttribute('open');
+      const scrollTarget = (scrollAnchorId && document.getElementById(scrollAnchorId)) || document.getElementById('ayuda-reading-pane');
+      scrollTarget?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target.closest('[data-topic-link]') : null;
+      if (!target) return;
+      const tid = target.getAttribute('data-topic-link');
+      if (tid) {
+        e.preventDefault();
+        selectTopic(tid, tid);
+      }
+    });
+
+    prevBtn?.addEventListener('click', () => {
+      const id = prevBtn.getAttribute('data-jump-topic');
+      if (id) selectTopic(id, id);
+    });
+    nextBtn?.addEventListener('click', () => {
+      const id = nextBtn.getAttribute('data-jump-topic');
+      if (id) selectTopic(id, id);
+    });
+
+    toggleAllBtn?.addEventListener('click', () => {
+      showAllMode = !showAllMode;
+      renderView();
+    });
+
+    clearSearchBtn?.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      renderView();
+    });
+
+    searchInput?.addEventListener('input', renderView);
+
+    roleTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activeRol = tab.getAttribute('data-role-tab') || 'todos';
+        applyRoleFilter();
+        renderView();
+      });
+    });
+
+    catPills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        activeCat = pill.getAttribute('data-cat') || 'todos';
+        catPills.forEach((p) => {
+          p.classList.remove('bg-brand', 'text-white');
+          p.classList.add('bg-surface-sunken', 'text-text-secondary');
+        });
+        pill.classList.add('bg-brand', 'text-white');
+        pill.classList.remove('bg-surface-sunken', 'text-text-secondary');
+        renderView();
+      });
+    });
+
+    // Inicialización desde query params o hash
+    const params = new URLSearchParams(window.location.search);
+    const rolParam = params.get('rol');
+    if (rolParam && ['todos', 'huesped', 'propietario'].includes(rolParam)) {
+      activeRol = rolParam;
+    }
+
+    const catParam = params.get('category');
+    if (catParam) {
+      activeTopic = 'faqs';
+      const matchingPill = catPills.find((p) => p.getAttribute('data-cat') === catParam);
+      if (matchingPill) {
+        activeCat = catParam;
+        catPills.forEach((p) => {
+          p.classList.remove('bg-brand', 'text-white');
+          p.classList.add('bg-surface-sunken', 'text-text-secondary');
+        });
+        matchingPill.classList.add('bg-brand', 'text-white');
+        matchingPill.classList.remove('bg-surface-sunken', 'text-text-secondary');
+      }
+    }
+
+    const temaParam = params.get('tema');
+    const hashId = window.location.hash.replace(/^#/, '');
+    const initialAnchor = temaParam || hashId;
+    if (initialAnchor) {
+      const resolved = resolveTopicForId(initialAnchor);
+      if (resolved) activeTopic = resolved;
+    }
+
+    applyRoleFilter();
+    renderView();
+
+    if (hashId) {
+      const hashTarget = document.getElementById(hashId);
+      if (hashTarget) {
+        setTimeout(() => hashTarget.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      }
+    }
+  })();
+</script>

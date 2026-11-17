@@ -2,6 +2,9 @@
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
+import GaleriaRecorrido from '@/components/gestion/GaleriaRecorrido';
+import GaleriaHeroVacio from '@/components/shared/GaleriaHeroVacio.astro';
+import { construirGaleriaCategorizada, extraerMediosNoImagen } from '@/lib/gestion-galeria';
 import { getAnfitrionBySlug, anfitrionFoto, nivelInfo, NIVELES_ESCALAFON, formatPrecioCOP, dificultadInfo } from '@/lib/naturaleza';
 import { mediaSrc, absUrl } from '@/lib/media';
 import { getBrand } from '@/config/brands';
@@ -15,6 +18,19 @@ if (!host) {
 
 const nivel = nivelInfo(host.nivel_escalafon);
 const foto = anfitrionFoto(host);
+const galeriaCategorizada = construirGaleriaCategorizada({
+  ambito: 'anfitrion',
+  titulo: host.nombre,
+  imagen_principal: foto,
+  galeria: host.galeria || [],
+});
+const mediosAudiovisuales = extraerMediosNoImagen(host.galeria || []);
+const hechosClave = [
+  host.anos_en_territorio ? `${host.anos_en_territorio} años en territorio` : null,
+  host.generaciones_familia ? `${host.generaciones_familia} ${host.generaciones_familia === 1 ? 'generación' : 'generaciones'}` : null,
+  host.experiencias?.length ? `${host.experiencias.length} ${host.experiencias.length === 1 ? 'experiencia guiada' : 'experiencias guiadas'}` : null,
+  host.numero_resenas > 0 ? `${host.numero_resenas} ${host.numero_resenas === 1 ? 'reseña verificada' : 'reseñas verificadas'}` : 'Anfitrión verificado',
+].filter(Boolean);
 const nivelesList = Object.entries(NIVELES_ESCALAFON).map(([key, n]) => ({ nivel: Number(key), ...n }));
 const firstName = host.nombre.split(' ')[0];
 const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
@@ -44,27 +60,100 @@ const jsonLd = {
 <BrandLayout brand="naturaleza" title={host.seo_titulo || `${host.nombre} · Anfitrión · Iwagé Naturaleza`} description={host.seo_descripcion || host.manifiesto || `${host.nombre} - ${host.especialidad}`}>
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-  <!-- Hero -->
-  <section class="relative pt-32 pb-16 px-4 bg-[#0e1a08] overflow-hidden">
-    <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,#2d5016_0%,transparent_50%)] opacity-30"></div>
-    <div class="relative z-10 max-w-4xl mx-auto text-center">
-      {foto ? (
-        <img src={foto.url} alt={foto.alt || host.nombre} class="w-32 h-32 rounded-full object-cover mx-auto mb-6 ring-4 ring-[#d4920a]/30" />
-      ) : (
-        <div class="w-32 h-32 rounded-full bg-white/10 ring-4 ring-[#d4920a]/30 flex items-center justify-center mx-auto mb-6" role="img" aria-label={`Sin foto de ${host.nombre}`}>
-          <Icon name="user" class="w-12 h-12 text-white/50" />
+  <!-- Breadcrumb -->
+  <div class="bg-white border-b border-gray-100 py-2.5 px-4">
+    <div class="max-w-4xl mx-auto flex items-center gap-2 text-xs text-gray-400">
+      <a href="/naturaleza/" class="hover:text-[#4a7c23]">Naturaleza</a>
+      <span>/</span>
+      <a href="/naturaleza/anfitriones" class="hover:text-[#4a7c23]">Anfitriones</a>
+      <span>/</span>
+      <span class="text-[#1a3009] font-medium truncate">{host.nombre}</span>
+    </div>
+  </div>
+
+  <!-- Encabezado Editorial y Galería en Territorio -->
+  <section id="fotos" class="bg-[#0e1a08] text-white">
+    <div class="max-w-4xl mx-auto px-4 pt-6 pb-8">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4 mb-4">
+        {foto ? (
+          <img
+            src={foto.url}
+            alt={foto.alt || host.nombre}
+            class="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover object-top ring-2 ring-[#d4920a]/45 shrink-0"
+          />
+        ) : (
+          <div
+            class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/10 ring-2 ring-[#d4920a]/30 flex items-center justify-center shrink-0"
+            role="img"
+            aria-label={`Sin foto de ${host.nombre}`}
+          >
+            <Icon name="user" class="w-8 h-8 text-white/50" />
+          </div>
+        )}
+
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8BC34A] mb-1">
+            Anfitrión en territorio{host.arraigo ? ` · ${host.arraigo}` : ''}
+          </p>
+          <h1 class="text-3xl lg:text-4xl font-light text-white mb-1">{host.nombre}</h1>
+          {host.especialidad && <p class="text-sm text-[#d4920a]">{host.especialidad}</p>}
         </div>
+      </div>
+
+      <p class="text-sm text-white/80 flex flex-wrap items-center gap-x-2 gap-y-1 mb-4">
+        {hechosClave.map((dato, i) => (
+          <>
+            {i > 0 && <span>·</span>}
+            <span>{dato}</span>
+          </>
+        ))}
+      </p>
+
+      <div class="flex flex-wrap items-center gap-2 mb-5">
+        <button
+          id="level-trigger"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-1 text-xs text-white/90 transition-colors cursor-pointer"
+        >
+          <Icon name={nivel.icono} class="w-3.5 h-3.5" />
+          <span class="font-bold" style={`color: ${nivel.color}`}>{host.nombre_escalafon || nivel.nombre}</span>
+          <span class="text-[#d4920a]">★ {host.calificacion_promedio?.toFixed(1) || '5.0'}</span>
+          <span class="text-white/50">({host.numero_resenas || 0})</span>
+          <span class="text-white/40"><Icon name="info" class="w-3 h-3" /></span>
+        </button>
+
+        {host.certificaciones_seguridad && host.certificaciones_seguridad.length > 0 && (
+          <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-medium text-emerald-200">
+            <Icon name="shield-check" class="w-3.5 h-3.5" />
+            {host.certificaciones_seguridad.length} {host.certificaciones_seguridad.length === 1 ? 'acreditación' : 'acreditaciones'}
+          </span>
+        )}
+      </div>
+
+      {galeriaCategorizada.fotos.length > 0 ? (
+        <GaleriaRecorrido
+          client:load
+          ambito="anfitrion"
+          slug={host.slug}
+          titulo={host.nombre}
+          fotos={galeriaCategorizada.fotos}
+          categorias={galeriaCategorizada.categorias}
+          tipoLabel={host.nombre_escalafon || nivel.nombre}
+          tipoColor={nivel.color}
+          videoUrl={host.video_url}
+          videoLabel={`Video de ${firstName}`}
+        />
+      ) : (
+        <GaleriaHeroVacio
+          iconName="user"
+          tipoLabel={host.nombre_escalafon || nivel.nombre}
+          tipoColor={nivel.color}
+          accentBgClass="bg-[#16270e]/70"
+          mensaje={`Galería en territorio de ${host.nombre} próximamente · Conoce su historia y experiencias guiadas abajo.`}
+          videoUrl={host.video_url}
+          videoLabel={`Video de ${firstName}`}
+        />
       )}
-      <button id="level-trigger" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 text-sm text-white/80 mb-4 hover:bg-white/20 transition-colors cursor-pointer">
-        <Icon name={nivel.icono} class="w-4 h-4" />
-        <span class="font-bold" style={`color: ${nivel.color}`}>{nivel.nombre}</span>
-        <span class="text-[#d4920a]">★ {host.calificacion_promedio?.toFixed(1) || '5.0'}</span>
-        <span class="text-white/40">({host.numero_resenas || 0})</span>
-        <span class="text-[10px] text-white/40 ml-1"><Icon name="info" class="w-3 h-3" /></span>
-      </button>
-      <h1 class="text-4xl lg:text-5xl font-light text-white mb-3">{host.nombre}</h1>
-      <p class="text-lg text-[#d4920a]">{host.especialidad}</p>
-      {host.arraigo && <p class="text-sm text-white/50 mt-2 inline-flex items-center gap-1"><Icon name="map-pin" class="w-3.5 h-3.5" /> {host.arraigo}</p>}
     </div>
   </section>
 
@@ -232,18 +321,18 @@ const jsonLd = {
       </div>
     </section>
 
-    <!-- Media Gallery -->
-    {host.galeria && host.galeria.length > 0 && (
+    <!-- Media Gallery (solo videos/embeds no fotográficos si existen en Strapi) -->
+    {mediosAudiovisuales.length > 0 && (
       <section>
         <div class="mb-5">
           <div class="flex items-center gap-3 mb-1">
             <span class="w-6 h-px bg-[#d4920a]"></span>
-            <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#d4920a]">En imágenes</p>
+            <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#d4920a]">En movimiento</p>
           </div>
-          <h2 class="text-2xl font-light text-[#1a3009]">En su territorio</h2>
+          <h2 class="text-2xl font-light text-[#1a3009]">Video y recorrido audiovisual</h2>
         </div>
         <MediaGallery
-          items={host.galeria}
+          items={mediosAudiovisuales}
           title={host.nombre}
           columns={3}
         />
@@ -323,22 +412,22 @@ const jsonLd = {
         </div>
         <h2 class="text-2xl font-light mb-3">¿Te enamoraste de este territorio?</h2>
         <p class="text-sm text-white/70 leading-relaxed max-w-2xl mb-6">
-          {firstName} no solo guía experiencias: es quien mejor conoce esta tierra. Como anfitrión de la red Iwagé, también opera propiedades gestionadas y te conecta con predios en venta auditados. Si este territorio te llamó, él puede abrirte la puerta.
+          {firstName} no solo guía experiencias: conoce esta tierra y sus historias. Si durante la visita te interesa explorar opciones inmobiliarias, puede orientarte hacia predios publicados por Iwagé Tierras y alojamientos de Iwagé Alojamientos. Cada servicio y predio se revisa por separado.
         </p>
         <div class="grid sm:grid-cols-2 gap-4">
-          <a href="/tierras/propiedades" class="group p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#d4920a]/40 hover:bg-white/10 transition-all">
+          <a href="/tierras/propiedades?origen=aliado" class="group p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#d4920a]/40 hover:bg-white/10 transition-all">
             <div class="flex items-center gap-2 mb-2">
               <span class="block"><Icon name="home" class="w-5 h-5" /></span>
               <span class="text-[9px] font-bold uppercase tracking-wider text-[#d4920a] bg-[#d4920a]/10 px-2 py-0.5 rounded-full">Iwagé Tierras</span>
             </div>
             <h3 class="font-semibold text-white group-hover:text-[#d4920a] transition-colors mb-1">Compra tierra aquí</h3>
-            <p class="text-xs text-white/60">Predios rurales auditados en el mismo territorio que acabas de recorrer. Tu anfitrión te conecta con ellos.</p>
+            <p class="text-xs text-white/60">Consulta los predios publicados y la información disponible para cada uno. La relación con el anfitrión no sustituye la revisión del predio.</p>
             <span class="inline-block mt-3 text-[10px] font-bold text-[#d4920a]">Ver propiedades en venta →</span>
           </a>
           <a href="/gestion/" class="group p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#d4920a]/40 hover:bg-white/10 transition-all">
             <div class="flex items-center gap-2 mb-2">
               <span class="block"><Icon name="key-round" class="w-5 h-5" /></span>
-              <span class="text-[9px] font-bold uppercase tracking-wider text-[#8BC34A] bg-[#8BC34A]/10 px-2 py-0.5 rounded-full">Iwagé Gestión</span>
+              <span class="text-[9px] font-bold uppercase tracking-wider text-[#8BC34A] bg-[#8BC34A]/10 px-2 py-0.5 rounded-full">Iwagé Alojamientos</span>
             </div>
             <h3 class="font-semibold text-white group-hover:text-[#d4920a] transition-colors mb-1">Te la administramos</h3>
             <p class="text-xs text-white/60">Renta corta, segunda residencia o finca productiva. Los anfitriones de la red operan tu propiedad.</p>

@@ -93,6 +93,7 @@ export const STATIC_PAGES: Array<[path: string, priority: number, changefreq: Si
   ['/gestion/alojamientos', 0.8, 'weekly'],
   ['/gestion/experiencias', 0.7, 'weekly'],
   ['/gestion/propietarios', 0.7, 'monthly'],
+  ['/gestion/propietarios/valoracion', 0.7, 'monthly'],
   ['/gestion/propietarios/modelo-alianzas', 0.6, 'monthly'],
   ['/gestion/propietarios/renta-corta', 0.6, 'monthly'],
   ['/gestion/propietarios/finca-productiva', 0.6, 'monthly'],
@@ -189,7 +190,7 @@ export function indicesDeBitacora(entries: SlugEntry[]): SitemapUrl[] {
  * proceso nuevo escribe en una clave que todavía nadie pobló. La v1 (sin sufijo) quedó
  * envenenada en producción y no se vuelve a leer.
  */
-export const VERSION_SITEMAP = 6;
+export const VERSION_SITEMAP = 7;
 
 export function claveSitemap(): string {
   return `sitemap:xml:v${VERSION_SITEMAP}`;

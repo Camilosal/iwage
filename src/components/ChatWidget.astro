@@ -35,7 +35,7 @@ const BRAND_HEADER_SVG = lucideSvg('sprout', 'w-5 h-5 text-white');
           <p class="text-xs text-white/60">IA · Respuestas con contexto real</p>
         </div>
       </div>
-      <button id="chat-close" class="p-1.5 rounded-lg hover:bg-white/10 transition-colors">
+      <button id="chat-close" type="button" aria-label="Cerrar asistente" class="p-1.5 rounded-lg hover:bg-white/10 transition-colors">
         <Icon name="x" class="w-4 h-4" />
       </button>
     </div>
@@ -51,11 +51,12 @@ const BRAND_HEADER_SVG = lucideSvg('sprout', 'w-5 h-5 text-white');
         <input
           id="chat-input"
           type="text"
+          aria-label="Escribe tu pregunta para el asistente"
           placeholder="Pregunta sobre propiedades, experiencias, miel..."
           class="flex-1 text-sm px-4 py-2.5 rounded-full border border-border bg-surface focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand/20 transition-colors"
           autocomplete="off"
         />
-        <button type="submit" class="p-2.5 rounded-full bg-brand text-white hover:bg-brand-light transition-colors shrink-0">
+        <button type="submit" aria-label="Enviar mensaje" class="p-2.5 rounded-full bg-brand text-white hover:bg-brand-light transition-colors shrink-0">
           <Icon name="send" class="w-4 h-4" />
         </button>
       </div>
@@ -85,7 +86,7 @@ const BRAND_HEADER_SVG = lucideSvg('sprout', 'w-5 h-5 text-white');
     cafe: { icon: 'coffee', welcome: '¡Hola! Soy el asistente del Café Iwagé. Pregúntame sobre el menú, proveedores o nuestra historia.', placeholder: 'Pregunta sobre el menú, café, proveedores...' },
     tierras: { icon: 'mountain', welcome: '¡Hola! Soy el asistente de Iwagé Tierras. Puedo ayudarte a encontrar propiedades rurales verificadas.', placeholder: 'Busca fincas, lotes, casas campestres...' },
     naturaleza: { icon: 'leaf', welcome: '¡Hola! Soy el asistente de Iwagé Naturaleza. Descubre experiencias de turismo regenerativo.', placeholder: 'Pregunta sobre experiencias, tours, anfitriones...' },
-    gestion: { icon: 'building-2', welcome: '¡Hola! Soy el asistente de Iwagé Gestión. Te ayudo con administración de propiedades.', placeholder: 'Pregunta sobre gestión, renta, administración...' },
+    gestion: { icon: 'building-2', welcome: '¡Hola! Soy el asistente de Iwagé Alojamientos. Te ayudo con administración de propiedades.', placeholder: 'Pregunta sobre gestión, renta, administración...' },
     general: { icon: 'sprout', welcome: '¡Hola! Soy el asistente de Iwagé. Puedo ayudarte con nuestras 5 marcas: Meliponas, Café, Tierras, Naturaleza y Gestión.', placeholder: 'Pregunta sobre propiedades, experiencias, miel...' },
   };
 

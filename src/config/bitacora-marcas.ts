@@ -45,8 +45,8 @@ export const BITACORA_MARCAS: Record<string, BitacoraMarca> = {
   },
   gestion: {
     slug: 'gestion',
-    nombre: 'Iwagé Gestión',
-    autor: 'Equipo Iwagé Gestión',
+    nombre: 'Iwagé Alojamientos',
+    autor: 'Equipo Iwagé Alojamientos',
     lugar: 'Ibagué, Tolima, Colombia',
     icono: 'building-2',
   },

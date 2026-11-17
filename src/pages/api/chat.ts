@@ -33,7 +33,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     // ── Intent: WhatsApp escalation ─────────────────────────
     if (isWhatsAppIntent(query)) {
       return json({
-        reply: `¡Con gusto! Puedes escribirnos directamente por WhatsApp al ${SITE.whatsapp}. Un asesor de Iwagé te atenderá en menos de 24 horas. 🌱`,
+        reply: `¡Con gusto! Puedes escribirnos directamente por WhatsApp al ${SITE.whatsapp}. Cuéntanos qué necesitas y te responderemos por ese canal. 🌱`,
         links: [{ label: '💬 Escribir por WhatsApp', url: `https://wa.me/${SITE.whatsapp.replace('+', '')}`, type: 'pagina' }],
         suggestions: ['Ver propiedades disponibles', 'Conocer experiencias'],
         brand: brand || 'general',
@@ -105,7 +105,7 @@ function handleNavigationalIntent(query: string): ChatResponse | null {
   const navPatterns: Array<{ pattern: RegExp; reply: string; links: ChatResponse['links']; brand: string }> = [
     {
       pattern: /donde (veo|encuentro|busco) (propiedades|fincas|lotes|tierras)/,
-      reply: 'Puedes explorar todas nuestras propiedades rurales verificadas en el catálogo de Iwagé Tierras. Cada propiedad tiene Sello VAP de verificación legal.',
+      reply: 'Puedes explorar la oferta publicada de Iwagé Tierras. La información y el estado de revisión varían por predio; confirma los documentos y condiciones relevantes antes de negociar.',
       links: [{ label: '🏡 Catálogo de Propiedades', url: '/tierras/propiedades', type: 'pagina' }],
       brand: 'tierras',
     },

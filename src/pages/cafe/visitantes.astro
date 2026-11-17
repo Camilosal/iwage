@@ -56,7 +56,7 @@ const FALLBACK: Record<string, { titulo: string; icono: string; texto_corto: str
       icono: 'leaf',
       imagen: null,
       texto_corto: 'Hierbabuena, limoncillo, albahaca morada y flor de guamo. Todas crecen a menos de 50 metros de la barra.',
-      texto_largo: 'Las usamos frescas en las infusiones de la carta "Aromática de flora nativa". La hierbabuena crece sin control en la zona húmeda; el limoncillo lo plantó Don Manuel hace tres años; la albahaca morada llegó como experimento y se quedó porque los clientes la piden. Cada infusión tiene el sabor exacto del jardín.',
+      texto_largo: 'Las usamos frescas en las infusiones de la carta. La hierbabuena crece en la zona húmeda; el limoncillo forma parte del jardín y la albahaca morada permanece porque los clientes la piden.',
     },
     {
       titulo: 'El cafetal de sombra',
@@ -253,7 +253,7 @@ const personasHistorias = getHistorias('personas');
         Estas historias son solo las que conocemos. Cada sábado alguien nuevo se sienta, pide algo y deja una razón para volver. Si tienes una historia, cuéntala.
       </p>
       <div class="flex flex-wrap justify-center gap-4">
-        <a href="/cafe/contacto" class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-6 py-3 font-medium hover:bg-brand-light transition-all text-sm">
+        <a href="/cafe/contacto?interes=visita" class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-6 py-3 font-medium hover:bg-brand-light transition-all text-sm">
           Planear mi visita <Icon name="arrow-right" class="w-4 h-4" />
         </a>
         <a href="/cafe/menu" class="inline-flex items-center gap-2 border border-border text-text-secondary rounded-full px-6 py-3 font-medium hover:border-brand/40 hover:text-brand transition-all text-sm">

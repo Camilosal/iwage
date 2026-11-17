@@ -4,16 +4,18 @@ import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getProveedores, proveedorFoto, proveedorIcono, proveedorSlug } from '@/lib/cafe';
+import { getCafeConfig, getProveedores, proveedorFoto, proveedorIcono, proveedorSlug } from '@/lib/cafe';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 
-const proveedores = await getProveedores();
+const [proveedores, cafeConfig] = await Promise.all([getProveedores(), getCafeConfig()]);
+const whatsapp = (cafeConfig?.whatsapp ?? '573026693366').replace(/\+/g, '');
+const whatsappProveedor = encodeURIComponent('Hola, me interesa ofrecer un producto al Café Iwagé.');
 
 const hero = await getHeroBySlug('/cafe/proveedores');
 ---
 
-<BrandLayout brand="cafe" title="Proveedores · Café Iwagé" description="Cada ingrediente tiene un rostro y una historia. Proveedores locales a menos de 4 km del café, cadena corta y nombre propio. Algunos son anfitriones del territorio y ofrecen experiencias.">
+<BrandLayout brand="cafe" title="Proveedores · Café Iwagé" description="Conoce a los productores y proveedores del Café Iwagé, sus productos, ubicación y las experiencias que ofrecen en el territorio.">
   {hero ? (
     <Hero
       titulo={hero.titulo}
@@ -31,7 +33,7 @@ const hero = await getHeroBySlug('/cafe/proveedores');
         <p class="font-mono text-xs uppercase tracking-widest text-accent mb-3">Café Iwagé</p>
         <h1 class="text-3xl md:text-4xl font-bold tracking-tight font-display">Proveedores</h1>
         <p class="mt-4 text-dark-text/60 max-w-xl mx-auto">
-          Cadena corta, nombre propio. Cada ingrediente tiene un rostro y una distancia.
+          Conoce a los productores, sus productos y el origen que podemos documentar.
           Algunos proveedores son también anfitriones y abren sus fincas a experiencias.
         </p>
       </div>
@@ -42,9 +44,9 @@ const hero = await getHeroBySlug('/cafe/proveedores');
   <Section>
     <ScrollReveal>
       <SectionHeader
-        label="Cadena corta"
-        title="Menos de 4 km (casi siempre)"
-        subtitle="Conocemos a cada proveedor por nombre. Visitamos sus fincas. Sabemos cómo trabajan."
+        label="Origen local"
+        title="Productores con nombre propio"
+        subtitle="Consulta qué aporta cada proveedor y dónde se encuentra. La distancia se muestra cuando está registrada."
       />
     </ScrollReveal>
     <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -128,11 +130,11 @@ const hero = await getHeroBySlug('/cafe/proveedores');
   <!-- Philosophy -->
   <Section bg="sunken" class="!py-16">
     <div class="max-w-2xl mx-auto text-center">
-      <h2 class="text-2xl font-bold text-text-primary mb-4 font-display">Nuestra regla de los 4 km</h2>
+      <h2 class="text-2xl font-bold text-text-primary mb-4 font-display">Una red de origen cercano</h2>
       <p class="text-text-secondary leading-relaxed mb-8">
-        Todo ingrediente principal debe venir de menos de 4 kilómetros. La excepción es el cacao,
-        que no crece a nuestra altitud. Esta regla no es marketing: es la forma en que garantizamos
-        frescura, trazabilidad y que el dinero se queda en el territorio.
+        Priorizamos productos del corredor Ambalá y sus alrededores. Cada ficha comparte el origen
+        y la distancia disponible para que puedas conocer la procedencia de lo que ofrecemos.
+        Algunos productos complementarios provienen de otras zonas.
       </p>
     </div>
   </Section>
@@ -149,10 +151,10 @@ const hero = await getHeroBySlug('/cafe/proveedores');
           Si produces café, miel, frutas, hierbas, panadería o cualquier ingrediente dentro del corredor Ambalá y alrededores, nos gustaría conocerte. Trabajamos con productores locales que compartan nuestra filosofía de cadena corta y calidad con nombre propio.
         </p>
         <div class="flex flex-wrap justify-center gap-4">
-          <a href="https://wa.me/573026693366?text=Hola%2C%20me%20interesa%20ser%20proveedor%20del%20Caf%C3%A9%20Iwag%C3%A9" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-7 py-3.5 text-sm font-semibold hover:bg-accent-light transition-all">
+          <a href={`https://wa.me/${whatsapp}?text=${whatsappProveedor}`} target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-7 py-3.5 text-sm font-semibold hover:bg-accent-light transition-all">
             <Icon name="message-circle" class="w-4 h-4" /> Escríbenos por WhatsApp
           </a>
-          <a href="/cafe/contacto" class="inline-flex items-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-7 py-3.5 text-sm font-medium hover:border-brand hover:text-brand transition-all">
+          <a href="/cafe/contacto?interes=proveedores" class="inline-flex items-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-7 py-3.5 text-sm font-medium hover:border-brand hover:text-brand transition-all">
             <Icon name="mail" class="w-4 h-4" /> Formulario de contacto
           </a>
         </div>

@@ -53,6 +53,7 @@ export const granja: BrandConfig = {
       children: [
         { label: 'Quiénes Somos', href: '/granja/nosotros' },
         { label: 'Ayuda', href: '/granja/ayuda' },
+        { label: 'Políticas y Legal', href: '/granja/ayuda?tema=politica-cancelaciones' },
         { label: 'Contacto', href: '/granja/contacto' },
       ],
     },

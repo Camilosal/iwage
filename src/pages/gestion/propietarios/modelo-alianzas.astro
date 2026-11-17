@@ -2,6 +2,7 @@
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import Hero from '@/components/Hero.astro';
+import ViajePropietarioPasos from '@/components/gestion/ViajePropietarioPasos.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 import { getPropiedadesGestion } from '@/lib/gestion';
 
@@ -9,7 +10,7 @@ const hero = await getHeroBySlug('/gestion/propietarios/modelo-alianzas');
 const { total: propiedadesActivas } = await getPropiedadesGestion({ estado: 'activa', pageSize: 1 });
 ---
 
-<BrandLayout brand="gestion" title="Modelo de Alianzas · Iwagé Gestión" description="Alianzas estratégicas con propietarios rurales en el Tolima. Modelo de co-gestión transparente: tú pones la tierra, nosotros la operación. Compartimos resultados.">
+<BrandLayout brand="gestion" title="Modelo de Alianzas · Iwagé Alojamientos" description="Alianzas estratégicas con propietarios rurales en el Tolima. Modelo de co-gestión transparente: tú pones la tierra, nosotros la operación. Compartimos resultados.">
 
   {hero ? (
     <Hero
@@ -36,6 +37,8 @@ const { total: propiedadesActivas } = await getPropiedadesGestion({ estado: 'act
       </div>
     </header>
   )}
+
+  <ViajePropietarioPasos activeStep={2} />
 
   <!-- How it works -->
   <section class="py-16 px-4 bg-[#f8f9fb]">
@@ -149,10 +152,16 @@ const { total: propiedadesActivas } = await getPropiedadesGestion({ estado: 'act
 
   <!-- CTA -->
   <section class="py-16 px-4 bg-[#0c1520] text-center">
-    <h2 class="text-3xl font-light text-white mb-4">Construyamos juntos</h2>
-    <p class="text-white/60 mb-8">Cuéntanos sobre tu propiedad y exploremos el modelo de alianza ideal.</p>
-    <a href="https://wa.me/573026693366?text=Hola,%20quiero%20explorar%20una%20alianza%20de%20gestión%20para%20mi%20propiedad" target="_blank" rel="noopener" class="inline-block px-10 py-4 rounded-full bg-[#52B788] text-[#0c1520] text-sm font-bold uppercase tracking-wider hover:bg-[#7fc4a2] transition-colors">
-      Proponer alianza
-    </a>
+    <span class="text-xs font-bold uppercase tracking-[0.25em] text-[#52B788]">Siguiente paso · Etapa 03</span>
+    <h2 class="text-3xl font-light text-white mt-2 mb-4">Evalúa tu propiedad sin compromiso</h2>
+    <p class="text-white/60 mb-8 max-w-xl mx-auto">Registra los datos básicos del predio en el formulario guiado de valoración o conversa con nuestro equipo por WhatsApp.</p>
+    <div class="flex flex-wrap items-center justify-center gap-4">
+      <a href="/gestion/propietarios/valoracion" class="inline-block px-9 py-4 rounded-full bg-[#52B788] text-[#0c1520] text-sm font-bold uppercase tracking-wider hover:bg-[#7fc4a2] transition-colors">
+        Solicitar valoración gratuita →
+      </a>
+      <a href="https://wa.me/573026693366?text=Hola,%20quiero%20explorar%20una%20alianza%20de%20gestión%20para%20mi%20propiedad" target="_blank" rel="noopener" class="inline-block px-8 py-4 rounded-full border border-white/30 text-white text-sm font-semibold hover:bg-white/10 transition-colors">
+        Conversar por WhatsApp
+      </a>
+    </div>
   </section>
 </BrandLayout>

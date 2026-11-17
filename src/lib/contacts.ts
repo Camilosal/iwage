@@ -20,6 +20,23 @@ export interface ContactoIwage {
   tipo_proyecto?: string;
   mensaje?: string;
   marca?: string;
+  perfil_comprador?: string;
+  perfil_comprador_nombre?: string;
+  momento_decision?: string;
+  escenario_uso?: string;
+  referencia_slug?: string;
+  atribucion?: {
+    canal_inicial?: string;
+    canal_reciente?: string;
+    marca_entrada?: string;
+    pagina_entrada?: string;
+    dominio_referente?: string;
+    utm_source?: string;
+    utm_medium?: string;
+    utm_campaign?: string;
+    utm_content?: string;
+    utm_term?: string;
+  };
   fuente: 'iwage-contacto' | 'iwage-pedido' | 'iwage-tienda';
 }
 
@@ -28,19 +45,20 @@ export interface ContactoIwage {
  * Guarda el lead en la base de datos centralizada (PostgreSQL / tabla `leads`)
  * vía el microservicio form-handler (red interna Docker).
  *
- * Requiere que el contacto tenga email para pasar la validación del form-handler.
- * Si no tiene email, sólo logueamos (el lead ya se notifica por correo).
+ * Permite guardar contactos con correo o WhatsApp; Tierras recibe muchas
+ * consultas que prefieren iniciar la conversación por teléfono.
  */
 export async function persistirContacto(contacto: ContactoIwage): Promise<boolean> {
-  if (!contacto.email) {
-    console.log('[contacts] Lead sin email, no se persiste en form-handler (sólo WhatsApp):', contacto.nombre);
+  const aceptaSoloWhatsApp = contacto.marca === 'tierras' || contacto.marca === 'gestion';
+  if (!contacto.email && (!contacto.telefono || !aceptaSoloWhatsApp)) {
+    console.log('[contacts] Lead sin correo ni teléfono, no se persiste en form-handler:', contacto.nombre);
     return false;
   }
 
   try {
     const payload = {
       name: contacto.nombre,
-      email: contacto.email,
+      email: contacto.email || '',
       phone: contacto.telefono || '',
       company: contacto.municipio || '',
       servicio: contacto.tipo_proyecto || contacto.fuente,
@@ -48,6 +66,15 @@ export async function persistirContacto(contacto: ContactoIwage): Promise<boolea
       presupuesto: '',
       message: contacto.mensaje || `Lead automático desde ${contacto.fuente}`,
       source: contacto.fuente,
+      brand: contacto.marca || '',
+      leadType: contacto.tipo_proyecto || '',
+      buyerProfile: contacto.perfil_comprador || '',
+      buyerProfileLabel: contacto.perfil_comprador_nombre || '',
+      decisionMoment: contacto.momento_decision || '',
+      useScenario: contacto.escenario_uso || '',
+      propertySlug: contacto.referencia_slug || '',
+      attribution: contacto.atribucion || {},
+      allowPhoneOnly: aceptaSoloWhatsApp,
     };
 
     const res = await fetch(`${FORM_HANDLER_URL}/api/form/contacto`, {

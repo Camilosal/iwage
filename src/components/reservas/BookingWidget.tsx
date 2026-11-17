@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react';
 import type { SlotDisponible, CrearReservaInput, ReservaResponse } from '../../lib/reservas';
 import { addItem } from '../../lib/cart-store';
+import { registrarEventoIwage, urlConAtribucion } from '../../lib/attribution';
+import { openUnifiedCart } from '../../lib/guest-contact';
+import { useGuestContact } from '../../lib/use-guest-contact';
+import DirectReservationFields from './DirectReservationFields';
 
 export interface AnfitrionOption {
   slug: string;
@@ -32,13 +36,13 @@ export default function BookingWidget({
   const [error, setError] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [personas, setPersonas] = useState(1);
-  const [nombre, setNombre] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [email, setEmail] = useState('');
+  const { nombre, telefono, email, setNombre, setTelefono, setEmail, persistContact } = useGuestContact(`booking-${recursoSlug}`);
   const [anfitrionSel, setAnfitrionSel] = useState<string>('');
   const [metodoPago, setMetodoPago] = useState<'online' | 'en_sitio'>('online');
   const [result, setResult] = useState<ReservaResponse | null>(null);
   const [addedToCart, setAddedToCart] = useState(false);
+  const [hasAdded, setHasAdded] = useState(false);
+  const [showDirectForm, setShowDirectForm] = useState(false);
 
   useEffect(() => {
     const hoy = new Date();
@@ -90,14 +94,17 @@ export default function BookingWidget({
       disponibilidad_label: selectedSlotObj
         ? `${selectedSlotObj.fecha} — ${String(selectedSlotObj.hora_inicio).slice(0, 5)} a ${String(selectedSlotObj.hora_fin).slice(0, 5)}`
         : undefined,
-      url: typeof window !== 'undefined' ? window.location.href : undefined,
+      url: urlConAtribucion(),
     });
     setAddedToCart(true);
-    window.setTimeout(() => setAddedToCart(false), 1500);
+    setHasAdded(true);
+    window.setTimeout(() => setAddedToCart(false), 1800);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!showDirectForm) return;
+    persistContact();
     setLoading(true);
     setError(null);
 
@@ -112,7 +119,7 @@ export default function BookingWidget({
       cliente: { nombre, telefono, email, origen },
       cantidad_personas: personas,
       notas,
-      origen_url: typeof window !== 'undefined' ? window.location.href : undefined,
+      origen_url: urlConAtribucion(),
       metodo_pago: requierePago && precioActivo > 0 ? metodoPago : undefined,
     };
 
@@ -125,6 +132,10 @@ export default function BookingWidget({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Error');
       setResult(json.data);
+      registrarEventoIwage(json.data.checkout_url ? 'iwage_reservation_checkout_started' : 'iwage_reservation_created', origen.replace(/^iwage_/, ''), 'reserva_experiencia', {
+        recurso: recursoSlug,
+        requiere_pago: requierePago && precioActivo > 0 ? 'si' : 'no',
+      });
 
       if (json.data.checkout_url) {
         window.location.href = json.data.checkout_url;
@@ -190,38 +201,6 @@ export default function BookingWidget({
         />
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Nombre completo</label>
-        <input
-          type="text"
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          required
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Telefono (WhatsApp)</label>
-        <input
-          type="tel"
-          value={telefono}
-          onChange={(e) => setTelefono(e.target.value)}
-          placeholder="3001234567"
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          required
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Email (opcional)</label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-        />
-      </div>
 
       {anfitriones && anfitriones.length > 0 && (
         <div>
@@ -251,36 +230,6 @@ export default function BookingWidget({
               Tarifa de {anfitrionActivo.nombre}: ${anfitrionActivo.precio_personalizado.toLocaleString('es-CO')} por persona.
             </span>
           ) : null}
-          <div className="mt-2 space-y-1.5">
-            <label className="flex items-start gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name={`metodo-pago-${recursoSlug}`}
-                value="online"
-                checked={metodoPago === 'online'}
-                onChange={() => setMetodoPago('online')}
-                className="mt-0.5"
-              />
-              <span>
-                Pagar en línea
-                <span className="block text-xs">Pago seguro con Bold.</span>
-              </span>
-            </label>
-            <label className="flex items-start gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name={`metodo-pago-${recursoSlug}`}
-                value="en_sitio"
-                checked={metodoPago === 'en_sitio'}
-                onChange={() => setMetodoPago('en_sitio')}
-                className="mt-0.5"
-              />
-              <span>
-                Pagar en el sitio
-                <span className="block text-xs">Tarjeta, QR, BreB, efectivo o transferencia al llegar.</span>
-              </span>
-            </label>
-          </div>
         </div>
       )}
 
@@ -294,20 +243,48 @@ export default function BookingWidget({
         {addedToCart ? '✓ Pedido agregado' : 'Agregar pedido'}
       </button>
 
-      {/* Secondary: direct reservation + payment */}
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full rounded-lg border border-emerald-700 px-4 py-2.5 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-50"
-      >
-        {loading
-          ? 'Procesando...'
-          : requierePago && precioActivo > 0
-          ? metodoPago === 'en_sitio'
-            ? 'Reservar (pago en el sitio)'
-            : 'Reservar y pagar directo'
-          : 'Reservar gratis directo'}
-      </button>
+      {hasAdded && (
+        <button
+          type="button"
+          onClick={() => openUnifiedCart()}
+          className="w-full rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+        >
+          Ver carrito y finalizar pedido →
+        </button>
+      )}
+
+      {/* Secondary: progressive disclosure for direct reservation */}
+      {!showDirectForm ? (
+        <button
+          type="button"
+          onClick={() => setShowDirectForm(true)}
+          className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-xs font-medium text-gray-600 transition hover:border-emerald-700 hover:text-emerald-700"
+        >
+          Reservar directo (sin pasar por el carrito)
+        </button>
+      ) : (
+        <DirectReservationFields
+          nombre={nombre}
+          telefono={telefono}
+          email={email}
+          onNombreChange={setNombre}
+          onTelefonoChange={setTelefono}
+          onEmailChange={setEmail}
+          showPayment={requierePago && precioActivo > 0}
+          metodoPago={metodoPago}
+          onMetodoPagoChange={setMetodoPago}
+          radioGroupName={`metodo-pago-${recursoSlug}`}
+          loading={loading}
+          submitLabel={
+            requierePago && precioActivo > 0
+              ? metodoPago === 'en_sitio'
+                ? 'Reservar (pago en el sitio)'
+                : 'Reservar y pagar directo'
+              : 'Reservar gratis directo'
+          }
+          onCancel={() => setShowDirectForm(false)}
+        />
+      )}
     </form>
   );
 }

@@ -5,9 +5,13 @@
  * contra /api/disponibilidad/rango (modelo abierto-salvo-bloqueo), calcula
  * el total por noches y permite agregar pedido o reservar+pagar directo.
  */
-import { useState, useEffect } from 'react';
-import { addItem } from '../../lib/cart-store';
+import { useState, useEffect, useRef } from 'react';
+import { addItem, getCart, CART_EVENT } from '../../lib/cart-store';
 import type { ReservaResponse } from '../../lib/reservas';
+import { registrarEventoIwage, urlConAtribucion } from '../../lib/attribution';
+import { openUnifiedCart } from '../../lib/guest-contact';
+import { useGuestContact } from '../../lib/use-guest-contact';
+import DirectReservationFields from './DirectReservationFields';
 
 const RESERVAS_API = import.meta.env.PUBLIC_RESERVAS_API || '';
 const WHATSAPP = '573026693366';
@@ -21,6 +25,16 @@ interface Props {
   initialCheckin?: string;
   initialCheckout?: string;
   initialHuespedes?: number;
+  initialIntencion?: string;
+  validarCondiciones?: boolean;
+  intenciones?: Array<{ slug: string; nombre_huesped: string }>;
+  paquetes?: PaqueteEstadia[];
+  incluyeTarifa?: string | null;
+  noIncluyeTarifa?: string | null;
+  cancelacionGratisHoras?: number | null;
+  cancelacionParcialHoras?: number | null;
+  cancelacionReembolsoParcialPct?: number | null;
+  cancelacionNota?: string | null;
 }
 
 interface RangoInfo {
@@ -29,6 +43,16 @@ interface RangoInfo {
   precio_noche: number;
   precio_total: number;
   fechas_bloqueadas: string[];
+}
+
+interface PaqueteEstadia {
+  slug: string;
+  titulo: string;
+  descripcion: string | null;
+  intencion_slug: string | null;
+  precio: number;
+  modalidad: 'por_noche' | 'por_persona' | 'fijo';
+  moneda: string;
 }
 
 function hoyISO(): string {
@@ -61,6 +85,16 @@ export default function StayBookingWidget({
   initialCheckin,
   initialCheckout,
   initialHuespedes,
+  initialIntencion,
+  validarCondiciones = false,
+  intenciones = [],
+  paquetes = [],
+  incluyeTarifa = null,
+  noIncluyeTarifa = null,
+  cancelacionGratisHoras = 48,
+  cancelacionParcialHoras = 24,
+  cancelacionReembolsoParcialPct = 50,
+  cancelacionNota = null,
 }: Props) {
   const [checkin, setCheckin] = useState(initialCheckin || '');
   const [checkout, setCheckout] = useState(initialCheckout || '');
@@ -73,16 +107,91 @@ export default function StayBookingWidget({
   const [rango, setRango] = useState<RangoInfo | null>(null);
   const [checking, setChecking] = useState(false);
   const [rangoError, setRangoError] = useState<string | null>(null);
+  const [intencion, setIntencion] = useState(initialIntencion || '');
+  const [paqueteSlug, setPaqueteSlug] = useState('');
+  const [mascotas, setMascotas] = useState(false);
+  const [menores, setMenores] = useState(false);
+  const [eventos, setEventos] = useState(false);
 
-  const [nombre, setNombre] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [email, setEmail] = useState('');
+  const { nombre, telefono, email, setNombre, setTelefono, setEmail, persistContact } =
+    useGuestContact(`stay-${recursoSlug}`);
   // Canal de pago para reserva directa: online (Bold) o en el sitio
   const [metodoPago, setMetodoPago] = useState<'online' | 'en_sitio'>('online');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ReservaResponse | null>(null);
   const [addedToCart, setAddedToCart] = useState(false);
+  const [hasAdded, setHasAdded] = useState(false);
+  const [showDirectForm, setShowDirectForm] = useState(false);
+  const [cartComplementos, setCartComplementos] = useState<Array<{ key: string; nombre: string; precio: number; cantidad: number }>>([]);
+  const reservationStartTracked = useRef(false);
+
+  useEffect(() => {
+    const syncCart = () => {
+      const items = getCart()
+        .filter((item) => item.tipo === 'complemento')
+        .map((item) => ({
+          key: item.key,
+          nombre: item.nombre,
+          precio: Number(item.precio || 0),
+          cantidad: Number(item.cantidad || 1),
+        }));
+      setCartComplementos(items);
+    };
+    syncCart();
+    window.addEventListener(CART_EVENT, syncCart);
+    return () => window.removeEventListener(CART_EVENT, syncCart);
+  }, []);
+
+  const trackReservationStart = () => {
+    if (reservationStartTracked.current) return;
+    reservationStartTracked.current = true;
+    registrarEventoIwage('iwage_gestion_reservation_started', 'gestion', 'reserva_alojamiento', {
+      recurso: recursoSlug,
+      intencion: intencion || 'sin_intencion',
+    });
+  };
+
+  const paquetesVisibles = intencion
+    ? paquetes.filter((item) => !item.intencion_slug || item.intencion_slug === intencion).slice(0, 2)
+    : [];
+  const paqueteSeleccionado = paquetesVisibles.find((item) => item.slug === paqueteSlug);
+  const precioPaqueteEstimado = paqueteSeleccionado
+    ? paqueteSeleccionado.precio * (paqueteSeleccionado.modalidad === 'por_noche' ? (rango?.noches || 0) : paqueteSeleccionado.modalidad === 'por_persona' ? huespedes : 1)
+    : 0;
+  const precioEstadiaEstimado = rango
+    ? (rango.precio_total || precioNoche * rango.noches)
+    : 0;
+  const precioTotalEstimado = precioEstadiaEstimado + precioPaqueteEstimado;
+  const cantidadComplementos = cartComplementos.reduce((acc, item) => acc + item.cantidad, 0);
+  const totalComplementosCarrito = cartComplementos.reduce((acc, item) => acc + item.precio * item.cantidad, 0);
+  const totalConAdicionales = precioTotalEstimado + totalComplementosCarrito;
+
+  const gratisHoras = cancelacionGratisHoras ?? 48;
+  const parcialHoras = cancelacionParcialHoras ?? 24;
+  const reembolsoPct = cancelacionReembolsoParcialPct ?? 50;
+
+  let cancelacionTexto = '';
+  if (checkin) {
+    const [y, m, d] = checkin.split('-').map(Number);
+    const checkinDate = new Date(y, m - 1, d, 15, 0, 0);
+    const deadline = new Date(checkinDate.getTime() - gratisHoras * 3600_000);
+    const fechaLimite = deadline.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+    if (deadline.getTime() <= Date.now()) {
+      cancelacionTexto = `Tu llegada está dentro de las ${gratisHoras} h previas al check-in: consulta las condiciones (${reembolsoPct}% de reembolso hasta ${parcialHoras} h antes).`;
+    } else {
+      cancelacionTexto = `Cancelación gratuita (100%) hasta el ${fechaLimite}; después, ${reembolsoPct}% de reembolso hasta ${parcialHoras} h antes.`;
+    }
+  } else {
+    const diasText = gratisHoras >= 24 && gratisHoras % 24 === 0 ? `${gratisHoras / 24} días (${gratisHoras} h)` : `${gratisHoras} h`;
+    cancelacionTexto = `Cancelación gratuita hasta ${diasText} antes de la llegada; después, ${reembolsoPct}% de reembolso hasta ${parcialHoras} h antes.`;
+  }
+
+  useEffect(() => {
+    if (paqueteSlug && !paquetes.some((item) => item.slug === paqueteSlug && (!item.intencion_slug || item.intencion_slug === intencion))) {
+      setPaqueteSlug('');
+    }
+  }, [paqueteSlug, paquetes, intencion]);
 
   // Validación en vivo de disponibilidad al cambiar las fechas (con debounce)
   useEffect(() => {
@@ -138,24 +247,37 @@ export default function StayBookingWidget({
     addItem({
       recurso_slug: recursoSlug,
       nombre: recursoNombre,
-      precio: rango.precio_total || precioNoche * rango.noches,
+      precio: precioTotalEstimado,
       cantidad: 1,
       tipo: 'propiedad_estancia',
       tipo_disponibilidad: 'rango_fechas',
       brand,
       origen,
-      requiere_pago: true,
+      requiere_pago: precioTotalEstimado > 0,
       disponibilidad_label: `${fmtFecha(checkin)} → ${fmtFecha(checkout)} · ${rango.noches} noche(s) · ${huespedes} huésped(es)`,
       fecha_checkin: checkin,
       fecha_checkout: checkout,
-      url: typeof window !== 'undefined' ? window.location.href : undefined,
+      intencion_declarada_slug: intencion || undefined,
+      paquete_slug: paqueteSeleccionado?.slug,
+      paquete_nombre: paqueteSeleccionado?.titulo,
+      ...(validarCondiciones ? { mascotas, menores, eventos } : {}),
+      url: urlConAtribucion(),
+    });
+    trackReservationStart();
+    registrarEventoIwage('iwage_gestion_reservation_added_to_cart', 'gestion', 'reserva_alojamiento', {
+      recurso: recursoSlug,
+      intencion: intencion || 'sin_intencion',
+      paquete: paqueteSeleccionado?.slug || 'sin_paquete',
     });
     setAddedToCart(true);
-    window.setTimeout(() => setAddedToCart(false), 1500);
+    setHasAdded(true);
+    window.setTimeout(() => setAddedToCart(false), 1800);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!showDirectForm) return;
+    persistContact();
     if (!fechasValidas) {
       setError('Selecciona fechas válidas de llegada y salida.');
       return;
@@ -180,13 +302,22 @@ export default function StayBookingWidget({
           cantidad_personas: huespedes,
           fecha_checkin: checkin,
           fecha_checkout: checkout,
-          metodo_pago: precioNoche > 0 ? metodoPago : undefined,
-          origen_url: typeof window !== 'undefined' ? window.location.href : undefined,
+          intencion_declarada_slug: intencion || undefined,
+          paquete_slug: paqueteSeleccionado?.slug,
+          ...(validarCondiciones ? { mascotas, menores, eventos } : {}),
+          metodo_pago: precioTotalEstimado > 0 ? metodoPago : undefined,
+          origen_url: urlConAtribucion(),
         }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Error creando la reserva');
       setResult(json.data);
+      registrarEventoIwage(json.data.checkout_url ? 'iwage_reservation_checkout_started' : 'iwage_reservation_created', 'gestion', 'reserva_alojamiento', {
+        recurso: recursoSlug,
+        requiere_pago: precioTotalEstimado > 0 ? 'si' : 'no',
+        intencion: intencion || 'sin_intencion',
+        paquete: paqueteSeleccionado?.slug || 'sin_paquete',
+      });
 
       if (json.data.checkout_url) {
         window.location.href = json.data.checkout_url;
@@ -239,8 +370,51 @@ export default function StayBookingWidget({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onFocusCapture={trackReservationStart} onSubmit={handleSubmit} className="space-y-4">
       {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+
+      {intenciones.length > 0 && (
+        <div>
+          <label htmlFor="intencion-estadia" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+            ¿Qué buscas en esta estadía? <span className="normal-case tracking-normal">(opcional)</span>
+          </label>
+          <select
+            id="intencion-estadia"
+            value={intencion}
+            onChange={(e) => setIntencion(e.target.value)}
+            className="w-full rounded-lg border border-gray-200 bg-[#f8f9fb] px-3 py-2.5 text-sm text-[#122640] outline-none focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788]"
+          >
+            <option value="">Aún no lo decido</option>
+            {intenciones.map((item) => <option key={item.slug} value={item.slug}>{item.nombre_huesped}</option>)}
+          </select>
+        </div>
+      )}
+
+      {paquetesVisibles.length > 0 && (
+        <fieldset className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
+          <legend className="px-1 text-[10px] font-bold uppercase tracking-wider text-emerald-900">Complementa tu estadía · opcional</legend>
+          <label className="flex cursor-pointer items-start gap-2 py-2 text-xs text-gray-700">
+            <input type="radio" name="paquete-estadia" checked={!paqueteSeleccionado} onChange={() => setPaqueteSlug('')} className="mt-0.5 accent-emerald-700" />
+            <span>Solo alojamiento</span>
+          </label>
+          {paquetesVisibles.map((item) => {
+            const unidad = item.modalidad === 'por_noche' ? 'por noche' : item.modalidad === 'por_persona' ? 'por huésped' : 'por estadía';
+            return (
+              <label key={item.slug} className="flex cursor-pointer items-start gap-2 border-t border-emerald-100 py-2 text-xs text-gray-700">
+                <input type="radio" name="paquete-estadia" value={item.slug} checked={paqueteSlug === item.slug} onChange={() => setPaqueteSlug(item.slug)} className="mt-0.5 accent-emerald-700" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-gray-900">{item.titulo}</span>
+                  {item.descripcion && <span className="mt-0.5 block text-gray-600">{item.descripcion}</span>}
+                  <span className="mt-1 block text-emerald-900">{fmtCOP(item.precio)} {unidad}</span>
+                </span>
+              </label>
+            );
+          })}
+          {paqueteSeleccionado && precioPaqueteEstimado > 0 && (
+            <p className="border-t border-emerald-100 pt-2 text-xs text-emerald-900">Adicional estimado para esta reserva: <strong>{fmtCOP(precioPaqueteEstimado)}</strong>. El valor se confirma al reservar.</p>
+          )}
+        </fieldset>
+      )}
 
       {/* Fechas */}
       <div className="grid grid-cols-2 gap-2">
@@ -290,6 +464,18 @@ export default function StayBookingWidget({
         </select>
       </div>
 
+      {validarCondiciones && (
+        <details className="rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm">
+          <summary className="cursor-pointer font-medium text-[#122640]">Condiciones de la estadía</summary>
+          <p className="mt-2 text-xs text-gray-500">Cuéntanos si alguna de estas condiciones aplica a tu grupo.</p>
+          <div className="mt-2 space-y-2">
+            <label className="flex cursor-pointer items-start gap-2 text-xs text-gray-700"><input type="checkbox" checked={mascotas} onChange={(event) => setMascotas(event.target.checked)} className="mt-0.5 accent-emerald-700" /><span>Viajaré con mascotas</span></label>
+            <label className="flex cursor-pointer items-start gap-2 text-xs text-gray-700"><input type="checkbox" checked={menores} onChange={(event) => setMenores(event.target.checked)} className="mt-0.5 accent-emerald-700" /><span>Viajarán menores de edad</span></label>
+            <label className="flex cursor-pointer items-start gap-2 text-xs text-gray-700"><input type="checkbox" checked={eventos} onChange={(event) => setEventos(event.target.checked)} className="mt-0.5 accent-emerald-700" /><span>Planeamos realizar un evento</span></label>
+          </div>
+        </details>
+      )}
+
       {/* Disponibilidad en vivo + resumen de precio */}
       {(checking || rango || rangoError) && (
         <div className="rounded-lg border border-gray-100 bg-[#f8f9fb] p-3 text-sm">
@@ -321,75 +507,57 @@ export default function StayBookingWidget({
         </div>
       )}
 
-      {/* Datos de contacto */}
-      <div>
-        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-          Nombre completo
-        </label>
-        <input
-          type="text"
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
-          className="w-full rounded-lg border border-gray-200 bg-[#f8f9fb] px-2.5 py-2 text-sm text-[#122640] outline-none focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788]"
-          required
-        />
+      {/* Incluye / No incluye y política de cancelación por propiedad */}
+      <div className="rounded-lg border border-gray-100 bg-[#f8f9fb] p-3 text-xs text-gray-600 space-y-1.5">
+        <p>
+          <strong className="text-[#122640]">Incluye:</strong>{' '}
+          {incluyeTarifa || 'Alojamiento según capacidad seleccionada.'}
+        </p>
+        <p>
+          <strong className="text-[#122640]">No incluye:</strong>{' '}
+          {noIncluyeTarifa || 'Adicionales y experiencias (puedes sumarlos abajo).'}
+        </p>
+        <p className="pt-1 border-t border-gray-200/70">
+          <strong className="text-[#122640]">Cancelación:</strong> {cancelacionTexto}{' '}
+          {cancelacionNota && <span className="text-gray-500">{cancelacionNota} </span>}
+          <a href="/legal/cancelaciones-y-reembolsos" className="underline text-[#2d5a8f] hover:text-[#52B788]">
+            Ver política
+          </a>
+        </p>
       </div>
 
-      <div>
-        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-          Teléfono (WhatsApp)
-        </label>
-        <input
-          type="tel"
-          value={telefono}
-          onChange={(e) => setTelefono(e.target.value)}
-          placeholder="3001234567"
-          className="w-full rounded-lg border border-gray-200 bg-[#f8f9fb] px-2.5 py-2 text-sm text-[#122640] outline-none focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788]"
-          required
-        />
-      </div>
-
-      <div>
-        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-          Email (opcional)
-        </label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-lg border border-gray-200 bg-[#f8f9fb] px-2.5 py-2 text-sm text-[#122640] outline-none focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788]"
-        />
-      </div>
-
-      {rango?.disponible && precioNoche > 0 && (
-        <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-          Total: <strong>{fmtCOP(rango.precio_total || precioNoche * rango.noches)} COP</strong>
-          <div className="mt-2 space-y-1.5">
-            <label className="flex cursor-pointer items-start gap-2">
-              <input
-                type="radio"
-                name={`metodo-pago-${recursoSlug}`}
-                checked={metodoPago === 'online'}
-                onChange={() => setMetodoPago('online')}
-                className="mt-0.5 accent-emerald-700"
-              />
-              <span className="text-xs">
-                <strong>Pagar en línea.</strong> Pago seguro con Bold.
-              </span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-2">
-              <input
-                type="radio"
-                name={`metodo-pago-${recursoSlug}`}
-                checked={metodoPago === 'en_sitio'}
-                onChange={() => setMetodoPago('en_sitio')}
-                className="mt-0.5 accent-emerald-700"
-              />
-              <span className="text-xs">
-                <strong>Pagar en el sitio.</strong> Tarjeta, QR, BreB, efectivo o transferencia al llegar.
-              </span>
-            </label>
-          </div>
+      {/* Desglose de estadía, paquete y adicionales en el carrito */}
+      {((rango?.disponible && precioTotalEstimado > 0) || cantidadComplementos > 0) && (
+        <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
+          {rango?.disponible && precioEstadiaEstimado > 0 && (
+            <div className="flex items-center justify-between">
+              <span>Estadía ({rango.noches} {rango.noches === 1 ? 'noche' : 'noches'})</span>
+              <span>{fmtCOP(precioEstadiaEstimado)}</span>
+            </div>
+          )}
+          {rango?.disponible && paqueteSeleccionado && precioPaqueteEstimado > 0 && (
+            <div className="flex items-center justify-between">
+              <span>Paquete ({paqueteSeleccionado.titulo})</span>
+              <span>{fmtCOP(precioPaqueteEstimado)}</span>
+            </div>
+          )}
+          {cantidadComplementos > 0 && (
+            <div className="flex items-center justify-between">
+              <span>Adicionales en tu pedido ({cantidadComplementos})</span>
+              <span>{fmtCOP(totalComplementosCarrito)}</span>
+            </div>
+          )}
+          {rango?.disponible && precioTotalEstimado > 0 ? (
+            <div className="flex items-center justify-between border-t border-amber-200 pt-1.5 text-sm font-semibold">
+              <span>Total estimado:</span>
+              <strong>{fmtCOP(totalConAdicionales)} COP</strong>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between border-t border-amber-200 pt-1.5 font-semibold">
+              <span>Adicionales listos en tu carrito:</span>
+              <strong>{fmtCOP(totalComplementosCarrito)} COP</strong>
+            </div>
+          )}
         </div>
       )}
 
@@ -403,18 +571,49 @@ export default function StayBookingWidget({
         {addedToCart ? '✓ Pedido agregado' : 'Agregar pedido'}
       </button>
 
-      {/* Secundario: reserva + pago directo */}
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full rounded-lg border border-emerald-700 px-4 py-2.5 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-50"
-      >
-        {loading
-          ? 'Procesando...'
-          : metodoPago === 'en_sitio'
-            ? 'Reservar (pago en el sitio)'
-            : 'Reservar y pagar directo'}
-      </button>
+      {hasAdded && (
+        <button
+          type="button"
+          onClick={() => openUnifiedCart()}
+          className="w-full rounded-lg border border-emerald-700/30 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+        >
+          Ver carrito y finalizar pedido →
+        </button>
+      )}
+
+      {/* Secundario: datos de contacto y pago directo solo bajo demanda */}
+      {!showDirectForm ? (
+        <button
+          type="button"
+          onClick={() => setShowDirectForm(true)}
+          className="w-full rounded-lg border border-gray-200 px-4 py-2.5 text-xs font-medium text-gray-600 transition hover:border-emerald-700 hover:text-emerald-700"
+        >
+          Reservar directo (sin pasar por el carrito)
+        </button>
+      ) : (
+        <DirectReservationFields
+          nombre={nombre}
+          telefono={telefono}
+          email={email}
+          onNombreChange={setNombre}
+          onTelefonoChange={setTelefono}
+          onEmailChange={setEmail}
+          showPayment={Boolean(rango?.disponible && precioTotalEstimado > 0)}
+          metodoPago={metodoPago}
+          onMetodoPagoChange={setMetodoPago}
+          radioGroupName={`metodo-pago-${recursoSlug}`}
+          loading={loading}
+          submitLabel={
+            precioTotalEstimado <= 0
+              ? 'Confirmar reserva'
+              : metodoPago === 'en_sitio'
+                ? 'Reservar (pago en el sitio)'
+                : 'Reservar y pagar directo'
+          }
+          variant="gestion"
+          onCancel={() => setShowDirectForm(false)}
+        />
+      )}
     </form>
   );
 }

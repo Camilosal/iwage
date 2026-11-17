@@ -26,24 +26,25 @@ const norm = (contexto || '')
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '');
 
-const VIVELO: Destino = { href: '/gestion/experiencias', titulo: 'Vivirlo en campo', texto: 'Experiencias y visitas guiadas.' };
+const VIVELO: Destino = { href: '/naturaleza/experiencias?origen=bitacora', titulo: 'Conocer el territorio', texto: 'Experiencias guiadas con precio y condiciones en cada ficha.' };
 
 const POR_TEMA: Array<[RegExp, Destino[]]> = [
   [/cafe|menu|cocina|receta|chef|barista|taza|maridaje/, [
-    { href: '/cafe/menu', titulo: 'Probarlo en el café', texto: 'Menú de temporada.' },
+    { href: '/cafe/menu?origen=bitacora', titulo: 'Probarlo en el café', texto: 'Menú de temporada.' },
     VIVELO,
+    { href: '/tierras/perfiles/productivo?origen=bitacora', titulo: 'Explorar tierra productiva', texto: 'Usos y predios publicados.' },
   ]],
   [/melipon|angelita|abeja|poliniz|flora|miel|cera|propol|colmena|apiario/, [
-    { href: '/meliponas/tienda', titulo: 'Tienda del meliponario', texto: 'Miel por lote, cajas y kits.' },
-    { href: '/meliponas/polinizacion', titulo: 'Polinización gestionada', texto: 'Para cultivos del corredor.' },
-    { href: '/meliponas/proyectos', titulo: 'Tu propio meliponario', texto: 'Diseño e instalación.' },
+    { href: '/meliponas/tienda?origen=bitacora', titulo: 'Tienda del meliponario', texto: 'Miel por lote, cajas y kits.' },
+    { href: '/meliponas/polinizacion?origen=bitacora', titulo: 'Polinización gestionada', texto: 'Para cultivos del corredor.' },
+    { href: '/meliponas/proyectos?origen=bitacora', titulo: 'Tu propio meliponario', texto: 'Diseño e instalación.' },
   ]],
   [/tierras|propiedad|predio|finca|hectarea|lote|rural/, [
-    { href: '/tierras/propiedades', titulo: 'Tierras y propiedades', texto: 'Para montar lo propio.' },
+    { href: '/tierras/propiedades?origen=bitacora', titulo: 'Tierras y propiedades', texto: 'Revisa la oferta y sus datos disponibles.' },
     VIVELO,
   ]],
   [/agua|energia|solar|bioarquitectura|domo|construcci|clima|vivienda/, [
-    { href: '/gestion/alojamientos', titulo: 'Quédate a verlo', texto: 'Alojamientos del ecosistema.' },
+    { href: '/gestion/alojamientos?origen=bitacora', titulo: 'Quédate a verlo', texto: 'Alojamientos del ecosistema.' },
     VIVELO,
   ]],
 ];
@@ -51,7 +52,7 @@ const POR_TEMA: Array<[RegExp, Destino[]]> = [
 const invitaciones: Destino[] =
   POR_TEMA.find(([re]) => re.test(norm))?.[1] ?? [
     VIVELO,
-    { href: '/cafe/menu', titulo: 'Probarlo en el café', texto: 'Menú de temporada.' },
+    { href: '/cafe/menu?origen=bitacora', titulo: 'Probarlo en el café', texto: 'Menú de temporada.' },
   ];
 ---
 

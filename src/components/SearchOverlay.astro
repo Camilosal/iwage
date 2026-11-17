@@ -62,6 +62,7 @@ const TYPE_SVG: Record<string, string> = {
         <input
           id="search-input"
           type="text"
+          aria-label="Buscar en Iwagé"
           class="flex-1 bg-transparent text-base text-text-primary placeholder:text-text-muted outline-none"
           placeholder="Buscar propiedades, experiencias, miel, café..."
           autocomplete="off"
@@ -79,7 +80,7 @@ const TYPE_SVG: Record<string, string> = {
         <button data-brand-filter="cafe" class="search-filter-btn shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors"><Icon name="coffee" class="w-3.5 h-3.5 inline" /> Café</button>
         <button data-brand-filter="tierras" class="search-filter-btn shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors"><Icon name="mountain" class="w-3.5 h-3.5 inline" /> Tierras</button>
         <button data-brand-filter="naturaleza" class="search-filter-btn shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors"><Icon name="leaf" class="w-3.5 h-3.5 inline" /> Naturaleza</button>
-        <button data-brand-filter="gestion" class="search-filter-btn shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors"><Icon name="building-2" class="w-3.5 h-3.5 inline" /> Gestión</button>
+        <button data-brand-filter="gestion" class="search-filter-btn shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors"><Icon name="building-2" class="w-3.5 h-3.5 inline" /> Alojamientos</button>
         <button data-brand-filter="granja" class="search-filter-btn shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors"><Icon name="sprout" class="w-3.5 h-3.5 inline" /> Granja</button>
       </div>
 
@@ -282,7 +283,7 @@ const TYPE_SVG: Record<string, string> = {
     const ICON_SVGS = JSON.parse(document.getElementById('search-icon-svgs')?.textContent || '{"brand":{},"type":{}}') as { brand: Record<string, string>; type: Record<string, string> };
 
     const BRAND_NAMES: Record<string, string> = {
-      meliponas: 'Meliponas', cafe: 'Café', tierras: 'Tierras', naturaleza: 'Naturaleza', gestion: 'Gestión', granja: 'Granja', general: 'General',
+      meliponas: 'Meliponas', cafe: 'Café', tierras: 'Tierras', naturaleza: 'Naturaleza', gestion: 'Alojamientos', granja: 'Granja', general: 'General',
     };
 
     const TYPE_NAMES: Record<string, string> = {

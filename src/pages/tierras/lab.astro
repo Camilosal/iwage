@@ -7,28 +7,28 @@ import { getHeroBySlug } from '@/lib/heroes';
 const TOOLS = [
   {
     title: 'Calculadora de Gastos Notariales',
-    desc: 'Simula los costos reales de escrituración, registro e impuestos para predios rurales en 2026. Sin sorpresas legales.',
+    desc: 'Obtén una estimación inicial de algunos costos de escrituración y registro. Las tarifas y los valores pueden cambiar; confirma el cálculo con la notaría y la oficina de registro correspondientes.',
     url: '/tierras/herramientas/calculadora-notarial',
     cta: 'Abrir Calculadora',
     icon: 'calculator',
   },
   {
-    title: 'Estimador ROI Glamping',
-    desc: 'Analiza la viabilidad económica de un proyecto turístico basándote en tarifas reales y ocupación proyectada 2026.',
+    title: 'Simulador de escenarios rurales',
+    desc: 'Explora escenarios con supuestos editables de ingresos y costos. El resultado no es una proyección validada ni una promesa de rentabilidad.',
     url: '/tierras/herramientas/roi-calculator',
     cta: 'Iniciar Análisis',
     icon: 'bar-chart-3',
   },
   {
-    title: 'Evaluación VAP Express',
-    desc: 'Autoevalúa tu predio con los criterios del Protocolo VAP antes de solicitar la auditoría formal.',
+    title: 'Autoevaluación inicial del predio',
+    desc: 'Ordena preguntas e información inicial. No es una auditoría, certificación ni concepto jurídico.',
     url: '/tierras/herramientas/evaluacion-vap',
     cta: 'Evaluar mi Predio',
     icon: 'shield',
   },
   {
-    title: 'AI Match Inmobiliario',
-    desc: 'Nuestro motor de IA analiza tu perfil de comprador y te recomienda las propiedades ideales del catálogo.',
+    title: 'Buscar por perfil',
+    desc: 'Explora el catálogo y filtra las propiedades según el uso que tienes en mente.',
     url: '/tierras/propiedades',
     cta: 'Encontrar mi Tierra',
     icon: 'bot',
@@ -36,15 +36,15 @@ const TOOLS = [
 ];
 
 const STRATEGIC = [
-  { label: 'Análisis Normativo', desc: 'Validación de usos de suelo y compatibilidad con proyectos turísticos o productivos.' },
-  { label: 'Seguridad Jurídica', desc: 'Estudio exhaustivo de títulos para garantizar inversiones libres de riesgos legales.' },
-  { label: 'Proyección Geo-Espacial', desc: 'Identificación de áreas con mayor potencial de valorización por infraestructura.' },
+  { label: 'Uso del suelo', desc: 'Reúne preguntas y fuentes que conviene consultar con las autoridades competentes.' },
+  { label: 'Documentación', desc: 'Organiza los documentos disponibles y los aspectos que requieren revisión especializada.' },
+  { label: 'Ubicación y entorno', desc: 'Compara acceso, servicios y características reportadas para cada predio.' },
 ];
 
 const hero = await getHeroBySlug('/tierras/lab');
 ---
 
-<BrandLayout brand="tierras" title="Iwagé Lab & Data · Inteligencia Rural" description="Herramientas de precisión, análisis de retorno y datos de valorización en tiempo real para inversores inteligentes.">
+<BrandLayout brand="tierras" title="Herramientas para evaluar predios · Iwagé Tierras" description="Calculadoras y listas de revisión orientativas para explorar costos, escenarios y datos de predios rurales.">
   {hero ? (
     <Hero
       titulo={hero.titulo}
@@ -66,10 +66,10 @@ const hero = await getHeroBySlug('/tierras/lab');
             <span class="text-xs font-bold tracking-[0.4em] text-[#C8933E] uppercase">Iwagé Lab & Data</span>
           </div>
           <h1 class="text-4xl lg:text-6xl font-light text-white leading-tight mb-8">
-            Inteligencia <span class="font-serif italic text-[#C8933E]">Rural.</span>
+            Herramientas <span class="font-serif italic text-[#C8933E]">para decidir.</span>
           </h1>
           <p class="text-xl text-white/70 leading-relaxed max-w-2xl font-light">
-            Hemos digitalizado el campo del Tolima. Accede a herramientas de precisión, análisis de retorno y datos de valorización en tiempo real para inversores inteligentes.
+            Usa estas herramientas para organizar preguntas y explorar escenarios iniciales. Confirma datos, tarifas y supuestos antes de tomar decisiones o comprometer recursos.
           </p>
         </div>
       </div>
@@ -107,7 +107,7 @@ const hero = await getHeroBySlug('/tierras/lab');
             Potencial <span class="font-serif italic text-[#C8933E]">Estratégico.</span>
           </h2>
           <p class="text-white/60 text-lg leading-relaxed font-light">
-            No solo buscamos tierras, buscamos proyecciones. Nuestra metodología de análisis integra variables geográficas, jurídicas y de desarrollo territorial.
+            Un predio requiere revisar información de distintas fuentes. Estas herramientas ayudan a ordenar preguntas, pero no sustituyen levantamientos, conceptos profesionales ni consultas a las autoridades.
           </p>
           <div class="space-y-6">
             {STRATEGIC.map((item) => (
@@ -119,12 +119,12 @@ const hero = await getHeroBySlug('/tierras/lab');
           </div>
         </div>
         <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl p-10">
-          <h4 class="text-white font-bold text-xl mb-4">Neuro-Marketing Inmobiliario</h4>
+          <h4 class="text-white font-bold text-xl mb-4">Acompañamiento según el caso</h4>
           <p class="text-white/60 text-sm leading-relaxed mb-6">
-            Aplicamos principios de neurociencia para entender por qué las personas conectan con la tierra. En nuestro Lab, analizamos patrones de comportamiento para optimizar la comercialización de proyectos de lujo rural.
+            Si buscas comprar o vender, cuéntanos qué necesitas. Revisaremos si podemos acompañar el caso y presentaremos por escrito el alcance y los costos antes de iniciar.
           </p>
           <a href="/tierras/contacto" class="text-[#C8933E] text-xs font-bold tracking-widest uppercase border-b border-[#C8933E]/30 pb-1 hover:text-[#C8933E]/80 transition-colors">
-            Solicitar Consultoría de Proyecto <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
+            Consultar un caso <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
           </a>
         </div>
       </div>

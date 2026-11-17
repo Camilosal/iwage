@@ -12,7 +12,7 @@ const BRAND_INFO: Record<string, { name: string; desc: string; icon: string }> =
   cafe: { name: 'Café Iwagé', desc: 'Café comunitario con proveedores locales a menos de 4km.', icon: '☕' },
   tierras: { name: 'Iwagé Tierras', desc: 'Propiedades rurales verificadas en el Tolima con Sello VAP.', icon: '🏡' },
   naturaleza: { name: 'Iwagé Naturaleza', desc: 'Turismo regenerativo con experiencias curadas y anfitriones locales.', icon: '🌿' },
-  gestion: { name: 'Iwagé Gestión', desc: 'Administración de propiedades: renta corta, fincas productivas y operación turística.', icon: '🔑' },
+  gestion: { name: 'Iwagé Alojamientos', desc: 'Conectamos necesidades de huéspedes con objetivos de anfitriones y propietarios rurales.', icon: '🔑' },
   general: { name: 'Iwagé', desc: 'Ecosistema de 5 marcas rurales en el Tolima, Colombia.', icon: '🌱' },
 };
 

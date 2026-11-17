@@ -9,7 +9,7 @@ const RECETAS_URL = 'https://recetas.iwage.co';
 const hero = await getHeroBySlug('/cafe/recetas');
 ---
 
-<BrandLayout brand="cafe" title="Recetario · Café Iwagé" description="Recetario digital de Café Iwagé: métodos de extracción, preparaciones, maridajes y experimentos con café de origen del corredor Ambalá, Ibagué.">
+<BrandLayout brand="cafe" title="Recetario · Café Iwagé" description="Recetario digital de Café Iwagé: métodos de extracción, preparaciones y maridajes con café de origen del corredor Ambalá, Ibagué.">
   {hero ? (
     <Hero
       titulo={hero.titulo}
@@ -27,7 +27,7 @@ const hero = await getHeroBySlug('/cafe/recetas');
         <p class="font-mono text-xs uppercase tracking-widest text-accent mb-3">Café Iwagé</p>
         <h1 class="text-3xl md:text-4xl font-bold tracking-tight font-display">Recetario</h1>
         <p class="mt-4 text-dark-text/60 max-w-xl mx-auto text-base md:text-lg leading-relaxed">
-          Métodos de extracción, preparaciones y experimentos para sacarle todo al café de origen. Una guía interactiva con recetas paso a paso, variables de molienda, ratios y tiempos.
+          Métodos de extracción y recetas paso a paso para disfrutar el café de origen, con molienda, proporciones y tiempos de preparación.
         </p>
       </div>
     </header>
@@ -114,10 +114,10 @@ const hero = await getHeroBySlug('/cafe/recetas');
         <a href="/cafe/menu" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-accent-light transition-all">
           <Icon name="shopping-bag" class="w-4 h-4" /> Comprar el café
         </a>
-        <a href="/cafe/visitantes" class="inline-flex items-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">
-          <Icon name="map-pin" class="w-4 h-4" /> Visitar la finca
+        <a href="/cafe/contacto?interes=visita" class="inline-flex items-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">
+          <Icon name="map-pin" class="w-4 h-4" /> Planear una visita
         </a>
-        <a href="/cafe/proveedores" class="inline-flex items-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">
+        <a href="/cafe/contacto?interes=b2b" class="inline-flex items-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">
           <Icon name="truck" class="w-4 h-4" /> Suministro B2B
         </a>
         <a href="/cafe/contacto" class="inline-flex items-center gap-2 text-dark-text/60 text-sm font-medium hover:text-accent transition-colors">

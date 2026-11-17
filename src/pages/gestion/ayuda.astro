@@ -2,16 +2,179 @@
 export const prerender = true;
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
+import AyudaGuiaShell, { type AyudaNavGroup } from '@/components/shared/AyudaGuiaShell.astro';
+import AyudaCuentaYPagos from '@/components/shared/AyudaCuentaYPagos.astro';
+import AyudaPoliticasMarca from '@/components/shared/AyudaPoliticasMarca.astro';
+import {
+  ESCALA_APTITUD_DOC,
+  ESTADOS_ACTIVO_DOC,
+  INTENCIONES_CATALOGO,
+  REGLAS_PROPIETARIO_DOC,
+  SENALES_POR_CATEGORIA,
+} from '@/data/gestion-recursos';
+import { TIPOS_ALOJAMIENTO } from '@/lib/gestion';
 
-const CATEGORIES = [{"id": "todos", "label": "Todos", "icon": "clipboard"}, {"id": "renta", "label": "Renta Corta", "icon": "home"}, {"id": "operacion", "label": "Operación", "icon": "settings"}, {"id": "finanzas", "label": "Finanzas", "icon": "bar-chart-2"}, {"id": "alianzas", "label": "Alianzas", "icon": "handshake"}];
+const PORTAL_URL = `${import.meta.env.PUBLIC_RESERVAS_API || 'https://reservas.iwage.co'}/mi-cuenta`;
+const PORTAL_ALIADO_URL = `${PORTAL_URL}/alojamientos`;
 
-const FAQS = [{"pregunta": "¿Qué incluye la gestión integral de Iwagé?", "respuesta": "Administración completa: marketing y publicación en plataformas (Airbnb, Booking), atención al huésped, limpieza y mantenimiento, gestión de precios dinámicos, reportes financieros mensuales y soporte 24/7.", "categoria": "operacion"}, {"pregunta": "¿Cuánto cuesta el property management?", "respuesta": "Cobramos entre 20-25% de los ingresos generados, dependiendo del tipo de propiedad y servicios requeridos. Sin ingresos, sin cobro. No hay costos fijos mensuales.", "categoria": "operacion"}, {"pregunta": "¿En qué plataformas publican mi propiedad?", "respuesta": "Airbnb, Booking.com, Vrbo y nuestro propio canal directo en iwage.co. Optimizamos títulos, fotos y precios para cada plataforma. El canal directo tiene 0% comisión de plataforma.", "categoria": "renta"}, {"pregunta": "¿Cómo manejan los precios?", "respuesta": "Usamos pricing dinámico basado en demanda, temporada, eventos locales y competencia. Ajustamos semanalmente para maximizar ocupación y tarifa promedio sin degradar la percepción de valor.", "categoria": "renta"}, {"pregunta": "¿Qué tipo de propiedades gestionan?", "respuesta": "Fincas productivas, casas campestres, segundas residencias, glampings y propiedades con potencial turístico en el Tolima. Evaluamos cada caso para determinar el modelo operativo óptimo.", "categoria": "renta"}, {"pregunta": "¿Cómo recibo mis ingresos?", "respuesta": "Transferencia bancaria mensual con reporte detallado: ingresos brutos, ocupación, tarifa promedio, deducciones (comisión, limpieza, mantenimiento) y neto a pagar. Acceso a dashboard en tiempo real.", "categoria": "finanzas"}, {"pregunta": "¿Qué rentabilidad puedo esperar?", "respuesta": "Depende de la propiedad, ubicación y temporada. En promedio, propiedades bien ubicadas en el Tolima generan 8-14% de rentabilidad anual sobre el valor del inmueble. Hacemos un análisis personalizado antes de firmar.", "categoria": "finanzas"}, {"pregunta": "¿Cómo funciona el modelo de alianzas?", "respuesta": "Para propietarios que no quieren vender pero sí monetizar: aportamos gestión, marketing y operación; el propietario aporta el inmueble. Repartimos ingresos según acuerdo (típicamente 70/30 propietario/gestor).", "categoria": "alianzas"}, {"pregunta": "¿Puedo usar mi propiedad cuando quiera?", "respuesta": "Sí. Bloqueamos las fechas que necesites sin costo. Solo pedimos 7 días de anticipación para reorganizar reservas existentes. Tu propiedad sigue siendo tuya.", "categoria": "alianzas"}];
+const DESCRIPCION_TIPO: Record<string, string> = {
+  finca: 'Predios amplios con vida de campo, cultivos o frutales, ideales para grupos familiares, retiros y experiencias productivas.',
+  casa_campestre: 'Viviendas rurales cómodas para descansar o trabajar con vista, manteniendo cercanía razonable a vías y servicios.',
+  cabana: 'Alojamientos acogedores en madera o arquitectura ligera, pensados para descanso, parejas o inmersión en bosque.',
+  glamping: 'Campamento equipado con cama, baño privado y experiencia directa de paisaje y cielo nocturno.',
+  domo: 'Estructuras geodésicas rodeadas de naturaleza con diseño singular para escapadas en pareja o retiros.',
+  minicasa: 'Unidades compactas y eficientes en terreno natural, optimizadas para estadías tranquilas de una o dos personas.',
+  apartamento: 'Espacios urbanos o semiurbanos en el Tolima para viajes prácticos de exploración, trabajo o eventos.',
+};
 
-// FAQPage schema for rich snippets
+const SIDEBAR_GROUPS: AyudaNavGroup[] = [
+  {
+    title: 'Para Huéspedes',
+    rol: 'huesped',
+    items: [
+      { id: 'explorar-reservar', label: 'Explorar, carrito y pagos', icon: 'shopping-cart', rol: 'huesped' },
+      { id: 'clasificaciones-senales', label: 'Clasificaciones e intenciones', icon: 'layers', rol: 'huesped' },
+      { id: 'senales-propiedad', label: 'Señales observables en propiedad', icon: 'shield-check', rol: 'ambos' },
+      { id: 'reglas-paquetes', label: 'Reglas de estadía y paquetes', icon: 'shield-check', rol: 'huesped' },
+      { id: 'mi-cuenta-cliente', label: 'Mi Cuenta y reseñas verificadas', icon: 'user', rol: 'huesped' },
+    ],
+  },
+  {
+    title: 'Para Propietarios y Aliados',
+    rol: 'propietario',
+    items: [
+      { id: 'modelos-alianzas', label: 'Objetivos y modelos de alianza', icon: 'handshake', rol: 'propietario' },
+      { id: 'valoracion-estados', label: 'Valoración y estado del predio', icon: 'clipboard', rol: 'propietario' },
+      { id: 'portal-aliado', label: 'Portal Aliado y bloqueos (15 días)', icon: 'calendar', rol: 'propietario' },
+      { id: 'fotos-resenas', label: 'Fotografía, hospitalidad y reseñas', icon: 'camera', rol: 'propietario' },
+    ],
+  },
+  {
+    title: 'Políticas y Marco Legal',
+    rol: 'ambos',
+    items: [
+      { id: 'politica-cancelaciones', label: 'Cancelaciones y reembolsos', icon: 'refresh-cw', rol: 'ambos' },
+      { id: 'politica-terminos', label: 'Términos de uso y alianzas', icon: 'file-text', rol: 'ambos' },
+      { id: 'politica-datos', label: 'Tratamiento de datos (Ley 1581)', icon: 'lock', rol: 'ambos' },
+      { id: 'politica-cookies', label: 'Cookies y sesión del portal', icon: 'sliders', rol: 'ambos' },
+    ],
+  },
+  {
+    title: 'Preguntas Frecuentes',
+    rol: 'ambos',
+    items: [
+      { id: 'faqs', label: 'Preguntas frecuentes (FAQ)', icon: 'help-circle', rol: 'ambos' },
+    ],
+  },
+];
+
+const CATEGORIES = [
+  { id: 'todos', label: 'Todas', icon: 'layers' },
+  { id: 'huespedes', label: 'Huéspedes', icon: 'compass' },
+  { id: 'operacion', label: 'Operación', icon: 'home' },
+  { id: 'renta', label: 'Renta Corta', icon: 'trending-up' },
+  { id: 'finanzas', label: 'Finanzas', icon: 'coins' },
+  { id: 'alianzas', label: 'Alianzas', icon: 'handshake' },
+];
+
+const FAQS = [
+  {
+    pregunta: '¿Cómo reservo un alojamiento y lo combino con experiencias en el mismo pago?',
+    respuesta:
+      'Elige fechas, número de huéspedes e intención en la ficha del alojamiento y pulsa «Agregar pedido» en 1 clic (o abre la reserva directa para una sola estadía). El carrito unificado de Iwagé Alojamientos te permite sumar estadías, experiencias, visitas o productos locales y pagar en una única orden con Bold.',
+    categoria: 'huespedes',
+    rol: 'huesped',
+  },
+  {
+    pregunta: '¿Qué garantizan las señales verificadas en cada alojamiento?',
+    respuesta:
+      'Separan los supuestos iniciales de la información comprobada físicamente en terreno (internet en Mbps, distancia al vecino, ruido ambiental, acceso, agua y aforo). Cada medición conserva fecha y respaldo documental durante 12 meses.',
+    categoria: 'huespedes',
+    rol: 'huesped',
+  },
+  {
+    pregunta: '¿Cómo funcionan las cancelaciones y reembolsos de estadías?',
+    respuesta:
+      'Cancelando con más de 48 horas recibes el 100%; entre 24 y 48 horas corresponde 50% o cambio de fecha sin costo; por clima extremo o cancelación del aliado tienes 100% de reembolso o reprogramación gratuita.',
+    categoria: 'huespedes',
+    rol: 'huesped',
+  },
+  {
+    pregunta: '¿Qué es Mi Cuenta para huéspedes y cómo dejo una reseña verificada?',
+    respuesta:
+      'En Mi Cuenta (rol Cliente) ves tus códigos de reserva, comprobantes, indicaciones de llegada y puedes calificar tu estadía una vez completado el check-out.',
+    categoria: 'huespedes',
+    rol: 'huesped',
+  },
+  {
+    pregunta: '¿Qué incluye la gestión integral de Iwagé?',
+    respuesta:
+      'Administración completa: marketing y publicación en plataformas (Airbnb, Booking y canal directo), atención al huésped, limpieza y mantenimiento, precios dinámicos, reportes financieros mensuales y soporte.',
+    categoria: 'operacion',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Cuánto cuesta el property management?',
+    respuesta:
+      'Se acuerda una comisión entre el 20% y 25% de los ingresos generados, según tipo de propiedad y alcance operativo. Sin ingresos, no hay cobro fijo mensual.',
+    categoria: 'operacion',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿En qué plataformas publican mi propiedad?',
+    respuesta:
+      'Airbnb, Booking.com, Vrbo y nuestro canal directo en Iwagé Alojamientos. Optimizamos títulos, fotos por zonas y tarifas para cada canal.',
+    categoria: 'renta',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Cómo manejan los precios?',
+    respuesta:
+      'Usamos tarifas dinámicas según demanda, temporada, puentes y eventos locales del Tolima para equilibrar ocupación y valor del inmueble.',
+    categoria: 'renta',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Qué tipo de propiedades gestionan?',
+    respuesta:
+      'Fincas productivas, casas campestres, cabañas, domos, glampings y segundas residencias en el Tolima. La valoración gratuita define el modelo operativo más adecuado.',
+    categoria: 'renta',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Cómo recibo mis ingresos?',
+    respuesta:
+      'Transferencia bancaria mensual con reporte detallado en el Portal Aliado de Mi Cuenta: ingresos brutos, desglose por intención, deducciones acordadas y neto a pagar.',
+    categoria: 'finanzas',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Qué rentabilidad puedo esperar?',
+    respuesta:
+      'Depende de ubicación, estado y modelo acordado. Propiedades rurales bien operadas en el Tolima alcanzan entre 8% y 14% anual sobre valor activo, evaluado caso por caso antes de firmar.',
+    categoria: 'finanzas',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Cómo funciona el modelo de alianzas?',
+    respuesta:
+      'Para propietarios que no desean vender sino monetizar sin asumir operación diaria: Iwagé aporta gestión, comercialización y anfitrionía; el propietario aporta el inmueble. El reparto típico es 70/30 propietario/gestor.',
+    categoria: 'alianzas',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Puedo usar mi propiedad cuando quiera?',
+    respuesta:
+      'Sí. Desde tu calendario en Mi Cuenta (Portal de Aliados) bloqueas tus fechas sin costo con un mínimo de 15 días de anticipación, siempre que no existan reservas confirmadas o pendientes en ese rango.',
+    categoria: 'alianzas',
+    rol: 'propietario',
+  },
+];
+
 const faqJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: FAQS.map(f => ({
+  mainEntity: FAQS.map((f) => ({
     '@type': 'Question',
     name: f.pregunta,
     acceptedAnswer: { '@type': 'Answer', text: f.respuesta },
@@ -19,129 +182,518 @@ const faqJsonLd = {
 };
 ---
 
-<BrandLayout brand="gestion" title="Centro de Ayuda · Iwagé Gestión" description="Preguntas frecuentes y soporte de Iwagé Gestión. Encuentra respuestas rápidas.">
+<BrandLayout
+  brand="gestion"
+  title="Centro de Ayuda y Recursos · Iwagé Alojamientos"
+  description="Guía unificada de Iwagé Alojamientos para huéspedes y propietarios: reservas, clasificaciones, señales observables, reglas, Portal Aliado, políticas y preguntas frecuentes."
+>
   <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
-  <!-- Hero -->
-  <section class="bg-surface pt-12 pb-8">
-    <div class="max-w-4xl mx-auto px-6 text-center">
-      <span class="block mb-4"><Icon name="building-2" class="w-10 h-10 mx-auto text-brand" /></span>
-      <h1 class="text-3xl md:text-4xl font-serif text-text-primary mb-3">Centro de Ayuda</h1>
-      <p class="text-text-secondary max-w-lg mx-auto mb-8">Todo sobre property management, renta corta y operación de propiedades rurales.</p>
-      <!-- Search -->
-      <div class="max-w-md mx-auto relative">
-        <input
-          type="search"
-          id="faq-search"
-          placeholder="Buscar pregunta..."
-          class="w-full rounded-full border border-border bg-surface-raised px-5 py-3 pl-11 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
-        />
-        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-sm"><Icon name="search" class="w-4 h-4" /></span>
+
+  <AyudaGuiaShell
+    brand="gestion"
+    brandName="Iwagé Alojamientos"
+    eyebrow="Guía y Centro de Ayuda"
+    title="Centro de Ayuda y Recursos"
+    subtitle="Todas las guías para huéspedes y propietarios, clasificaciones, operación en Mi Cuenta, políticas y preguntas frecuentes reunidas en un solo lugar."
+    searchPlaceholder="Buscar duda, regla, señal o política (ej. bloqueo 15 días, Bold, mascotas, reembolso)..."
+    groups={SIDEBAR_GROUPS}
+    showRoleFilter={true}
+    contactoHref="/gestion/contacto"
+  >
+    <!-- 0. Vista general -->
+    <section id="inicio" data-ayuda-article data-ayuda-rol="ambos" class="space-y-8">
+      <div>
+        <h2 class="text-2xl font-bold text-text-primary">¿Qué quieres consultar hoy?</h2>
+        <p class="text-sm text-text-secondary mt-1">
+          Selecciona un tema del índice lateral o abre cualquier tarjeta directamente aquí, sin cambiar de página ni perder el hilo.
+        </p>
       </div>
-    </div>
-  </section>
 
-  <!-- Category filter -->
-  <div class="max-w-4xl mx-auto px-6 mb-8">
-    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 justify-center flex-wrap">
-      {CATEGORIES.map((cat, i) => (
-        <button
-          type="button"
-          class={`cat-pill rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-all ${i === 0 ? 'bg-brand text-white' : 'bg-surface-sunken text-text-secondary hover:bg-brand-muted hover:text-brand'}`}
-          data-cat={cat.id}
-        >
-          <Icon name={cat.icon} class="w-4 h-4 inline" /> {cat.label}
-        </button>
-      ))}
-    </div>
-  </div>
+      <div class="ayuda-role-card space-y-3" data-ayuda-rol="huesped">
+        <p class="text-xs font-bold uppercase tracking-widest text-brand">Guías para huéspedes y viajeros</p>
+        <div class="grid sm:grid-cols-2 gap-3.5">
+          <button type="button" data-topic-link="explorar-reservar" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="shopping-cart" class="w-4 h-4 text-brand" /> Explorar, carrito y pagos
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Reserva en 1 clic, carrito multi-marca con experiencias y pagos con Bold.</p>
+          </button>
+          <button type="button" data-topic-link="clasificaciones-senales" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="layers" class="w-4 h-4 text-brand" /> Clasificaciones e intenciones
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Los tipos de alojamiento, propósitos de estadía, hipótesis vs. verificado y escala 0–3.</p>
+          </button>
+          <button type="button" data-topic-link="senales-propiedad" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="shield-check" class="w-4 h-4 text-brand" /> Señales observables en propiedad
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Criterios concretos que documentamos con evidencia durante la visita técnica.</p>
+          </button>
+          <button type="button" data-topic-link="reglas-paquetes" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="shield-check" class="w-4 h-4 text-brand" /> Reglas de estadía y paquetes
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Las 12 reglas de convivencia, complementos por noche o persona y llegada.</p>
+          </button>
+          <button type="button" data-topic-link="mi-cuenta-cliente" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="user" class="w-4 h-4 text-brand" /> Mi Cuenta y reseñas verificadas
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Comprobantes, cambios con anticipación y reseñas post-estadía.</p>
+          </button>
+        </div>
+      </div>
 
-  <!-- FAQ List -->
-  <section class="max-w-3xl mx-auto px-6 pb-20">
-    <div id="faq-list" class="space-y-3">
-      {FAQS.map(faq => (
-        <details class="faq-item group bg-surface-raised rounded-xl border border-border overflow-hidden" data-cat={faq.categoria}>
-          <summary class="flex items-center justify-between gap-4 px-6 py-4 cursor-pointer select-none hover:bg-brand-muted/30 transition-colors">
-            <span class="text-sm font-medium text-text-primary">{faq.pregunta}</span>
-            <span class="text-text-muted group-open:rotate-180 transition-transform shrink-0">▾</span>
-          </summary>
-          <div class="px-6 pb-5">
-            <p class="text-sm text-text-secondary leading-relaxed">{faq.respuesta}</p>
+      <div class="ayuda-role-card space-y-3" data-ayuda-rol="propietario">
+        <p class="text-xs font-bold uppercase tracking-widest text-accent">Guías para propietarios y aliados</p>
+        <div class="grid sm:grid-cols-2 gap-3.5">
+          <button type="button" data-topic-link="modelos-alianzas" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="handshake" class="w-4 h-4 text-brand" /> Objetivos y modelos de alianza
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Renta corta, finca productiva, segunda residencia, operación y reparto 70/30.</p>
+          </button>
+          <button type="button" data-topic-link="valoracion-estados" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="clipboard" class="w-4 h-4 text-brand" /> Valoración y estado del predio
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Prospecto privado con folio, hipótesis vs. verificado, ficha activa o pausada.</p>
+          </button>
+          <button type="button" data-topic-link="portal-aliado" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="calendar" class="w-4 h-4 text-brand" /> Portal Aliado y bloqueos (15 días)
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Bloqueos sin costo con aviso de 15 días, reportes por intención y oportunidades.</p>
+          </button>
+          <button type="button" data-topic-link="fotos-resenas" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="camera" class="w-4 h-4 text-brand" /> Fotografía, hospitalidad y reseñas
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Estándar fotográfico por zonas, recepción de 5 estrellas y protocolo 48h.</p>
+          </button>
+        </div>
+      </div>
+
+      <div class="ayuda-role-card space-y-3" data-ayuda-rol="ambos">
+        <p class="text-xs font-bold uppercase tracking-widest text-text-muted">Políticas, legal y preguntas frecuentes</p>
+        <div class="grid sm:grid-cols-3 gap-3">
+          <button type="button" data-topic-link="politica-cancelaciones" class="text-left rounded-xl bg-surface-sunken border border-border p-4 hover:border-brand transition-all">
+            <p class="font-bold text-xs text-text-primary">Cancelaciones y reembolsos</p>
+            <p class="text-[11px] text-text-secondary mt-1">Ventanas de 48h, 24h y clima.</p>
+          </button>
+          <button type="button" data-topic-link="politica-terminos" class="text-left rounded-xl bg-surface-sunken border border-border p-4 hover:border-brand transition-all">
+            <p class="font-bold text-xs text-text-primary">Términos y datos (Ley 1581)</p>
+            <p class="text-[11px] text-text-secondary mt-1">Uso, privacidad de valoraciones y cookies.</p>
+          </button>
+          <button type="button" data-topic-link="faqs" class="text-left rounded-xl bg-surface-sunken border border-border p-4 hover:border-brand transition-all">
+            <p class="font-bold text-xs text-text-primary">Preguntas frecuentes ({FAQS.length})</p>
+            <p class="text-[11px] text-text-secondary mt-1">Respuestas rápidas por perfil y tema.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. Explorar, carrito y pagos -->
+    <section id="explorar-reservar" data-ayuda-article data-ayuda-rol="huesped" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Huéspedes · Guía operativa</p>
+        <h2 class="text-2xl font-bold text-text-primary">Explorar alojamientos, carrito unificado y pagos</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          Cómo reservar una estadía o combinarla con experiencias locales sin diligenciar formularios repetitivos.
+        </p>
+      </div>
+      <AyudaCuentaYPagos brand="gestion" roleMode="dual" compact={true} />
+    </section>
+
+    <!-- 2. Clasificaciones e intenciones -->
+    <section id="clasificaciones-senales" data-ayuda-article data-ayuda-rol="huesped" class="scroll-mt-24 space-y-8">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Huéspedes · Estándar Iwagé</p>
+        <h2 class="text-2xl font-bold text-text-primary">Clasificaciones, intenciones y estados de verificación</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          En Iwagé no te mostramos solo fotos: cada predio se organiza por formato físico, propósito real de viaje y señales verificadas con respaldo vigente durante 12 meses.
+        </p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-text-primary mb-3">1. Los 7 tipos de alojamiento</h3>
+        <div class="grid sm:grid-cols-2 gap-3.5">
+          {TIPOS_ALOJAMIENTO.map((tipo) => (
+            <a
+              href={`/gestion/alojamientos?tipo=${tipo.slug}#catalogo`}
+              class="rounded-xl bg-surface-raised border border-border p-4 hover:border-brand transition-colors flex items-start gap-3"
+            >
+              <div class="w-9 h-9 rounded-lg bg-surface-sunken flex items-center justify-center text-brand shrink-0">
+                <Icon name={tipo.icon} class="w-4 h-4" />
+              </div>
+              <div>
+                <p class="text-sm font-bold text-text-primary">{tipo.label}</p>
+                <p class="text-xs text-text-secondary mt-0.5 leading-relaxed">{DESCRIPCION_TIPO[tipo.slug] || tipo.label}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-text-primary mb-3">2. Las 8 intenciones de viaje</h3>
+        <div class="grid sm:grid-cols-2 gap-3.5">
+          {INTENCIONES_CATALOGO.map((intent) => (
+            <div class="rounded-xl bg-surface-raised border border-border p-4">
+              <div class="flex items-center gap-2 font-bold text-sm text-text-primary mb-1">
+                <Icon name={intent.icon} class="w-4 h-4 text-brand" />
+                <span>{intent.nombre}</span>
+              </div>
+              <p class="text-xs text-text-secondary leading-relaxed mb-2.5">{intent.descripcion}</p>
+              <div class="flex flex-wrap gap-1">
+                {intent.senalesClave.map((s) => (
+                  <span class="rounded-md bg-surface-sunken border border-border px-2 py-0.5 text-[11px] text-text-primary">
+                    {s}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="rounded-xl bg-surface-raised border border-border p-5 space-y-3">
+          <h3 class="text-base font-bold text-text-primary">3. Hipótesis vs. Información comprobada</h3>
+          <div class="rounded-lg bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900">
+            <strong>Estado Hipótesis / Pendiente:</strong> Valores iniciales enviados al solicitar valoración. Nunca se publican como respaldo certificado sin inspección con evidencia.
           </div>
-        </details>
-      ))}
-    </div>
+          <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900">
+            <strong>Estado Verificada / Certificada:</strong> Señal o aptitud comprobada en terreno con fecha, responsable y respaldo documental vigente por <strong>12 meses</strong> (luego pasa a desactualizada hasta nueva revisión).
+          </div>
+        </div>
 
-    <!-- Empty state -->
-    <div id="faq-empty" class="hidden text-center py-12">
-      <span class="block mb-3"><Icon name="help-circle" class="w-8 h-8 mx-auto text-text-muted" /></span>
-      <p class="text-text-secondary">No encontramos preguntas que coincidan.</p>
-    </div>
-  </section>
+        <div class="rounded-xl bg-surface-raised border border-border p-5">
+          <h3 class="text-base font-bold text-text-primary mb-2">4. Escala de aptitud por intención (0 a 3)</h3>
+          <p class="text-xs text-text-secondary mb-3">Cada ficha define como máximo 1 intención principal y 1 secundaria.</p>
+          <div class="space-y-2">
+            {ESCALA_APTITUD_DOC.map((item) => (
+              <div class="flex items-start gap-2.5 text-xs">
+                <span class="w-6 h-6 rounded-md bg-brand text-white font-bold flex items-center justify-center shrink-0">{item.nivel}</span>
+                <div>
+                  <strong class="text-text-primary">{item.nombre}:</strong>{' '}
+                  <span class="text-text-secondary">{item.desc}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
 
-  <!-- CTA -->
-  <section class="bg-surface-sunken py-12">
-    <div class="max-w-xl mx-auto px-6 text-center">
-      <h2 class="text-xl font-bold text-text-primary mb-3">¿No encontraste tu respuesta?</h2>
-      <p class="text-text-secondary mb-6">Consulta la guía de uso de la plataforma o escríbenos directamente y te ayudamos en menos de 2 horas.</p>
-      <div class="flex flex-wrap items-center justify-center gap-3">
-        <a href="/ayuda/" class="inline-flex items-center gap-2 border border-brand text-brand rounded-full px-6 py-3 font-medium hover:bg-brand-muted/30 transition-all">
-          <Icon name="book-open" class="w-4 h-4" />
-          Guía de uso
+      <div class="rounded-xl bg-brand/5 border border-brand/20 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-text-secondary">
+          <strong class="text-text-primary block text-sm mb-0.5">¿Quieres ver qué criterios medimos en terreno?</strong>
+          Consulta el catálogo completo de señales observables en un recurso dedicado.
+        </div>
+        <button type="button" data-topic-link="senales-propiedad" class="rounded-full bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-light transition-colors shrink-0">
+          Ver señales observables en propiedad →
+        </button>
+      </div>
+    </section>
+
+    <!-- 2B. Señales observables en propiedad (recurso separado, SIN columna tipo de campo) -->
+    <section id="senales-propiedad" data-ayuda-article data-ayuda-rol="ambos" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Huéspedes y Propietarios · Inspección técnica</p>
+        <h2 class="text-2xl font-bold text-text-primary">Señales observables en propiedad</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          Criterios concretos que documentamos con respaldo físico durante la visita técnica de cada predio. Ninguna señal verificada se publica sin evidencia vigente.
+        </p>
+      </div>
+      <div class="space-y-5">
+        {SENALES_POR_CATEGORIA.map((cat) => (
+          <div class="rounded-xl border border-border overflow-hidden bg-surface-raised">
+            <div class="bg-surface-sunken px-4 py-3 border-b border-border">
+              <h4 class="text-sm font-bold text-text-primary">{cat.titulo}</h4>
+              <p class="text-xs text-text-secondary mt-0.5">{cat.proposito}</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-border text-left text-[11px] uppercase tracking-wider text-text-muted">
+                    <th class="px-4 py-2.5 font-semibold">Señal evaluada</th>
+                    <th class="px-4 py-2.5 font-semibold">Qué verifica para tu viaje</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  {cat.senales.map((s) => (
+                    <tr>
+                      <td class="px-4 py-2.5 font-medium text-text-primary">
+                        {s.nombre}{s.unidad && s.unidad !== 'Sí / No' ? ` (${s.unidad})` : ''}
+                      </td>
+                      <td class="px-4 py-2.5 text-xs text-text-secondary leading-relaxed">{s.porQueImporta}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 3. Reglas de estadía y paquetes -->
+    <section id="reglas-paquetes" data-ayuda-article data-ayuda-rol="huesped" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Huéspedes · Convivencia</p>
+        <h2 class="text-2xl font-bold text-text-primary">Las 12 reglas de la casa, paquetes y llegada</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          Cada propietario configura estas reglas antes de publicar su inmueble y el sistema las valida antes de confirmar fechas o pagos.
+        </p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        {REGLAS_PROPIETARIO_DOC.map((regla) => (
+          <div class="rounded-xl bg-surface-raised border border-border p-4">
+            <h3 class="text-sm font-bold text-text-primary">{regla.titulo}</h3>
+            <p class="text-xs text-text-secondary leading-relaxed mt-1.5">{regla.comoFunciona}</p>
+          </div>
+        ))}
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="rounded-xl bg-surface-raised border border-border p-5 space-y-2.5">
+          <h3 class="text-base font-bold text-text-primary">Paquetes complementarios de estadía</h3>
+          <ul class="space-y-1.5 text-xs text-text-secondary list-disc pl-4">
+            <li><strong>Por noche:</strong> multiplica la tarifa acordada por las noches de tu estadía.</li>
+            <li><strong>Por persona:</strong> calcula el complemento según el número de huéspedes.</li>
+            <li><strong>Tarifa fija:</strong> suma un valor único para toda la reserva.</li>
+            <li><strong>Compatibilidad automática:</strong> si cambias la intención elegida, el sistema ajusta paquetes y recalcula en el servidor.</li>
+          </ul>
+        </div>
+        <div class="rounded-xl bg-surface-raised border border-border p-5 space-y-2.5">
+          <h3 class="text-base font-bold text-text-primary">Indicaciones de llegada al predio</h3>
+          <p class="text-xs text-text-secondary leading-relaxed">
+            Una vez confirmada la reserva recibes las coordenadas verificadas de acceso, horario de check-in/check-out, contacto directo del anfitrión o responsable local y recomendaciones de vía rural según el corredor del Tolima.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Mi Cuenta (Cliente) y Reseñas verificadas -->
+    <section id="mi-cuenta-cliente" data-ayuda-article data-ayuda-rol="huesped" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Huéspedes · Portal Cliente</p>
+        <h2 class="text-2xl font-bold text-text-primary">Mi Cuenta (Cliente) y reseñas verificadas post-estadía</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          Gestiona tus códigos de reserva, consulta mensajes de llegada y evalúa si el lugar cumplió la intención prometida.
+        </p>
+      </div>
+
+      <div id="resenas" class="bg-surface-raised border border-border rounded-xl p-6 space-y-4">
+        <h3 class="text-base font-bold text-text-primary">Cómo funcionan las reseñas verificadas</h3>
+        <ul class="space-y-2 text-sm text-text-secondary list-disc pl-5">
+          <li>Solo el titular de una reserva confirmada con estado completado tras el check-out puede publicar evaluación.</li>
+          <li>La reseña pregunta de forma concreta si las señales prometidas (descanso, silencio, conexión para trabajo, senderos) se cumplieron durante la visita.</li>
+          <li>Si surge una novedad operativa durante tu estadía, escríbenos de inmediato por WhatsApp o desde el portal para atenderlo en sitio antes de finalizar el viaje.</li>
+        </ul>
+        <div class="pt-2">
+          <a href={PORTAL_URL} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-brand text-white text-xs font-bold px-5 py-2.5 rounded-full hover:bg-brand-light transition-colors">
+            Abrir Mi Cuenta (Cliente) <Icon name="external-link" class="w-3.5 h-3.5" />
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Modelos y alianzas -->
+    <section id="modelos-alianzas" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Propietarios · Acuerdos</p>
+        <h2 class="text-2xl font-bold text-text-primary">Objetivos de propiedad y modelos de alianza</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          Definimos la operación de tu predio según el uso real que necesitas darle y sin costos fijos cuando no hay ingresos.
+        </p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="rounded-xl bg-surface-raised border border-border p-5">
+          <h3 class="text-sm font-bold text-text-primary">Renta corta</h3>
+          <p class="text-xs text-text-secondary mt-1.5 leading-relaxed">Comercialización en canal directo y OTAs con tarifas dinámicas, limpieza, alistamiento y reporte mensual.</p>
+        </div>
+        <div class="rounded-xl bg-surface-raised border border-border p-5">
+          <h3 class="text-sm font-bold text-text-primary">Finca productiva</h3>
+          <p class="text-xs text-text-secondary mt-1.5 leading-relaxed">Hospitalidad compatible con cosechas de café, cacao o meliponicultura sin frenar la actividad productiva.</p>
+        </div>
+        <div class="rounded-xl bg-surface-raised border border-border p-5">
+          <h3 class="text-sm font-bold text-text-primary">Segunda residencia</h3>
+          <p class="text-xs text-text-secondary mt-1.5 leading-relaxed">Mantenimiento y ocupación selectiva para propietarios que desean usar su casa en fechas personales acordadas.</p>
+        </div>
+        <div class="rounded-xl bg-surface-raised border border-border p-5">
+          <h3 class="text-sm font-bold text-text-primary">Operación turística y alianzas (70/30)</h3>
+          <p class="text-xs text-text-secondary mt-1.5 leading-relaxed">Estructuración de glampings, domos o retiros donde aportas el inmueble e Iwagé opera bajo reparto típico 70/30.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <a href="/gestion/propietarios/modelo-alianzas" class="inline-flex items-center gap-2 bg-brand text-white text-xs font-bold px-5 py-2.5 rounded-full hover:bg-brand-light transition-colors">
+          Comparar modelos y alianzas <Icon name="arrow-right" class="w-3.5 h-3.5" />
         </a>
-        <a href="/gestion/contacto" class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-6 py-3 font-medium hover:bg-brand-light transition-all">
-          Contactar soporte <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
+        <a href="/gestion/propietarios/valoracion" class="inline-flex items-center gap-2 border border-border bg-surface-raised text-text-primary text-xs font-bold px-5 py-2.5 rounded-full hover:border-brand transition-colors">
+          Solicitar valoración gratuita
         </a>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <!-- 6. Valoración y estados del activo -->
+    <section id="valoracion-estados" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Propietarios · Ciclo del inmueble</p>
+        <h2 class="text-2xl font-bold text-text-primary">De la valoración gratuita a la ficha publicada</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          Tu solicitud crea un registro privado sin publicar información comercial hasta completar inspección, acuerdo y firma.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-4">
+        {ESTADOS_ACTIVO_DOC.map((e) => (
+          <div class="rounded-xl bg-surface-raised border border-border p-5">
+            <span class="inline-block text-[10px] font-mono uppercase tracking-wider text-brand bg-brand-muted px-2 py-0.5 rounded mb-2">{e.estado}</span>
+            <h3 class="text-sm font-bold text-text-primary">{e.titulo}</h3>
+            <p class="text-xs text-text-secondary mt-1.5 leading-relaxed">{e.desc}</p>
+          </div>
+        ))}
+      </div>
+
+      <div class="rounded-xl bg-surface-sunken border border-border p-5 space-y-2">
+        <h3 class="text-sm font-bold text-text-primary">Capa secundaria compatible (uso dual del predio)</h3>
+        <p class="text-xs text-text-secondary leading-relaxed">
+          Si tu finca o casa tiene un objetivo principal (por ejemplo conservación o producción) y deseas habilitar estancias ocasionales o eventos controlados, definimos una capa secundaria acotada sin comprometer la operación principal.
+        </p>
+      </div>
+    </section>
+
+    <!-- 7. Portal Aliado (Bloqueos 15 días, reportes y oportunidades) -->
+    <section id="portal-aliado" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Propietarios · Operación diaria</p>
+        <h2 class="text-2xl font-bold text-text-primary">Portal Aliado en Mi Cuenta, bloqueos (15 días) y reportes</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          El Portal Aliado muestra únicamente las propiedades vinculadas a tu sesión para administrar disponibilidad y resultados.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="rounded-xl bg-surface-raised border border-border p-5 space-y-2.5">
+          <div class="flex items-center gap-2 font-bold text-sm text-text-primary">
+            <Icon name="calendar" class="w-4 h-4 text-brand" />
+            <h3>Bloqueos de uso propio (anticipo mínimo: 15 días)</h3>
+          </div>
+          <ul class="space-y-1.5 text-xs text-text-secondary leading-relaxed list-disc pl-4">
+            <li>Desde tu calendario seleccionas fecha inicial y final de tu estadía privada sin costo.</li>
+            <li>El servidor valida en tiempo real con Reservas que no existan reservas confirmadas o pendientes en ese rango.</li>
+            <li>Los bloqueos requieren un mínimo de <strong>15 días de anticipación</strong> (<code class="font-mono text-[11px]">BLOQUEO_AVISO_MINIMO_DIAS</code>); el sistema rechaza solicitudes con menor preaviso.</li>
+          </ul>
+        </div>
+
+        <div class="rounded-xl bg-surface-raised border border-border p-5 space-y-2.5">
+          <div class="flex items-center gap-2 font-bold text-sm text-text-primary">
+            <Icon name="bar-chart-2" class="w-4 h-4 text-brand" />
+            <h3>Reportes mensuales y oportunidades de demanda</h3>
+          </div>
+          <ul class="space-y-1.5 text-xs text-text-secondary leading-relaxed list-disc pl-4">
+            <li>El reporte mensual desglosa noches e ingresos por intención declarada y mantiene separado el grupo <em>Sin intención declarada</em>.</li>
+            <li>Cuando las búsquedas anónimas en tu zona superan 20 consultas en 90 días para una intención donde tu predio requiere adecuación menor, recibes una oportunidad de mejora.</li>
+            <li>Puedes responder <strong>Aceptar</strong>, <strong>Descartar</strong> o <strong>Solicitar cotización</strong> directamente desde tu panel.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div>
+        <a href={PORTAL_ALIADO_URL} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-brand text-white text-xs font-bold px-5 py-2.5 rounded-full hover:bg-brand-light transition-colors">
+          Ir al Portal Aliado en Mi Cuenta <Icon name="external-link" class="w-3.5 h-3.5" />
+        </a>
+      </div>
+    </section>
+
+    <!-- 8. Fotografía profesional, hospitalidad y manejo de reseñas -->
+    <section id="fotos-resenas" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Propietarios · Estándar de calidad</p>
+        <h2 class="text-2xl font-bold text-text-primary">Fotografía por zonas, hospitalidad y manejo de reseñas</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          Cómo presentamos tu propiedad con honestidad visual y convertimos cada estadía en calificaciones consistentes.
+        </p>
+      </div>
+
+      <div id="fotos-estandares" class="bg-surface-raised border border-border rounded-xl p-6 space-y-3 scroll-mt-24">
+        <div class="flex items-center gap-2.5 text-brand font-bold text-sm">
+          <Icon name="camera" class="w-5 h-5" />
+          <h3>Subir fotos profesionales que convierten</h3>
+        </div>
+        <ul class="text-xs sm:text-sm text-text-secondary space-y-1.5 list-disc pl-5">
+          <li>Organiza la galería por espacios reales: exterior y entorno, habitaciones, cocina/zonas comunes, baño y área de trabajo o descanso.</li>
+          <li>Usa luz natural de mañana o atardecer, toma planos horizontales amplios y evita filtros exagerados que distorsionen las dimensiones reales.</li>
+          <li>Incluye pies descriptivos fieles a las señales del predio (camino de acceso, distancia entre unidades, espacio de trabajo).</li>
+        </ul>
+      </div>
+
+      <div id="resenas-anfitrion" class="bg-surface-raised border border-border rounded-xl p-6 space-y-3 scroll-mt-24">
+        <div class="flex items-center gap-2.5 text-brand font-bold text-sm">
+          <Icon name="star" class="w-5 h-5" />
+          <h3>Hospitalidad de 5 estrellas y protocolo de 48 horas</h3>
+        </div>
+        <ul class="text-xs sm:text-sm text-text-secondary space-y-1.5 list-disc pl-5">
+          <li>Envía las indicaciones de llegada y contacto el día previo y valida los primeros 10 minutos del check-in (llaves, agua, luz y Wi-Fi).</li>
+          <li>Todas las reseñas de huéspedes verificados se publican tal como fueron escritas; si hay una crítica, responde dentro de las primeras 48 horas resolviendo la causa operativa.</li>
+          <li>Dos observaciones recurrentes sobre una misma señal implican ajustar la promesa en ficha o adecuar el espacio antes de recibir nuevas reservas.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 9. Políticas y Marco Legal específicos de Alojamientos -->
+    <AyudaPoliticasMarca brand="gestion" roleAttr={true} />
+
+    <!-- 10. Preguntas Frecuentes -->
+    <section id="faqs" data-ayuda-article data-ayuda-rol="todos" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Respuestas rápidas</p>
+        <h2 class="text-2xl font-bold text-text-primary">Preguntas frecuentes</h2>
+        <p class="text-sm text-text-secondary mt-1.5">Filtra por categoría o busca cualquier palabra en el cuadro superior.</p>
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 flex-wrap">
+        {CATEGORIES.map((cat, i) => (
+          <button
+            type="button"
+            class={`cat-pill rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-all ${i === 0 ? 'bg-brand text-white' : 'bg-surface-sunken text-text-secondary hover:bg-brand-muted hover:text-brand'}`}
+            data-cat={cat.id}
+          >
+            <Icon name={cat.icon} class="w-3.5 h-3.5 inline align-[-2px]" /> {cat.label}
+          </button>
+        ))}
+      </div>
+
+      <div class="space-y-3" id="faq-list">
+        {FAQS.map((faq) => (
+          <details class="faq-item group bg-surface-raised border border-border rounded-xl overflow-hidden" data-cat={faq.categoria} data-rol={faq.rol}>
+            <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none hover:bg-surface-sunken/50 transition-colors">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span class:list={[
+                  'rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                  faq.rol === 'huesped' ? 'bg-sky-50 text-sky-800 border border-sky-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+                ]}>
+                  {faq.rol === 'huesped' ? 'Huésped' : 'Propietario'}
+                </span>
+                <span class="text-sm font-medium text-text-primary">{faq.pregunta}</span>
+              </div>
+              <span class="text-text-muted group-open:rotate-180 transition-transform shrink-0">▾</span>
+            </summary>
+            <div class="px-5 pb-4">
+              <p class="text-sm text-text-secondary leading-relaxed">{faq.respuesta}</p>
+            </div>
+          </details>
+        ))}
+      </div>
+
+      <div id="faq-empty" class="hidden text-center py-8">
+        <p class="text-sm text-text-secondary">No encontramos preguntas que coincidan con ese filtro o búsqueda.</p>
+      </div>
+    </section>
+  </AyudaGuiaShell>
 </BrandLayout>
-
-<script>
-  const searchInput = document.getElementById('faq-search') as HTMLInputElement;
-  const pills = document.querySelectorAll('.cat-pill');
-  const items = document.querySelectorAll('.faq-item');
-  const emptyState = document.getElementById('faq-empty') as HTMLElement;
-  let activeCat = 'todos';
-
-  function filterFaqs() {
-    const query = searchInput.value.toLowerCase().trim();
-    let visible = 0;
-    items.forEach((item) => {
-      const el = item as HTMLElement;
-      const cat = el.getAttribute('data-cat') || '';
-      const text = el.textContent?.toLowerCase() || '';
-      const matchCat = activeCat === 'todos' || cat === activeCat;
-      const matchSearch = !query || text.includes(query);
-      if (matchCat && matchSearch) {
-        el.style.display = '';
-        visible++;
-      } else {
-        el.style.display = 'none';
-      }
-    });
-    emptyState.classList.toggle('hidden', visible > 0);
-  }
-
-  searchInput?.addEventListener('input', filterFaqs);
-
-  pills.forEach((pill) => {
-    pill.addEventListener('click', () => {
-      activeCat = pill.getAttribute('data-cat') || 'todos';
-      pills.forEach((p) => {
-        p.classList.remove('bg-brand', 'text-white');
-        p.classList.add('bg-surface-sunken', 'text-text-secondary');
-      });
-      pill.classList.add('bg-brand', 'text-white');
-      pill.classList.remove('bg-surface-sunken', 'text-text-secondary');
-      filterFaqs();
-    });
-  });
-
-  // URL param support
-  const params = new URLSearchParams(window.location.search);
-  const catParam = params.get('category');
-  if (catParam) {
-    const target = document.querySelector(`.cat-pill[data-cat="${catParam}"]`) as HTMLElement;
-    target?.click();
-  }
-</script>

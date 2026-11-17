@@ -56,6 +56,12 @@ function publicApis() {
   return [...m[1].matchAll(/'([a-z0-9-]+)'/g)].map((x) => x[1]);
 }
 
+function privateApis() {
+  const m = fuente(INDEX_STRAPI).match(/const PRIVATE_APIS\s*=\s*\[([\s\S]*?)\]/);
+  assert.ok(m, 'no se encontró `const PRIVATE_APIS = [` en strapi/src/index.ts');
+  return [...m[1].matchAll(/'([a-z0-9-]+)'/g)].map((x) => x[1]);
+}
+
 // ── 2. Los content-types reales, leídos del schema (no del nombre de carpeta) ─
 function contentTypes() {
   const out = new Map();
@@ -86,25 +92,32 @@ test('experimento e historia-visitante están declaradas a Público', () => {
   }
 });
 
-test('todo content-type de strapi/src/api está en PUBLIC_APIS', () => {
-  const afuera = [...CTS.keys()].filter((c) => !APIS.includes(c));
+test('todo content-type está declarado como público o privado, sin solapamientos', () => {
+  const privadas = privateApis();
+  const solapadas = APIS.filter((api) => privadas.includes(api));
+  assert.deepEqual(solapadas, [], `APIs expuestas y privadas al mismo tiempo: ${solapadas.join(', ')}`);
+  const declaradas = new Set([...APIS, ...privadas]);
+  const afuera = [...CTS.keys()].filter((c) => !declaradas.has(c));
   assert.deepEqual(
     afuera,
     [],
-    `sin permiso Público el sitio recibe 403 y pinta relleno: ${afuera.join(', ')}`,
+    `content-types sin clasificación de acceso: ${afuera.join(', ')}`,
   );
 });
 
-test('ninguna entrada de PUBLIC_APIS nombra un content-type que no existe', () => {
-  const muertas = APIS.filter((a) => !CTS.has(a));
+test('ninguna entrada de acceso nombra un content-type que no existe', () => {
+  const muertas = [...APIS, ...privateApis()].filter((a) => !CTS.has(a));
   assert.deepEqual(muertas, [], `entradas sin content-type en strapi/src/api: ${muertas.join(', ')}`);
 });
 
-test('el action api::<singular>.<singular>.<acción> que arma bootstrap existe por content-type', () => {
+test('el nombre de cada API coincide con su singularName', () => {
   // La plantilla del código, replicada acá a propósito: si el `singularName` del schema no es el
   // nombre que la lista usa, el `action` insertado no corresponde a ninguna ruta y el 403 sigue.
-  const malas = APIS.filter((a) => CTS.get(a)?.singular !== a);
+  const malas = [...APIS, ...privateApis()].filter((a) => CTS.get(a)?.singular !== a);
   assert.deepEqual(malas, [], `singularName distinto del nombre declarado: ${malas.join(', ')}`);
+});
+
+test('el bootstrap solo otorga permisos find y findOne a APIs públicas', () => {
   const fuenteIndex = fuente(INDEX_STRAPI);
   assert.match(
     fuenteIndex,
@@ -151,6 +164,15 @@ test('las APIs con borrador/publicación fijan status=published en consultas an�
   );
 });
 
+test('los alojamientos no publicados quedan fuera de la API pública y la referencia de oferente es privada', () => {
+  const controller = fuente(join(DIR_API, 'propiedad-gestion', 'controllers', 'propiedad-gestion.ts'));
+  const schema = JSON.parse(fuente(join(DIR_API, 'propiedad-gestion', 'content-types', 'propiedad-gestion', 'schema.json')));
+  assert.match(controller, /forcePublicPropertyForAnonymous\(ctx\)/);
+  assert.match(controller, /async find\(ctx/);
+  assert.match(controller, /async findOne\(ctx/);
+  assert.equal(schema.attributes.aliado_reservas_document_id.private, true);
+});
+
 // ── 3. Los endpoints que el sitio nombra, extraídos de src/ ──────────────────
 /**
  * Excepciones DECLARADAS: endpoint nombrado en `src/` que no resuelve a ningún content-type. No
@@ -161,7 +183,7 @@ test('las APIs con borrador/publicación fijan status=published en consultas an�
  */
 const SIN_CONTENT_TYPE = new Set(['seo-landings']);
 
-test('todo endpoint que lee el sitio sin token corresponde a un content-type abierto a Public', () => {
+test('los endpoints públicos usados por el sitio están abiertos y los internos siguen privados', () => {
   const nombrados = new Set();
   const Patrones = [
     /strapi(?:Fetch|Single)(?:<[^>]*>)?\(\s*'([a-z0-9-]+)'/g,
@@ -200,10 +222,11 @@ test('todo endpoint que lee el sitio sin token corresponde a un content-type abi
     .sort();
   assert.deepEqual(huerfanos, [], `endpoints sin content-type: ${huerfanos.join(', ')}`);
 
-  // Y los que sí existen tienen que estar abiertos: la ruta resuelve, pero la puerta es la lista.
+  // Las lecturas públicas deben estar abiertas. Las fichas de aptitud y señales se leen solo
+  // desde el servidor con STRAPI_API_TOKEN y deben seguir cerradas al rol anónimo.
   const cerrados = [...nombrados]
     .filter((e) => porEndpoint.has(e))
-    .filter((e) => !APIS.includes(porEndpoint.get(e)))
+    .filter((e) => !APIS.includes(porEndpoint.get(e)) && !privateApis().includes(porEndpoint.get(e)))
     .sort();
   assert.deepEqual(cerrados, [], `endpoints leídos por el sitio sin permiso Público: ${cerrados.join(', ')}`);
 });

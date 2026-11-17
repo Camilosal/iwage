@@ -46,7 +46,7 @@ export const naturaleza: BrandConfig = {
         { label: 'Nosotros', href: '/naturaleza/nosotros' },
         { label: 'Bitácora', href: '/naturaleza/bitacora' },
         { label: 'Ayuda', href: '/naturaleza/ayuda' },
-        { label: 'Legal y Políticas', href: '/legal/' },
+        { label: 'Políticas y Legal', href: '/naturaleza/ayuda?tema=politica-cancelaciones' },
         { label: 'Contacto', href: '/naturaleza/contacto' },
       ],
     },

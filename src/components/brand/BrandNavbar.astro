@@ -9,7 +9,10 @@ interface Props {
 
 const { brand } = Astro.props;
 const currentPath = Astro.url.pathname;
+const isTierrasContactPage = brand.slug === 'tierras' && currentPath === '/tierras/contacto';
 const PORTAL_URL = `${import.meta.env.PUBLIC_RESERVAS_API || 'https://reservas.iwage.co'}/mi-cuenta`;
+const PORTAL_ALIADO_URL = brand.slug === 'gestion' ? `${PORTAL_URL}/alojamientos` : PORTAL_URL;
+const isDualAccountBrand = brand.slug === 'gestion' || brand.slug === 'naturaleza';
 const contactoMeliponario = '/meliponas/contacto?tipo=meliponario';
 
 function isActive(href: string): boolean {
@@ -117,6 +120,12 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
           <Icon name="arrow-right" class="h-4 w-4" />
         </a>
       )}
+      {brand.slug === 'tierras' && !isTierrasContactPage && (
+        <a href="/tierras/contacto?interes=comprar&origen=tierras" data-iwage-event="tierras_contacto_click" data-iwage-front="tierras" data-iwage-location="navbar_desktop" class="ml-2 inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-light">
+          Hablar con Iwagé
+          <Icon name="arrow-right" class="h-4 w-4" />
+        </a>
+      )}
     </div>
 
     <!-- Icon actions + Mobile toggle -->
@@ -131,16 +140,86 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
         <Icon name="search" class="w-5 h-5" />
       </button>
       <!-- Portal Mi Cuenta (cliente / aliado) -->
-      <a
-        href={PORTAL_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="p-2 rounded-lg text-text-secondary hover:text-brand hover:bg-brand-muted/50 transition-colors"
-        aria-label="Mi Cuenta: portal de clientes y aliados"
-        title="Mi Cuenta · Ingresa a tu portal de cliente o aliado"
-      >
-        <Icon name="circle-user-round" class="w-5 h-5" />
-      </a>
+      {isDualAccountBrand ? (
+        <div class="relative group/drop" data-nav-dropdown>
+          <button
+            type="button"
+            data-nav-dropdown-trigger
+            aria-expanded="false"
+            aria-haspopup="true"
+            aria-label="Mi Cuenta: portal de clientes y aliados"
+            title="Mi Cuenta · Huéspedes y Propietarios"
+            class="flex items-center gap-1 p-2 rounded-lg text-text-secondary hover:text-brand hover:bg-brand-muted/50 transition-colors"
+          >
+            <Icon name="circle-user-round" class="w-5 h-5" />
+            <Icon name="chevron-down" class="w-3 h-3 hidden sm:block transition-transform duration-200 group-hover/drop:rotate-180" />
+          </button>
+          <div
+            data-nav-dropdown-panel
+            class="absolute right-0 top-full mt-1 w-72 rounded-xl border border-border bg-surface shadow-lg opacity-0 invisible translate-y-1 transition-all duration-200 group-hover/drop:opacity-100 group-hover/drop:visible group-hover/drop:translate-y-0 group-focus-within/drop:opacity-100 group-focus-within/drop:visible group-focus-within/drop:translate-y-0 z-50"
+          >
+            <div class="p-2 space-y-1">
+              <p class="px-3 pt-1.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-text-muted">
+                Selecciona tu perfil en Mi Cuenta
+              </p>
+              <a
+                href={PORTAL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-start justify-between gap-2 px-3 py-2 rounded-lg hover:bg-brand-muted/40 transition-colors"
+              >
+                <span>
+                  <span class="block text-sm font-semibold text-text-primary">
+                    {brand.slug === 'gestion' ? 'Soy Huésped · Mis reservas' : 'Soy Viajero · Mis reservas'}
+                  </span>
+                  <span class="block text-[11px] text-text-secondary">
+                    Itinerarios, comprobantes y cancelaciones (Rol Cliente)
+                  </span>
+                </span>
+                <Icon name="external-link" class="w-3.5 h-3.5 text-text-muted shrink-0 mt-1" />
+              </a>
+              <a
+                href={PORTAL_ALIADO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex items-start justify-between gap-2 px-3 py-2 rounded-lg hover:bg-brand-muted/40 transition-colors"
+              >
+                <span>
+                  <span class="block text-sm font-semibold text-brand">
+                    {brand.slug === 'gestion' ? 'Soy Propietario · Portal Aliado' : 'Soy Anfitrión · Portal Aliado'}
+                  </span>
+                  <span class="block text-[11px] text-text-secondary">
+                    {brand.slug === 'gestion'
+                      ? 'Bloqueos (15 días), reportes y liquidaciones (Rol Aliado)'
+                      : 'Horarios, asistentes y liquidaciones (Rol Aliado)'}
+                  </span>
+                </span>
+                <Icon name="external-link" class="w-3.5 h-3.5 text-brand shrink-0 mt-1" />
+              </a>
+              <div class="pt-1 mt-1 border-t border-border/60">
+                <a
+                  href={`/${brand.slug}/ayuda#cuenta`}
+                  class="flex items-center justify-between px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-brand rounded-lg hover:bg-brand-muted/30 transition-colors"
+                >
+                  <span>¿Cómo funciona Mi Cuenta?</span>
+                  <Icon name="arrow-right" class="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <a
+          href={PORTAL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="p-2 rounded-lg text-text-secondary hover:text-brand hover:bg-brand-muted/50 transition-colors"
+          aria-label="Mi Cuenta: portal de clientes y aliados"
+          title="Mi Cuenta · Ingresa a tu portal de cliente o aliado"
+        >
+          <Icon name="circle-user-round" class="w-5 h-5" />
+        </a>
+      )}
       <!-- Ecosystem -->
       <EcosystemDropdown activeBrand={brand.slug} variant="icon" />
       <!-- Theme toggle -->
@@ -232,6 +311,12 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
           <Icon name="arrow-right" class="h-4 w-4" />
         </a>
       )}
+      {brand.slug === 'tierras' && !isTierrasContactPage && (
+        <a href="/tierras/contacto?interes=comprar&origen=tierras" data-iwage-event="tierras_contacto_click" data-iwage-front="tierras" data-iwage-location="navbar_mobile" class="mt-3 inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white">
+          Hablar con Iwagé
+          <Icon name="arrow-right" class="h-4 w-4" />
+        </a>
+      )}
 
       <!-- Ecosystem (mobile) -->
       <div class="pt-3 mt-2 border-t border-border/50">
@@ -242,25 +327,50 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
           <a href="/cafe/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'cafe' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="coffee" class="w-4 h-4" /> Café</a>
           <a href="/tierras/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'tierras' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="mountain" class="w-4 h-4" /> Tierras</a>
           <a href="/naturaleza/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'naturaleza' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="leaf" class="w-4 h-4" /> Naturaleza</a>
-          <a href="/gestion/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'gestion' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="building-2" class="w-4 h-4" /> Gestión</a>
+          <a href="/gestion/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'gestion' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="building-2" class="w-4 h-4" /> Alojamientos</a>
           <a href="/granja/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'granja' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="sprout" class="w-4 h-4" /> Granja</a>
         </div>
       </div>
       <!-- Portal Mi Cuenta (mobile) -->
-      <a
-        href={PORTAL_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="flex items-center justify-center gap-2 mt-3 border border-brand text-brand text-sm font-medium px-5 py-2.5 rounded-full hover:bg-brand-muted/40 transition-colors"
-      >
-        <Icon name="circle-user-round" class="w-4 h-4" />
-        Mi Cuenta · Portal cliente / aliado
-      </a>
+      {isDualAccountBrand ? (
+        <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <a
+            href={PORTAL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center justify-center gap-2 border border-brand text-brand text-xs font-semibold px-4 py-2.5 rounded-full hover:bg-brand-muted/40 transition-colors"
+          >
+            <Icon name="user" class="w-4 h-4" />
+            {brand.slug === 'gestion' ? 'Mi Cuenta · Huésped' : 'Mi Cuenta · Viajero'}
+          </a>
+          <a
+            href={PORTAL_ALIADO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center justify-center gap-2 bg-brand text-white text-xs font-semibold px-4 py-2.5 rounded-full hover:bg-brand-light transition-colors"
+          >
+            <Icon name="building-2" class="w-4 h-4" />
+            {brand.slug === 'gestion' ? 'Portal Aliado · Propietario' : 'Portal Aliado · Anfitrión'}
+          </a>
+        </div>
+      ) : (
+        <a
+          href={PORTAL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex items-center justify-center gap-2 mt-3 border border-brand text-brand text-sm font-medium px-5 py-2.5 rounded-full hover:bg-brand-muted/40 transition-colors"
+        >
+          <Icon name="circle-user-round" class="w-4 h-4" />
+          Mi Cuenta · Portal cliente / aliado
+        </a>
+      )}
     </div>
   </div>
 </header>
 
 <script>
+  import { registrarEventoIwage } from '@/lib/attribution';
+
   // Mobile menu toggle
   const btn = document.getElementById('mobile-menu-btn');
   const menu = document.getElementById('mobile-menu');
@@ -335,14 +445,17 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
     setTimeout(() => root.classList.remove('theme-transition'), 350);
   });
 
-  const analyticsWindow = window as typeof window & { swetrix?: { track?: (event: Record<string, string>) => void } };
-  document.querySelectorAll<HTMLAnchorElement>('[data-iwage-event]').forEach((link) => {
+  document.querySelectorAll<HTMLElement>('[data-iwage-event]').forEach((link) => {
     link.addEventListener('click', () => {
-      analyticsWindow.swetrix?.track?.({
-        ev: link.dataset.iwageEvent ?? 'meliponario_cta',
-        front: link.dataset.iwageFront ?? 'meliponario',
-        location: link.dataset.iwageLocation ?? 'unknown',
-      });
+      const details: Record<string, string> = {};
+      if (link.dataset.iwageIntencion) details.intencion = link.dataset.iwageIntencion;
+      if (link.dataset.iwagePropiedad) details.propiedad = link.dataset.iwagePropiedad;
+      registrarEventoIwage(
+        link.dataset.iwageEvent ?? 'meliponario_cta',
+        link.dataset.iwageFront ?? 'meliponario',
+        link.dataset.iwageLocation ?? 'unknown',
+        details,
+      );
     });
   });
 </script>

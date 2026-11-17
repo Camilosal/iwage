@@ -7,6 +7,7 @@ import { getCafeConfig } from '@/lib/cafe';
 
 const config = await getCafeConfig();
 const whatsapp = (config?.whatsapp ?? '573026693366').replace(/\+/g, '');
+const b2bWhatsapp = (config?.b2b_whatsapp ?? config?.whatsapp ?? '573026693366').replace(/\+/g, '');
 
 const INTERESES = [
   { value: 'visita', label: 'Visitar el café y el meliponario' },
@@ -39,7 +40,12 @@ const INTERESES = [
             <ul class="space-y-3 text-sm text-text-secondary">
               <li class="flex items-start gap-3">
                 <span class="text-accent shrink-0 mt-0.5"><Icon name="map-pin" class="w-4 h-4" /></span>
-                <span>{config?.direccion ?? 'Corredor Ambalá, Ibagué, Tolima'}</span>
+                <span>
+                  {config?.direccion ?? 'Corredor Ambalá, Ibagué, Tolima'}
+                  {config?.mapa_url && (
+                    <a href={config.mapa_url} target="_blank" rel="noopener" class="ml-2 text-brand hover:underline">Cómo llegar</a>
+                  )}
+                </span>
               </li>
               {config?.horario && (
                 <li class="flex items-start gap-3">
@@ -79,7 +85,7 @@ const INTERESES = [
             <p class="text-sm text-text-secondary mb-4">
               {config?.b2b_descripcion ?? 'Café de origen y miel de Angelita para restaurantes, hoteles y tiendas especializadas.'}
             </p>
-            <a href={`https://wa.me/${whatsapp}?text=Hola%2C%20quiero%20información%20sobre%20suministro%20de%20café`} target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-5 py-2.5 text-sm font-medium hover:bg-accent-light transition-all">
+            <a href={`https://wa.me/${b2bWhatsapp}?text=Hola%2C%20quiero%20información%20sobre%20suministro%20de%20café`} target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-5 py-2.5 text-sm font-medium hover:bg-accent-light transition-all">
               <Icon name="message-circle" class="w-3.5 h-3.5 inline" /> Cotizar por WhatsApp
             </a>
           </div>
@@ -91,7 +97,7 @@ const INTERESES = [
         <div class="bg-surface-raised rounded-2xl border border-border p-6 md:p-8">
           <h2 class="text-lg font-semibold text-text-primary mb-4">Escríbenos directo</h2>
           <p class="text-sm text-text-secondary mb-6">
-            Déjanos tus datos y te respondemos por WhatsApp en menos de 2 horas en horario de atención.
+            Déjanos tus datos y cuéntanos qué necesitas. Revisaremos tu solicitud y te responderemos por el canal indicado.
           </p>
           <form id="contact-form" class="space-y-4">
             <div class="grid sm:grid-cols-2 gap-4">
@@ -116,6 +122,25 @@ const INTERESES = [
                   <option value={i.value}>{i.label}</option>
                 ))}
               </select>
+            </div>
+            <div id="cafe-business-details" class="hidden space-y-4 rounded-xl border border-border bg-surface p-4">
+              <p id="cafe-business-help" class="text-xs text-text-secondary">Agrega estos datos para que podamos responderte con más precisión.</p>
+              <div>
+                <label for="organizacion" class="block text-sm font-medium text-text-secondary mb-2">Negocio, finca u organización</label>
+                <input type="text" id="organizacion" name="organizacion" class="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Nombre del negocio o finca" />
+              </div>
+              <div>
+                <label for="municipio" class="block text-sm font-medium text-text-secondary mb-2">Ciudad, municipio o vereda</label>
+                <input type="text" id="municipio" name="municipio" class="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Dónde estás" />
+              </div>
+              <div>
+                <label id="cafe-product-label" for="alcance" class="block text-sm font-medium text-text-secondary mb-2">Producto que buscas u ofreces *</label>
+                <input type="text" id="alcance" name="alcance" class="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Café, miel, alimentos u otro producto" />
+              </div>
+              <div>
+                <label for="disponibilidad" class="block text-sm font-medium text-text-secondary mb-2">Volumen, frecuencia o disponibilidad</label>
+                <input type="text" id="disponibilidad" name="disponibilidad" class="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Por ejemplo: semanal, por temporada o cantidad aproximada" />
+              </div>
             </div>
             <div>
               <label for="mensaje" class="block text-sm font-medium text-text-secondary mb-2">Mensaje</label>
@@ -145,7 +170,7 @@ const INTERESES = [
                   <p class="text-xs text-text-muted">Conoce el café y el meliponario</p>
                 </div>
               </a>
-              <a href={`https://wa.me/${whatsapp}?text=Hola%2C%20quiero%20información%20sobre%20suministro%20B2B`} target="_blank" rel="noopener" class="flex items-center gap-3 p-4 rounded-xl border border-border hover:border-accent hover:bg-accent/5 transition-all group">
+              <a href={`https://wa.me/${b2bWhatsapp}?text=Hola%2C%20quiero%20información%20sobre%20suministro%20B2B`} target="_blank" rel="noopener" class="flex items-center gap-3 p-4 rounded-xl border border-border hover:border-accent hover:bg-accent/5 transition-all group">
                 <span class="text-accent shrink-0"><Icon name="store" class="w-5 h-5" /></span>
                 <div>
                   <p class="text-sm font-medium text-text-primary group-hover:text-accent transition-colors">Suministro para mi negocio</p>
@@ -163,6 +188,33 @@ const INTERESES = [
 <script>
   const form = document.getElementById('contact-form') as HTMLFormElement;
   const status = document.getElementById('form-status') as HTMLElement;
+  const interest = document.getElementById('tipo_proyecto') as HTMLSelectElement;
+  const businessDetails = document.getElementById('cafe-business-details') as HTMLElement;
+  const businessHelp = document.getElementById('cafe-business-help') as HTMLElement;
+  const productLabel = document.getElementById('cafe-product-label') as HTMLLabelElement;
+  const productInput = document.getElementById('alcance') as HTMLInputElement;
+  const businessInputs = businessDetails?.querySelectorAll('input') ?? [];
+
+  function updateCafeContactFields(clearDetails = false) {
+    const value = interest?.value;
+    const show = value === 'b2b' || value === 'proveedores';
+    businessDetails?.classList.toggle('hidden', !show);
+    if (!show || clearDetails) businessInputs.forEach((input) => { input.value = ''; });
+    productInput.required = show;
+    productLabel.textContent = value === 'b2b'
+      ? 'Producto que te interesa comprar *'
+      : 'Producto que produces u ofreces *';
+    businessHelp.textContent = value === 'b2b'
+      ? 'Con estos datos podremos orientar la solicitud de suministro.'
+      : 'Con estos datos podremos revisar si el producto encaja con las necesidades actuales del Café.';
+  }
+
+  interest?.addEventListener('change', () => updateCafeContactFields(true));
+  const requestedInterest = new URLSearchParams(window.location.search).get('interes');
+  if (requestedInterest && [...interest.options].some((option) => option.value === requestedInterest)) {
+    interest.value = requestedInterest;
+  }
+  updateCafeContactFields();
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -179,9 +231,10 @@ const INTERESES = [
       });
       const result = await res.json();
       if (res.ok) {
-        status.textContent = '¡Mensaje enviado! Te contactamos por WhatsApp muy pronto.';
+        status.textContent = 'Tu mensaje fue recibido. Revisaremos tu solicitud y te responderemos por el canal indicado.';
         status.className = 'text-sm text-center text-brand';
         form.reset();
+        updateCafeContactFields();
       } else {
         status.textContent = result.error || 'Error al enviar. Intenta de nuevo.';
         status.className = 'text-sm text-center text-red-500';

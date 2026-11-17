@@ -1,0 +1,132 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
+import Icon from '@/components/shared/Icon.astro';
+
+const PUERTAS = [
+  { titulo: 'Café y productores', descripcion: 'Una conversación sobre origen, oficio y oportunidades rurales.', href: '/cafe/', icono: 'coffee' },
+  { titulo: 'Experiencias y visitas', descripcion: 'Recorridos con precio, disponibilidad y condiciones visibles antes de reservar.', href: '/naturaleza/experiencias?origen=tierras', icono: 'map-pinned' },
+  { titulo: 'Alojamientos y estancias', descripcion: 'Tiempo para conocer el lugar y sus dinámicas cotidianas.', href: '/gestion/alojamientos?origen=tierras', icono: 'bed-double' },
+  { titulo: 'Historias y guías', descripcion: 'Contexto para entender el territorio antes de tomar una decisión.', href: '/tierras/bitacora?origen=tierras', icono: 'book-open' },
+  { titulo: 'Red de aliados', descripcion: 'Productores y personas que trabajan en la zona.', href: '/cafe/proveedores?origen=tierras', icono: 'users-round' },
+];
+
+const FLUJO = [
+  { num: '01', titulo: 'Llegar por distintos caminos', detalle: 'Café, una visita, un alojamiento, una historia, un aliado o una campaña pueden ser el primer contacto.' },
+  { num: '02', titulo: 'Conocer el territorio', detalle: 'La persona puede elegir una experiencia con precio y condiciones claras, sin que eso la obligue a comprar un predio.' },
+  { num: '03', titulo: 'Entender el propósito', detalle: 'Conversamos sobre el uso que busca, el momento, sus preguntas y el tipo de acompañamiento que necesita.' },
+  { num: '04', titulo: 'Conectar con opciones pertinentes', detalle: 'Si la persona quiere, presentamos predios compatibles con su propósito y hacemos visibles los datos disponibles y pendientes.' },
+  { num: '05', titulo: 'Mantener la relación', detalle: 'Visitas, gestión del predio, proveedores y nuevas experiencias pueden seguir aportando valor después del primer contacto.' },
+];
+---
+
+<BrandLayout
+  brand="tierras"
+  title="Territorio y venta rural · Iwagé Tierras"
+  description="Conoce cómo las experiencias, el café, los alojamientos y la red local acercan a las personas al territorio y a predios que responden a su propósito."
+>
+  <Hero
+    titulo="La tierra se entiende mejor cuando se conoce su territorio"
+    subtitulo="Iwagé conecta experiencias, café, estancias, historias y aliados locales con personas que buscan un lugar apropiado para sus planes rurales."
+    imagen="/images/hero-tierras.webp"
+    label="Territorio · Ibagué, Tolima"
+    cta_primario_texto="Ver experiencias y visitas"
+    cta_primario_url="/naturaleza/experiencias?origen=tierras"
+    cta_secundario_texto="Consultar propiedades"
+    cta_secundario_url="/tierras/propiedades"
+  />
+
+  <section class="bg-surface py-10 md:py-14">
+    <div class="mx-auto grid max-w-6xl gap-8 px-6 md:grid-cols-[0.8fr_1.2fr] md:items-start">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.24em] text-brand-light">Una relación con el lugar</p>
+        <h2 class="mt-2 text-2xl font-bold text-text-primary">No empezamos por ofrecer cualquier predio</h2>
+      </div>
+      <div class="space-y-4 text-sm leading-relaxed text-text-secondary">
+        <p>Una persona puede llegar por el café, una visita, un alojamiento, una publicación, un aliado local o un canal externo. Esos puntos de entrada permiten conocer Ambalá y otros territorios desde sus actividades y comunidades.</p>
+        <p>Si después surge interés por comprar, conectamos el propósito de la persona con las características y la información disponible de cada predio. La visita es una experiencia independiente: su precio y condiciones se presentan antes de reservar, y participar no es requisito para consultar el catálogo ni compromiso de compra.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-y border-border bg-surface-sunken py-10 md:py-14" aria-labelledby="recorrido-titulo">
+    <div class="mx-auto max-w-6xl px-6">
+      <div class="mb-8 max-w-2xl">
+        <p class="font-mono text-xs uppercase tracking-[0.24em] text-brand-light">El recorrido Iwagé</p>
+        <h2 id="recorrido-titulo" class="mt-2 text-2xl font-bold text-text-primary">De conocer el territorio a encontrar un predio compatible</h2>
+        <p class="mt-2 text-sm text-text-secondary">Cada paso puede abrir una relación; la persona decide si quiere continuar hacia una visita, una conversación o una búsqueda inmobiliaria.</p>
+      </div>
+      <ol class="grid gap-3 md:grid-cols-5">
+        {FLUJO.map((etapa, indice) => (
+          <li class="relative rounded-2xl border border-border bg-surface-raised p-5">
+            <div class="mb-4 flex items-center gap-3">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{etapa.num}</span>
+              {indice < FLUJO.length - 1 && <span class="hidden h-px flex-1 bg-brand/30 md:block" aria-hidden="true"></span>}
+            </div>
+            <h3 class="font-bold text-text-primary">{etapa.titulo}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-text-secondary">{etapa.detalle}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="bg-surface py-10 md:py-14">
+    <div class="mx-auto max-w-6xl px-6">
+      <div class="mb-7 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-[0.24em] text-brand-light">Puertas de entrada</p>
+          <h2 class="mt-2 text-2xl font-bold text-text-primary">El territorio se puede conocer de varias maneras</h2>
+        </div>
+        <p class="max-w-xl text-sm text-text-secondary">Los canales se conectan, pero cada servicio conserva su información, precio, disponibilidad y condiciones.</p>
+      </div>
+      <ul class="divide-y divide-border border-y border-border">
+        {PUERTAS.map((puerta) => (
+          <li>
+            <a href={puerta.href} class="group grid gap-3 py-4 sm:grid-cols-[2rem_13rem_1fr_auto] sm:items-center sm:gap-5">
+              <Icon name={puerta.icono} class="h-5 w-5 text-brand" />
+              <span class="font-semibold text-text-primary group-hover:text-brand">{puerta.titulo}</span>
+              <span class="text-sm text-text-secondary">{puerta.descripcion}</span>
+              <span class="text-xs font-bold text-brand">Explorar <Icon name="arrow-right" class="inline h-3.5 w-3.5" /></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="bg-dark-bg py-10 text-dark-text md:py-14">
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 md:grid-cols-[0.85fr_1.15fr]">
+      <div>
+        <p class="font-mono text-xs uppercase tracking-[0.24em] text-brand-light">Una estrategia con contexto</p>
+        <h2 class="mt-2 text-2xl font-bold">Mejor encaje para cada conversación</h2>
+        <p class="mt-3 text-sm leading-relaxed text-white/65">El modelo busca que el primer vínculo aporte valor por sí mismo y ayude a entender qué necesita cada persona antes de proponerle un predio.</p>
+      </div>
+      <dl class="divide-y divide-white/15 border-y border-white/15">
+        <div class="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-5">
+          <dt class="font-semibold text-white">Menor costo de llegar</dt>
+          <dd class="text-sm text-white/65">Las experiencias y los demás canales pueden compensar parte de la inversión de atraer nuevos interesados. La reducción del costo de adquisición se debe medir con datos reales.</dd>
+        </div>
+        <div class="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-5">
+          <dt class="font-semibold text-white">Interés con contexto</dt>
+          <dd class="text-sm text-white/65">Conocer el lugar antes de negociar puede ayudar a que las preguntas y expectativas sean más concretas; no garantiza que una persona compre.</dd>
+        </div>
+        <div class="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-5">
+          <dt class="font-semibold text-white">Predio y propósito</dt>
+          <dd class="text-sm text-white/65">La conversación parte del uso, el tiempo y las prioridades de la persona, y después compara esas necesidades con las características verificables de cada opción.</dd>
+        </div>
+        <div class="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-5">
+          <dt class="font-semibold text-white">Relación a largo plazo</dt>
+          <dd class="text-sm text-white/65">Gestión de predios, servicios, productores y experiencias pueden mantener activa la relación con el territorio después de una compra o visita.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="bg-surface-sunken py-8">
+    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-6 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <p class="max-w-3xl text-text-secondary">Las visitas y actividades no condicionan el acceso a propiedades. Los predios se presentan con los datos disponibles y las preguntas que siguen abiertas.</p>
+      <a href="/tierras/vender" class="shrink-0 font-semibold text-brand hover:underline">¿Tienes un predio para ofrecer? <Icon name="arrow-right" class="inline h-4 w-4" /></a>
+    </div>
+  </section>
+</BrandLayout>
