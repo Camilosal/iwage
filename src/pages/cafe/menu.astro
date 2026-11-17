@@ -368,6 +368,7 @@ const hero = await getHeroBySlug('/cafe/menu');
             return (
               <ScrollReveal delay={i * 60}>
                 <article
+                  id={`menu-${item.slug || slugify(item.nombre)}`}
                   data-menu-item={JSON.stringify({
                     nombre: item.nombre,
                     descripcion: item.descripcion,
@@ -462,6 +463,30 @@ const hero = await getHeroBySlug('/cafe/menu');
                       ]}>
                         {item.historia}
                       </p>
+                    )}
+
+                    {item.proveedores && item.proveedores.length > 0 && (
+                      <div class="mb-2 flex flex-wrap items-center gap-1 text-[10px] text-text-muted" aria-label="Proveedores de este producto">
+                        <span>Origen:</span>
+                        {item.proveedores.map((provider, providerIndex) => (
+                          <>
+                            {providerIndex > 0 && <span aria-hidden="true">·</span>}
+                            <a
+                              href={`/cafe/proveedores/${provider.slug || slugify(provider.nombre)}`}
+                              data-provider-link
+                              data-iwage-event="cafe_producto_proveedor_click"
+                              data-iwage-front="cafe"
+                              data-iwage-location="menu_producto"
+                              data-iwage-destination={`/cafe/proveedores/${provider.slug || slugify(provider.nombre)}`}
+                              data-iwage-label={provider.nombre}
+                              class="font-medium text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand"
+                              aria-label={`Conocer al proveedor ${provider.nombre}`}
+                            >
+                              {provider.nombre}
+                            </a>
+                          </>
+                        ))}
+                      </div>
                     )}
 
                     {/* Nota de disponibilidad */}
@@ -905,6 +930,11 @@ const hero = await getHeroBySlug('/cafe/menu');
       el.classList.add('scale-110');
       window.setTimeout(() => { el.textContent = original; el.classList.remove('scale-110'); }, 1000);
     });
+  });
+
+  // Keep supplier links navigable without opening the surrounding product modal.
+  document.querySelectorAll<HTMLElement>('[data-provider-link]').forEach((link) => {
+    link.addEventListener('click', (event) => event.stopPropagation());
   });
 
   // Attach click handlers to all menu item cards

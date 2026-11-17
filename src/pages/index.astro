@@ -13,6 +13,7 @@ import BannerApoyo from '@/components/granja/BannerApoyo.astro';
 import { TALLER, precioFormateado, tallerVigente } from '@/lib/taller-meliponicultura';
 import { founderPersona, organizacionMadre, webSiteSchema } from '@/lib/schema-bitacora';
 import { cardPhotoStyle } from '@/lib/media';
+import { DEMO_MODE } from '@/config/demo-mode';
 
 const hero = await getHeroBySlug('/');
 const resumen = await getResumenBitacora();
@@ -55,7 +56,7 @@ const founderJsonLd = founderPersona();
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href="https://iwage.co/" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content={DEMO_MODE ? 'noindex, follow' : 'index, follow'} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />

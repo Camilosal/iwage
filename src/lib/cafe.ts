@@ -33,6 +33,24 @@ export interface CafePreguntaFrecuente {
   publicado?: boolean | null;
 }
 
+export interface ProveedorMenuRef {
+  id: number;
+  documentId: string;
+  nombre: string;
+  slug: string | null;
+  producto: string | null;
+  publicado?: boolean | null;
+}
+
+export interface ItemMenuRef {
+  id: number;
+  documentId: string;
+  nombre: string;
+  slug: string | null;
+  categoria: ItemMenu['categoria'];
+  disponible: boolean;
+}
+
 export interface ItemMenu {
   id: number;
   documentId: string;
@@ -57,6 +75,7 @@ export interface ItemMenu {
   etiqueta_variacion?: string | null;
   /** Nombre del eje de variación (p.ej. 'Tamaño', 'Sabor'). */
   eje_variacion?: string | null;
+  proveedores?: ProveedorMenuRef[];
 }
 
 export interface ProveedorAnfitrion {
@@ -126,6 +145,7 @@ export interface Proveedor {
   experiencias?: ProveedorExperiencia[];
   propiedades?: ProveedorPropiedad[];
   propiedades_gestion?: ProveedorPropiedadGestion[];
+  items_menu?: ItemMenuRef[];
 }
 
 export interface HistoriaVisitante {
@@ -165,7 +185,7 @@ export async function getMenuItems(categoria?: string): Promise<ItemMenu[]> {
 
     const res = await strapiFetch<ItemMenu>('item-menus', {
       ttl: CACHE_TTL.list,
-      populate: ['imagen'],
+      populate: ['imagen', 'proveedores'],
       filters: Object.keys(filters).length > 0 ? filters : undefined,
       sort: ['orden:asc', 'nombre:asc'],
       pagination: { pageSize: 100 },
@@ -179,6 +199,7 @@ export async function getMenuItems(categoria?: string): Promise<ItemMenu[]> {
       familia: item.familia || null,
       etiqueta_variacion: item.etiqueta_variacion || null,
       eje_variacion: item.eje_variacion || null,
+      proveedores: (item.proveedores ?? []).filter((provider) => provider.publicado !== false),
     }));
   } catch {
     return [];
@@ -189,7 +210,7 @@ export async function getProveedores(): Promise<Proveedor[]> {
   try {
     const res = await strapiFetch<Proveedor>('proveedors', {
       ttl: CACHE_TTL.list,
-      populate: ['foto', 'anfitriones', 'experiencias', 'propiedades', 'propiedades_gestion'],
+      populate: ['foto', 'anfitriones', 'experiencias', 'propiedades', 'propiedades_gestion', 'items_menu'],
       filters: { publicado: { $eq: true } },
       sort: ['orden:asc', 'distancia_km:asc'],
       pagination: { pageSize: 50 },
@@ -200,6 +221,7 @@ export async function getProveedores(): Promise<Proveedor[]> {
       experiencias: p.experiencias ?? [],
       propiedades: p.propiedades ?? [],
       propiedades_gestion: p.propiedades_gestion ?? [],
+      items_menu: (p.items_menu ?? []).filter((item) => item.disponible !== false),
     }));
   } catch {
     return [];

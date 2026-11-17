@@ -45,6 +45,11 @@ const triggerClasses = variant === 'icon'
       <!-- Hub link -->
       <a
         href="/"
+        data-iwage-event="navegacion_click"
+        data-iwage-front={activeBrand}
+        data-iwage-location={`menu_ecosistema_${variant}`}
+        data-iwage-destination="/"
+        data-iwage-label="Hub Iwagé"
         class="flex items-center gap-3 px-4 py-3 border-b border-border/50 hover:bg-brand-muted/30 transition-colors"
       >
         <Icon name="sprout" class="w-6 h-6 text-accent shrink-0" />
@@ -59,6 +64,11 @@ const triggerClasses = variant === 'icon'
         {brandList.map((brand) => (
           <a
             href={`/${brand.slug}/`}
+            data-iwage-event="navegacion_click"
+            data-iwage-front={activeBrand}
+            data-iwage-location={`menu_ecosistema_${variant}`}
+            data-iwage-destination={`/${brand.slug}/`}
+            data-iwage-label={brand.name}
             class:list={[
               'flex items-center gap-3 px-4 py-2.5 transition-colors group',
               activeBrand === brand.slug
@@ -85,6 +95,11 @@ const triggerClasses = variant === 'icon'
       <a
         href="https://reservas.iwage.co/mi-cuenta"
         data-mi-cuenta-link
+        data-iwage-event="navegacion_click"
+        data-iwage-front={activeBrand}
+        data-iwage-location={`menu_ecosistema_${variant}`}
+        data-iwage-destination="https://reservas.iwage.co/mi-cuenta"
+        data-iwage-label="Mi cuenta"
         class="flex items-center gap-3 px-4 py-3 border-t border-border/50 hover:bg-brand-muted/30 transition-colors"
       >
         <Icon name="user" class="w-5 h-5 shrink-0 text-brand" />

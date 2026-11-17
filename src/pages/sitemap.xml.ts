@@ -10,11 +10,24 @@ import { SITE } from '@/config/site';
 import { collectSitemapUrls, renderSitemapXml } from '@/lib/sitemap';
 import { claveSitemap } from '@/lib/sitemap-bitacora';
 import { cacheGet, cacheSet } from '@/lib/redis';
+import { DEMO_MODE } from '@/config/demo-mode';
 
 const CACHE_KEY = claveSitemap();
 const CACHE_TTL_SECONDS = 3600;
 
 export const GET: APIRoute = async () => {
+  // Mientras haya contenido de demostración publicado, evitar ofrecer URLs a buscadores.
+  // Permitimos el rastreo para que los robots lean el meta noindex.
+  if (DEMO_MODE) {
+    return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>', {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
+    });
+  }
+
   let xml = await cacheGet<string>(CACHE_KEY);
 
   if (!xml) {

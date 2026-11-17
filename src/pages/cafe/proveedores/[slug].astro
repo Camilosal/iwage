@@ -3,7 +3,7 @@ import BrandLayout from '@/layouts/BrandLayout.astro';
 import Section from '@/components/Section.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getProveedores, proveedorFoto, proveedorIcono, proveedorSlug } from '@/lib/cafe';
+import { getProveedores, proveedorFoto, proveedorIcono, proveedorSlug, slugify } from '@/lib/cafe';
 
 const proveedores = await getProveedores();
 
@@ -21,6 +21,7 @@ const anfitriones = proveedor.anfitriones ?? [];
 const experiencias = proveedor.experiencias ?? [];
 const propiedades = proveedor.propiedades ?? [];
 const propiedadesGestion = proveedor.propiedades_gestion ?? [];
+const productosMenu = proveedor.items_menu ?? [];
 const servicios = (proveedor.servicios ?? []) as string[];
 const esAnfitrion = proveedor.es_anfitrion || anfitriones.length > 0;
 const tieneExperiencias = proveedor.ofrece_experiencias || experiencias.length > 0;
@@ -142,6 +143,33 @@ const gestionLabel: Record<string, string> = {
                       {propiedadesGestion.length} en gestión
                     </span>
                   )}
+                </div>
+              </div>
+            </ScrollReveal>
+          )}
+
+          {productosMenu.length > 0 && (
+            <ScrollReveal>
+              <div>
+                <p class="font-mono text-[10px] uppercase tracking-widest text-text-muted mb-3">Productos del Café vinculados</p>
+                <div class="grid sm:grid-cols-2 gap-2">
+                  {productosMenu.map((item) => (
+                    <a
+                      href={`/cafe/menu#menu-${item.slug || slugify(item.nombre)}`}
+                      data-iwage-event="cafe_proveedor_producto_click"
+                      data-iwage-front="cafe"
+                      data-iwage-location="ficha_proveedor"
+                      data-iwage-destination={`/cafe/menu#menu-${item.slug || slugify(item.nombre)}`}
+                      data-iwage-label={item.nombre}
+                      class="group flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-raised p-4 hover:border-brand/40 transition-colors"
+                    >
+                      <span class="min-w-0">
+                        <span class="block text-sm font-semibold text-text-primary group-hover:text-brand">{item.nombre}</span>
+                        <span class="block text-xs text-text-muted mt-0.5">{item.categoria}{item.disponible ? '' : ' · no disponible ahora'}</span>
+                      </span>
+                      <Icon name="arrow-right" class="w-4 h-4 text-text-muted group-hover:text-brand shrink-0" />
+                    </a>
+                  ))}
                 </div>
               </div>
             </ScrollReveal>

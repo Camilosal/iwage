@@ -11,6 +11,7 @@ import { GOOGLE, FACEBOOK, SWETRIX, ANALYTICS_ENABLED } from '@/config/analytics
 import { articuloSchema, blogDeBitacora, founderPersona, organizacionMadre, referenciaMadre, webSiteSchema, type FilaDeBlog, type MetaArticulo } from '@/lib/schema-bitacora';
 import { mediaSrc, absUrl } from '@/lib/media';
 import { ogImageDe } from '@/lib/og-image';
+import { DEMO_MODE } from '@/config/demo-mode';
 
 interface Props {
   title?: string;
@@ -39,7 +40,7 @@ const ogType = props.ogType ?? 'website';
 // guardó Strapi (ruta relativa, o absoluta con el host interno de Docker). Se absolutea
 // aquí una vez, no página por página, para que ninguna ruta pelada salga a los metadatos.
 const ogImage = ogImageDe({ brand: brandConfig.slug, imagen: props.ogImage ?? null });
-const robots = props.noindex ? 'noindex, follow' : 'index, follow';
+const robots = props.noindex || DEMO_MODE ? 'noindex, follow' : 'index, follow';
 
 // Structured data: Organization with founder + parentOrganization
 const orgJsonLd = {
@@ -284,6 +285,28 @@ if (props.article) {
             } catch (_) {}
           }
           sessionStorage.setItem(storageKey, JSON.stringify(attribution));
+
+          // Copia la atribución de sesión a cualquier formulario HTML antes de que
+          // los formularios por marca construyan FormData para /api/contacto.
+          var attributionFields = [
+            'origen', 'ultimo_origen', 'marca_entrada', 'pagina_entrada',
+            'dominio_referente', 'utm_source', 'utm_medium', 'utm_campaign',
+            'utm_content', 'utm_term', 'gclid', 'fbclid'
+          ];
+          document.addEventListener('submit', function (event) {
+            var form = event.target;
+            if (!(form instanceof HTMLFormElement)) return;
+            var values = {};
+            try { values = JSON.parse(sessionStorage.getItem(storageKey) || '{}'); } catch (_) {}
+            attributionFields.forEach(function (name) {
+              if (form.elements.namedItem(name) || !values[name]) return;
+              var input = document.createElement('input');
+              input.type = 'hidden';
+              input.name = name;
+              input.value = String(values[name]).slice(0, 120);
+              form.appendChild(input);
+            });
+          }, true);
         } catch (_) {}
       })();
     </script>

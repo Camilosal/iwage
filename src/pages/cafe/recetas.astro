@@ -3,8 +3,9 @@ import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
+import { registrarEventoIwage, urlConAtribucion } from '@/lib/attribution';
 
-const RECETAS_URL = 'https://recetas.iwage.co';
+const RECETAS_URL = 'https://recetas.iwage.co/?origen=cafe';
 
 const hero = await getHeroBySlug('/cafe/recetas');
 ---
@@ -27,7 +28,7 @@ const hero = await getHeroBySlug('/cafe/recetas');
         <p class="font-mono text-xs uppercase tracking-widest text-accent mb-3">Café Iwagé</p>
         <h1 class="text-3xl md:text-4xl font-bold tracking-tight font-display">Recetario</h1>
         <p class="mt-4 text-dark-text/60 max-w-xl mx-auto text-base md:text-lg leading-relaxed">
-          Métodos de extracción y recetas paso a paso para disfrutar el café de origen, con molienda, proporciones y tiempos de preparación.
+          El recetario oficial reúne métodos y recetas paso a paso. Esta página conecta cada preparación con el café, sus productores y el territorio de Ambalá.
         </p>
       </div>
     </header>
@@ -50,6 +51,8 @@ const hero = await getHeroBySlug('/cafe/recetas');
         </p>
         <a
           href={RECETAS_URL}
+          data-recetario-outbound
+          data-iwage-label="Abrir recetario oficial"
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex items-center gap-2.5 bg-brand text-white font-semibold rounded-full px-8 py-3.5 text-sm md:text-base hover:bg-brand-light transition-colors shadow-sm"
@@ -91,6 +94,8 @@ const hero = await getHeroBySlug('/cafe/recetas');
       <div class="text-center mt-8">
         <a
           href={RECETAS_URL}
+          data-recetario-outbound
+          data-iwage-label="Ver todas las recetas"
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex items-center gap-2 text-brand font-medium text-sm hover:text-accent transition-colors"
@@ -127,3 +132,15 @@ const hero = await getHeroBySlug('/cafe/recetas');
     </div>
   </section>
 </BrandLayout>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('[data-recetario-outbound]').forEach((link) => {
+    link.addEventListener('click', () => {
+      link.href = urlConAtribucion(link.href) ?? link.href;
+      registrarEventoIwage('cafe_recetario_salida', 'cafe', 'recetas', {
+        destino: 'recetas.iwage.co',
+        etiqueta: link.dataset.iwageLabel ?? 'recetario',
+      });
+    });
+  });
+</script>
