@@ -26,12 +26,12 @@ const trackingQuery = new URLSearchParams(tracking.map(([key, value]) => [key, v
 const clearHref = `/tierras/propiedades${trackingQuery ? `?${trackingQuery}` : ''}#resultados`;
 ---
 
-<details id="land-property-filters" class="min-w-0 lg:contents">
-  <summary class="mb-4 flex min-h-12 cursor-pointer list-none items-center justify-between rounded-xl border border-border bg-white px-4 text-sm font-semibold text-brand shadow-sm lg:hidden">
+<div class="min-w-0 lg:w-72 lg:shrink-0" data-filter-sidebar>
+  <button type="button" data-filter-toggle aria-expanded="false" aria-controls="land-property-filters-panel" class="mb-4 flex min-h-12 w-full items-center justify-between rounded-xl border border-border bg-white px-4 text-left text-sm font-semibold text-brand shadow-sm transition hover:border-brand/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:hidden">
     <span class="inline-flex items-center gap-2"><Icon name="sliders-horizontal" class="h-4 w-4" /> Afinar búsqueda</span>
     <span class="text-xs font-medium text-text-secondary">{activeCount ? `${activeCount} filtros` : `${total} predios`}</span>
-  </summary>
-  <aside class="h-fit rounded-2xl border border-border bg-white p-4 shadow-sm lg:sticky lg:top-24" aria-label="Filtros de propiedades rurales">
+  </button>
+  <aside id="land-property-filters-panel" class="hidden h-fit w-full rounded-2xl border border-border bg-white p-4 shadow-sm lg:sticky lg:top-24 lg:block" aria-label="Filtros de propiedades rurales">
     <div class="mb-4 border-b border-border pb-3">
       <h2 class="text-sm font-bold text-brand">Ajusta los resultados</h2>
       <p class="mt-1 text-xs text-text-secondary">{total} predio{total === 1 ? '' : 's'} publicado{total === 1 ? '' : 's'}</p>
@@ -104,11 +104,33 @@ const clearHref = `/tierras/propiedades${trackingQuery ? `?${trackingQuery}` : '
       </div>
     </form>
   </aside>
-</details>
+</div>
 
-<style>
-  @media (min-width: 1024px) {
-    #land-property-filters > aside { display: block; }
-    #land-property-filters > summary { display: none; }
+<script>
+  function initFilterSidebars() {
+    document.querySelectorAll<HTMLElement>('[data-filter-sidebar]').forEach((sidebar) => {
+      if (sidebar.dataset.initialized === 'true') return;
+      const toggle = sidebar.querySelector<HTMLButtonElement>('[data-filter-toggle]');
+      const panel = sidebar.querySelector<HTMLElement>('aside');
+      if (!toggle || !panel) return;
+      sidebar.dataset.initialized = 'true';
+
+      const desktop = window.matchMedia('(min-width: 1024px)');
+      const syncViewport = () => {
+        if (desktop.matches) panel.classList.remove('hidden');
+        else if (toggle.getAttribute('aria-expanded') !== 'true') panel.classList.add('hidden');
+      };
+      toggle.addEventListener('click', () => {
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', String(open));
+        panel.classList.toggle('hidden', !open);
+      });
+      desktop.addEventListener('change', syncViewport);
+      syncViewport();
+    });
   }
-</style>
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initFilterSidebars);
+  else initFilterSidebars();
+  document.addEventListener('astro:page-load', initFilterSidebars);
+</script>

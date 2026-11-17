@@ -22,12 +22,12 @@ const trackingKeys = ['origen', 'utm_source', 'utm_medium', 'utm_campaign', 'utm
 const tracking = trackingKeys.map((key) => [key, Astro.url.searchParams.get(key)] as const).filter((entry): entry is readonly [string, string] => Boolean(entry[1]));
 ---
 
-<details id="nature-experience-filters" class="min-w-0 lg:contents">
-  <summary class="mb-4 flex min-h-12 cursor-pointer list-none items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-[#1a3009] shadow-sm lg:hidden">
+<div class="min-w-0" data-filter-sidebar>
+  <button type="button" data-filter-toggle aria-expanded="false" aria-controls="nature-experience-filters-panel" class="mb-4 flex min-h-12 w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 text-left text-sm font-semibold text-[#1a3009] shadow-sm transition hover:border-[#4a7c23]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a7c23] lg:hidden">
     <span class="inline-flex items-center gap-2"><Icon name="sliders-horizontal" class="h-4 w-4" /> Buscar y filtrar</span>
     <span class="text-xs font-medium text-gray-500">{total} experiencias</span>
-  </summary>
-  <aside class="h-fit rounded-2xl border border-gray-200 bg-white p-4 shadow-sm lg:sticky lg:top-24" aria-label="Filtros de experiencias">
+  </button>
+  <aside id="nature-experience-filters-panel" class="hidden h-fit w-full rounded-2xl border border-gray-200 bg-white p-4 shadow-sm lg:sticky lg:top-24 lg:block" aria-label="Filtros de experiencias">
     <div class="mb-4 border-b border-gray-100 pb-3">
       <h2 class="text-sm font-bold text-[#1a3009]">Encuentra tu plan</h2>
       <p class="mt-1 text-xs text-gray-500">{total} experiencia{total === 1 ? '' : 's'} disponibles</p>
@@ -97,11 +97,33 @@ const tracking = trackingKeys.map((key) => [key, Astro.url.searchParams.get(key)
       </div>
     </form>
   </aside>
-</details>
+</div>
 
-<style>
-  @media (min-width: 1024px) {
-    #nature-experience-filters > aside { display: block; }
-    #nature-experience-filters > summary { display: none; }
+<script>
+  function initFilterSidebars() {
+    document.querySelectorAll<HTMLElement>('[data-filter-sidebar]').forEach((sidebar) => {
+      if (sidebar.dataset.initialized === 'true') return;
+      const toggle = sidebar.querySelector<HTMLButtonElement>('[data-filter-toggle]');
+      const panel = sidebar.querySelector<HTMLElement>('aside');
+      if (!toggle || !panel) return;
+      sidebar.dataset.initialized = 'true';
+
+      const desktop = window.matchMedia('(min-width: 1024px)');
+      const syncViewport = () => {
+        if (desktop.matches) panel.classList.remove('hidden');
+        else if (toggle.getAttribute('aria-expanded') !== 'true') panel.classList.add('hidden');
+      };
+      toggle.addEventListener('click', () => {
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', String(open));
+        panel.classList.toggle('hidden', !open);
+      });
+      desktop.addEventListener('change', syncViewport);
+      syncViewport();
+    });
   }
-</style>
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initFilterSidebars);
+  else initFilterSidebars();
+  document.addEventListener('astro:page-load', initFilterSidebars);
+</script>
