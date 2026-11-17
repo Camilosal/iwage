@@ -74,7 +74,7 @@ Esta sección complementa las notas anteriores: el puente de **Mi cuenta** qued�
 
 La compilación y el smoke test básico de staging ya se completaron. Strapi registró el puente propietario después de corregir la exportación del plugin local. La API devuelve `401` sin `X-Sync-Token` y `200` con el token de servicio para un propietario inexistente de prueba (lista vacía). Las páginas de valoración y contacto responden. La comprobación más reciente encontró Alojamientos y el portal público con respuesta `200`.
 
-Esto no verifica todavía el flujo con cuentas y activos reales ni sustituye una restauración conjunta del CMS y sus medios en un entorno equivalente a la aplicación. Mantén el portal solo en staging hasta que el equipo confirme el vínculo de aliado, reglas y calendario con datos aprobados.
+Esto no verifica el flujo con cuentas y activos comerciales reales. La restauración conjunta de ambas bases y medios con una copia representativa de producción se completó en staging el 2026-11-17; repítela con una copia reciente después de cargar los datos reales finales. Mantén el portal en QA hasta confirmar vínculos, reglas y calendario con datos aprobados.
 
 ### Cierre de staging · 2026-11-11
 
@@ -192,7 +192,7 @@ El servicio `iwage_strapi_stage` monta `/app/public/uploads` en el volumen `iwag
 
 Después de cualquier rebuild, verifica que las rutas registradas en Strapi responden por el proxy `/uploads` del sitio de staging y que siguen disponibles tras reiniciar el CMS. El volumen de staging está separado del almacenamiento del CMS productivo. En el cierre del 2026-11-17 se restauraron 30 archivos de seis imágenes públicas y las 30 URLs respondieron `200`; este smoke no sustituye una prueba de restauración completa desde un respaldo aprobado.
 
-Copias actuales de staging, todas protegidas con permisos `600`: base previa `/tmp/iwage-stage-pre-strapi-5.62-20261117.dump`, base posterior `/tmp/iwage-stage-post-strapi-5.62-20261117.dump` y medios `/tmp/iwage-stage-uploads-20261117.tar.gz`. Aún falta ensayar su restauración conjunta en un entorno equivalente.
+Copias del ciclo de actualización de staging, todas protegidas con permisos `600`: base previa `/tmp/iwage-stage-pre-strapi-5.62-20261117.dump`, base posterior `/tmp/iwage-stage-post-strapi-5.62-20261117.dump` y medios `/tmp/iwage-stage-uploads-20261117.tar.gz`. El 2026-11-17 se completó aparte una restauración con las bases y medios actuales de producción, comparando conteos y verificando lectura de medios; al finalizar se devolvió staging a su respaldo previo. No reutilices estos archivos antiguos como un respaldo nuevo para el lanzamiento.
 
 ### Cierre de operación de staging · 2026-11-17
 
