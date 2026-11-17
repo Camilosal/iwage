@@ -50,15 +50,12 @@ for (let i = startOffset; i < 14; i++) {
   data-titulo={propiedadTitulo}
   data-wa={whatsapp}
 >
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-      <h3 class="font-bold text-[#1B4332]"><Icon name="calendar" class="mr-1 inline h-5 w-5" /> Agenda una visita</h3>
-      <p class="mt-1 max-w-xl text-sm leading-relaxed text-gray-600">Elige un día y horario para conocer este predio. La visita es gratuita y queda confirmada al completar la solicitud.</p>
-      <p class="mt-2 text-xs text-gray-500">¿Aún estás explorando la zona? <a href="/naturaleza/experiencias?origen=tierras" class="font-semibold text-[#1B4332] underline underline-offset-2">Conoce las experiencias guiadas</a>.</p>
-    </div>
-    <button type="button" data-open-agenda aria-haspopup="dialog" aria-expanded="false" aria-controls="agenda-visita-dialog" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#52B788] px-5 py-2.5 text-sm font-bold text-[#0F120E] transition hover:bg-[#52B788]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332]">
+  <div class="flex flex-col items-start gap-3">
+    <h3 class="font-bold text-[#1B4332]"><Icon name="calendar" class="mr-1 inline h-5 w-5" /> Agenda una visita</h3>
+    <button type="button" data-open-agenda aria-haspopup="dialog" aria-expanded="false" aria-controls="agenda-visita-dialog" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#52B788] px-5 py-2.5 text-sm font-bold text-[#0F120E] transition hover:bg-[#52B788]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] sm:w-fit">
       <Icon name="calendar-days" class="h-4 w-4" /> <span data-open-agenda-label>Elegir día y hora</span>
     </button>
+    <p class="text-xs text-gray-500">¿Aún estás explorando la zona? <a href="/naturaleza/experiencias?origen=tierras" class="font-semibold text-[#1B4332] underline underline-offset-2">Conoce las experiencias guiadas</a>.</p>
   </div>
 
   <dialog id="agenda-visita-dialog" aria-labelledby="agenda-visita-title" aria-describedby="agenda-visita-description" class="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-y-auto rounded-2xl border border-gray-200 bg-white p-0 text-[#122640] shadow-2xl backdrop:bg-slate-950/55">
