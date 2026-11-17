@@ -1,0 +1,21 @@
+{
+  "kind": "collectionType",
+  "collectionName": "alojamientos_senales",
+  "info": {
+    "singularName": "senal",
+    "pluralName": "senales",
+    "displayName": "Señal verificable",
+    "description": "Dato medible o comprobable que respalda la aptitud de un activo"
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "slug": { "type": "uid", "targetField": "nombre", "required": true, "unique": true },
+    "nombre": { "type": "string", "required": true },
+    "tipo": { "type": "enumeration", "enum": ["numerico", "booleano", "enum"], "required": true },
+    "unidad": { "type": "string" },
+    "icono": { "type": "string" },
+    "intenciones_relevantes": { "type": "json", "default": [] },
+    "activa": { "type": "boolean", "default": true },
+    "mediciones": { "type": "relation", "relation": "oneToMany", "target": "api::activo-senal.activo-senal", "mappedBy": "senal" }
+  }
+}

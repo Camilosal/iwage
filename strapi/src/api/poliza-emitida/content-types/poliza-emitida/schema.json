@@ -1,0 +1,44 @@
+{
+  "kind": "collectionType",
+  "collectionName": "polizas_emitidas",
+  "info": {
+    "singularName": "poliza-emitida",
+    "pluralName": "polizas-emitidas",
+    "displayName": "Póliza emitida",
+    "description": "Registro privado de una póliza emitida para una actividad reservada"
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "reserva_referencia": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "private": true,
+      "description": "Referencia opaca de la reserva; impide emitir dos veces para la misma reserva."
+    },
+    "actividad_referencia": { "type": "string", "required": true, "private": true },
+    "numero_poliza": { "type": "string", "required": true, "unique": true, "private": true },
+    "emitida_en": { "type": "datetime", "required": true, "private": true },
+    "cobertura_desde": { "type": "datetime", "required": true, "private": true },
+    "cobertura_hasta": { "type": "datetime", "required": true, "private": true },
+    "prima_registrada": { "type": "decimal", "required": true, "min": 0.01, "private": true },
+    "moneda": { "type": "string", "required": true, "private": true },
+    "referencia_certificado_privada": {
+      "type": "string",
+      "private": true,
+      "description": "Identificador del certificado en el repositorio protegido del asegurador u operación, sin copiar datos personales a medios públicos."
+    },
+    "bolsa_poliza": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::bolsa-poliza.bolsa-poliza",
+      "inversedBy": "polizas_emitidas",
+      "required": true
+    },
+    "propiedad_gestion": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::propiedad-gestion.propiedad-gestion"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 FROM node:22-alpine
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 COPY . .
 # Ensure upload folder exists (required by @strapi/provider-upload-local)
 RUN mkdir -p public/uploads
@@ -12,6 +12,9 @@ RUN npm run build
 # (production) loads them from dist/src/api/*/content-types/*/schema.json.
 # Copy them over, preserving the directory structure.
 RUN cd src && find . -name "schema.json" -exec sh -c 'mkdir -p "$(dirname "../dist/src/$1")" && cp "$1" "../dist/src/$1"' _ {} \;
+# TypeScript does not emit imported `.mjs` runtime helpers into dist; preserve them
+# beside the compiled controllers so CommonJS output can require them at startup.
+RUN cd src && find . -type f -name "*.mjs" -exec sh -c 'mkdir -p "$(dirname "../dist/src/$1")" && cp "$1" "../dist/src/$1"' _ {} \;
 # Strapi's TypeScript build also omits component definitions. Copy their JSON
 # schemas so production metadata can resolve component attributes on startup.
 RUN cd src && find components -type f -name "*.json" -exec sh -c 'mkdir -p "$(dirname "../dist/src/$1")" && cp "$1" "../dist/src/$1"' _ {} \;

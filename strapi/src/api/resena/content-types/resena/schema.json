@@ -1,0 +1,37 @@
+{
+  "kind": "collectionType",
+  "collectionName": "alojamientos_resenas",
+  "info": {
+    "singularName": "resena",
+    "pluralName": "resenas",
+    "displayName": "Reseña de estadía",
+    "description": "Respuesta post-estadía asociada a una reserva verificada; no incluye datos de contacto"
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "codigo_reserva": { "type": "string", "required": true, "unique": true, "private": true },
+    "ideal_para_intenciones": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::intencion.intencion",
+      "required": true
+    },
+    "cumplio_expectativa": {
+      "type": "enumeration",
+      "enum": ["si", "parcialmente", "no"],
+      "required": true
+    },
+    "estado_revision": {
+      "type": "enumeration",
+      "enum": ["pendiente", "revisada", "archivada"],
+      "default": "pendiente",
+      "required": true
+    },
+    "propiedad_gestion": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::propiedad-gestion.propiedad-gestion",
+      "required": true
+    }
+  }
+}

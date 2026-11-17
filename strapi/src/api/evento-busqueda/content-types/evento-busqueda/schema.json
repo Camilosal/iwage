@@ -1,0 +1,21 @@
+{
+  "kind": "collectionType",
+  "collectionName": "alojamientos_eventos_busqueda",
+  "info": {
+    "singularName": "evento-busqueda",
+    "pluralName": "eventos-busqueda",
+    "displayName": "Búsqueda anónima de alojamiento"
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "zona": { "type": "string" },
+    "fecha_desde": { "type": "date" },
+    "fecha_hasta": { "type": "date" },
+    "personas": { "type": "integer", "min": 1 },
+    "filtros": { "type": "json" },
+    "n_resultados": { "type": "integer", "min": 0 },
+    "sesion_hash": { "type": "string", "private": true },
+    "expira_en": { "type": "datetime" },
+    "intencion": { "type": "relation", "relation": "manyToOne", "target": "api::intencion.intencion" }
+  }
+}

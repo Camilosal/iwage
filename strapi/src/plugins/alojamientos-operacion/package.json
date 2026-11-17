@@ -1,0 +1,33 @@
+{
+  "name": "alojamientos-operacion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Operación interna de aptitudes, señales y demanda de Alojamientos Iwagé",
+  "exports": {
+    "./strapi-admin": {
+      "source": "./admin/src/index.tsx",
+      "import": "./dist/admin/index.mjs",
+      "require": "./dist/admin/index.js"
+    },
+    "./strapi-server": {
+      "source": "./server/src/index.ts",
+      "import": "./dist/server/index.mjs",
+      "require": "../../../dist/src/plugins/alojamientos-operacion/server/src/index.js"
+    }
+  },
+  "strapi": {
+    "name": "alojamientos-operacion",
+    "displayName": "Operación de Alojamientos",
+    "description": "Herramientas internas de verificación y demanda",
+    "kind": "plugin",
+    "version": "1.0.0",
+    "admin": {
+      "source": "./admin/src/index.tsx",
+      "dist": "./dist/admin"
+    },
+    "server": {
+      "source": "./server/src/index.ts",
+      "dist": "./dist/server"
+    }
+  }
+}

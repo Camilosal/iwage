@@ -1,0 +1,21 @@
+{
+  "kind": "collectionType",
+  "collectionName": "activos_intenciones",
+  "info": {
+    "singularName": "activo-intencion",
+    "pluralName": "activos-intenciones",
+    "displayName": "Aptitud del activo por intención"
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "aptitud": { "type": "integer", "min": 0, "max": 3, "required": true, "default": 0 },
+    "es_principal": { "type": "boolean", "default": false },
+    "es_secundaria": { "type": "boolean", "default": false },
+    "estado_verificacion": { "type": "enumeration", "enum": ["hipotesis", "pendiente", "verificada", "desactualizada"], "default": "hipotesis", "required": true },
+    "verificada_por": { "type": "string" },
+    "verificada_en": { "type": "datetime" },
+    "notas": { "type": "text", "private": true },
+    "propiedad_gestion": { "type": "relation", "relation": "manyToOne", "target": "api::propiedad-gestion.propiedad-gestion", "inversedBy": "aptitudes_intencion", "required": true },
+    "intencion": { "type": "relation", "relation": "manyToOne", "target": "api::intencion.intencion", "inversedBy": "aptitudes", "required": true }
+  }
+}

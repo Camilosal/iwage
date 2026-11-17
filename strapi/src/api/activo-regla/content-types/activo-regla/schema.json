@@ -1,0 +1,57 @@
+{
+  "kind": "collectionType",
+  "collectionName": "activos_reglas_propietario",
+  "info": {
+    "singularName": "activo-regla",
+    "pluralName": "activos-reglas",
+    "displayName": "Regla del propietario"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "tipo": {
+      "type": "enumeration",
+      "enum": [
+        "eventos",
+        "mascotas",
+        "grupo_max",
+        "ruido_hasta_hora",
+        "estadia_min_noches",
+        "menores",
+        "fumar",
+        "fogatas",
+        "drones",
+        "visitantes_externos",
+        "residuos",
+        "deposito_danos"
+      ],
+      "required": true
+    },
+    "permitido": {
+      "type": "boolean",
+      "required": true
+    },
+    "valor": {
+      "type": "json"
+    },
+    "activa": {
+      "type": "boolean",
+      "default": true
+    },
+    "nota_interna": {
+      "type": "text",
+      "private": true
+    },
+    "propiedad_gestion": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::propiedad-gestion.propiedad-gestion",
+      "inversedBy": "reglas_propietario",
+      "required": true
+    },
+    "detalle_publico": {
+      "type": "string"
+    }
+  }
+}

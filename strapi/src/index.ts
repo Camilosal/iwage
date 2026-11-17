@@ -2,6 +2,9 @@
 // está en su entorno; por el otro camino pide como rol Public y esta lista es lo único que decide qué
 // ve (403 -> la página pinta su relleno). `tests/strapi-permisos-publicos.test.mjs` guarda que la lista
 // y los schemas no se separen.
+import { seedAlojamientosCatalogos } from './seed/alojamientos-catalogos';
+import { asegurarIndiceUnicoFolioValoracion } from './utils/alojamientos-prospecto-index';
+
 const PUBLIC_APIS = [
   'producto',
   'cultivo-polinizacion',
@@ -22,6 +25,8 @@ const PUBLIC_APIS = [
   'paquete',
   'bitacora',
   'propiedad-gestion',
+  'intencion',
+  'senal',
   'iniciativa',
   'complemento',
   'hero-configuracion',
@@ -29,6 +34,22 @@ const PUBLIC_APIS = [
   'flujo-granja',
   'proyecto-experimental',
   'evidencia',
+];
+
+// These collections contain verification notes, owner rules, date blocks,
+// private mappings and anonymous demand. They are administered in Strapi and
+// are deliberately not granted to the Public role.
+const PRIVATE_APIS = [
+  'activo-intencion',
+  'activo-senal',
+  'activo-regla',
+  'bloqueo-propietario',
+  'activo-paquete',
+  'evento-busqueda',
+  'recomendacion-propietario',
+  'resena',
+  'bolsa-poliza',
+  'poliza-emitida',
 ];
 
 export default {
@@ -57,6 +78,9 @@ export default {
   },
 
   async bootstrap({ strapi }: { strapi: any }) {
+    await seedAlojamientosCatalogos(strapi);
+    await asegurarIndiceUnicoFolioValoracion(strapi);
+
     // ─── PATCH: content-manager defaults to status="published" ────────────
     // Strapi v5 admin panel calls the API without ?status=, which causes
     // the server to default to status=draft and return 0 items (and "Untitled"

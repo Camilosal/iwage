@@ -1,0 +1,44 @@
+{
+  "kind": "collectionType",
+  "collectionName": "bolsas_polizas",
+  "info": {
+    "singularName": "bolsa-poliza",
+    "pluralName": "bolsas-polizas",
+    "displayName": "Bolsa de pólizas",
+    "description": "Lote de pólizas prepagadas para emitir durante actividades de alojamientos y experiencias"
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "codigo": { "type": "string", "required": true, "unique": true },
+    "aseguradora": { "type": "string" },
+    "producto": { "type": "string" },
+    "referencia_contrato_privada": {
+      "type": "string",
+      "private": true,
+      "description": "Referencia a contrato o certificado marco guardado en un repositorio con acceso restringido; no adjuntar certificados con datos personales a la biblioteca pública del CMS."
+    },
+    "actividades_cubiertas": {
+      "type": "json",
+      "description": "Códigos exactos de actividades cubiertas por el producto."
+    },
+    "vigente_desde": { "type": "date" },
+    "vigente_hasta": { "type": "date" },
+    "unidades_adquiridas": { "type": "integer", "required": true, "min": 1 },
+    "prima_por_unidad": { "type": "decimal", "min": 0.01 },
+    "moneda": { "type": "string", "default": "COP", "required": true },
+    "estado": {
+      "type": "enumeration",
+      "enum": ["borrador", "activa", "suspendida", "vencida", "agotada"],
+      "default": "borrador",
+      "required": true
+    },
+    "condiciones": { "type": "text" },
+    "exclusiones": { "type": "text" },
+    "polizas_emitidas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::poliza-emitida.poliza-emitida",
+      "mappedBy": "bolsa_poliza"
+    }
+  }
+}

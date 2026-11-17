@@ -1,0 +1,17 @@
+{
+  "kind": "collectionType",
+  "collectionName": "alojamientos_bloqueos_propietario",
+  "info": {
+    "singularName": "bloqueo-propietario",
+    "pluralName": "bloqueos-propietario",
+    "displayName": "Bloqueo de uso del propietario"
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "desde": { "type": "date", "required": true },
+    "hasta": { "type": "date", "required": true },
+    "motivo_interno": { "type": "text", "private": true },
+    "creado_por": { "type": "string" },
+    "propiedad_gestion": { "type": "relation", "relation": "manyToOne", "target": "api::propiedad-gestion.propiedad-gestion", "inversedBy": "bloqueos_propietario", "required": true }
+  }
+}

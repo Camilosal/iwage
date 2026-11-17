@@ -1,0 +1,20 @@
+{
+  "collectionName": "components_cafe_preguntas_frecuentes",
+  "info": {
+    "displayName": "Pregunta frecuente",
+    "description": "Respuesta pública de ayuda del Café Iwagé",
+    "icon": "question"
+  },
+  "options": {},
+  "attributes": {
+    "pregunta": { "type": "string", "required": true, "maxLength": 180 },
+    "respuesta": { "type": "text", "required": true },
+    "categoria": {
+      "type": "enumeration",
+      "enum": ["menu", "proveedores", "visitas", "general"],
+      "default": "general"
+    },
+    "orden": { "type": "integer", "default": 0 },
+    "publicado": { "type": "boolean", "default": true }
+  }
+}

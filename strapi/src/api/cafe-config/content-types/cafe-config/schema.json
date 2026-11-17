@@ -17,6 +17,11 @@
     "b2b_whatsapp": { "type": "string" },
     "historia": { "type": "richtext" },
     "imagen_hero": { "type": "media", "multiple": false, "allowedTypes": ["images"] },
-    "mapa_url": { "type": "string" }
+    "mapa_url": { "type": "string" },
+    "preguntas_frecuentes": {
+      "type": "component",
+      "repeatable": true,
+      "component": "cafe.pregunta-frecuente"
+    }
   }
 }

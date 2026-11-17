@@ -1,0 +1,22 @@
+{
+  "kind": "collectionType",
+  "collectionName": "alojamientos_intenciones",
+  "info": {
+    "singularName": "intencion",
+    "pluralName": "intenciones",
+    "displayName": "Intención del huésped",
+    "description": "Necesidades de estadía que conectan huéspedes con activos rurales"
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "slug": { "type": "uid", "targetField": "nombre_huesped", "required": true, "unique": true },
+    "nombre_huesped": { "type": "string", "required": true },
+    "descripcion_corta": { "type": "text", "required": true },
+    "icono": { "type": "string" },
+    "orden": { "type": "integer", "required": true },
+    "activa": { "type": "boolean", "default": true },
+    "senales_clave": { "type": "json", "default": [] },
+    "aptitudes": { "type": "relation", "relation": "oneToMany", "target": "api::activo-intencion.activo-intencion", "mappedBy": "intencion" },
+    "paquetes": { "type": "relation", "relation": "oneToMany", "target": "api::paquete.paquete", "mappedBy": "intencion" }
+  }
+}

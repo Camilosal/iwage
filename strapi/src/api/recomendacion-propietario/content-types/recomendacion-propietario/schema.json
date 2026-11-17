@@ -1,0 +1,23 @@
+{
+  "kind": "collectionType",
+  "collectionName": "alojamientos_recomendaciones_propietario",
+  "info": {
+    "singularName": "recomendacion-propietario",
+    "pluralName": "recomendaciones-propietario",
+    "displayName": "Oportunidad para el propietario"
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "texto": { "type": "text", "required": true },
+    "inversion_estimada": { "type": "decimal" },
+    "aptitud_actual": { "type": "integer", "min": 0, "max": 3 },
+    "aptitud_potencial": { "type": "integer", "min": 0, "max": 3 },
+    "estado": { "type": "enumeration", "enum": ["nueva", "vista", "aceptada", "descartada", "cotizacion_solicitada"], "default": "nueva" },
+    "generada_en": { "type": "datetime" },
+    "zona_origen": { "type": "string" },
+    "busquedas_origen": { "type": "integer", "min": 0 },
+    "senales_pendientes": { "type": "json", "default": [] },
+    "propiedad_gestion": { "type": "relation", "relation": "manyToOne", "target": "api::propiedad-gestion.propiedad-gestion", "required": true },
+    "intencion": { "type": "relation", "relation": "manyToOne", "target": "api::intencion.intencion", "required": true }
+  }
+}

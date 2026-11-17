@@ -152,6 +152,32 @@
       "relation": "manyToMany",
       "target": "api::propiedad-gestion.propiedad-gestion",
       "mappedBy": "anfitriones"
+    },
+    "rol_anfitrion": {
+      "type": "enumeration",
+      "enum": [
+        "guia_experiencia",
+        "anfitrion_estadia",
+        "ambos"
+      ],
+      "default": "guia_experiencia"
+    },
+    "bio_corta_estadia": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "idiomas": {
+      "type": "json"
+    },
+    "horario_atencion": {
+      "type": "string"
+    },
+    "tiempo_respuesta_horas": {
+      "type": "integer"
+    },
+    "te_escribe_antes_llegada": {
+      "type": "boolean",
+      "default": true
     }
   }
 }

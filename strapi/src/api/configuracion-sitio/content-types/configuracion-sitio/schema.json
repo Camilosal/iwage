@@ -10,6 +10,24 @@
     "email": { "type": "email" },
     "instagram": { "type": "string" },
     "direccion": { "type": "string" },
-    "hero_text": { "type": "text" }
+    "hero_text": { "type": "text" },
+    "rnt_numero_plataforma": {
+      "type": "string",
+      "description": "Registro Nacional de Turismo de la plataforma Iwagé; mantener vacío hasta verificar el certificado vigente."
+    },
+    "rnt_titular_plataforma": {
+      "type": "string",
+      "description": "Titular que aparece en el RNT de la plataforma."
+    },
+    "rnt_estado_plataforma": {
+      "type": "enumeration",
+      "enum": ["pendiente", "vigente", "suspendido", "vencido"],
+      "default": "pendiente",
+      "description": "Estado documental interno; usar vigente solo tras comprobar el certificado y su fecha."
+    },
+    "rnt_vigente_hasta_plataforma": {
+      "type": "date",
+      "description": "Fecha de vencimiento que consta en el certificado del RNT de la plataforma."
+    }
   }
 }

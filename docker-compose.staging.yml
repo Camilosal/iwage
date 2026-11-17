@@ -1,0 +1,198 @@
+services:
+  iwage_stage_db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: iwage_stage
+      POSTGRES_USER: iwage_stage
+      POSTGRES_PASSWORD: ${STAGE_DB_PASSWORD:?Define STAGE_DB_PASSWORD en el env-file local}
+    volumes:
+      - iwage_stage_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iwage_stage -d iwage_stage"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  reservas_stage_db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: reservas_stage
+      POSTGRES_USER: reservas_stage
+      POSTGRES_PASSWORD: ${STAGE_DB_PASSWORD:?Define STAGE_DB_PASSWORD en el env-file local}
+    volumes:
+      - reservas_stage_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reservas_stage -d reservas_stage"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis_stage:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - iwage_stage_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  iwage_strapi_stage:
+    build:
+      context: ./strapi
+      dockerfile: Dockerfile
+    volumes:
+      - iwage_stage_uploads:/app/public/uploads
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 1337
+      STRAPI_URL: http://127.0.0.1:1331
+      DATABASE_HOST: iwage_stage_db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: iwage_stage
+      DATABASE_USERNAME: iwage_stage
+      DATABASE_PASSWORD: ${STAGE_DB_PASSWORD:?Define STAGE_DB_PASSWORD en el env-file local}
+      APP_KEYS: ${IWAGE_STAGE_APP_KEYS:?Define IWAGE_STAGE_APP_KEYS en el env-file local}
+      API_TOKEN_SALT: ${IWAGE_STAGE_API_TOKEN_SALT:?Define IWAGE_STAGE_API_TOKEN_SALT en el env-file local}
+      ADMIN_JWT_SECRET: ${IWAGE_STAGE_ADMIN_JWT_SECRET:?Define IWAGE_STAGE_ADMIN_JWT_SECRET en el env-file local}
+      JWT_SECRET: ${IWAGE_STAGE_JWT_SECRET:?Define IWAGE_STAGE_JWT_SECRET en el env-file local}
+      TRANSFER_TOKEN_SALT: ${IWAGE_STAGE_TRANSFER_TOKEN_SALT:?Define IWAGE_STAGE_TRANSFER_TOKEN_SALT en el env-file local}
+      ENCRYPTION_KEY: ${IWAGE_STAGE_ENCRYPTION_KEY:?Define IWAGE_STAGE_ENCRYPTION_KEY en el env-file local}
+      FF_INTENCIONES: "true"
+      FF_REGLAS_PROPIETARIO: "true"
+      FF_ALOJAMIENTOS_VERIFICACION: "true"
+      FF_ALOJAMIENTOS_VALORACIONES: "true"
+      FF_ALOJAMIENTOS_RESENAS: "true"
+      IWAGE_VALORACION_API_TOKEN: ${IWAGE_STAGE_VALORACION_API_TOKEN:?Define IWAGE_STAGE_VALORACION_API_TOKEN en el env-file local}
+      FF_RECOMENDACIONES: "true"
+      ALOJAMIENTOS_RECOMENDACION_UMBRAL: "20"
+      BLOQUEO_AVISO_MINIMO_DIAS: "15"
+      REDIS_URL: redis://redis_stage:6379
+      RESERVAS_API_URL: http://reservas_app_stage:4326
+      RESERVAS_SYNC_TOKEN: ${STAGE_SYNC_TOKEN:?Define STAGE_SYNC_TOKEN en el env-file local}
+    ports:
+      - "127.0.0.1:1331:1337"
+    depends_on:
+      iwage_stage_db:
+        condition: service_healthy
+      redis_stage:
+        condition: service_healthy
+    restart: unless-stopped
+
+  reservas_strapi_stage:
+    build:
+      context: ../app_reservas/strapi
+      dockerfile: Dockerfile
+    volumes:
+      - reservas_stage_uploads:/app/public/uploads
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 1337
+      STRAPI_URL: http://127.0.0.1:1332
+      DATABASE_HOST: reservas_stage_db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: reservas_stage
+      DATABASE_USERNAME: reservas_stage
+      DATABASE_PASSWORD: ${STAGE_DB_PASSWORD:?Define STAGE_DB_PASSWORD en el env-file local}
+      APP_KEYS: ${RESERVAS_STAGE_APP_KEYS:?Define RESERVAS_STAGE_APP_KEYS en el env-file local}
+      API_TOKEN_SALT: ${RESERVAS_STAGE_API_TOKEN_SALT:?Define RESERVAS_STAGE_API_TOKEN_SALT en el env-file local}
+      ADMIN_JWT_SECRET: ${RESERVAS_STAGE_ADMIN_JWT_SECRET:?Define RESERVAS_STAGE_ADMIN_JWT_SECRET en el env-file local}
+      JWT_SECRET: ${RESERVAS_STAGE_JWT_SECRET:?Define RESERVAS_STAGE_JWT_SECRET en el env-file local}
+      TRANSFER_TOKEN_SALT: ${RESERVAS_STAGE_TRANSFER_TOKEN_SALT:?Define RESERVAS_STAGE_TRANSFER_TOKEN_SALT en el env-file local}
+      ENCRYPTION_KEY: ${RESERVAS_STAGE_ENCRYPTION_KEY:?Define RESERVAS_STAGE_ENCRYPTION_KEY en el env-file local}
+    ports:
+      - "127.0.0.1:1332:1337"
+    depends_on:
+      reservas_stage_db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  reservas_app_stage:
+    build:
+      context: ../app_reservas
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4326
+      APP_URL: http://127.0.0.1:4332
+      IWAGE_PUBLIC_URL: http://127.0.0.1:4331
+      STRAPI_URL: http://reservas_strapi_stage:1337
+      STRAPI_TOKEN: ${RESERVAS_STAGE_STRAPI_TOKEN:?Define RESERVAS_STAGE_STRAPI_TOKEN en el env-file local}
+      IWAGE_STRAPI_URL: http://iwage_strapi_stage:1337
+      IWAGE_STRAPI_TOKEN: ${IWAGE_STAGE_STRAPI_API_TOKEN:?Define IWAGE_STAGE_STRAPI_API_TOKEN en el env-file local}
+      REDIS_URL: redis://redis_stage:6379
+      SYNC_TOKEN: ${STAGE_SYNC_TOKEN:?Define STAGE_SYNC_TOKEN en el env-file local}
+      FF_INTENCIONES: "true"
+      FF_REGLAS_PROPIETARIO: "true"
+      FF_ALOJAMIENTOS_RESENAS: "true"
+      BOLD_ENV: sandbox
+      BOLD_API_KEY_SANDBOX: ""
+      BOLD_WEBHOOK_SECRET: ""
+      N8N_RESERVA_WEBHOOK_URL: ""
+      N8N_AUTH_WEBHOOK_URL: ""
+      SMTP_HOST: ""
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      FORM_HANDLER_URL: ""
+      FORM_HANDLER_API_SECRET: ""
+      ADMIN_USER: stage-admin
+      ADMIN_PASS: ${RESERVAS_STAGE_ADMIN_PASSWORD:?Define RESERVAS_STAGE_ADMIN_PASSWORD en el env-file local}
+      ADMIN_PASS_HASH: ""
+    ports:
+      - "127.0.0.1:4332:4326"
+    depends_on:
+      reservas_strapi_stage:
+        condition: service_started
+      redis_stage:
+        condition: service_healthy
+    restart: unless-stopped
+
+  iwage_app_stage:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PUBLIC_RESERVAS_API: http://127.0.0.1:4332
+        RESERVAS_API_URL: http://reservas_app_stage:4326
+        IWAGE_STRAPI_SERVICE: iwage_strapi_stage
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4321
+      STRAPI_URL: http://iwage_strapi_stage:1337
+      STRAPI_API_TOKEN: ${IWAGE_STAGE_STRAPI_API_TOKEN:?Define IWAGE_STAGE_STRAPI_API_TOKEN en el env-file local}
+      IWAGE_VERIFICACION_API_TOKEN: ${IWAGE_STAGE_STRAPI_API_TOKEN:?Define IWAGE_STAGE_STRAPI_API_TOKEN en el env-file local}
+      IWAGE_EVENTO_BUSQUEDA_API_TOKEN: ${IWAGE_STAGE_STRAPI_API_TOKEN:?Define IWAGE_STAGE_STRAPI_API_TOKEN en el env-file local}
+      RESERVAS_API_URL: http://reservas_app_stage:4326
+      REDIS_URL: redis://redis_stage:6379
+      FF_INTENCIONES: "true"
+      FF_REGLAS_PROPIETARIO: "true"
+      FF_ALOJAMIENTOS_VERIFICACION: "true"
+      FF_ALOJAMIENTOS_RESENAS: "true"
+      FF_RECOMENDACIONES: "false"
+      FF_ALOJAMIENTOS_VALORACIONES: "true"
+      IWAGE_VALORACION_API_TOKEN: ${IWAGE_STAGE_VALORACION_API_TOKEN:?Define IWAGE_STAGE_VALORACION_API_TOKEN en el env-file local}
+    ports:
+      - "127.0.0.1:4331:80"
+    depends_on:
+      iwage_strapi_stage:
+        condition: service_started
+      reservas_app_stage:
+        condition: service_started
+      redis_stage:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  iwage_stage_db_data:
+  reservas_stage_db_data:
+  iwage_stage_redis_data:
+  iwage_stage_uploads:
+  reservas_stage_uploads:

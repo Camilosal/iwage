@@ -79,6 +79,32 @@
       "relation": "manyToMany",
       "target": "api::experiencia.experiencia",
       "inversedBy": "complementos"
+    },
+    "momento_estadia": {
+      "type": "enumeration",
+      "enum": [
+        "comer",
+        "noche",
+        "explorar",
+        "llegar",
+        "llevar",
+        "otro"
+      ]
+    },
+    "antelacion_horas": {
+      "type": "integer"
+    },
+    "nota_reserva": {
+      "type": "string"
+    },
+    "intenciones_sugeridas": {
+      "type": "json"
+    },
+    "operador_nombre": {
+      "type": "string"
+    },
+    "operador_rnt": {
+      "type": "string"
     }
   }
 }

@@ -1,0 +1,23 @@
+{
+  "kind": "collectionType",
+  "collectionName": "activos_senales",
+  "info": {
+    "singularName": "activo-senal",
+    "pluralName": "activos-senales",
+    "displayName": "Medición de señal del activo"
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "valor_numero": { "type": "decimal" },
+    "valor_booleano": { "type": "boolean" },
+    "valor_texto": { "type": "string" },
+    "estado": { "type": "enumeration", "enum": ["certificada", "pendiente", "desactualizada", "no_aplica"], "default": "pendiente", "required": true },
+    "medida_en": { "type": "datetime" },
+    "medida_por": { "type": "string" },
+    "observaciones": { "type": "text", "private": true },
+    "evidencia_url": { "type": "string", "description": "URL HTTPS de la evidencia externa cuando no se adjunta un archivo en el CMS" },
+    "evidencia": { "type": "media", "multiple": false, "allowedTypes": ["images", "files"] },
+    "propiedad_gestion": { "type": "relation", "relation": "manyToOne", "target": "api::propiedad-gestion.propiedad-gestion", "inversedBy": "senales_verificadas", "required": true },
+    "senal": { "type": "relation", "relation": "manyToOne", "target": "api::senal.senal", "inversedBy": "mediciones", "required": true }
+  }
+}

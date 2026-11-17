@@ -2,13 +2,16 @@
   "name": "iwage-strapi",
   "private": true,
   "version": "1.0.0",
-  "description": "Strapi CMS for Iwagé Meliponario",
+  "description": "Strapi CMS for Iwag\u00e9 Meliponario",
   "scripts": {
     "develop": "strapi develop",
     "start": "strapi start",
     "build": "strapi build",
     "strapi": "strapi",
-    "seed": "node scripts/seed.mjs"
+    "seed": "node scripts/seed.mjs",
+    "seed:cafe-faq": "node scripts/seed-cafe-faq.mjs",
+    "alojamientos:importar": "node scripts/importar-aptitudes-alojamientos.mjs",
+    "alojamientos:pilotos": "node scripts/seed-pilotos-alojamientos.mjs"
   },
   "dependencies": {
     "@strapi/strapi": "^5.0.0",

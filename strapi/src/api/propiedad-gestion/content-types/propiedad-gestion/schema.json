@@ -4,8 +4,8 @@
   "info": {
     "singularName": "propiedad-gestion",
     "pluralName": "propiedades-gestion",
-    "displayName": "Propiedad en Gestión",
-    "description": "Propiedades rurales gestionadas por Iwagé Gestión con cross-links al ecosistema"
+    "displayName": "Alojamiento",
+    "description": "Ficha canónica de un alojamiento rural ofrecido por un aliado de Iwagé"
   },
   "options": {
     "draftAndPublish": false
@@ -25,6 +25,7 @@
     },
     "tipo_gestion": {
       "type": "enumeration",
+      "description": "Objetivo principal acordado con el aliado para este alojamiento",
       "enum": [
         "renta_corta",
         "finca_productiva",
@@ -33,9 +34,42 @@
       ],
       "default": "renta_corta"
     },
+    "capa_secundaria": {
+      "type": "enumeration",
+      "description": "Objetivo complementario, solo si lo acuerdan el aliado y Iwagé",
+      "enum": [
+        "renta_corta",
+        "finca_productiva",
+        "segunda_residencia",
+        "operacion_turistica"
+      ]
+    },
+    "dias_uso_propietario_mes": {
+      "type": "integer",
+      "description": "Días promedio al mes en que el aliado usa personalmente el predio",
+      "min": 0,
+      "max": 31
+    },
+    "prospecto_referencia": {
+      "type": "string",
+      "unique": true,
+      "private": true,
+      "description": "Folio aleatorio de una valoración; permite reintentos sin duplicar el prospecto y no contiene datos personales"
+    },
+    "prospecto_detalle": {
+      "type": "json",
+      "private": true,
+      "description": "Condiciones y capacidades declaradas en la solicitud de valoración; no son datos verificados"
+    },
+    "aliado_reservas_document_id": {
+      "type": "string",
+      "private": true,
+      "description": "Identificador opaco del documento Aliado en Reservas; no almacena datos de contacto ni credenciales"
+    },
     "tipo_alojamiento": {
       "type": "enumeration",
       "enum": [
+        "por_definir",
         "finca",
         "casa_campestre",
         "cabana",
@@ -49,6 +83,7 @@
     "modelo_alianza": {
       "type": "enumeration",
       "enum": [
+        "por_definir",
         "gestion_pura",
         "co_inversion",
         "operacion_compartida"
@@ -163,6 +198,189 @@
       "relation": "manyToMany",
       "target": "api::producto.producto",
       "mappedBy": "propiedades_gestion"
+    },
+    "aptitudes_intencion": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::activo-intencion.activo-intencion",
+      "mappedBy": "propiedad_gestion"
+    },
+    "senales_verificadas": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::activo-senal.activo-senal",
+      "mappedBy": "propiedad_gestion"
+    },
+    "reglas_propietario": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::activo-regla.activo-regla",
+      "mappedBy": "propiedad_gestion"
+    },
+    "bloqueos_propietario": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::bloqueo-propietario.bloqueo-propietario",
+      "mappedBy": "propiedad_gestion"
+    },
+    "paquetes_habilitados": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::activo-paquete.activo-paquete",
+      "mappedBy": "propiedad_gestion"
+    },
+    "subtitulo_ficha": {
+      "type": "string"
+    },
+    "distancia_ciudad_min": {
+      "type": "integer"
+    },
+    "ciudad_referencia": {
+      "type": "string"
+    },
+    "rnt_numero": {
+      "type": "string",
+      "description": "RNT propio del establecimiento cuando exista. El RNT de la plataforma Iwagé se gestiona en Configuración de sitio."
+    },
+    "rnt_estado": {
+      "type": "enumeration",
+      "enum": ["pendiente", "vigente", "suspendido", "vencido", "no_aplica"],
+      "default": "pendiente",
+      "description": "Estado documental del RNT individual del establecimiento; vigente requiere soporte y fecha comprobados."
+    },
+    "rnt_vigente_hasta": {
+      "type": "date",
+      "description": "Fecha de vencimiento indicada en el RNT individual del establecimiento."
+    },
+    "verificado_en": {
+      "type": "date"
+    },
+    "es_nuevo": {
+      "type": "boolean",
+      "default": true
+    },
+    "unidad_nombre": {
+      "type": "string"
+    },
+    "camas_detalle": {
+      "type": "string"
+    },
+    "bano_privado": {
+      "type": "boolean"
+    },
+    "agua_caliente": {
+      "type": "boolean"
+    },
+    "calefaccion": {
+      "type": "boolean"
+    },
+    "equipamiento_unidad": {
+      "type": "json"
+    },
+    "detalle_especial_unidad": {
+      "type": "string"
+    },
+    "video_recorrido_url": {
+      "type": "string"
+    },
+    "video_duracion_seg": {
+      "type": "integer"
+    },
+    "expectativa_privacidad": {
+      "type": "text"
+    },
+    "expectativa_comodidad": {
+      "type": "text"
+    },
+    "expectativa_ruido": {
+      "type": "text"
+    },
+    "expectativa_conexion": {
+      "type": "text"
+    },
+    "operadores_moviles": {
+      "type": "json"
+    },
+    "no_es_para": {
+      "type": "json"
+    },
+    "amenidades_agrupadas": {
+      "type": "json"
+    },
+    "lo_que_no_hay": {
+      "type": "json"
+    },
+    "servicios_basicos": {
+      "type": "json"
+    },
+    "entorno_facets": {
+      "type": "json"
+    },
+    "ocultar_ubicacion_exacta": {
+      "type": "boolean",
+      "default": true
+    },
+    "zona_referencia": {
+      "type": "string"
+    },
+    "tipo_via": {
+      "type": "string"
+    },
+    "vehiculo_recomendado": {
+      "type": "string"
+    },
+    "cupos_parqueadero": {
+      "type": "integer"
+    },
+    "instrucciones_sin_senal": {
+      "type": "text"
+    },
+    "cercanias_referencia": {
+      "type": "json"
+    },
+    "punto_encuentro_privado": {
+      "type": "text",
+      "private": true
+    },
+    "indicaciones_exactas_privadas": {
+      "type": "text",
+      "private": true
+    },
+    "hora_checkin": {
+      "type": "string"
+    },
+    "hora_checkout": {
+      "type": "string"
+    },
+    "codigo_conducta": {
+      "type": "json"
+    },
+    "seguridad_detalle": {
+      "type": "json"
+    },
+    "que_traer": {
+      "type": "json"
+    },
+    "medios_pago_sitio": {
+      "type": "string"
+    },
+    "incluye_tarifa": {
+      "type": "string"
+    },
+    "no_incluye_tarifa": {
+      "type": "string"
+    },
+    "cancelacion_gratis_horas": {
+      "type": "integer"
+    },
+    "cancelacion_parcial_horas": {
+      "type": "integer"
+    },
+    "cancelacion_reembolso_parcial_pct": {
+      "type": "integer"
+    },
+    "cancelacion_nota": {
+      "type": "string"
     }
   }
 }

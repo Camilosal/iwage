@@ -6,7 +6,7 @@ import { payloads, retirarDeReservas, upsertDesde } from '../../../reservas-sync
 
 async function sync(result: any): Promise<void> {
   if (!result?.slug || !result?.titulo) return;
-  if (result.estado && result.estado !== 'disponible') {
+  if (result.publicado !== true || result.estado !== 'disponible') {
     await retirarDeReservas('iwage_tierras', result.slug);
     return;
   }

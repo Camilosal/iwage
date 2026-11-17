@@ -43,6 +43,22 @@
       "type": "boolean",
       "default": true
     },
+    "modalidad": {
+      "type": "enumeration",
+      "enum": ["por_noche", "por_persona", "fijo"],
+      "description": "Forma de calcular el complemento de estadía; el campo histórico precio_por_persona se conserva para compatibilidad"
+    },
+    "intencion": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::intencion.intencion",
+      "inversedBy": "paquetes"
+    },
+    "aliado_reservas_document_id": {
+      "type": "string",
+      "private": true,
+      "description": "Identificador opaco del aliado de Reservas que presta el paquete"
+    },
     "ubicacion": {
       "type": "string"
     },
@@ -65,9 +81,27 @@
       "multiple": true,
       "allowedTypes": ["images"]
     },
+    "estado_revision": {
+      "type": "enumeration",
+      "enum": ["borrador", "en_revision", "aprobado", "observado"],
+      "default": "borrador",
+      "description": "Aprobación técnica, editorial y operativa del paquete."
+    },
+    "estado_precio": {
+      "type": "enumeration",
+      "enum": ["por_definir", "provisional", "confirmado"],
+      "default": "por_definir",
+      "description": "Un precio provisional nunca se sincroniza a Reservas ni se muestra como oferta."
+    },
+    "componentes_confirmados": {
+      "type": "boolean",
+      "default": false,
+      "description": "Confirma que alojamientos, experiencias, adicionales, cantidades y exclusiones están reconciliados."
+    },
     "activo": {
       "type": "boolean",
-      "default": true
+      "default": true,
+      "description": "Se mantiene inactivo automáticamente hasta aprobar composición y precio."
     },
     "destacado": {
       "type": "boolean",

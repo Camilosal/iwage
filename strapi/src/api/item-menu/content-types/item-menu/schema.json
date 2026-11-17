@@ -13,6 +13,10 @@
     "slug": { "type": "uid", "targetField": "nombre" },
     "descripcion": { "type": "text" },
     "historia": { "type": "text" },
+    "alergenos": {
+      "type": "text",
+      "description": "Declaración revisada de alérgenos, trazas y precauciones para este producto. Dejar vacío si falta confirmación."
+    },
     "tags": { "type": "json" },
     "precio": { "type": "string" },
     "destacado": { "type": "boolean", "default": false },

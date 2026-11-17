@@ -157,7 +157,8 @@
       "type": "json"
     },
     "paquetes_upsell": {
-      "type": "json"
+      "type": "json",
+      "description": "Formato heredado; solo se presenta con estado_revision=aprobado, estado_precio=confirmado y componentes_confirmados=true. Migrar a paquetes normalizados."
     },
     "anfitriones": {
       "type": "relation",

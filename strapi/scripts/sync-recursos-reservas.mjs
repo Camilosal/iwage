@@ -135,8 +135,8 @@ async function syncExperiencias() {
 async function syncPaquetes() {
   console.log('\n📗 iwage_naturaleza: paquetes');
   const items = await strapiGetAll(IWAGE_STRAPI, 'paquetes',
-    ['slug', 'titulo', 'precio_base', 'duracion_dias', 'activo'],
-    '&filters[activo][$eq]=true');
+    ['slug', 'titulo', 'precio_base', 'duracion_dias', 'activo', 'estado_revision', 'estado_precio', 'componentes_confirmados'],
+    '&filters[activo][$eq]=true&filters[estado_revision][$eq]=aprobado&filters[estado_precio][$eq]=confirmado&filters[componentes_confirmados][$eq]=true&filters[precio_base][$gt]=0');
 
   let count = 0;
   for (const pkg of items) {
@@ -176,8 +176,8 @@ async function syncPaquetes() {
 async function syncPropiedadesGestion() {
   console.log('\n📘 iwage_gestion: propiedades');
   const items = await strapiGetAll(IWAGE_STRAPI, 'propiedades-gestion',
-    ['slug', 'titulo', 'precio_noche', 'capacidad_huespedes', 'tipo_gestion', 'estado'],
-    '&filters[estado][$eq]=activa');
+    ['slug', 'titulo', 'precio_noche', 'capacidad_huespedes', 'tipo_gestion', 'estado', 'publicado', 'aliado_reservas_document_id'],
+    '&filters[estado][$eq]=activa&filters[publicado][$eq]=true');
 
   let count = 0;
   for (const prop of items) {
@@ -196,8 +196,11 @@ async function syncPropiedadesGestion() {
       duracion_minutos: 1440, // 1 noche
       tipo_disponibilidad: requierePago ? 'rango_fechas' : 'bajo_consulta',
       config_disponibilidad: null, // rango_fechas usa modelo abierto-salvo-bloqueo
-      url_publica: `https://iwage.co/gestion/propiedades/${prop.slug}`,
+      url_publica: `https://iwage.co/gestion/alojamientos/${prop.slug}`,
       metadata: { tipo_gestion: prop.tipo_gestion },
+      ...(prop.aliado_reservas_document_id
+        ? { aliado_reservas_document_id: prop.aliado_reservas_document_id }
+        : {}),
     });
     if (result) { count++; console.log(`  ✓ ${prop.titulo} (${result.action})`); }
   }
@@ -677,6 +680,23 @@ async function main() {
   console.log(`   cafe=${results.cafe_menu} meliponas=${results.meliponas_productos + results.meliponas_polinizacion} granja=${results.granja_visita + results.granja_productos}`);
   console.log(`   espacios_plus: svc=${results.espacios_servicios} modelos=${results.espacios_modelos} prod=${results.espacios_productos}`);
   console.log(`   complementos=${results.complementos}`);
+
+  // El cron horario existente también procesa mensajes de llegada pendientes.
+  // La app de Reservas comprueba su feature flag y hace el envío idempotente.
+  try {
+    const arrivalRes = await fetch(`${RESERVAS_API}/api/admin/alojamientos/llegadas`, {
+      method: 'POST',
+      headers: { 'X-Sync-Token': SYNC_TOKEN },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!arrivalRes.ok) throw new Error(`HTTP ${arrivalRes.status}`);
+    const arrival = await arrivalRes.json();
+    if (!arrival.data?.deshabilitado) {
+      console.log(`[alojamientos] Llegadas procesadas: ${arrival.data?.enviados || 0} enviadas, ${arrival.data?.fallidos || 0} pendientes de revisión.`);
+    }
+  } catch (err) {
+    console.warn(`[alojamientos] No se procesaron mensajes de llegada: ${err.message}`);
+  }
 }
 
 main().catch((err) => {

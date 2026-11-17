@@ -1,2 +1,13 @@
 import { factories } from '@strapi/strapi';
-export default factories.createCoreController('api::propiedad.propiedad');
+import { forcePublicPropertyForAnonymous } from '../../../utils/public-published';
+
+export default factories.createCoreController('api::propiedad.propiedad' as any, () => ({
+  async find(ctx: any) {
+    forcePublicPropertyForAnonymous(ctx);
+    return await super.find(ctx);
+  },
+  async findOne(ctx: any) {
+    forcePublicPropertyForAnonymous(ctx);
+    return await super.findOne(ctx);
+  },
+}));
