@@ -1,7 +1,8 @@
 FROM node:22-alpine
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+# Keep npm's download cache out of the final runtime image.
+RUN npm ci && npm cache clean --force
 COPY . .
 # Ensure upload folder exists (required by @strapi/provider-upload-local)
 RUN mkdir -p public/uploads
