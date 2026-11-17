@@ -103,6 +103,11 @@
       "type": "boolean",
       "default": false
     },
+    "es_demo": {
+      "type": "boolean",
+      "default": false,
+      "description": "Ficha sintética de desarrollo; nunca debe habilitar reservas ni presentarse como verificada en campo"
+    },
     "publicado": {
       "type": "boolean",
       "default": false
@@ -161,7 +166,8 @@
     "propiedad_tierras": {
       "type": "relation",
       "relation": "manyToOne",
-      "target": "api::propiedad.propiedad"
+      "target": "api::propiedad.propiedad",
+      "inversedBy": "propiedades_gestion"
     },
     "experiencias": {
       "type": "relation",

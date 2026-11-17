@@ -140,8 +140,6 @@ const CONTRATOS = {
   'src/lib/gestion.ts': [
     { ep: 'propiedades-gestion', poblar: ['galeria', 'imagen_principal'] },
     { ep: 'propiedades-gestion', poblar: ['galeria', 'imagen_principal'] },
-    { ep: 'activos-intenciones', poblar: [], motivo: 'lee aptitud e intención; el tipo relacionado no contiene media' },
-    { ep: 'activos-senales', poblar: ['evidencia'] },
     { ep: 'activos-paquetes', poblar: [], motivo: 'lee el paquete habilitado y su intención; la tarjeta no consume media' },
     { ep: 'activos-reglas', poblar: [], motivo: 'lee reglas estructuradas del alojamiento; el tipo no contiene media' },
     { ep: 'resenas', poblar: [], motivo: 'agrega resumen de expectativas e intenciones; el tipo no contiene media' },
@@ -315,7 +313,7 @@ test('las llamadas a Strapi del repo están clasificadas, ni una más ni una men
         'Una llamada nueva sin contrato es exactamente el C1 esperando a pasar.',
     );
   }
-  assert.equal(total, 57, `se esperaban 57 llamadas en todo src/ y hay ${total}`);
+  assert.equal(total, 55, `se esperaban 55 llamadas en todo src/ y hay ${total}`);
 });
 
 // ── 2. C1: lo que la fila consume está pedido ────────────────────────────────

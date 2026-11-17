@@ -32,6 +32,12 @@
     "nota_disponibilidad": { "type": "string" },
     "familia": { "type": "string" },
     "etiqueta_variacion": { "type": "string", "maxLength": 40 },
-    "eje_variacion": { "type": "string", "maxLength": 40 }
+    "eje_variacion": { "type": "string", "maxLength": 40 },
+    "proveedores": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::proveedor.proveedor",
+      "inversedBy": "items_menu"
+    }
   }
 }

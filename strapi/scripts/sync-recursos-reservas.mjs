@@ -176,11 +176,16 @@ async function syncPaquetes() {
 async function syncPropiedadesGestion() {
   console.log('\n📘 iwage_gestion: propiedades');
   const items = await strapiGetAll(IWAGE_STRAPI, 'propiedades-gestion',
-    ['slug', 'titulo', 'precio_noche', 'capacidad_huespedes', 'tipo_gestion', 'estado', 'publicado', 'aliado_reservas_document_id'],
+    ['slug', 'titulo', 'precio_noche', 'capacidad_huespedes', 'tipo_gestion', 'estado', 'publicado', 'es_demo', 'aliado_reservas_document_id'],
     '&filters[estado][$eq]=activa&filters[publicado][$eq]=true');
 
   let count = 0;
   for (const prop of items) {
+    if (prop.es_demo === true) {
+      const result = await syncRecurso({ origen: 'iwage_gestion', origen_slug: prop.slug, accion: 'retirar' });
+      if (result) console.log(`  ↷ ${prop.titulo} (DEMO; recurso retirado: ${result.action})`);
+      continue;
+    }
     // Solo las que tienen precio nocturno son reservables online
     const requierePago = !!prop.precio_noche;
     const result = await syncRecurso({

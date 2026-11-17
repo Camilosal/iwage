@@ -50,6 +50,12 @@
       "relation": "manyToMany",
       "target": "api::propiedad-gestion.propiedad-gestion",
       "inversedBy": "proveedores"
+    },
+    "items_menu": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::item-menu.item-menu",
+      "mappedBy": "proveedores"
     }
   }
 }

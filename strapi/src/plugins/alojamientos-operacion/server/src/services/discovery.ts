@@ -24,6 +24,7 @@ type PublicIntention = {
 
 type PublicPropertyDiscovery = {
   slug: string;
+  es_demo: boolean;
   intenciones: PublicIntention[];
   senales_certificadas: PublicSignal[];
 };
@@ -161,6 +162,7 @@ async function obtenerCoincidenciasPublicas(strapi: any, filters: { intencionSlu
 
     const item: PublicPropertyDiscovery = candidates.get(propertyId) || {
       slug: property.slug,
+      es_demo: property.es_demo === true || String(property.slug || '').startsWith('demo-'),
       intenciones: [],
       senales_certificadas: [],
     };
@@ -233,10 +235,10 @@ export async function obtenerDescubrimientoPublicoAlojamiento(strapi: any, prope
   if (!propertySlug || propertySlug.length > 120 || !/^[a-zA-Z0-9_-]+$/.test(propertySlug)) return null;
   const property = await strapi.db.query(PROPERTY_UID).findOne({
     where: { slug: propertySlug, publicado: true, estado: 'activa' },
-    select: ['id', 'slug'],
+    select: ['id', 'slug', 'es_demo'],
   });
   if (!property) return null;
   const matches = await obtenerCoincidenciasPublicas(strapi, { propiedadSlug: propertySlug });
   const match = matches.find((item) => item.slug === propertySlug);
-  return match || { slug: propertySlug, intenciones: [], senales_certificadas: [] };
+  return match || { slug: propertySlug, es_demo: property.es_demo === true || String(property.slug || '').startsWith('demo-'), intenciones: [], senales_certificadas: [] };
 }

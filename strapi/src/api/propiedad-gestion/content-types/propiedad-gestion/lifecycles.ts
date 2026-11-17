@@ -20,6 +20,7 @@ interface ResultData {
   tipo_gestion?: string;
   estado?: string;
   publicado?: boolean;
+  es_demo?: boolean;
   aliado_reservas_document_id?: string;
 }
 
@@ -43,7 +44,7 @@ async function syncToReservas(result: ResultData): Promise<void> {
   if (!result.slug || !result.titulo) return;
   // Solo sincronizar propiedades activas y publicadas; los demás cambios
   // pausan la proyección de reservas sin borrar su historial.
-  if (result.estado !== 'activa' || result.publicado !== true) {
+  if (result.es_demo === true || result.estado !== 'activa' || result.publicado !== true) {
     const { retirarDeReservas } = await import('../../../reservas-sync');
     await retirarDeReservas('iwage_gestion', result.slug);
     return;
