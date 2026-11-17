@@ -22,17 +22,6 @@ export const gestion: BrandConfig = {
     { label: 'Alojamientos', href: '/gestion/alojamientos' },
     { label: 'Experiencias', href: '/gestion/experiencias' },
     {
-      label: 'Huéspedes',
-      href: '/gestion/ayuda?rol=huesped',
-      children: [
-        { label: 'Cómo reservar y carrito', href: '/gestion/ayuda?tema=explorar-reservar' },
-        { label: 'Clasificaciones e intenciones', href: '/gestion/ayuda?tema=clasificaciones-senales' },
-        { label: 'Señales observables en propiedad', href: '/gestion/ayuda?tema=senales-propiedad' },
-        { label: 'Reglas de estadía y paquetes', href: '/gestion/ayuda?tema=reglas-paquetes' },
-        { label: 'Mi Cuenta y reseñas verificadas', href: '/gestion/ayuda?tema=mi-cuenta-cliente' },
-      ],
-    },
-    {
       label: 'Propietarios',
       href: '/gestion/propietarios',
       children: [
@@ -45,12 +34,28 @@ export const gestion: BrandConfig = {
     {
       label: 'Más',
       href: '/gestion/ayuda',
-      children: [
-        { label: 'Centro de Ayuda y Recursos', href: '/gestion/ayuda' },
-        { label: 'Políticas y Legal', href: '/gestion/ayuda?tema=politica-cancelaciones' },
-        { label: 'Bitácora', href: '/gestion/bitacora' },
-        { label: 'Nosotros', href: '/gestion/nosotros' },
-        { label: 'Contacto', href: '/gestion/contacto' },
+      groups: [
+        {
+          label: 'Planear una estancia',
+          items: [
+            { label: 'Ver todas las guías', href: '/gestion/ayuda?rol=huesped' },
+            { label: 'Cómo reservar y carrito', href: '/gestion/ayuda?tema=explorar-reservar' },
+            { label: 'Clasificaciones e intenciones', href: '/gestion/ayuda?tema=clasificaciones-senales' },
+            { label: 'Señales observables en propiedad', href: '/gestion/ayuda?tema=senales-propiedad' },
+            { label: 'Reglas de estadía y paquetes', href: '/gestion/ayuda?tema=reglas-paquetes' },
+            { label: 'Mi Cuenta y reseñas verificadas', href: '/gestion/ayuda?tema=mi-cuenta-cliente' },
+          ],
+        },
+        {
+          label: 'Iwagé Alojamientos',
+          items: [
+            { label: 'Centro de Ayuda y Recursos', href: '/gestion/ayuda' },
+            { label: 'Políticas y Legal', href: '/gestion/ayuda?tema=politica-cancelaciones' },
+            { label: 'Bitácora', href: '/gestion/bitacora' },
+            { label: 'Nosotros', href: '/gestion/nosotros' },
+            { label: 'Contacto', href: '/gestion/contacto' },
+          ],
+        },
       ],
     },
   ],

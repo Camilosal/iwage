@@ -17,12 +17,19 @@ export interface BrandFonts {
 export interface BrandNavItem {
   label: string;
   href: string;
-  /** Optional submenu items (max 5 top-level items enforced per brand) */
+  /** Optional flat submenu links for a compact dropdown. */
   children?: BrandNavItem[];
+  /** Labeled columns for mini mega menus. */
+  groups?: BrandNavGroup[];
   /** External link — opens in a new tab with rel=noopener */
   external?: boolean;
   /** Public availability state for submenu entries such as planned services. */
   estado?: 'disponible' | 'planificado';
+}
+
+export interface BrandNavGroup {
+  label: string;
+  items: BrandNavItem[];
 }
 
 export interface BrandSEO {
@@ -43,7 +50,7 @@ export interface BrandConfig {
   colors: BrandColors;
   /** Font families */
   fonts: BrandFonts;
-  /** Navigation links for this brand (max 5 top-level items) */
+  /** Navigation links for this brand (maximum 4 top-level items) */
   nav: BrandNavItem[];
   /** Default SEO metadata */
   seo: BrandSEO;

@@ -2,6 +2,7 @@
 import type { BrandConfig, BrandNavItem } from '@/config/brands/types';
 import EcosystemDropdown from '@/components/shared/EcosystemDropdown.astro';
 import Icon from '@/components/shared/Icon.astro';
+import BrandNavLink from './BrandNavLink.astro';
 
 interface Props {
   brand: BrandConfig;
@@ -26,15 +27,37 @@ function isActive(href: string): boolean {
   return [...new URLSearchParams(query)].every(([key, value]) => Astro.url.searchParams.get(key) === value);
 }
 
-function isItemActive(item: BrandConfig['nav'][number]): boolean {
-  return isActive(item.href) || Boolean(item.children?.some((child) => isActive(child.href)));
+function menuItems(item: BrandNavItem): BrandNavItem[] {
+  return [
+    ...(item.children ?? []),
+    ...(item.groups ?? []).flatMap((group) => group.items),
+  ];
+}
+
+function hasMenu(item: BrandNavItem): boolean {
+  return menuItems(item).length > 0;
+}
+
+function activeRouteLength(item: BrandNavItem): number {
+  const routeLength = (href: string) => (href.split(/[?#]/)[0] || '').replace(/\/+$/, '').length;
+  return Math.max(
+    isActive(item.href) ? routeLength(item.href) : 0,
+    ...menuItems(item).map(activeRouteLength),
+  );
+}
+
+function isItemActive(item: BrandNavItem): boolean {
+  return activeRouteLength(item) > 0;
 }
 
 function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
-  const activeChildren = item.children?.filter((candidate) => isActive(candidate.href)) ?? [];
-  const routeLength = (href: string) => (href.split(/[?#]/)[0] || '').replace(/\/+$/, '').length;
-  const mostSpecificRoute = Math.max(0, ...activeChildren.map((candidate) => routeLength(candidate.href)));
-  return isActive(child.href) && routeLength(child.href) === mostSpecificRoute;
+  const activeChildren = menuItems(item).map(activeRouteLength);
+  const mostSpecificRoute = Math.max(0, ...activeChildren);
+  return activeRouteLength(child) > 0 && activeRouteLength(child) === mostSpecificRoute;
+}
+
+function navId(...labels: string[]): string {
+  return `nav-${brand.slug}-${labels.join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 }
 ---
 
@@ -56,13 +79,13 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
     <!-- Desktop nav -->
     <div class="hidden lg:flex items-center gap-1">
       {brand.nav.map((item) =>
-        item.children ? (
+        hasMenu(item) ? (
           <div class="relative group/drop" data-nav-dropdown>
             <button
               type="button"
               data-nav-dropdown-trigger
               aria-expanded="false"
-              aria-controls={`desktop-nav-dropdown-${brand.slug}-${item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+              aria-controls={navId('desktop', item.label)}
               class:list={[
                 'flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-lg transition-colors',
                 isItemActive(item) ? 'text-brand bg-brand-muted/40' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30',
@@ -72,29 +95,35 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
               {item.label}
               <Icon name="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200 group-hover/drop:rotate-180" />
             </button>
-            <div id={`desktop-nav-dropdown-${brand.slug}-${item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`} data-nav-dropdown-panel class="absolute left-0 top-full mt-1 w-64 rounded-xl border border-border bg-surface shadow-lg opacity-0 invisible translate-y-1 transition-all duration-200 group-hover/drop:opacity-100 group-hover/drop:visible group-hover/drop:translate-y-0 group-focus-within/drop:opacity-100 group-focus-within/drop:visible group-focus-within/drop:translate-y-0 z-50">
-              <div class="p-2">
-                {item.children.map((child) => (
-                  <a
-                    href={child.href}
-                    target={child.external ? '_blank' : undefined}
-                    rel={child.external ? 'noopener noreferrer' : undefined}
-                    class:list={[
-                      'flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-lg transition-colors',
-                      isActiveChild(item, child) ? 'text-brand bg-brand-muted/40 font-medium' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30',
-                    ]}
-                  >
-                    <span>{child.label}</span>
-                    {child.estado && <span class:list={[
-                      'shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide',
-                      child.estado === 'disponible' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-                    ]}>{child.estado === 'disponible' ? 'Disponible' : 'Planificado'}</span>}
-                    {child.external && (
-                      <Icon name="external-link" class="w-3 h-3 opacity-50 shrink-0" />
-                    )}
-                  </a>
-                ))}
-              </div>
+            <div
+              id={navId('desktop', item.label)}
+              data-nav-dropdown-panel
+              class:list={[
+                'absolute top-full mt-1 rounded-xl border border-border bg-surface shadow-lg opacity-0 invisible translate-y-1 transition-all duration-200 group-hover/drop:opacity-100 group-hover/drop:visible group-hover/drop:translate-y-0 group-focus-within/drop:opacity-100 group-focus-within/drop:visible group-focus-within/drop:translate-y-0 z-50',
+                item.groups ? 'w-[min(90vw,42rem)]' : 'w-64',
+                item.groups && brand.nav.indexOf(item) >= brand.nav.length - 2 ? 'right-0' : 'left-0',
+              ]}
+            >
+              {item.groups ? (
+                <div class="grid grid-cols-2 gap-5 p-4">
+                  {item.groups.map((group) => (
+                    <section>
+                      <h3 class="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-text-muted">{group.label}</h3>
+                      <div class="space-y-1">
+                        {group.items.map((child) => (
+                          <BrandNavLink item={child} brandSlug={brand.slug} location="navbar_desktop" active={isActiveChild(item, child)} />
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              ) : (
+                <div class="p-2">
+                  {item.children?.map((child) => (
+                    <BrandNavLink item={child} brandSlug={brand.slug} location="navbar_desktop" active={isActiveChild(item, child)} />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -102,6 +131,11 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
             href={item.href}
             target={item.external ? '_blank' : undefined}
             rel={item.external ? 'noopener noreferrer' : undefined}
+            data-iwage-event="navegacion_click"
+            data-iwage-front={brand.slug}
+            data-iwage-location="navbar_desktop"
+            data-iwage-destination={item.href.split(/[?#]/)[0]}
+            data-iwage-label={item.label}
             class:list={[
               'flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-lg transition-colors',
               isItemActive(item) ? 'text-brand bg-brand-muted/40' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30',
@@ -251,7 +285,7 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
   <div id="mobile-menu" class="hidden lg:hidden border-t border-border bg-surface px-6 py-4">
     <div class="flex flex-col gap-1">
       {brand.nav.map((item) =>
-        item.children ? (
+        hasMenu(item) ? (
           <div class="mobile-submenu">
             <button
               type="button"
@@ -260,31 +294,30 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
                 isItemActive(item) ? 'text-brand bg-brand-muted/40' : 'text-text-secondary hover:text-brand',
               ]}
               aria-expanded="false"
+              aria-controls={navId('mobile', item.label)}
             >
               {item.label}
               <Icon name="chevron-down" class="w-4 h-4 transition-transform duration-200" />
             </button>
-            <div class="mobile-submenu-panel hidden pl-4 pb-2">
-              {item.children.map((child) => (
-                <a
-                  href={child.href}
-                  target={child.external ? '_blank' : undefined}
-                  rel={child.external ? 'noopener noreferrer' : undefined}
-                    class:list={[
-                      'flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-lg transition-colors',
-                      isActiveChild(item, child) ? 'text-brand bg-brand-muted/40 font-medium' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30',
-                    ]}
-                >
-                  <span>{child.label}</span>
-                    {child.estado && <span class:list={[
-                      'shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide',
-                      child.estado === 'disponible' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-                    ]}>{child.estado === 'disponible' ? 'Disponible' : 'Planificado'}</span>}
-                    {child.external && (
-                    <Icon name="external-link" class="w-3 h-3 opacity-50 shrink-0" />
-                  )}
-                </a>
-              ))}
+            <div id={navId('mobile', item.label)} class="mobile-submenu-panel hidden pl-4 pb-2">
+              {item.groups ? (
+                <div class="grid gap-4 py-2 sm:grid-cols-2">
+                  {item.groups.map((group) => (
+                    <section>
+                      <h3 class="mb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-text-muted">{group.label}</h3>
+                      <div class="space-y-1">
+                        {group.items.map((child) => (
+                          <BrandNavLink item={child} brandSlug={brand.slug} location="navbar_mobile" active={isActiveChild(item, child)} />
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              ) : (
+                item.children?.map((child) => (
+                  <BrandNavLink item={child} brandSlug={brand.slug} location="navbar_mobile" active={isActiveChild(item, child)} />
+                ))
+              )}
             </div>
           </div>
         ) : (
@@ -292,9 +325,14 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
             href={item.href}
             target={item.external ? '_blank' : undefined}
             rel={item.external ? 'noopener noreferrer' : undefined}
+            data-iwage-event="navegacion_click"
+            data-iwage-front={brand.slug}
+            data-iwage-location="navbar_mobile"
+            data-iwage-destination={item.href.split(/[?#]/)[0]}
+            data-iwage-label={item.label}
             class:list={[
               'flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors',
-              isActive(item.href) ? 'text-brand bg-brand-muted/40' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30',
+              isItemActive(item) ? 'text-brand bg-brand-muted/40' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30',
             ]}
           >
             <span>{item.label}</span>
@@ -322,13 +360,13 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
       <div class="pt-3 mt-2 border-t border-border/50">
         <p class="text-[10px] font-mono uppercase tracking-widest text-text-muted mb-2 px-3">Ecosistema Iwagé</p>
         <div class="grid grid-cols-1 gap-1">
-          <a href="/" class="flex items-center gap-2 px-3 py-1.5 text-sm text-text-secondary hover:text-brand rounded-lg hover:bg-brand-muted/30 transition-colors"><Icon name="globe" class="w-4 h-4" /> Hub</a>
-          <a href="/meliponas/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'meliponas' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="hexagon" class="w-4 h-4" /> Meliponario</a>
-          <a href="/cafe/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'cafe' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="coffee" class="w-4 h-4" /> Café</a>
-          <a href="/tierras/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'tierras' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="mountain" class="w-4 h-4" /> Tierras</a>
-          <a href="/naturaleza/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'naturaleza' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="leaf" class="w-4 h-4" /> Naturaleza</a>
-          <a href="/gestion/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'gestion' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="building-2" class="w-4 h-4" /> Alojamientos</a>
-          <a href="/granja/" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'granja' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="sprout" class="w-4 h-4" /> Granja</a>
+          <a href="/" data-iwage-event="navegacion_click" data-iwage-front={brand.slug} data-iwage-location="navbar_mobile_ecosystem" data-iwage-destination="/" data-iwage-label="Hub Iwagé" class="flex items-center gap-2 px-3 py-1.5 text-sm text-text-secondary hover:text-brand rounded-lg hover:bg-brand-muted/30 transition-colors"><Icon name="globe" class="w-4 h-4" /> Hub</a>
+          <a href="/meliponas/" data-iwage-event="navegacion_click" data-iwage-front={brand.slug} data-iwage-location="navbar_mobile_ecosystem" data-iwage-destination="/meliponas/" data-iwage-label="Meliponario" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'meliponas' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="hexagon" class="w-4 h-4" /> Meliponario</a>
+          <a href="/cafe/" data-iwage-event="navegacion_click" data-iwage-front={brand.slug} data-iwage-location="navbar_mobile_ecosystem" data-iwage-destination="/cafe/" data-iwage-label="Café" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'cafe' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="coffee" class="w-4 h-4" /> Café</a>
+          <a href="/tierras/" data-iwage-event="navegacion_click" data-iwage-front={brand.slug} data-iwage-location="navbar_mobile_ecosystem" data-iwage-destination="/tierras/" data-iwage-label="Tierras" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'tierras' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="mountain" class="w-4 h-4" /> Tierras</a>
+          <a href="/naturaleza/" data-iwage-event="navegacion_click" data-iwage-front={brand.slug} data-iwage-location="navbar_mobile_ecosystem" data-iwage-destination="/naturaleza/" data-iwage-label="Naturaleza" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'naturaleza' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="leaf" class="w-4 h-4" /> Naturaleza</a>
+          <a href="/gestion/" data-iwage-event="navegacion_click" data-iwage-front={brand.slug} data-iwage-location="navbar_mobile_ecosystem" data-iwage-destination="/gestion/" data-iwage-label="Alojamientos" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'gestion' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="building-2" class="w-4 h-4" /> Alojamientos</a>
+          <a href="/granja/" data-iwage-event="navegacion_click" data-iwage-front={brand.slug} data-iwage-location="navbar_mobile_ecosystem" data-iwage-destination="/granja/" data-iwage-label="Granja" class:list={['flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors', brand.slug === 'granja' ? 'text-brand bg-brand-muted/30' : 'text-text-secondary hover:text-brand hover:bg-brand-muted/30']}><Icon name="sprout" class="w-4 h-4" /> Granja</a>
         </div>
       </div>
       <!-- Portal Mi Cuenta (mobile) -->
@@ -414,19 +452,28 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
     });
   });
 
-  // Mobile submenu accordions
-  document.querySelectorAll('.mobile-submenu-btn').forEach((toggleBtn) => {
+  // Mobile submenu accordions (including nested groups)
+  const closeMobileSubmenu = (submenu: HTMLElement) => {
+    const trigger = submenu.querySelector<HTMLButtonElement>(':scope > .mobile-submenu-btn');
+    const panel = submenu.querySelector<HTMLElement>(':scope > .mobile-submenu-panel');
+    trigger?.setAttribute('aria-expanded', 'false');
+    trigger?.querySelector('svg')?.classList.remove('rotate-180');
+    panel?.classList.add('hidden');
+    panel?.querySelectorAll<HTMLElement>(':scope > .mobile-submenu').forEach(closeMobileSubmenu);
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('.mobile-submenu-btn').forEach((toggleBtn) => {
     toggleBtn.addEventListener('click', () => {
-      const panel = toggleBtn.nextElementSibling;
-      const isOpen = !panel?.classList.contains('hidden');
-      // Close all other panels
-      document.querySelectorAll('.mobile-submenu-panel').forEach((p) => p.classList.add('hidden'));
-      document.querySelectorAll('.mobile-submenu-btn').forEach((b) => {
-        b.setAttribute('aria-expanded', 'false');
-        b.querySelector('svg')?.classList.remove('rotate-180');
-      });
-      // Toggle current
-      if (!isOpen && panel) {
+      const submenu = toggleBtn.closest<HTMLElement>('.mobile-submenu');
+      const panel = toggleBtn.nextElementSibling as HTMLElement | null;
+      if (!submenu || !panel) return;
+      const isOpen = !panel.classList.contains('hidden');
+      const siblingSubmenus = Array.from(submenu.parentElement?.children ?? [])
+        .filter((element): element is HTMLElement => element instanceof HTMLElement && element !== submenu && element.classList.contains('mobile-submenu'));
+      siblingSubmenus.forEach(closeMobileSubmenu);
+      if (isOpen) {
+        closeMobileSubmenu(submenu);
+      } else {
         panel.classList.remove('hidden');
         toggleBtn.setAttribute('aria-expanded', 'true');
         toggleBtn.querySelector('svg')?.classList.add('rotate-180');
@@ -450,6 +497,8 @@ function isActiveChild(item: BrandNavItem, child: BrandNavItem): boolean {
       const details: Record<string, string> = {};
       if (link.dataset.iwageIntencion) details.intencion = link.dataset.iwageIntencion;
       if (link.dataset.iwagePropiedad) details.propiedad = link.dataset.iwagePropiedad;
+      if (link.dataset.iwageDestination) details.destino = link.dataset.iwageDestination;
+      if (link.dataset.iwageLabel) details.etiqueta = link.dataset.iwageLabel;
       registrarEventoIwage(
         link.dataset.iwageEvent ?? 'meliponario_cta',
         link.dataset.iwageFront ?? 'meliponario',

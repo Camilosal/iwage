@@ -21,12 +21,26 @@ export const tierras: BrandConfig = {
   nav: [
     {
       label: 'Comprar',
-      href: '/tierras/comprar',
-      children: [
-        { label: 'Guía de Compra', href: '/tierras/comprar' },
-        { label: 'Propiedades', href: '/tierras/propiedades' },
-        { label: 'Usos del Predio', href: '/tierras/perfiles' },
-        { label: 'Revisión VAP', href: '/tierras/protocolo-vap' },
+      href: '/tierras/propiedades',
+      groups: [
+        {
+          label: 'Explorar y decidir',
+          items: [
+            { label: 'Propiedades', href: '/tierras/propiedades' },
+            { label: 'Guía de Compra', href: '/tierras/comprar' },
+            { label: 'Usos del Predio', href: '/tierras/perfiles' },
+            { label: 'Revisión VAP', href: '/tierras/protocolo-vap' },
+          ],
+        },
+        {
+          label: 'Herramientas de compra',
+          items: [
+            { label: 'Centro de herramientas', href: '/tierras/lab' },
+            { label: 'Gastos de cierre', href: '/tierras/herramientas/calculadora-notarial' },
+            { label: 'Simulador de escenarios', href: '/tierras/herramientas/roi-calculator' },
+            { label: 'Autoevaluación VAP', href: '/tierras/herramientas/evaluacion-vap' },
+          ],
+        },
       ],
     },
     {
@@ -40,17 +54,7 @@ export const tierras: BrandConfig = {
     },
     { label: 'Territorio', href: '/tierras/territorio' },
     {
-      label: 'Herramientas',
-      href: '/tierras/lab',
-      children: [
-        { label: 'Centro de herramientas', href: '/tierras/lab' },
-        { label: 'Gastos de cierre', href: '/tierras/herramientas/calculadora-notarial' },
-        { label: 'Simulador de escenarios', href: '/tierras/herramientas/roi-calculator' },
-        { label: 'Autoevaluación VAP', href: '/tierras/herramientas/evaluacion-vap' },
-      ],
-    },
-    {
-      label: 'Recursos',
+      label: 'Más',
       href: '/tierras/bitacora',
       children: [
         { label: 'Bitácora', href: '/tierras/bitacora' },

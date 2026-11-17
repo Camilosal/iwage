@@ -38,16 +38,26 @@ export const naturaleza: BrandConfig = {
       ],
     },
     { label: 'Sé Anfitrión', href: '/naturaleza/se-anfitrion' },
-    { label: 'Impacto', href: '/naturaleza/impacto' },
     {
-      label: 'Recursos',
+      label: 'Más',
       href: '/naturaleza/bitacora',
-      children: [
-        { label: 'Nosotros', href: '/naturaleza/nosotros' },
-        { label: 'Bitácora', href: '/naturaleza/bitacora' },
-        { label: 'Ayuda', href: '/naturaleza/ayuda' },
-        { label: 'Políticas y Legal', href: '/naturaleza/ayuda?tema=politica-cancelaciones' },
-        { label: 'Contacto', href: '/naturaleza/contacto' },
+      groups: [
+        {
+          label: 'Territorio e impacto',
+          items: [
+            { label: 'Impacto', href: '/naturaleza/impacto' },
+            { label: 'Nosotros', href: '/naturaleza/nosotros' },
+            { label: 'Bitácora', href: '/naturaleza/bitacora' },
+          ],
+        },
+        {
+          label: 'Información',
+          items: [
+            { label: 'Ayuda', href: '/naturaleza/ayuda' },
+            { label: 'Políticas y Legal', href: '/naturaleza/ayuda?tema=politica-cancelaciones' },
+            { label: 'Contacto', href: '/naturaleza/contacto' },
+          ],
+        },
       ],
     },
   ],

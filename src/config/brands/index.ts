@@ -6,7 +6,7 @@ import { naturaleza } from './naturaleza';
 import { gestion } from './gestion';
 import { granja } from './granja';
 
-export type { BrandConfig, BrandColors, BrandFonts, BrandNavItem, BrandSEO } from './types';
+export type { BrandConfig, BrandColors, BrandFonts, BrandNavGroup, BrandNavItem, BrandSEO } from './types';
 
 /** All registered brands */
 export const brands: Record<string, BrandConfig> = {
@@ -17,6 +17,12 @@ export const brands: Record<string, BrandConfig> = {
   gestion,
   granja,
 };
+
+for (const brand of Object.values(brands)) {
+  if (brand.nav.length > 4) {
+    throw new Error(`La navegación principal de ${brand.name} supera el máximo de 4 opciones.`);
+  }
+}
 
 /** Ordered list for ecosystem hub display */
 export const brandList: BrandConfig[] = [

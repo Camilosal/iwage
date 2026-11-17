@@ -29,9 +29,9 @@ export const granja: BrandConfig = {
         { label: 'Subsistemas', href: '/granja/subsistemas' },
         { label: 'Proyectos', href: '/granja/proyectos' },
         { label: 'Experimentos', href: '/granja/experimentos' },
+        { label: 'Bitácora', href: '/granja/bitacora' },
       ],
     },
-    { label: 'Bitácora', href: '/granja/bitacora' },
     {
       label: 'Servicios',
       href: '/granja/servicios',

@@ -24,24 +24,28 @@ export const meliponas: BrandConfig = {
     { label: 'Proyectos', href: '/meliponas/proyectos' },
     { label: 'Polinización', href: '/meliponas/polinizacion' },
     {
-      label: 'Conocimiento',
-      href: '/meliponas/investigacion',
-      children: [
-        { label: 'I+D', href: '/meliponas/investigacion' },
-        { label: 'Experimentos', href: '/meliponas/investigacion/experimentos' },
-        { label: 'Bitácora', href: '/meliponas/bitacora' },
-      ],
-    },
-    {
       label: 'Más',
-      href: '/meliponas/tienda',
-      children: [
-        { label: 'Quiénes Somos', href: '/meliponas/nosotros' },
-        { label: 'Ayuda', href: '/meliponas/ayuda' },
-        { label: 'Políticas y Legal', href: '/meliponas/ayuda?tema=politica-cancelaciones' },
-        { label: 'Contacto', href: '/meliponas/contacto' },
-        { label: 'Modelador Técnico Financiero ↗', href: SIMULADOR_URL, external: true },
-        { label: 'Intranet de Planeación ↗', href: INTRANET_URL, external: true },
+      href: '/meliponas/nosotros',
+      groups: [
+        {
+          label: 'Conocimiento',
+          items: [
+            { label: 'I+D', href: '/meliponas/investigacion' },
+            { label: 'Experimentos', href: '/meliponas/investigacion/experimentos' },
+            { label: 'Bitácora', href: '/meliponas/bitacora' },
+          ],
+        },
+        {
+          label: 'Información y herramientas',
+          items: [
+            { label: 'Quiénes Somos', href: '/meliponas/nosotros' },
+            { label: 'Ayuda', href: '/meliponas/ayuda' },
+            { label: 'Políticas y Legal', href: '/meliponas/ayuda?tema=politica-cancelaciones' },
+            { label: 'Contacto', href: '/meliponas/contacto' },
+            { label: 'Modelador Técnico Financiero ↗', href: SIMULADOR_URL, external: true },
+            { label: 'Intranet de Planeación ↗', href: INTRANET_URL, external: true },
+          ],
+        },
       ],
     },
   ],

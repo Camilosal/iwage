@@ -1,5 +1,5 @@
 ---
-import type { BrandConfig } from '@/config/brands/types';
+import type { BrandConfig, BrandNavItem } from '@/config/brands/types';
 import { brandList } from '@/config/brands';
 import Icon from '@/components/shared/Icon.astro';
 import { getResumenBitacora, conteoDe } from '@/lib/bitacora';
@@ -14,8 +14,15 @@ const year = new Date().getFullYear();
 const resumen = await getResumenBitacora();
 
 // Separate nav into: primary links (top-level non-submenu) and submenu groups
-const primaryLinks = brand.nav.filter((item) => !item.children);
-const submenuGroups = brand.nav.filter((item) => item.children);
+const primaryLinks = brand.nav.filter((item) => !item.children && !item.groups);
+const submenuGroups = brand.nav.filter((item) => item.children || item.groups);
+type FooterNavEntry = BrandNavItem & { level?: number; heading?: boolean };
+const footerEntries = (group: BrandNavItem): FooterNavEntry[] => group.groups
+  ? group.groups.flatMap((section) => [
+      { label: section.label, href: '', heading: true },
+      ...section.items.map((item) => ({ ...item, level: 1 })),
+    ])
+  : (group.children ?? []).map((item) => ({ ...item, level: 0 }));
 ---
 
 <footer class="bg-dark-bg text-dark-text">
@@ -71,21 +78,28 @@ const submenuGroups = brand.nav.filter((item) => item.children);
             {group.label}
           </h4>
           <ul class="space-y-2">
-            {group.children!.map((child) => (
+            {footerEntries(group).map((child) => (
               <li>
-                <a
-                  href={child.href}
-                  target={child.external ? '_blank' : undefined}
-                  rel={child.external ? 'noopener noreferrer' : undefined}
-                  class="inline-flex items-center gap-2 text-sm text-dark-text/60 hover:text-accent transition-colors"
-                >
-                  {child.label}
-                  {child.estado && <span class:list={[
-                    'text-[9px] font-semibold uppercase tracking-wide',
-                    child.estado === 'disponible' ? 'text-emerald-300' : 'text-amber-300',
-                  ]}>{child.estado === 'disponible' ? 'Disponible' : 'Planificado'}</span>}
-                  {child.external && <span class="text-[10px] opacity-60">↗</span>}
-                </a>
+                {child.heading ? (
+                  <p class="pt-2 font-mono text-[10px] uppercase tracking-wider text-dark-text/40">{child.label}</p>
+                ) : (
+                  <a
+                    href={child.href}
+                    target={child.external ? '_blank' : undefined}
+                    rel={child.external ? 'noopener noreferrer' : undefined}
+                    class:list={[
+                      'inline-flex items-center gap-2 text-sm text-dark-text/60 hover:text-accent transition-colors',
+                      child.level === 1 ? 'ml-3 border-l border-dark-text/15 pl-3' : '',
+                    ]}
+                  >
+                    {child.label}
+                    {child.estado && <span class:list={[
+                      'text-[9px] font-semibold uppercase tracking-wide',
+                      child.estado === 'disponible' ? 'text-emerald-300' : 'text-amber-300',
+                    ]}>{child.estado === 'disponible' ? 'Disponible' : 'Planificado'}</span>}
+                    {child.external && <span class="text-[10px] opacity-60">↗</span>}
+                  </a>
+                )}
               </li>
             ))}
           </ul>

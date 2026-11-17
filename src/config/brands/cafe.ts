@@ -21,18 +21,28 @@ export const cafe: BrandConfig = {
   },
   nav: [
     { label: 'Menú', href: '/cafe/menu' },
-    { label: 'Recetas', href: '/cafe/recetas' },
     { label: 'Proveedores', href: '/cafe/proveedores' },
     { label: 'Visitantes', href: '/cafe/visitantes' },
     {
       label: 'Recursos',
       href: '/cafe/bitacora',
-      children: [
-        { label: 'Nosotros', href: '/cafe/nosotros' },
-        { label: 'Bitácora', href: '/cafe/bitacora' },
-        { label: 'Ayuda', href: '/cafe/ayuda' },
-        { label: 'Políticas y Legal', href: '/cafe/ayuda?tema=politica-cancelaciones' },
-        { label: 'Contacto', href: '/cafe/contacto' },
+      groups: [
+        {
+          label: 'Conoce y explora',
+          items: [
+            { label: 'Recetas', href: '/cafe/recetas' },
+            { label: 'Bitácora', href: '/cafe/bitacora' },
+          ],
+        },
+        {
+          label: 'Iwagé Café',
+          items: [
+            { label: 'Nosotros', href: '/cafe/nosotros' },
+            { label: 'Ayuda', href: '/cafe/ayuda' },
+            { label: 'Políticas y Legal', href: '/cafe/ayuda?tema=politica-cancelaciones' },
+            { label: 'Contacto', href: '/cafe/contacto' },
+          ],
+        },
       ],
     },
   ],
