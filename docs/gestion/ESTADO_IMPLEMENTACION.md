@@ -61,17 +61,17 @@ Actualizado: 2026-11-17.
 
 Las bases son nuevas y aisladas. No se restauró un respaldo y no contienen fichas reales de alojamientos. El staging no permite certificar que las relaciones con las cuentas reales de propietarios estén completas. El flujo del portal sí se comprobó con una cuenta y un activo sintéticos, que se eliminaron al finalizar.
 
-## Antes de activar en producción
+## Pendientes para el lanzamiento comercial
 
 1. Confirmar los activos piloto y completar fichas y evidencia desde Strapi.
-2. Revisar el catálogo público y cada relación con datos reales en staging.
+2. Cargar aptitudes y señales verificadas con evidencia real; revisar los resultados públicos después de completar esos registros. La búsqueda ya está desplegada, pero producción aún no tiene aptitudes ni mediciones.
 3. Resolver las decisiones D1–D7 del plan, en particular umbral de verificación, reglas de cancelación, paquetes/precios y vigencia.
 4. Crear tokens separados con permisos mínimos y valores de producción.
 5. Revisar y priorizar las vulnerabilidades de dependencias reportadas durante la compilación.
-6. Restaurar un backup de ambas aplicaciones y medios en staging, probar reserva completa y vuelta atrás.
-7. Completar las fases 2, 5, 6 y 7, y repetir la prueba de pago/portal antes de desplegar.
+6. Repetir la restauración conjunta en staging con una copia representativa de producción y comprobar la vuelta atrás.
+7. Completar las fases 2, 5, 6 y 7 y probar pagos y portal antes del lanzamiento comercial.
 
-No se modificó ni publicó ninguna base o servicio de producción.
+La búsqueda por intención se desplegó en producción el 2026-11-17 para revisión operativa controlada. No se cargaron aptitudes ni señales de demostración en producción; el lanzamiento comercial sigue pendiente del RNT vigente, evidencia real y validación con oferentes.
 
 ---
 
