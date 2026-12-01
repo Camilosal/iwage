@@ -7,19 +7,18 @@ import MapaOrganismo from '@/components/granja/MapaOrganismo.astro';
 import MapaEstructuraInvestigacion from '@/components/granja/MapaEstructuraInvestigacion.astro';
 import { getSubsistemas, getFlujosGranja } from '@/lib/granja-sistema';
 import { getProyectos } from '@/lib/granja-proyectos';
-import { getExperimentos, getAntecedentesParaDestino, urlPublicaExperimento } from '@/lib/granja-experimentos';
+import { getExperimentos, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import { getHeroBySlug } from '@/lib/heroes';
 import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [subsistemas, cartera, resultadoExperimentos, hero, flujos, antecedentesOrganismo] = await Promise.all([
+const [subsistemas, cartera, resultadoExperimentos, hero, flujos] = await Promise.all([
   getSubsistemas(),
   getProyectos(),
   getExperimentos({ pageSize: 100 }),
   getHeroBySlug('/granja/subsistemas'),
   getFlujosGranja(),
-  getAntecedentesParaDestino('/granja/#organismo'),
 ]);
 
 const proyectosPorSlug = new Map(cartera.data.map(p => [p.slug, p]));
@@ -159,7 +158,6 @@ const arbol = subsistemas.map(s => ({
           <div class="mt-6">
             <MapaOrganismo subsistemas={subsistemas} flujos={flujos} conteos={Object.fromEntries(conteosPorSubsistema)} />
           </div>
-          {antecedentesOrganismo.map(a => <p class="mt-4"><a class="underline text-brand" href={'/granja/documentacion/' + a.slug}>{a.titulo}</a></p>)}
         </section>
       )}
 

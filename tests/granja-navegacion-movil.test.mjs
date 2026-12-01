@@ -86,7 +86,7 @@ describe('navegación granja + sidebars móvil/PC', () => {
 
   it('separa las tarjetas explicativas de la galería de experimentos', () => {
     assert.ok(EXP_IDX.includes('guia-tarjetas'), 'las tarjetas explicativas perdieron su retícula propia');
-    assert.ok(EXP_IDX.includes('class="iwage-card-grid mt-8"'), 'la galería de experimentos no usa la grilla del sistema');
+    assert.ok(/class="iwage-card-grid auto-rows-fr"/.test(EXP_IDX), 'la galería de experimentos no usa la grilla del sistema');
   });
 
   it('al elegir filtro en móvil el drawer se cierra solo', () => {

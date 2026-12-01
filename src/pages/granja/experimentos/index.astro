@@ -46,6 +46,9 @@ const viasApoyo = [
   { titulo: 'Minga', descripcion: 'Tarea, fecha, cupos e inducción se confirman antes.', href: '/granja/contacto?tipo=voluntariado#formulario', cta: 'Compartir interés' },
   { titulo: 'Alianzas y recursos', descripcion: 'Financiación, equipos o conocimiento; sin compromiso hasta acordar condiciones.', href: '/granja/contacto?tipo=alianza#formulario', cta: 'Presentar propuesta' },
 ];
+const gruposPorProyecto = cartera.data
+  .map(proyecto => ({ proyecto, experimentos: visibles.filter(e => e.proyecto_experimental?.slug === proyecto.slug) }))
+  .filter(grupo => grupo.experimentos.length > 0);
 ---
 <BrandLayout brand="granja" title="Experimentos · Iwagé Granja" description="Experimentos de investigación aplicada de la Granja Iwagé.">
   <NavegacionInvestigacion activa="experimentos" ruta={[]} arbol={arbol}>
@@ -119,33 +122,49 @@ const viasApoyo = [
         </div>
       </details>
     </div>
-    {(resultado.fallo || cartera.fallo) ? <p role="status" class="mt-8">No fue posible cargar los experimentos en este momento.</p> : visibles.length === 0 ? <p role="status" class="mt-8">No hay experimentos publicados que coincidan con la búsqueda.</p> : <div class="iwage-card-grid mt-8">{visibles.map(exp => {
-      const proyectoPadre = exp.proyecto_experimental && proyectos.get(exp.proyecto_experimental.slug);
-      const subNombre = proyectoPadre?.subsistema_principal?.nombre;
-      const subsistemaInfo = subsistemasCMS.find(s => s.slug === proyectoPadre?.subsistema_principal?.slug);
-      const imagen = exp.imagen?.url ?? proyectoPadre?.imagen?.url ?? subsistemaInfo?.imagen?.url ?? '/images/hero-granja.webp';
-      const apoyoAbierto = costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null;
-      const hrefExperimento = urlPublicaExperimento(exp);
-      const hrefProyecto = exp.proyecto_experimental ? `/granja/proyectos/${exp.proyecto_experimental.slug}` : '/granja/proyectos';
-      const hrefSubsistema = proyectoPadre?.subsistema_principal?.slug ? `/granja/sistema/${proyectoPadre.subsistema_principal.slug}` : '/granja/subsistemas';
-      return <CatalogCardFrame
-        title={exp.titulo}
-        href={hrefExperimento}
-        image={imagen}
-        imageAlt={exp.imagen?.alt || exp.titulo}
-        icon="flask-conical"
-        eyebrow={subNombre || 'Experimento aplicado'}
-        status={`${exp.estado ? estadosProyecto[exp.estado] || exp.estado : 'Estado sin registrar'}${apoyoAbierto ? ' · Apoyo abierto' : ''}`}
-        summary={exp.extracto || exp.pregunta || 'La pregunta y el contexto se presentan en la ficha completa.'}
-        metadata={exp.proyecto_experimental?.titulo}
-        featured={exp.destacado}
-        relations={[
-          ...(exp.proyecto_experimental ? [{ label: `Proyecto · ${exp.proyecto_experimental.titulo}`, href: hrefProyecto }] : []),
-          ...(subNombre ? [{ label: subNombre, href: hrefSubsistema }] : []),
-        ]}
-        action="Abrir experimento"
-      />;
-    })}</div>}
+    {(resultado.fallo || cartera.fallo) ? <p role="status" class="mt-8">No fue posible cargar los experimentos en este momento.</p> : visibles.length === 0 ? <p role="status" class="mt-8">No hay experimentos publicados que coincidan con la búsqueda.</p> : <div class="mt-8 space-y-10">
+      {gruposPorProyecto.map(({ proyecto, experimentos: delProyecto }) => {
+        const sub = subsistemasCMS.find(s => s.slug === proyecto.subsistema_principal?.slug);
+        return (
+          <section aria-labelledby={`grupo-exp-${proyecto.slug}`}>
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+              <h3 id={`grupo-exp-${proyecto.slug}`} class="min-w-0 text-lg font-bold text-text-primary">
+                <span class="block truncate">{proyecto.titulo}</span>
+                <span class="mt-0.5 block text-xs font-semibold uppercase tracking-widest text-text-muted">{sub?.nombre || 'Sin subsistema'} · {delProyecto.length} {delProyecto.length === 1 ? 'experimento' : 'experimentos'}</span>
+              </h3>
+              <a href={`/granja/proyectos/${proyecto.slug}`} class="text-sm font-semibold text-brand hover:underline">Ver el proyecto →</a>
+            </div>
+            <div class="iwage-card-grid auto-rows-fr">{delProyecto.map(exp => {
+              const proyectoPadre = exp.proyecto_experimental && proyectos.get(exp.proyecto_experimental.slug);
+              const subNombre = proyectoPadre?.subsistema_principal?.nombre;
+              const subsistemaInfo = subsistemasCMS.find(s => s.slug === proyectoPadre?.subsistema_principal?.slug);
+              const imagen = exp.imagen?.url ?? proyectoPadre?.imagen?.url ?? subsistemaInfo?.imagen?.url ?? '/images/hero-granja.webp';
+              const apoyoAbierto = costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null;
+              const hrefExperimento = urlPublicaExperimento(exp);
+              const hrefProyecto = exp.proyecto_experimental ? `/granja/proyectos/${exp.proyecto_experimental.slug}` : '/granja/proyectos';
+              const hrefSubsistema = proyectoPadre?.subsistema_principal?.slug ? `/granja/sistema/${proyectoPadre.subsistema_principal.slug}` : '/granja/subsistemas';
+              return <CatalogCardFrame
+                title={exp.titulo}
+                href={hrefExperimento}
+                image={imagen}
+                imageAlt={exp.imagen?.alt || exp.titulo}
+                icon="flask-conical"
+                eyebrow={subNombre || 'Experimento aplicado'}
+                status={`${exp.estado ? estadosProyecto[exp.estado] || exp.estado : 'Estado sin registrar'}${apoyoAbierto ? ' · Apoyo abierto' : ''}`}
+                summary={exp.extracto || exp.pregunta || 'La pregunta y el contexto se presentan en la ficha completa.'}
+                metadata={exp.proyecto_experimental?.titulo}
+                featured={exp.destacado}
+                relations={[
+                  ...(exp.proyecto_experimental ? [{ label: `Proyecto · ${exp.proyecto_experimental.titulo}`, href: hrefProyecto }] : []),
+                  ...(subNombre ? [{ label: subNombre, href: hrefSubsistema }] : []),
+                ]}
+                action="Abrir experimento"
+              />;
+            })}</div>
+          </section>
+        );
+      })}
+    </div>}
     <p class="mt-10"><a class="underline text-brand" href="/granja/proyectos">Explorar proyectos experimentales</a></p>
   </main>
   </NavegacionInvestigacion>

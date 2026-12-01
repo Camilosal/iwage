@@ -8,13 +8,19 @@ import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
 import ModalFormasApoyo from '@/components/granja/ModalFormasApoyo.astro';
 import { getSubsistemas } from '@/lib/granja-sistema';
-import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
+import { esExperimentoDeCartera, destinoInicialReclasificado } from '@/lib/granja-experimentos-legado';
 const [{ data, fallo }, subsistemasInfo, resultadoExperimentos] = await Promise.all([getProyectos(), getSubsistemas(), getExperimentos({ pageSize: 100 })]);
 const proyecto = data.find(p => p.slug === Astro.params.slug);
 if (!proyecto) return new Response(fallo ? 'No fue posible cargar el proyecto.' : 'Proyecto no encontrado.', { status: fallo ? 503 : 404 });
 const lineas = [...(proyecto.lineas_investigacion || [])].sort((a, b) => a.orden - b.orden);
 const experimentos = resultadoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === proyecto.slug);
-const antecedentes = (proyecto.experimentos || []).filter(e => e.tipo_contenido !== 'experimento' && e.slug);
+const rutaActual = Astro.url.pathname.replace(/\/+$/, '');
+// Los antecedentes reclasificados cuyo destino canónico es esta misma página
+// serían enlaces legacy a la página actual: se omiten.
+const antecedentes = (proyecto.experimentos || [])
+  .filter(e => e.tipo_contenido !== 'experimento' && e.slug)
+  .map(a => ({ ...a, href: destinoInicialReclasificado(a.slug) ?? `/granja/documentacion/${a.slug}` }))
+  .filter(a => a.href.split('#')[0].replace(/\/+$/, '') !== rutaActual);
 const urlSegura = (url?: string) => !!url && (/^\/(?!\/)/.test(url) || /^https?:\/\//i.test(url));
 const enlacesDerivados = (proyecto.enlaces_derivados || []).filter(e => urlSegura(e.url));
 const subsistemaPrincipal = subsistemasInfo.find(s => s.slug === proyecto.subsistema_principal?.slug);
@@ -107,7 +113,7 @@ const indiceProyecto = [
     <section id="evidencias-proyecto" class="scroll-mt-28">
       <h2 class="text-2xl font-bold">Antecedentes, bitácoras y evidencias</h2>
       <ul class="list-disc pl-6 mt-3 space-y-2">
-        {antecedentes.map(a => <li><a class="text-brand underline" href={'/granja/documentacion/' + a.slug}>{a.titulo}</a> · antecedente documental</li>)}
+        {antecedentes.map(a => <li><a class="text-brand underline" href={a.href}>{a.titulo}</a> · antecedente documental</li>)}
         {proyecto.bitacoras_relacionadas?.map(b => <li><a class="text-brand underline" href={'/granja/bitacora/' + b.slug}>{b.titulo}</a></li>)}
         {proyecto.evidencias?.map(e => <li class="rounded-xl border border-border bg-surface-raised p-4">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">{e.codigo && <span class="font-mono font-semibold">{e.codigo}</span>}{e.tipo && <span>{e.tipo}</span>}{e.fecha && <time>{formatFecha(e.fecha)}</time>}</div>

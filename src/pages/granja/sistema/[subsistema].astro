@@ -5,7 +5,7 @@ import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
 import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
-import { getExperimentos, getAntecedentesParaDestino, formatFecha, urlPublicaExperimento } from '@/lib/granja-experimentos';
+import { getExperimentos, formatFecha, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import type { Experimento } from '@/lib/granja-experimentos';
 import { getSubsistemas } from '@/lib/granja-sistema';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
@@ -36,7 +36,6 @@ const proyectosPrincipales = new Set(proyectos.filter(p => p.subsistema_principa
 const resultadoCompletoExperimentos = await getExperimentos({ pageSize: 100 });
 const experiments = resultadoCompletoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental && proyectosPrincipales.has(e.proyecto_experimental.slug));
 const arbol = subsistemas.map(s => ({ nombre: s.nombre, href: s.href, proyectos: todosProyectos.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: resultadoCompletoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: urlPublicaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
-const antecedentes = await getAntecedentesParaDestino('/granja/sistema/' + slug);
 
 const linkedArticles = subsystem.bitacoras_relacionadas || [];
 const textoPlano = (texto: string) => texto.replace(/<[^>]*>/g, ' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim();
@@ -183,7 +182,7 @@ const indiceSubsistema = [
     )}
   </Section>
 
-  <Section id="documentacion-del-subsistema" class="!py-12"><h2 class="text-2xl font-bold">Documentación del subsistema</h2>{antecedentes.length || linkedArticles.length ? <ul class="mt-4 space-y-2">{antecedentes.map(a => <li><a class="underline text-brand" href={'/granja/documentacion/' + a.slug}>{a.titulo}</a></li>)}{linkedArticles.map(a => <li><a class="underline text-brand" href={'/granja/bitacora/' + a.slug}>{a.titulo}</a>{a.extracto && <p class="mt-1 text-sm text-text-secondary">{a.extracto}</p>}</li>)}</ul> : <p class="mt-3 text-sm text-text-muted">Aún no hay documentos ni bitácoras asociados desde el CMS.</p>}</Section>
+  <Section id="documentacion-del-subsistema" class="!py-12"><h2 class="text-2xl font-bold">Documentación del subsistema</h2>{linkedArticles.length ? <ul class="mt-4 space-y-2">{linkedArticles.map(a => <li><a class="underline text-brand" href={'/granja/bitacora/' + a.slug}>{a.titulo}</a>{a.extracto && <p class="mt-1 text-sm text-text-secondary">{a.extracto}</p>}</li>)}</ul> : <p class="mt-3 text-sm text-text-muted">Aún no hay bitácoras asociadas desde el CMS.</p>}</Section>
 
   <Section id="galeria-del-subsistema" class="!py-12">{subsystem.galeria.length > 0 ? <MediaGallery items={subsystem.galeria} title={`Galería de ${subsystem.nombre}`} columns={3} /> : <div><h2 class="text-2xl font-bold">Galería audiovisual</h2><p class="mt-3 text-sm text-text-muted">Aún no hay imágenes o videos asociados desde el CMS.</p></div>}</Section>
 

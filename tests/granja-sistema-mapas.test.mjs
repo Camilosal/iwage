@@ -18,9 +18,9 @@ test('los dos mapas viven aquí, con sus anclas históricas', () => {
   assert.match(pagina, /id="subsistemas"/);
 });
 
-test('los antecedentes del organismo siguen renderizándose', () => {
-  assert.match(pagina, /getAntecedentesParaDestino\('\/granja\/#organismo'\)/);
-  assert.match(pagina, /\/granja\/documentacion\//);
+test('el hub no renderiza antecedentes legacy que enlazan a la misma página', () => {
+  assert.doesNotMatch(pagina, /getAntecedentesParaDestino/);
+  assert.doesNotMatch(pagina, /\/granja\/documentacion\//);
 });
 
 test('los datos abiertos y su JSON-LD Dataset viajan con los mapas', () => {

@@ -1,16 +1,16 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
-import { getAntecedentesParaDestino, getExperimentos, urlPublicaExperimento } from '@/lib/granja-experimentos';
+import { getExperimentos, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import { getSubsistemas } from '@/lib/granja-sistema';
 import Hero from '@/components/Hero.astro';
+import Icon from '@/components/shared/Icon.astro';
 import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
-const [{ data: proyectos, fallo }, antecedentes, subsistemasInfo, ensayosCMS] = await Promise.all([
+const [{ data: proyectos, fallo }, subsistemasInfo, ensayosCMS] = await Promise.all([
   getProyectos(),
-  getAntecedentesParaDestino('/granja/proyectos'),
   getSubsistemas(),
   getExperimentos({ pageSize: 100 }),
 ]);
@@ -32,6 +32,30 @@ const arbol = subsistemasInfo.map(s => ({
     experimentos: ensayosCMS.data.filter(e => e.proyecto_experimental?.slug === p.slug && esExperimentoDeCartera(e)).map(e => ({ titulo: e.titulo, href: urlPublicaExperimento(e) || `/granja/experimentos/${e.slug}` })),
   })),
 }));
+const propsProyecto = (p: (typeof proyectos)[number]) => {
+  const cantidadExperimentos = ensayosCMS.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).length;
+  const cantidadLineas = p.lineas_investigacion?.length || 0;
+  const imagenSubsistema = subsistemasInfo.find(s => s.slug === p.subsistema_principal?.slug)?.imagen;
+  return {
+    imagen: p.imagen?.url ?? imagenSubsistema?.url ?? '/images/hero-granja.webp',
+    imagenAlt: p.imagen?.alt || imagenSubsistema?.alt || p.titulo,
+    eyebrow: `${p.codigo} · Fase ${p.fase}`,
+    status: estadosProyecto[p.estado],
+    summary: p.resumen || textoPlano(p.reto).slice(0, 240),
+    metadata: `${cantidadLineas} ${cantidadLineas === 1 ? 'línea' : 'líneas'} · ${cantidadExperimentos} ${cantidadExperimentos === 1 ? 'experimento' : 'experimentos'}`,
+    relations: [
+      ...(p.subsistema_principal ? [{ label: `Subsistema · ${p.subsistema_principal.nombre}`, href: `/granja/sistema/${p.subsistema_principal.slug}` }] : []),
+      ...(p.subsistemas_relacionados || []).map(s => ({ label: s.nombre, href: `/granja/sistema/${s.slug}` })),
+    ],
+  };
+};
+const proyectosSinSubsistema = visibles.filter(p => !p.subsistema_principal);
+const gruposPorSubsistema = [
+  ...subsistemasInfo
+    .map(sub => ({ sub: sub as (typeof subsistemasInfo)[number] | null, proyectos: visibles.filter(p => p.subsistema_principal?.slug === sub.slug) }))
+    .filter(grupo => grupo.proyectos.length > 0),
+  ...(proyectosSinSubsistema.length > 0 ? [{ sub: null, proyectos: proyectosSinSubsistema }] : []),
+];
 ---
 <BrandLayout brand="granja" title="Proyectos experimentales · Iwagé Granja" description="Cartera de investigación aplicada de la Granja Iwagé.">
   <NavegacionInvestigacion activa="proyectos" ruta={[]} arbol={arbol}>
@@ -63,30 +87,40 @@ const arbol = subsistemasInfo.map(s => ({
         ].map(([etiqueta, cantidad]) => <div><dt class="text-xs text-text-muted">{etiqueta}</dt><dd class="mt-1 text-xl font-bold text-text-primary">{cantidad}</dd></div>)}</dl>
       </div>
     </section>
-    {fallo ? <p role="status">No fue posible cargar los proyectos en este momento.</p> : visibles.length === 0 ? <p role="status">No hay proyectos que coincidan con la búsqueda.</p> : <div class="iwage-card-grid auto-rows-fr">{visibles.map(p => {
-      const cantidadExperimentos = ensayosCMS.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).length;
-      const cantidadLineas = p.lineas_investigacion?.length || 0;
-      const imagenSubsistema = subsistemasInfo.find(s => s.slug === p.subsistema_principal?.slug)?.imagen;
-      const imagen = p.imagen?.url ?? imagenSubsistema?.url ?? '/images/hero-granja.webp';
-      return <CatalogCardFrame
-        title={p.titulo}
-        href={`/granja/proyectos/${p.slug}`}
-        image={imagen}
-        imageAlt={p.imagen?.alt || imagenSubsistema?.alt || p.titulo}
-        icon="sprout"
-        eyebrow={`${p.codigo} · Fase ${p.fase}`}
-        status={estadosProyecto[p.estado]}
-        summary={p.resumen || textoPlano(p.reto).slice(0, 240)}
-        metadata={`${cantidadLineas} ${cantidadLineas === 1 ? 'línea' : 'líneas'} · ${cantidadExperimentos} ${cantidadExperimentos === 1 ? 'experimento' : 'experimentos'}`}
-        relations={[
-          ...(p.subsistema_principal ? [{ label: `Subsistema · ${p.subsistema_principal.nombre}`, href: `/granja/sistema/${p.subsistema_principal.slug}` }] : []),
-          ...(p.subsistemas_relacionados || []).map(s => ({ label: s.nombre, href: `/granja/sistema/${s.slug}` })),
-        ]}
-        action="Abrir proyecto"
-      />;
-    })}</div>}
+    {fallo ? <p role="status">No fue posible cargar los proyectos en este momento.</p> : visibles.length === 0 ? <p role="status">No hay proyectos que coincidan con la búsqueda.</p> : <div class="space-y-10">
+      {gruposPorSubsistema.map(grupo => (
+        <section aria-labelledby={`grupo-sub-${grupo.sub?.slug || 'sin-asignar'}`}>
+          {grupo.sub ? (
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+              <h3 id={`grupo-sub-${grupo.sub.slug}`} class="flex flex-wrap items-center gap-2 text-lg font-bold text-text-primary">
+                <Icon name={grupo.sub.icon} class="h-4 w-4 text-brand" /> {grupo.sub.nombre}
+                <span class="text-xs font-semibold uppercase tracking-widest text-text-muted">{grupo.proyectos.length} {grupo.proyectos.length === 1 ? 'proyecto' : 'proyectos'}</span>
+              </h3>
+              <a href={`/granja/sistema/${grupo.sub.slug}`} class="text-sm font-semibold text-brand hover:underline">Ver el subsistema →</a>
+            </div>
+          ) : (
+            <h3 id="grupo-sub-sin-asignar" class="mb-4 border-b border-border pb-2 text-lg font-bold text-text-primary">Sin subsistema asignado</h3>
+          )}
+          <div class="iwage-card-grid auto-rows-fr">{grupo.proyectos.map(p => {
+            const t = propsProyecto(p);
+            return <CatalogCardFrame
+              title={p.titulo}
+              href={`/granja/proyectos/${p.slug}`}
+              image={t.imagen}
+              imageAlt={t.imagenAlt}
+              icon="sprout"
+              eyebrow={t.eyebrow}
+              status={t.status}
+              summary={t.summary}
+              metadata={t.metadata}
+              relations={t.relations}
+              action="Abrir proyecto"
+            />;
+          })}</div>
+        </section>
+      ))}
+    </div>}
     <p class="mt-10"><a class="underline text-brand" href="/granja/experimentos">Ver índice de experimentos</a></p>
-    {antecedentes.length > 0 && <section class="mt-8"><h2 class="text-xl font-bold">Documentación del proyecto maestro</h2><ul class="mt-3">{antecedentes.map(a => <li><a class="underline text-brand" href={'/granja/documentacion/' + a.slug}>{a.titulo}</a></li>)}</ul></section>}
   </main>
   </NavegacionInvestigacion>
 </BrandLayout>
