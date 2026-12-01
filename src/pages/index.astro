@@ -16,6 +16,7 @@ import { cardPhotoStyle } from '@/lib/media';
 import { sitioPuedeIndexar } from '@/config/demo-mode';
 import { urlMarca } from '@/lib/brand-domains';
 import { ANALYTICS_PUBLIC_HOSTS, analyticsHostIsPublic } from '@/lib/analytics-host';
+import JourneyDoors from '@/components/shared/JourneyDoors.astro';
 
 const hero = await getHeroBySlug('/');
 const resumen = await getResumenBitacora();
@@ -23,6 +24,39 @@ const resumen = await getResumenBitacora();
 // Tarjeta de eventos: el taller vigente (si lo hay) + portadas de la bitácora.
 const hayTaller = tallerVigente();
 const portadas = resumen.recientes.filter((e) => e.imagen?.url).slice(0, 4);
+
+const puertasCorredor = [
+  {
+    titulo: 'Visitar el corredor',
+    descripcion: 'Recorridos por la granja, experiencias en la naturaleza y estadías en Ambalá.',
+    href: urlMarca('granja', '/granja/visitas'),
+    ilustracion: 'puerta-visitar' as const,
+    ctaTexto: 'Reservar una visita',
+    marcas: ['Granja', 'Naturaleza', 'Hospeda'],
+  },
+  {
+    titulo: 'Aprender',
+    descripcion: 'La bitácora del ecosistema y el laboratorio vivo de la granja, con evidencia y datos abiertos.',
+    href: urlMarca('granja', '/granja/subsistemas'),
+    ilustracion: 'puerta-aprender' as const,
+    ctaTexto: 'Ver el laboratorio',
+    marcas: ['Granja'],
+  },
+  {
+    titulo: 'Comprar y apoyar',
+    descripcion: 'Tiendas de marca: café, miel y productos de la granja; tierra en el corredor para invertir.',
+    href: urlMarca('granja', '/granja/tienda'),
+    ilustracion: 'puerta-apoyar' as const,
+    ctaTexto: 'Ver las tiendas',
+    marcas: ['Café', 'Meliponario', 'Granja', 'Tierras'],
+  },
+];
+
+const ordenViaje = ['naturaleza', 'granja', 'hospeda', 'cafe', 'meliponas', 'tierras'];
+const marcasOrdenadas = [
+  ...ordenViaje.map((slug) => brandList.find((b) => b.slug === slug)).filter(Boolean),
+  ...brandList.filter((b) => !ordenViaje.includes(b.slug)),
+];
 
 const title = 'Iwagé · Ecosistema de Desarrollo Rural · Tolima, Colombia';
 const description = 'Seis unidades de negocio independientes conectadas por Iwagé en Ambalá, Ibagué: café, granja, meliponario, tierras, naturaleza y Hospeda.';
@@ -128,12 +162,22 @@ const founderJsonLd = founderPersona();
 
     <!-- Brand cards -->
     <main class="flex-1 mx-auto max-w-7xl px-6 py-14">
-      <h2 class="text-center text-sm font-mono uppercase tracking-widest text-accent mb-10">
+      <JourneyDoors
+        id="puertas-corredor"
+        etiqueta="Empieza por aquí"
+        titulo="Tres puertas del corredor Ambalá"
+        puertas={puertasCorredor}
+      />
+
+      <h2 class="text-center text-sm font-mono uppercase tracking-widest text-accent mb-2">
         Unidades de negocio
       </h2>
+      <p class="mx-auto mb-10 max-w-2xl text-center text-sm text-text-secondary">
+        Experiencias, productos y territorio: cada línea nació de la anterior y se retroalimentan en el corredor.
+      </p>
       <div class="iwage-card-grid">
         <!-- Tarjetas de marca: fondo difuminado (.card-photo) como las del meliponario -->
-        {brandList.map((brand) => {
+        {marcasOrdenadas.map((brand) => {
           const fondo = cardPhotoStyle(`/images/linea-${brand.slug}.webp`);
           return (
             <a
@@ -156,6 +200,8 @@ const founderJsonLd = founderPersona();
       </div>
 
       <!-- Tarjetas de listado: Bitácoras y Eventos (diferentes de las puertas y de las marcas) -->
+      <h2 class="mt-14 text-center text-sm font-mono uppercase tracking-widest text-accent mb-1">Vida del corredor</h2>
+      <p class="mx-auto mb-6 max-w-2xl text-center text-sm text-text-secondary">Lo que se publica y lo que pasa en el territorio.</p>
       <div class="mt-6 grid gap-4 md:grid-cols-2">
         <!-- Bitácoras: lista de artículos publicados del ecosistema -->
         <div
@@ -230,100 +276,9 @@ const founderJsonLd = founderPersona();
           </a>
         </div>
       </div>
-
-      <!-- Cierre del hub: el ecosistema termina en una acción -->
-      <section class="mt-14 rounded-2xl border border-border bg-surface-sunken py-12 px-6 text-center">
-        <h2 class="text-2xl font-bold text-text-primary mb-3">Empieza por cualquiera de estas tres puertas</h2>
-        <p class="text-text-secondary mb-7">
-          Ver el sistema funcionando, invertir en el territorio o escribirnos con tu proyecto.
-        </p>
-        <div class="flex flex-wrap justify-center gap-3">
-          <a href={urlMarca('granja', '/granja/visitas')} class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-accent-light transition-all">
-            <Icon name="calendar-check" class="w-4 h-4" /> Visitar la granja
-          </a>
-          <a href={urlMarca('tierras', '/tierras/comprar')} class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">
-            <Icon name="arrow-right" class="w-4 h-4" /> Invertir en el corredor
-          </a>
-          <a href={urlMarca('meliponas', '/meliponas/contacto')} class="inline-flex items-center gap-2 text-text-muted text-sm font-medium hover:text-accent transition-colors">
-            <Icon name="message-circle" class="w-4 h-4" /> Escribirnos
-          </a>
-        </div>
-      </section>
     </main>
 
     <BannerApoyo variante="compacta" />
-
-    <!-- Cómo se conecta el ecosistema -->
-    <section class="border-t border-border bg-surface-raised/30 py-14 px-6">
-      <div class="mx-auto max-w-7xl">
-        <p class="text-center font-mono text-xs uppercase tracking-widest text-accent mb-2">Cómo se conecta el ecosistema</p>
-        <p class="text-center text-sm text-text-secondary mb-10 max-w-2xl mx-auto">Cada línea nació de la anterior: un ciclo que se retroalimenta en el territorio.</p>
-
-        <div class="iwage-card-grid">
-          {[
-            { slug: 'meliponas', label: 'Origen', detail: 'La miel necesitó un lugar' },
-            { slug: 'cafe', label: 'Refugio', detail: 'El café le dio ese lugar' },
-            { slug: 'naturaleza', label: 'Atracción', detail: 'Los visitantes llegaron por el café' },
-            { slug: 'hospeda', label: 'Permanencia', detail: 'Quisieron quedarse a vivir' },
-            { slug: 'tierras', label: 'Territorio', detail: 'Algunos compraron tierra' },
-            { slug: 'granja', label: 'Documentación', detail: 'El proceso se volvió su propia línea' },
-          ].map((paso, i) => {
-            const brand = brandList.find((b) => b.slug === paso.slug);
-            if (!brand) return null;
-            return (
-              <div class="relative group">
-                <a
-                  href={urlMarca(brand.slug)}
-                  class="flex items-start gap-4 p-5 rounded-2xl border border-border bg-surface-raised hover:border-brand/40 hover:shadow-md transition-all h-full"
-                >
-                  <div class="w-11 h-11 rounded-xl bg-brand-muted flex items-center justify-center text-brand shrink-0 group-hover:bg-brand group-hover:text-white transition-colors">
-                    <Icon name={brand.icon} class="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div class="flex items-center gap-2 mb-1">
-                      <h3 class="text-sm font-semibold text-text-primary group-hover:text-brand transition-colors">{brand.name}</h3>
-                      <span class="font-mono text-[9px] uppercase tracking-widest text-accent">{paso.label}</span>
-                    </div>
-                    <p class="text-xs text-text-secondary leading-relaxed">{paso.detail}</p>
-                  </div>
-                </a>
-                {i < 5 && (
-                  <Icon name="arrow-right" class="w-4 h-4 text-text-muted/50 absolute -right-2.5 top-1/2 -translate-y-1/2 hidden lg:block rotate-0" />
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-
-    <!-- El taller: Espacios Plus fabrica todo lo que Iwagé exhibe -->
-    <section class="border-t border-border bg-surface py-12 px-6">
-      <div class="mx-auto max-w-4xl">
-        <div class="flex flex-col sm:flex-row items-start gap-6 sm:items-center">
-          <div class="w-12 h-12 rounded-xl bg-brand-muted flex items-center justify-center text-brand shrink-0">
-            <Icon name="hammer" class="w-6 h-6" />
-          </div>
-          <div class="flex-1">
-            <p class="font-mono text-xs uppercase tracking-widest text-accent mb-1">Nuestro taller</p>
-            <h2 class="text-xl font-bold text-text-primary mb-2">Fabricado en Espacios Plus</h2>
-            <p class="text-sm text-text-secondary leading-relaxed">
-              Los alojamientos del corredor, las cajas tecnificadas para meliponas, el mobiliario del café,
-              los elementos de los experimentos de la granja y la estructura de los proyectos de naturaleza
-              salen del mismo taller de carpintería a medida en Ibagué.{' '}
-              <a
-                href="https://espaciosplus.com"
-                target="_blank"
-                rel="noopener"
-                class="font-medium text-brand hover:underline"
-              >
-                Conoce el taller →
-              </a>
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- Footer -->
     <footer class="border-t border-border py-12 px-6">
