@@ -23,7 +23,7 @@ export const granja: BrandConfig = {
   },
   nav: [
     {
-      label: 'Investigación',
+      label: 'Laboratorio',
       href: '/granja/subsistemas',
       children: [
         { label: 'Subsistemas', href: '/granja/subsistemas' },
@@ -33,7 +33,7 @@ export const granja: BrandConfig = {
       ],
     },
     {
-      label: 'Servicios',
+      label: 'Visitar',
       href: '/granja/servicios',
       children: [
         { label: 'Visitas guiadas', href: '/granja/visitas', estado: 'disponible' },
@@ -55,6 +55,7 @@ export const granja: BrandConfig = {
         { label: 'Ayuda', href: '/granja/ayuda' },
         { label: 'Políticas y Legal', href: '/granja/ayuda?tema=politica-cancelaciones' },
         { label: 'Contacto', href: '/granja/contacto' },
+        { label: 'BioCorral · software abierto', href: 'https://gallinero.iwage.co', external: true },
       ],
     },
   ],
