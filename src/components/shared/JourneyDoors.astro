@@ -1,0 +1,55 @@
+---
+import Ilustracion from './Ilustracion.astro';
+import Icon from './Icon.astro';
+import type { NombreIlustracion } from '@/lib/ilustraciones';
+
+export interface Puerta {
+  titulo: string;
+  descripcion: string;
+  href: string;
+  ilustracion: NombreIlustracion;
+  ctaTexto?: string;
+  marcas?: string[];
+}
+
+interface Props {
+  id: string;
+  etiqueta?: string;
+  titulo: string;
+  puertas: Puerta[];
+}
+
+const { id, etiqueta, titulo, puertas } = Astro.props;
+---
+
+<section aria-labelledby={id} class="px-4 py-10 sm:px-6 md:py-14">
+  <div class="mx-auto max-w-6xl">
+    <div class="text-center">
+      {etiqueta && <p class="font-mono text-[11px] uppercase tracking-widest text-accent">{etiqueta}</p>}
+      <h2 id={id} class="mt-1 text-2xl font-bold text-text-primary sm:text-3xl">{titulo}</h2>
+    </div>
+    <div class="mt-8 grid gap-4 md:grid-cols-3">
+      {puertas.map((p) => (
+        <a
+          href={p.href}
+          class="group flex flex-col rounded-2xl border border-border bg-surface-raised p-6 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          <Ilustracion nombre={p.ilustracion} class="h-20 w-full text-brand" decorativa={false} etiqueta={p.titulo} />
+          <h3 class="mt-4 text-lg font-semibold text-text-primary transition-colors group-hover:text-brand">{p.titulo}</h3>
+          <p class="mt-1.5 flex-1 text-sm leading-relaxed text-text-secondary">{p.descripcion}</p>
+          {p.marcas && p.marcas.length > 0 && (
+            <ul class="mt-3 flex flex-wrap gap-1.5" aria-label={`Marcas implicadas en ${p.titulo}`}>
+              {p.marcas.map((m) => (
+                <li class="rounded-full bg-brand-muted px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">{m}</li>
+              ))}
+            </ul>
+          )}
+          <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
+            {p.ctaTexto || 'Entrar'}
+            <Icon name="arrow-right" class="h-4 w-4 transition-transform group-hover:translate-x-1" />
+          </span>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
