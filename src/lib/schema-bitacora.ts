@@ -260,7 +260,7 @@ export function softwareElGallinero(): Record<string, unknown> {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     '@id': 'https://gallinero.iwage.co/#software',
-    name: 'El Gallinero',
+    name: 'BioCorral',
     url: 'https://gallinero.iwage.co',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web, PWA',
