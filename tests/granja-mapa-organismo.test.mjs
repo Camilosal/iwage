@@ -12,7 +12,8 @@
  *  3. Filtros por los 4 tipos de flujo + estado inicial Todo.
  *  4. El script se ancla por id fijo (los scripts Astro se empaquetan y
  *     document.currentScript no existe en el bundle).
- *  5. El home monta el mapa con datos del módulo (Strapi con respaldo).
+ *  5. El hub /granja/subsistemas monta el mapa con datos del módulo (Strapi
+ *     con respaldo). La home de granja ya no monta mapas: solo enlaza al hub.
  *
  * Correr: `npm test`.
  */
@@ -24,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAPA = readFileSync(join(RAIZ, 'src/components/granja/MapaOrganismo.astro'), 'utf8');
-const HOME = readFileSync(join(RAIZ, 'src/pages/granja/index.astro'), 'utf8');
+const HUB = readFileSync(join(RAIZ, 'src/pages/granja/subsistemas/index.astro'), 'utf8');
 
 describe('mapa del organismo', () => {
   it('los nodos son enlaces a fichas (funciona sin JS)', () => {
@@ -54,9 +55,9 @@ describe('mapa del organismo', () => {
     assert.ok(MAPA.includes('textLength'), 'sin tope, Agroecosistema/Bio-refinería se salen del rectángulo');
   });
 
-  it('el home monta el mapa con datos del módulo', () => {
-    assert.ok(HOME.includes('MapaOrganismo'), 'el home no importa el mapa');
-    assert.ok(HOME.includes('getFlujosGranja'), 'el home no pide los flujos');
-    assert.ok(HOME.includes('<MapaOrganismo subsistemas={subsistemas} flujos={flujos}'), 'el mapa no recibe datos del módulo');
+  it('el hub del sistema monta el mapa con datos del módulo', () => {
+    assert.ok(HUB.includes('MapaOrganismo'), 'el hub no importa el mapa');
+    assert.ok(HUB.includes('getFlujosGranja'), 'el hub no pide los flujos');
+    assert.ok(HUB.includes('<MapaOrganismo subsistemas={subsistemas} flujos={flujos}'), 'el mapa no recibe datos del módulo');
   });
 });

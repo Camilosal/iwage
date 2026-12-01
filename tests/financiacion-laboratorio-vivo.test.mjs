@@ -225,9 +225,13 @@ describe('visibilidad del apoyo (banners y marca)', () => {
     }
   });
 
-  it('el home de granja y el inicio del hub montan el banner', () => {
+  it('el home de granja cierra con puerta de apoyo y el inicio del hub conserva el banner', () => {
     const home = lee('src/pages/granja/index.astro');
-    assert.ok(home.includes('<BannerApoyo variante="combinada" />') || (home.includes('<BannerApoyo variante="taller" />') && home.includes('<BannerApoyo variante="compacta" />')), 'faltan las entradas de taller y apoyo en el home');
+    // Rediseño de las tres puertas: la home ya no monta BannerApoyo; el apoyo
+    // es una puerta del cierre que lleva a los experimentos.
+    assert.ok(!home.includes('<BannerApoyo'), 'el home de granja sigue montando el banner');
+    assert.ok(home.includes('Apoyar el laboratorio'), 'falta la puerta de apoyo en el cierre del home');
+    assert.ok(home.includes('href="/granja/experimentos"'), 'la puerta de apoyo no lleva a los experimentos');
     assert.ok(!home.includes('<BannerTaller'), 'el banner del taller sigue separado sobre el hero');
     assert.ok(lee('src/pages/index.astro').includes('<BannerApoyo variante="compacta" />'), 'falta el banner en el inicio del hub');
   });

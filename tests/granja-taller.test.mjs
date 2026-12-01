@@ -3,7 +3,8 @@
  *
  * Primer servicio derivado de un experimento validado (meliponario-iwage).
  * Contrato:
- *  1. El banner del home solo vive hasta el fin del taller (2026-11-22).
+ *  1. La card de taller del home (VisitBlock) solo vive hasta el fin del
+ *     taller (2026-11-22); el banner compartido conserva su expiración.
  *  2. La página del taller trae CTA doble: WhatsApp + formulario.
  *  3. El programa cita los módulos reales de la bitácora (1 y 2).
  *  4. Precio $60.000 y cupo 15 en un solo lugar (src/lib/taller-meliponicultura.ts).
@@ -64,9 +65,15 @@ describe('taller de meliponicultura', () => {
     assert.ok(srv.includes('precioFormateado'), 'servicios no muestra el precio centralizado');
   });
 
-  it('el banner del home muere solo (SSR + cliente)', () => {
+  it('el taller del home muere solo (SSR) y el banner compartido conserva su expiración', () => {
     const home = lee('src/pages/granja/index.astro');
-    assert.ok(home.includes('<BannerApoyo variante="combinada"') || home.includes('<BannerApoyo variante="taller"'), 'el home no monta la franja');
+    // Con el rediseño de las tres puertas el banner del home pasó a ser la
+    // card de taller del VisitBlock, condicionada a tallerVigente() en SSR.
+    assert.ok(home.includes('<VisitBlock'), 'el home no monta el bloque de visita');
+    assert.ok(home.includes('tallerActivo'), 'la card del taller no se condiciona a vigencia');
+    assert.ok(home.includes('const tallerActivo = tallerVigente()'), 'el home no filtra el taller por fecha en el servidor');
+    assert.ok(home.includes('TALLER.nombreCorto') && home.includes('enlaceWhatsApp()'), 'la card no usa los datos centralizados ni el WhatsApp');
+    assert.ok(!home.includes('<BannerApoyo'), 'el home sigue montando el banner viejo');
     const banner = lee('src/components/granja/BannerApoyo.astro');
     assert.ok(banner.includes("variante === 'combinada'"), 'la franja no trae la mitad del taller');
     assert.ok(banner.includes('data-expira'), 'el banner no trae fecha de muerte en el HTML');

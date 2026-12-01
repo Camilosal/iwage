@@ -33,10 +33,13 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u;
 
 describe('audiovisual granja + iconos', () => {
   it('la tarjeta de bitácora pinta la imagen de Strapi o icono de respaldo', () => {
-    assert.ok(BITACORA_IDX.includes('mediaSrc(post.imagen'), 'la tarjeta no usa la imagen poblada por el lib');
-    assert.ok(BITACORA_IDX.includes('aspect-[16/10]'), 'falta el marco 16/10 de la tapa');
-    assert.ok(BITACORA_IDX.includes('Icon name="image"'), 'sin foto debe ir icono, no hueco');
-    assert.ok(BITACORA_IDX.includes('loading="lazy"'), 'la tapa debe cargar diferida');
+    // La tarjeta vive en el componente compartido BitacoraCard.astro.
+    const CARD = lee('src/components/BitacoraCard.astro');
+    assert.ok(BITACORA_IDX.includes('<BitacoraCard'), 'el índice no monta la tarjeta compartida');
+    assert.ok(CARD.includes('mediaSrc(image'), 'la tarjeta no usa la imagen poblada por el lib');
+    assert.ok(CARD.includes('iwage-catalog-card__media'), 'falta el marco de la tapa');
+    assert.ok(CARD.includes('<svg'), 'sin foto debe ir icono, no hueco');
+    assert.ok(CARD.includes('loading="lazy"'), 'la tapa debe cargar diferida');
   });
 
   it('el video adjunto se reproduce en la ficha, no solo se descarga', () => {
@@ -50,14 +53,24 @@ describe('audiovisual granja + iconos', () => {
     for (const [nombre, fuente] of [['home', HOME], ['nosotros', NOSOTROS], ['bitácora', BITACORA_IDX], ['experimentos', EXP_IDX], ['ficha', EXP_FICHA]]) {
       assert.ok(!EMOJI.test(fuente), `emoji en ${nombre}`);
     }
-    assert.ok(HOME.includes('name="leaf"') && HOME.includes('name="sprout"') && HOME.includes('name="coffee"'), 'faltan iconos del ecosistema en el home');
+    // La franja de ecosistema salió de la home con el rediseño de las tres puertas;
+    // los iconos del ecosistema viven en la navegación global y el home usa Lucide del sitio.
+    const NAVBAR = lee('src/components/Navbar.astro');
+    assert.ok(NAVBAR.includes('name="leaf"') && NAVBAR.includes('name="sprout"') && NAVBAR.includes('name="coffee"'), 'faltan iconos del ecosistema en la navegación');
+    assert.ok(HOME.includes('name="shopping-basket"') && HOME.includes('name="heart-handshake"'), 'el home no usa iconos Lucide del sitio');
   });
 
-  it('destacado con estrella del sitio, no con ★ de texto', () => {
-    for (const [nombre, fuente] of [['bitácora', BITACORA_IDX], ['experimentos', EXP_IDX], ['ficha', EXP_CABECERA]]) {
+  it('destacado con marca del sitio, no con ★ de texto', () => {
+    // Las tarjetas marcan destacado con la insignia del componente compartido;
+    // la cabecera de la ficha conserva el Icon star del sitio.
+    const CARD = lee('src/components/BitacoraCard.astro');
+    const FRAME = lee('src/components/shared/CatalogCardFrame.astro');
+    for (const [nombre, fuente] of [['bitácora', CARD], ['experimentos', FRAME], ['ficha', EXP_CABECERA]]) {
       assert.ok(!fuente.includes('★'), `★ de texto en ${nombre}`);
-      assert.ok(fuente.includes('name="star"'), `falta Icon star en ${nombre}`);
     }
+    assert.ok(CARD.includes('Destacado') && FRAME.includes('Destacado'), 'las tarjetas no marcan destacado con la insignia del sitio');
+    assert.ok(EXP_CABECERA.includes('name="star"'), 'falta Icon star en la cabecera de la ficha');
+    assert.ok(BITACORA_IDX.includes('featured={post.destacado}') && EXP_IDX.includes('featured={exp.destacado}'), 'los índices no pasan el destacado a la tarjeta');
     assert.ok(EXP_FICHA.includes('destacado={exp.destacado}'), 'la ficha debe pasar el estado destacado a la cabecera compartida');
   });
 
@@ -75,13 +88,13 @@ describe('audiovisual granja + iconos', () => {
 
   it('el artículo de bitácora abre con su portada', () => {
     const ficha = lee('src/pages/granja/bitacora/[slug].astro');
-    assert.ok(ficha.includes('<figure'), 'la ficha no tiene figura de portada');
-    assert.ok(ficha.includes('article.imagen?.url'), 'la portada no sale del campo poblado');
+    assert.ok(ficha.includes('<Hero'), 'la ficha no abre con el hero del sitio');
+    assert.ok(ficha.includes('imagen={article.imagen?.url'), 'la portada no sale del campo poblado');
   });
 
   it('documentación de soporte: tres por fila con vista previa de imagen', () => {
     const soporte = EXP_FICHA.slice(EXP_FICHA.indexOf('Documentación de soporte'));
-    assert.ok(soporte.includes('lg:grid-cols-4'), 'el soporte no va a cuatro por fila en escritorio');
+    assert.ok(soporte.includes('iwage-card-grid'), 'el soporte no usa la grilla del sistema');
     assert.ok(soporte.includes('bit.imagen?.url'), 'la tarjeta de soporte no usa la imagen del artículo');
     assert.ok(soporte.includes('aspect-[16/10]'), 'falta el marco 16/10 de la vista previa');
     assert.ok(soporte.includes('loading="lazy"'), 'la vista previa debe cargar diferida');
@@ -95,7 +108,10 @@ describe('audiovisual granja + iconos', () => {
   it('el catálogo de experimentos va a tres por fila y las otras retículas se mantienen', () => {
     assert.ok(EXP_IDX.includes('lg:grid-cols-3'), 'experimentos debe ir a tres por fila');
     assert.ok(BITACORA_IDX.includes('xl:grid-cols-4'), 'bitácora no va a cuatro por fila');
-    assert.ok(HOME.includes('xl:grid-cols-4'), 'el home no va a cuatro por fila');
+    // La home delega su retícula de evidencia en el componente compartido del patrón.
+    const EVIDENCE = lee('src/components/shared/EvidenceGrid.astro');
+    assert.ok(HOME.includes('<EvidenceGrid'), 'el home no monta la retícula de evidencia compartida');
+    assert.ok(EVIDENCE.includes('iwage-card-grid'), 'la retícula de evidencia no usa la grilla del sistema');
   });
 
   it('la subida audiovisual está habilitada por esquema', () => {

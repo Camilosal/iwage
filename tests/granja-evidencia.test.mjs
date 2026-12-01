@@ -20,6 +20,9 @@ const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const INDICE = readFileSync(join(RAIZ, 'src/pages/granja/experimentos/index.astro'), 'utf8');
 const ARTICULO = readFileSync(join(RAIZ, 'src/pages/granja/bitacora/[slug].astro'), 'utf8');
 const HOME = readFileSync(join(RAIZ, 'src/pages/granja/index.astro'), 'utf8');
+const HUB = readFileSync(join(RAIZ, 'src/pages/granja/subsistemas/index.astro'), 'utf8');
+const NOSOTROS = readFileSync(join(RAIZ, 'src/pages/granja/nosotros/index.astro'), 'utf8');
+const STORY = readFileSync(join(RAIZ, 'src/components/shared/StoryStrip.astro'), 'utf8');
 const LIBEXP = readFileSync(join(RAIZ, 'src/lib/granja-experimentos.ts'), 'utf8');
 const EXP_JS = readFileSync(join(RAIZ, 'src/lib/experimento-filters.ts'), 'utf8');
 const LIBMODAL = readFileSync(join(RAIZ, 'src/lib/modal-guia.ts'), 'utf8');
@@ -54,11 +57,11 @@ describe('evidencia del laboratorio vivo', () => {
     for (const etiqueta of ['Cómo leer una ficha', 'Qué significan los estados', 'Cómo apoyar']) assert.ok(INDICE.includes(etiqueta));
   });
 
-  it('el home ofrece guías accesibles del sistema y el laboratorio', () => {
-    assert.ok(HOME.includes('id="modal-que-es"'), 'falta el modal qué es granja autosustentable');
-    assert.ok(HOME.includes('id="modal-laboratorio"'), 'falta el modal laboratorio vivo');
-    assert.ok(HOME.includes('data-modal-open'), 'las tarjetas del home no abren modales');
-    assert.ok(HOME.includes('modal-guia'), 'el home no cablea los modales compartidos');
+  it('el home destila la filosofía en notas nativas y el destilado vive en nosotros', () => {
+    assert.ok(HOME.includes('<StoryStrip'), 'el home no monta la franja de historia con las notas');
+    assert.ok(HOME.includes("termino: 'Organismo'") && HOME.includes("termino: 'Laboratorio vivo'"), 'las notas del home no cubren los términos de los viejos modales');
+    assert.ok(STORY.includes('<details') && STORY.includes('<summary'), 'las notas no usan controles nativos accesibles');
+    assert.ok(NOSOTROS.includes('Granja autosustentable') && NOSOTROS.includes('laboratorio vivo'), 'el destilado de los modales no vive en /granja/nosotros');
     assert.ok(LIBMODAL.includes('showModal'), 'el módulo compartido no abre <dialog> nativo');
   });
 
@@ -102,11 +105,12 @@ describe('stats honestos del home (H 2026-10-08)', () => {
     assert.ok(MAPA.includes('typeof w.swetrix.track'), 'el tracking debe blindarse si no hay tracker');
   });
 
-  it('datos abiertos listos pero sin prometer (F5-A3 en espera)', () => {
-    assert.ok(HOME.includes("public', 'datos'"), 'el cableado debe leer public/datos');
-    assert.ok(HOME.includes('archivosDatos.length > 0'), 'sección y Dataset solo con CSV reales');
-    assert.ok(HOME.includes("'@type': 'Dataset'"), 'falta el JSON-LD Dataset condicional');
-    assert.ok(!HOME.includes('Datos abiertos en bitácora'), 'nada de "datos abiertos" sin archivos');
+  it('datos abiertos listos pero sin prometer (F5-A3, ahora en el hub del sistema)', () => {
+    assert.ok(HUB.includes("public', 'datos'"), 'el cableado debe leer public/datos');
+    assert.ok(HUB.includes('archivosDatos.length > 0'), 'sección y Dataset solo con CSV reales');
+    assert.ok(HUB.includes("'@type': 'Dataset'"), 'falta el JSON-LD Dataset condicional');
+    assert.ok(!HUB.includes('Datos abiertos en bitácora'), 'nada de "datos abiertos" sin archivos');
+    assert.ok(!HOME.includes("'@type': 'Dataset'"), 'el Dataset no se duplica en la home');
   });
 
   it('los stats se calculan después de obtener proyectos y experimentos', () => {

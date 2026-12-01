@@ -74,14 +74,19 @@ describe('navegación granja + sidebars móvil/PC', () => {
     assert.ok(NAV_RESEARCH.includes('Mostrar navegación') && NAV_RESEARCH.includes('Ocultar navegación'), 'el control debe indicar cómo abrir y cerrar el árbol');
   });
 
-  it('las listas de experimentos y subsistemas usan tres columnas en escritorio', () => {
-    assert.ok(EXP_IDX.includes('md:grid-cols-2 lg:grid-cols-3'), 'el catálogo de experimentos debe usar tres columnas');
-    assert.ok(SUBS_FICHA.includes('grid gap-4 sm:grid-cols-2 lg:grid-cols-3'), 'la relación de experimentos del subsistema debe usar tres columnas');
-    assert.ok(PROY_FICHA.includes('grid gap-3 sm:grid-cols-2 lg:grid-cols-3'), 'la relación por línea debe usar tres columnas');
+  it('las listas de experimentos y subsistemas usan la grilla del sistema (tres columnas en escritorio)', () => {
+    // Las retículas locales (md:grid-cols-2 lg:grid-cols-3) se unificaron en la
+    // clase global iwage-card-grid, que pasa a 3 columnas en escritorio.
+    const CSS = lee('src/styles/global.css');
+    assert.ok(CSS.includes('.iwage-card-grid') && CSS.includes('repeat(3, minmax(0, 1fr))'), 'la grilla del sistema no define tres columnas');
+    assert.ok(EXP_IDX.includes('iwage-card-grid'), 'el catálogo de experimentos debe usar la grilla del sistema');
+    assert.ok(SUBS_FICHA.includes('iwage-card-grid'), 'la relación de experimentos del subsistema debe usar la grilla del sistema');
+    assert.ok(PROY_FICHA.includes('iwage-card-grid'), 'la relación por línea debe usar la grilla del sistema');
   });
 
   it('separa las tarjetas explicativas de la galería de experimentos', () => {
-    assert.ok(EXP_IDX.includes('class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3"'));
+    assert.ok(EXP_IDX.includes('guia-tarjetas'), 'las tarjetas explicativas perdieron su retícula propia');
+    assert.ok(EXP_IDX.includes('class="iwage-card-grid mt-8"'), 'la galería de experimentos no usa la grilla del sistema');
   });
 
   it('al elegir filtro en móvil el drawer se cierra solo', () => {

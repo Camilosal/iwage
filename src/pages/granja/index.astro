@@ -1,41 +1,27 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
-import Section from '@/components/Section.astro';
-import SectionHeader from '@/components/SectionHeader.astro';
-import ScrollReveal from '@/components/ScrollReveal.astro';
-import StatGrid from '@/components/StatGrid.astro';
 import Hero from '@/components/Hero.astro';
+import JourneyDoors from '@/components/shared/JourneyDoors.astro';
+import StoryStrip from '@/components/shared/StoryStrip.astro';
+import EvidenceGrid from '@/components/shared/EvidenceGrid.astro';
+import VisitBlock from '@/components/shared/VisitBlock.astro';
+import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getExperimentos, getAntecedentesParaDestino, formatFecha, estaValidado, urlPublicaExperimento, ESTADO_EXPERIMENTO, SUBSISTEMA_META } from '@/lib/granja-experimentos';
-import { getSubsistemas, getFlujosGranja } from '@/lib/granja-sistema';
+import { getExperimentos, formatFecha, urlPublicaExperimento, SUBSISTEMA_META } from '@/lib/granja-experimentos';
 import { getBitacoraByMarca } from '@/lib/bitacora';
-import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import MapaOrganismo from '@/components/granja/MapaOrganismo.astro';
-import MapaEstructuraInvestigacion from '@/components/granja/MapaEstructuraInvestigacion.astro';
 import { getBrand } from '@/config/brands';
 import { getHeroBySlug } from '@/lib/heroes';
-import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
-import BannerApoyo from '@/components/granja/BannerApoyo.astro';
-import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
 import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
 import { softwareElGallinero } from '@/lib/schema-bitacora';
+import { TALLER, precioFormateado, tallerVigente, enlaceWhatsApp } from '@/lib/taller-meliponicultura';
 
 const brand = getBrand('granja')!;
 const hero = await getHeroBySlug('/granja');
 
-
-
-// Los subsistemas publicados en Strapi alimentan los mapas de conexiones y estructura.
-const subsistemas = await getSubsistemas();
-const antecedentesOrganismo = await getAntecedentesParaDestino('/granja/#organismo');
-
-// Preview de experimentos: los destacados, con un fallback al resto si hay menos de cuatro.
-const [{ data: experimentos }, resultadoExperimentos, flujos, resultadoProyectos] = await Promise.all([
+const [{ data: experimentos }, resultadoExperimentos, resultadoProyectos] = await Promise.all([
   getExperimentos({ pageSize: 4, destacado: true }),
   getExperimentos({ pageSize: 100 }),
-  getFlujosGranja(),
   getProyectos(),
 ]);
 const proyectos = resultadoProyectos.data;
@@ -43,42 +29,11 @@ const proyectosPorSlug = new Map(proyectos.map(p => [p.slug, p]));
 const fechaProyecto = (proyecto: typeof proyectos[number]) => Date.parse((proyecto as any).updatedAt || (proyecto as any).createdAt || '') || 0;
 const proyectosRecientes = [...proyectos].sort((a, b) => fechaProyecto(b) - fechaProyecto(a) || a.codigo.localeCompare(b.codigo, 'es')).slice(0, 3);
 const todos = resultadoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental && proyectosPorSlug.has(e.proyecto_experimental.slug));
-const experimentosHome = [...new Map([...experimentos, ...todos].filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental && proyectosPorSlug.has(e.proyecto_experimental.slug)).map(e => [e.slug, e])).values()].slice(0, 4);
-// Conteos reales por subsistema para el mapa de flujos, derivados del proyecto padre.
-const experimentosPorSubsistema = new Map<string, number>();
-for (const exp of todos) {
-  const sub = exp.proyecto_experimental && proyectosPorSlug.get(exp.proyecto_experimental.slug)?.subsistema_principal?.slug;
-  if (!sub) continue;
-  experimentosPorSubsistema.set(sub, (experimentosPorSubsistema.get(sub) || 0) + 1);
-}
-
-// F5-A3 / H 2026-10-08 ("dejarlo listo, no lo tenemos aún"): cableado de datos
-// abiertos. Basta con soltar CSV en public/datos/ del repo y desplegar (los
-// estáticos se hornean en la imagen; el contenedor nuevo arranca con caché
-// limpia): la sección de descargas y el JSON-LD Dataset aparecen solos.
-// Sin archivos no se promete nada.
-const dirDatos = join(process.cwd(), 'public', 'datos');
-const archivosDatos = existsSync(dirDatos)
-  ? readdirSync(dirDatos).filter((f) => f.toLowerCase().endsWith('.csv')).sort()
-  : [];
-const datasetLd = archivosDatos.length > 0 ? {
-  '@context': 'https://schema.org',
-  '@type': 'Dataset',
-  name: 'Mediciones abiertas · Granja Autosustentable Iwagé',
-  description: 'Series de sensores del gemelo digital de la granja (Ambalá, Ibagué): agua, energía, cultivo y bio-refinería.',
-  url: 'https://granja.iwage.co/granja/',
-  license: 'https://creativecommons.org/licenses/by/4.0/',
-  distribution: archivosDatos.map((f) => ({
-    '@type': 'DataDownload',
-    encodingFormat: 'text/csv',
-    contentUrl: `https://granja.iwage.co/datos/${f}`,
-  })),
-} : null;
+const experimentosHome = [...new Map([...experimentos, ...todos].filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental && proyectosPorSlug.has(e.proyecto_experimental.slug)).map(e => [e.slug, e])).values()].slice(0, 3);
 
 const elGallineroLd = softwareElGallinero();
 
 // Stats honestos (H 2026-10-08): solo conteos calculados en vivo desde Strapi.
-// Sin respaldo medido no se afirma nada: si una fuente falla, su tarjeta marca "—".
 const { total: totalBitacora, fallo: falloBitacora } = await getBitacoraByMarca('granja', { pageSize: 1 });
 const conteoDisponible = !resultadoExperimentos.fallo && !resultadoProyectos.fallo;
 const fmt = (n: number) => (n >= 0 ? String(n) : '—');
@@ -88,442 +43,157 @@ const stats = [
   { value: conteoDisponible ? fmt(todos.filter(e => e.estado === 'en-campo').length) : '—', label: 'Experimentos en campo' },
   { value: conteoDisponible ? fmt(todos.filter(e => e.estado === 'concluido').length) : '—', label: 'Experimentos concluidos' },
 ];
+
+const puertas = [
+  {
+    titulo: 'Visitar',
+    descripcion: 'Recorridos guiados por el predio y talleres presenciales en Ambalá.',
+    href: '/granja/visitas',
+    ilustracion: 'puerta-visitar' as const,
+    ctaTexto: 'Reservar una visita',
+  },
+  {
+    titulo: 'Aprender',
+    descripcion: 'El laboratorio vivo: el organismo completo, sus proyectos, experimentos y datos abiertos.',
+    href: '/granja/subsistemas',
+    ilustracion: 'puerta-aprender' as const,
+    ctaTexto: 'Ver el laboratorio',
+  },
+  {
+    titulo: 'Apoyar y comprar',
+    descripcion: 'Productos de la granja en la tienda y formas de sostener la investigación.',
+    href: '/granja/tienda',
+    ilustracion: 'puerta-apoyar' as const,
+    ctaTexto: 'Ir a la tienda',
+  },
+];
+
+const pasosHistoria = [
+  { titulo: 'Necesidad real', texto: 'Un problema concreto del territorio, no una idea abstracta.', ilustracion: 'historia-necesidad' as const },
+  { titulo: 'Experimento', texto: 'Se prueba en campo y se mide con sensores antes de afirmarse.', ilustracion: 'historia-experimento' as const },
+  { titulo: 'Evidencia publicada', texto: 'Origen, hipótesis, proceso y resultado — bueno o malo — en la bitácora.', ilustracion: 'historia-evidencia' as const },
+  { titulo: 'Servicio o lección', texto: 'Si funciona, se vuelve servicio; si no, publicamos la lección.', ilustracion: 'historia-servicio' as const },
+];
+
+const notas = [
+  { termino: 'Organismo', definicion: 'Seis subsistemas conectados: lo que se interviene en uno se siente en los demás.' },
+  { termino: 'Laboratorio vivo', definicion: 'La granja documenta su propia construcción en público, con la obra en curso y transparencia radical.' },
+];
+
+const tarjetas = [
+  ...proyectosRecientes.map((p) => ({
+    tipo: 'proyecto' as const,
+    titulo: p.titulo,
+    href: `/granja/proyectos/${p.slug}`,
+    imagen: p.imagen?.url || '/images/hero-granja.webp',
+    imagenAlt: p.imagen?.alt || p.titulo,
+    eyebrow: `Proyecto · ${p.codigo} · Fase ${p.fase}`,
+    estado: estadosProyecto[p.estado] || p.estado,
+    resumen: p.resumen || p.reto,
+  })),
+  ...experimentosHome.map((e) => {
+    const sub = e.subsistema ? SUBSISTEMA_META[e.subsistema] : null;
+    return {
+      tipo: 'experimento' as const,
+      titulo: e.titulo,
+      href: urlPublicaExperimento(e) || `/granja/experimentos/${e.slug}`,
+      imagen: e.imagen?.url ?? null,
+      imagenAlt: e.imagen?.alt || e.titulo,
+      icono: 'flask-conical',
+      eyebrow: `Experimento · ${sub?.label || 'Laboratorio vivo'}`,
+      estado: (e.estado && estadosProyecto[e.estado]) || 'Estado por definir',
+      resumen: e.extracto,
+      metadata: formatFecha(e.fecha),
+    };
+  }),
+];
+
+const PRECIO_VISITA = 45000;
+const CUPO_MAXIMO = 10;
+const precioVisitaTexto = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(PRECIO_VISITA);
+const incluyeVisita = [
+  'Recorrido guiado de ~2 horas por todos los subsistemas',
+  'Cata de miel de abejas nativas Angelita',
+  'Acceso al panel del gemelo digital en tiempo real',
+  'Refrigerio con productos de la granja',
+];
+const tallerActivo = tallerVigente();
 ---
 
 <BrandLayout brand="granja" title={brand.seo.defaultTitle} description={brand.seo.defaultDescription}>
-  {datasetLd && (
-    <script type="application/ld+json" set:html={JSON.stringify(datasetLd)} />
-  )}
   <script type="application/ld+json" set:html={JSON.stringify(elGallineroLd)} />
-  <!-- Hero -->
+
   <Hero
-    titulo={hero?.titulo || 'Construimos una granja regenerativa en público'}
-    subtitulo={hero?.subtitulo || 'Un laboratorio vivo en Ambalá, Ibagué: probamos apicultura, agroforestería, compostaje, gestión del agua y energía; publicamos resultados y aprendizajes.'}
+    titulo={hero?.titulo || 'Una granja regenerativa que se construye en público'}
+    subtitulo={hero?.subtitulo || 'Un laboratorio vivo en Ambalá, Ibagué: probamos, medimos y publicamos cada resultado. Ven a recorrerlo, míralo por dentro o llévate algo del sistema.'}
     imagen={hero?.imagen || '/images/hero-granja.webp'}
     cta_primario_texto="Reservar una visita"
     cta_primario_url="/granja/visitas"
-    cta_secundario_texto="Conocer los servicios"
-    cta_secundario_url="/granja/servicios"
-    label="Granja regenerativa · Ambalá, Ibagué"
+    cta_secundario_texto="Ver el laboratorio"
+    cta_secundario_url="/granja/subsistemas"
   />
 
-  <section aria-labelledby="bienvenida-investigacion" class="px-4 py-8 sm:px-6 md:py-10">
-    <div class="mx-auto max-w-7xl rounded-2xl border border-border bg-surface-raised p-5 sm:p-7">
-      <div><p class="text-xs font-semibold uppercase tracking-widest text-brand">Qué encontrarás aquí</p><h2 id="bienvenida-investigacion" class="mt-2 text-xl font-bold text-text-primary sm:text-2xl">Una granja abierta para aprender y participar</h2><p class="mt-2 max-w-3xl text-sm leading-relaxed text-text-secondary">Conoce cómo funciona el organismo, sigue los proyectos y experimentos con su evidencia, o visita el predio en Ambalá.</p></div>
-    </div>
-  </section>
+  <JourneyDoors
+    id="tres-puertas"
+    etiqueta="Empieza por aquí"
+    titulo="Tres formas de entrar a la granja"
+    puertas={puertas}
+  />
 
-  {/* El mapa abre el recorrido y sigue dependiendo del CMS como fuente del sistema. */}
-  {subsistemas.length > 0 && (
-    <Section id="organismo" width="full" class="!py-10 md:!py-14">
-      <ScrollReveal>
-        <SectionHeader
-          label="El organismo"
-          title="Así se conectan los sistemas de la granja"
-          subtitle="Explora cómo circulan el agua, los nutrientes, la energía y los datos. Selecciona una conexión para ver qué recibe cada subsistema y qué entrega."
-          align="center"
-        />
-      </ScrollReveal>
-      <MapaOrganismo subsistemas={subsistemas} flujos={flujos} conteos={Object.fromEntries(experimentosPorSubsistema)} />
-      {antecedentesOrganismo.map(a => <p class="mt-4"><a class="underline text-brand" href={'/granja/documentacion/' + a.slug}>{a.titulo}</a></p>)}
-    </Section>
-  )}
+  <StoryStrip
+    id="como-trabajamos"
+    etiqueta="Cómo trabajamos"
+    titulo="De la necesidad a la evidencia"
+    pasos={pasosHistoria}
+    notas={notas}
+  />
 
-  {/* La estructura muestra el paso desde cada subsistema hasta sus ensayos. */}
-  {subsistemas.length > 0 && (
-    <Section id="subsistemas" width="full" class="!py-10 md:!py-14">
-      <ScrollReveal>
-        <SectionHeader
-          label="Estructura de investigación"
-          title="Del subsistema al experimento"
-          subtitle="Cada subsistema organiza proyectos; sus líneas agrupan preguntas y los experimentos registran pruebas concretas. Abre el detalle de un proyecto para recorrer sus ramas y entrar a las fichas."
-          align="center"
-        />
-      </ScrollReveal>
-      <MapaEstructuraInvestigacion
-        subsistemas={subsistemas}
-        proyectos={proyectos}
-        experimentos={todos}
-        fallo={resultadoProyectos.fallo || resultadoExperimentos.fallo}
-      />
-    </Section>
-  )}
-  <!-- Evidencia resumida, con el criterio visible en el mismo bloque. -->
-  <Section bg="sunken" class="!py-10 md:!py-12">
-    <ScrollReveal>
-      <StatGrid stats={stats} animateCountUp />
-      <p role="note" class="mx-auto mt-6 max-w-3xl text-center text-xs leading-relaxed text-text-muted">
-        Los proyectos reúnen preguntas de investigación; los experimentos se cuentan por su estado de ejecución.
+  <EvidenceGrid
+    id="laboratorio"
+    etiqueta="Lo último del laboratorio"
+    titulo="Proyectos y experimentos en curso"
+    stats={stats}
+    nota="Los proyectos reúnen preguntas de investigación; los experimentos se cuentan por su estado de ejecución."
+    tarjetas={tarjetas}
+    verTodoHref="/granja/subsistemas"
+    verTodoTexto="Ver todo el laboratorio"
+  />
+
+  <VisitBlock
+    id="visitar"
+    etiqueta="Ven al territorio"
+    titulo="Visitar la granja"
+    incluye={incluyeVisita}
+    paraQuien="Apta para familias, colegios y proyectos que quieran replicar el modelo."
+    duracion="~2 horas"
+    cupo={CUPO_MAXIMO}
+    precioTexto={precioVisitaTexto}
+    hrefReservar="/granja/visitas"
+    taller={tallerActivo
+      ? { nombre: TALLER.nombreCorto, detalle: `${TALLER.dias} · ${precioFormateado} · cupo ${TALLER.cupo}`, href: enlaceWhatsApp() }
+      : null}
+  />
+
+  <section aria-labelledby="apoyar-cierre" class="bg-brand-muted px-4 py-12 sm:px-6">
+    <div class="mx-auto max-w-5xl text-center">
+      <h2 id="apoyar-cierre" class="text-2xl font-bold text-dark-text md:text-3xl">Llévate algo o sostén el proyecto</h2>
+      <div class="mt-6 grid gap-4 sm:grid-cols-2">
+        <a href="/granja/tienda" class="group rounded-2xl border border-dark-text/10 bg-surface-raised p-6 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+          <Icon name="shopping-basket" class="h-5 w-5 text-brand" />
+          <h3 class="mt-3 text-base font-semibold text-text-primary">Comprar en la tienda</h3>
+          <p class="mt-1 text-sm text-text-secondary">Productos del sistema: miel de Angelita, cosechas y herramientas documentadas.</p>
+        </a>
+        <a href="/granja/experimentos" class="group rounded-2xl border border-dark-text/10 bg-surface-raised p-6 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+          <Icon name="heart-handshake" class="h-5 w-5 text-brand" />
+          <h3 class="mt-3 text-base font-semibold text-text-primary">Apoyar el laboratorio</h3>
+          <p class="mt-1 text-sm text-text-secondary">Se financia la pregunta, nunca el resultado. Elige un experimento y súmate.</p>
+        </a>
+      </div>
+      <p class="mt-6 text-xs leading-relaxed text-dark-text/70">
+        La granja es parte del ecosistema Iwagé en el corredor Ambalá: sus experimentos retroalimentan las visitas de Naturaleza y los insumos de Café.
       </p>
-    </ScrollReveal>
-  </Section>
-
-  <!-- Rutas breves para seguir leyendo; el mapa ya cubre el acceso al sistema. -->
-  <section class="bg-surface px-4 py-8 md:px-6" aria-labelledby="rutas-granja">
-    <div class="mx-auto max-w-6xl">
-      <div class="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p class="font-mono text-[11px] uppercase tracking-widest text-accent">Sigue explorando</p>
-          <h2 id="rutas-granja" class="mt-1 text-xl font-bold text-text-primary">Pruebas, aprendizajes y notas de campo</h2>
-        </div>
-        <a href="/granja/tienda" class="text-sm font-semibold text-brand underline-offset-4 hover:underline">Visitar la tienda →</a>
-      </div>
-      <div class="grid gap-3 sm:grid-cols-3">
-        <a href="/granja/experimentos" class="group flex min-h-20 items-center gap-3 rounded-xl border border-border bg-surface-raised p-4 transition-[border-color,box-shadow] duration-200 hover:border-brand/40 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-          <Icon name="flask-conical" class="h-5 w-5 shrink-0 text-brand" />
-          <span class="min-w-0 flex-1"><strong class="block text-sm text-text-primary">Ver experimentos</strong><span class="text-xs text-text-secondary">Preguntas y resultados de campo.</span></span>
-          <Icon name="arrow-right" class="h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-1" />
-        </a>
-        <a href="/granja/bitacora" class="group flex min-h-20 items-center gap-3 rounded-xl border border-border bg-surface-raised p-4 transition-[border-color,box-shadow] duration-200 hover:border-brand/40 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-          <Icon name="book-open" class="h-5 w-5 shrink-0 text-brand" />
-          <span class="min-w-0 flex-1"><strong class="block text-sm text-text-primary">Leer la bitácora</strong><span class="text-xs text-text-secondary">Observaciones y documentación.</span></span>
-          <Icon name="arrow-right" class="h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-1" />
-        </a>
-        <a href="/granja/bitacora#suscripcion" class="group flex min-h-20 items-center gap-3 rounded-xl border border-border bg-surface-raised p-4 transition-[border-color,box-shadow] duration-200 hover:border-brand/40 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-          <Icon name="mail" class="h-5 w-5 shrink-0 text-brand" />
-          <span class="min-w-0 flex-1"><strong class="block text-sm text-text-primary">Recibir aprendizajes</strong><span class="text-xs text-text-secondary">Avances y lecciones por correo.</span></span>
-          <Icon name="arrow-right" class="h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-1" />
-        </a>
-      </div>
     </div>
   </section>
-
-  {/* F5-A3: descargas abiertas. Solo existe si hay CSV en public/datos/. */}
-  {archivosDatos.length > 0 && (
-    <Section>
-      <ScrollReveal>
-        <SectionHeader
-          label="Datos abiertos"
-          title="Mediciones para descargar"
-          subtitle="Series de sensores del gemelo digital, en CSV y con licencia abierta. Úsalas, cítanos."
-          align="center"
-        />
-      </ScrollReveal>
-      <div class="flex flex-wrap justify-center gap-3">
-        {archivosDatos.map((f) => (
-          <a href={`/datos/${f}`} download class="inline-flex items-center gap-2 rounded-full border border-border bg-surface-raised px-5 py-2.5 text-sm font-medium text-text-primary hover:border-brand hover:text-brand transition-all">
-            <Icon name="download" class="w-4 h-4" /> {f}
-          </a>
-        ))}
-      </div>
-      <p class="text-center text-xs text-text-muted mt-4">Licencia CC BY 4.0 · Ambalá, Ibagué</p>
-    </Section>
-  )}
-
-  <!-- Laboratorio Vivo -->
-  <Section bg="sunken">
-    <ScrollReveal>
-      <SectionHeader
-        label="Filosofía"
-        title="Una granja que aprende en público"
-        subtitle="Cerramos ciclos y documentamos cada prueba, también cuando algo no funciona."
-        align="center"
-      />
-    </ScrollReveal>
-    <div class="max-w-7xl mx-auto mt-8 grid sm:grid-cols-2 gap-4">
-      <button
-        type="button"
-        data-modal-open="modal-que-es"
-        class="group flex items-center gap-3 text-left bg-surface-raised rounded-xl border border-border p-4 shadow-sm hover:shadow-md hover:border-brand/40 transition-all"
-      >
-        <Icon name="sprout" class="w-5 h-5 text-brand shrink-0" />
-        <span class="flex-1 min-w-0">
-          <strong class="block text-sm font-semibold text-text-primary">Un sistema que cierra ciclos</strong>
-          <small class="block text-xs text-text-muted mt-0.5">Agua, energía y materiales en relación</small>
-        </span>
-        <Icon name="chevron-right" class="w-4 h-4 text-text-muted group-hover:text-brand transition-colors shrink-0" />
-      </button>
-      <button
-        type="button"
-        data-modal-open="modal-laboratorio"
-        class="group flex items-center gap-3 text-left bg-surface-raised rounded-xl border border-border p-4 shadow-sm hover:shadow-md hover:border-brand/40 transition-all"
-      >
-        <Icon name="flask-conical" class="w-5 h-5 text-brand shrink-0" />
-        <span class="flex-1 min-w-0">
-          <strong class="block text-sm font-semibold text-text-primary">Aprendizaje abierto</strong>
-          <small class="block text-xs text-text-muted mt-0.5">Lo que funciona y lo que aún aprendemos</small>
-        </span>
-        <Icon name="chevron-right" class="w-4 h-4 text-text-muted group-hover:text-brand transition-colors shrink-0" />
-      </button>
-    </div>
-
-    <!-- Modal: qué es una granja autosustentable para Iwagé -->
-    <dialog id="modal-que-es" aria-labelledby="modal-que-es-titulo" class="guia-modal m-auto rounded-2xl border border-border bg-surface text-text-primary p-0 w-[min(32rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto shadow-xl">
-      <div class="flex items-center justify-between gap-4 px-6 py-4 border-b border-border">
-        <h3 id="modal-que-es-titulo" class="text-base font-bold">Granja autosustentable</h3>
-        <button type="button" data-modal-close class="p-1.5 rounded-lg hover:bg-surface-sunken text-text-muted transition-colors" aria-label="Cerrar">
-          <Icon name="x" class="w-4 h-4" />
-        </button>
-      </div>
-      <div class="px-6 py-5 space-y-4 text-sm text-text-secondary leading-relaxed">
-        <p>
-          Para Iwagé es un predio en el corredor Ambalá que funciona como un <strong class="text-text-primary">organismo</strong>:
-          seis subsistemas —gestión hídrica, energía, bio-refinería doméstica, agroecosistema productivo, gemelo digital y
-          bioarquitectura— donde lo que se interviene en uno se siente en los demás.
-        </p>
-        <p>
-          Autosustentable significa cerrar ciclos dentro del predio: el agua se recircula, la energía se genera, los residuos
-          se vuelven insumo y cada subsistema se mide antes de afirmarse.
-        </p>
-      </div>
-    </dialog>
-
-    <!-- Modal: qué es un laboratorio vivo -->
-    <dialog id="modal-laboratorio" aria-labelledby="modal-laboratorio-titulo" class="guia-modal m-auto rounded-2xl border border-border bg-surface text-text-primary p-0 w-[min(32rem,calc(100vw-2rem))] max-h-[90dvh] overflow-y-auto shadow-xl">
-      <div class="flex items-center justify-between gap-4 px-6 py-4 border-b border-border">
-        <h3 id="modal-laboratorio-titulo" class="text-base font-bold">Laboratorio vivo</h3>
-        <button type="button" data-modal-close class="p-1.5 rounded-lg hover:bg-surface-sunken text-text-muted transition-colors" aria-label="Cerrar">
-          <Icon name="x" class="w-4 h-4" />
-        </button>
-      </div>
-      <div class="px-6 py-5 space-y-4 text-sm text-text-secondary leading-relaxed">
-        <p>
-          A diferencia de las otras líneas, que ya operan, la granja <strong class="text-text-primary">documenta su propio
-          proceso de construcción en público</strong>: lo que se intenta, lo que se mide y lo que se aprende, con la obra en curso.
-        </p>
-        <p>
-          La regla es la transparencia radical —publicar tanto lo que funciona como lo que no— porque un callejón sin salida
-          documentado le ahorra un año a quien viene detrás.
-        </p>
-      </div>
-    </dialog>
-
-    <div class="max-w-6xl mx-auto mt-10">
-      <ol class="metodo-recorrido grid gap-3 md:grid-cols-5 md:gap-4" aria-label="Etapas del método de experimentación">
-        {[
-          { step: '1', title: 'Necesidad real', desc: 'Un problema concreto del territorio, no una idea abstracta.' },
-          { step: '2', title: 'Experimento', desc: 'Se prueba en campo: herramienta, técnica, proceso o modelo.' },
-          { step: '3', title: 'Documentación', desc: 'Origen, hipótesis, proceso y resultado — bueno o malo.' },
-          { step: '4', title: '¿Funcionó?', desc: 'Punto de decisión explícito, sin filtrar resultados negativos.' },
-          {
-            step: '5',
-            title: 'Dos caminos posibles',
-            desc: '',
-            outcomes: [
-              { label: 'Funcionó', detail: 'se convierte en servicio' },
-              { label: 'No funcionó', detail: 'publicamos la lección' },
-            ],
-          },
-        ].map((item, i) => (
-          <li class="metodo-paso">
-            <ScrollReveal class="h-full" delay={i * 80}>
-              <div class="metodo-tarjeta">
-                <span class="metodo-numero" aria-hidden="true">{item.step}</span>
-                <div>
-                  <p class="metodo-etiqueta">Paso {item.step}</p>
-                  <h4 class="text-sm font-semibold text-text-primary mb-1">{item.title}</h4>
-                  {item.outcomes ? (
-                    <ul class="mt-2 space-y-2" aria-label="Resultados posibles">
-                      {item.outcomes.map((outcome, outcomeIndex) => (
-                        <li class:list={[
-                          'rounded-lg border px-2.5 py-2 text-xs leading-snug',
-                          outcomeIndex === 0 ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-950',
-                        ]}>
-                          <strong class="block">{outcome.label}</strong>
-                          <span>{outcome.detail}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p class="text-xs text-text-secondary leading-relaxed">{item.desc}</p>
-                  )}
-                </div>
-              </div>
-            </ScrollReveal>
-          </li>
-        ))}
-      </ol>
-    </div>
-  </Section>
-
-  {proyectosRecientes.length > 0 && (
-    <Section>
-      <ScrollReveal>
-        <SectionHeader label="Cartera experimental" title="Proyectos recientes" subtitle="Retos activos y próximos pasos de la investigación aplicada." />
-      </ScrollReveal>
-      <div class="iwage-card-grid auto-rows-fr">
-        {proyectosRecientes.map((proyecto, index) => {
-          const imagen = proyecto.imagen?.url || '/images/hero-granja.webp';
-          const subsistema = proyecto.subsistema_principal;
-          return <ScrollReveal delay={index * 80}>
-            <CatalogCardFrame
-              title={proyecto.titulo}
-              href={`/granja/proyectos/${proyecto.slug}`}
-              image={imagen}
-              imageAlt={proyecto.imagen?.alt || proyecto.titulo}
-              eyebrow={`${proyecto.codigo} · Fase ${proyecto.fase}`}
-              status={estadosProyecto[proyecto.estado] || proyecto.estado}
-              summary={proyecto.resumen || proyecto.reto}
-              relations={subsistema ? [{ label: `Subsistema · ${subsistema.nombre}`, href: `/granja/sistema/${subsistema.slug}` }] : []}
-              action="Ver proyecto"
-            />
-          </ScrollReveal>;
-        })}
-      </div>
-      <p class="mt-5 text-center"><a href="/granja/proyectos" class="text-sm font-semibold text-brand hover:underline">Explorar todos los proyectos →</a></p>
-    </Section>
-  )}
-
-  <!-- Experimentos preview -->
-  {experimentosHome.length > 0 && (
-    <Section bg="sunken">
-      <ScrollReveal>
-        <SectionHeader label="Laboratorio Vivo" title="Experimentos documentados" subtitle="Fichas abiertas: origen, hipótesis, proceso, resultado y lección de cada experimento." />
-      </ScrollReveal>
-      <BannerApoyo variante="compacta" />
-      <div class="iwage-card-grid auto-rows-fr">
-        {experimentosHome.map((exp, i) => {
-          const estado = { label: (exp.estado && estadosProyecto[exp.estado]) || 'Estado por definir', class: 'bg-gray-100 text-gray-600' };
-          const subsistema = exp.subsistema ? SUBSISTEMA_META[exp.subsistema] : null;
-          return <ScrollReveal delay={i * 100}>
-            <CatalogCardFrame
-              title={exp.titulo}
-              href={urlPublicaExperimento(exp)}
-              image={exp.imagen?.url}
-              imageAlt={exp.imagen?.alt || exp.titulo}
-              icon="flask-conical"
-              eyebrow={subsistema?.label || 'Laboratorio vivo'}
-              status={estado.label}
-              summary={exp.extracto}
-              metadata={formatFecha(exp.fecha)}
-              action="Ver experimento"
-            />
-          </ScrollReveal>;
-        })}
-      </div>
-      <div class="mt-10 text-center">
-        <a href="/granja/experimentos" class="inline-flex items-center gap-2 text-brand font-medium hover:gap-3 transition-all">
-          Ver todos los experimentos →
-        </a>
-      </div>
-    </Section>
-  )}
-
-  <BannerApoyo variante="taller" />
-
-  <!-- Cómo se conecta el ecosistema -->
-  <Section bg="sunken" class="!py-10">
-    <ScrollReveal>
-      <p class="font-mono text-xs uppercase tracking-widest text-accent mb-6 text-center">Cómo se conecta el ecosistema</p>
-      <div class="max-w-7xl mx-auto">
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 text-center">
-          <a href="https://naturaleza.iwage.co/naturaleza/" class="group flex items-center gap-2 px-4 py-3 rounded-xl border border-border hover:border-accent/50 hover:bg-surface-raised transition-all">
-            <Icon name="leaf" class="w-5 h-5 text-brand shrink-0" />
-            <div class="text-left">
-              <p class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Naturaleza</p>
-              <p class="text-[10px] text-text-muted">Visitas guiadas</p>
-            </div>
-          </a>
-          <Icon name="arrow-right" class="w-4 h-4 text-text-muted hidden sm:block shrink-0" />
-          <div class="flex items-center gap-2 px-4 py-3 rounded-xl border-2 border-brand/30 bg-brand-muted/30">
-            <Icon name="sprout" class="w-5 h-5 text-brand shrink-0" />
-            <div class="text-left">
-              <p class="text-sm font-semibold text-brand">Granja</p>
-              <p class="text-[10px] text-text-muted">Laboratorio vivo</p>
-            </div>
-          </div>
-          <Icon name="arrow-right" class="w-4 h-4 text-text-muted hidden sm:block shrink-0" />
-          <a href="https://cafe.iwage.co/cafe/" class="group flex items-center gap-2 px-4 py-3 rounded-xl border border-border hover:border-accent/50 hover:bg-surface-raised transition-all">
-            <Icon name="coffee" class="w-5 h-5 text-brand shrink-0" />
-            <div class="text-left">
-              <p class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Café</p>
-              <p class="text-[10px] text-text-muted">Insumos de la granja</p>
-            </div>
-          </a>
-        </div>
-        <p class="text-xs text-text-muted text-center mt-4">Un experimento de Granja retroalimenta a Naturaleza (visitas) y a Café (insumos).</p>
-        <div class="mt-6 flex justify-center">
-          <a
-            href="https://gallinero.iwage.co"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-surface-raised px-5 py-2.5 text-sm font-medium text-brand hover:border-brand hover:bg-brand-muted/30 transition-colors"
-          >
-            <span>Software abierto de registro en campo: BioCorral</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        </div>
-      </div>
-    </ScrollReveal>
-  </Section>
-
-  <!-- CTA servicios + tienda -->
-  <Section bg="brand-muted" class="!py-14 iwage-cta-section">
-    <ScrollReveal>
-      <div class="text-center max-w-2xl mx-auto">
-        <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-dark-text mb-4">
-          Del experimento al servicio
-        </h2>
-        <p class="text-dark-text/60 mb-8">
-          Visita guiada, talleres, implementación y cursos comparten conocimientos y experiencias documentados en la granja.
-        </p>
-        <div class="flex flex-col sm:flex-row gap-4 justify-center">
-          <a href="/granja/servicios" class="inline-flex items-center justify-center gap-2 bg-accent text-white rounded-full px-8 py-4 font-medium hover:bg-accent-light hover:scale-[1.02] transition-all">
-            Ver servicios →
-          </a>
-          <a href="/granja/tienda" class="inline-flex items-center justify-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-8 py-4 font-medium hover:border-accent hover:text-accent transition-all">
-            Ir a la tienda
-          </a>
-        </div>
-      </div>
-    </ScrollReveal>
-  </Section>
 
   <UltimasDeBitacora marca="granja" />
 </BrandLayout>
-
-<style>
-  .metodo-paso { position: relative; }
-  .metodo-tarjeta {
-    display: flex;
-    height: 100%;
-    align-items: flex-start;
-    gap: 0.875rem;
-    min-height: 7.5rem;
-    padding: 1rem;
-    border: 1px solid var(--color-border);
-    border-radius: 1rem;
-    background: var(--color-surface-raised);
-    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
-  }
-  .metodo-tarjeta:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-brand) 40%, transparent); box-shadow: 0 10px 24px rgb(40 32 20 / 0.08); }
-  .metodo-numero {
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    flex: 0 0 auto;
-    border-radius: 999px;
-    color: white;
-    background: var(--color-brand);
-    font: 700 0.875rem/1 ui-monospace, monospace;
-    box-shadow: 0 0 0 5px var(--color-surface);
-  }
-  .metodo-etiqueta { margin: 0 0 0.375rem; color: var(--color-accent); font: 600 0.625rem/1 ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; }
-  @media (min-width: 768px) {
-    .metodo-paso:not(:last-child)::after { content: ''; position: absolute; z-index: 0; top: 2.1rem; left: calc(100% - 0.25rem); width: 0.75rem; height: 2px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-brand) 55%, transparent) 0 3px, transparent 3px 6px); background-size: 12px 2px; animation: flujo-metodo 5s linear infinite; }
-    .metodo-tarjeta { display: block; padding: 1.125rem; }
-    .metodo-numero { margin-bottom: 1.25rem; }
-  }
-  @keyframes flujo-metodo { to { background-position: 12px 0; } }
-  @media (prefers-reduced-motion: reduce) {
-    .metodo-tarjeta { transition: none; }
-    .metodo-paso::after { animation: none !important; }
-  }
-  dialog.guia-modal::backdrop {
-    background: rgb(0 0 0 / 0.45);
-  }
-  dialog.guia-modal[open] {
-    animation: guia-entrada 0.18s ease-out;
-  }
-  @keyframes guia-entrada {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    dialog.guia-modal[open] { animation: none; }
-  }
-</style>
-
-<script>
-  import '@/lib/modal-guia';
-</script>
