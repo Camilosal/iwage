@@ -2,6 +2,8 @@
 
 Línea base actualizada el 19 de noviembre de 2026 con los E2E de reserva de interfaz, la revalidación de claims propios y el smoke HTTP público de siete hosts, además de evidencia pública y correcciones de Gestión del 17 y 18. Esta etapa valida rutas, contenido, SEO y GEO. La medición por marca se incorpora al aprobar la validación y publicar cada unidad. La ausencia actual de métricas separadas por marca es esperada, no un defecto.
 
+El 1 de diciembre se desplegó el lote de interfaz con tarjetas compactas, mejoras del tema oscuro y CTA diferenciados. El [registro del despliegue y su smoke](despliegue-ui-tarjetas-2026-12-01.md) documenta el commit, las imágenes, las respuestas y los servicios que quedaron intactos.
+
 ## Pruebas de acceso público
 
 Se consultó DNS público y se hicieron solicitudes HTTPS contra las direcciones devueltas para los hosts proxificados, verificando TLS con el nombre de cada sitio. La primera tanda tuvo tiempos de espera y dos respuestas `502`. En el reintento, las portadas, páginas de muestra y los tres recursos SEO (`robots.txt`, `sitemap.xml` y `llms.txt`) respondieron `200` para la matriz y las seis marcas. Hospeda resolvió por DNS público y cargó su hoja de estilos en el reintento. La observación inicial de `403` y fallo DNS del inventario no se reprodujo en esta tanda. Se mantiene el seguimiento de disponibilidad por la variación observada.
