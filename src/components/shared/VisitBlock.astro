@@ -1,0 +1,74 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  id: string;
+  etiqueta?: string;
+  titulo: string;
+  incluye: string[];
+  paraQuien: string;
+  duracion: string;
+  cupo: number;
+  precioTexto: string;
+  hrefReservar: string;
+  textoReservar?: string;
+  taller?: { nombre: string; detalle: string; href: string } | null;
+}
+
+const {
+  id, etiqueta, titulo, incluye, paraQuien, duracion, cupo,
+  precioTexto, hrefReservar, textoReservar = 'Reservar una visita', taller = null,
+} = Astro.props;
+---
+
+<section aria-labelledby={id} class="bg-surface-sunken px-4 py-10 sm:px-6 md:py-14">
+  <div class="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1.4fr_1fr]">
+    <div class="rounded-2xl border border-border bg-surface-raised p-6 sm:p-8">
+      {etiqueta && <p class="font-mono text-[11px] uppercase tracking-widest text-accent">{etiqueta}</p>}
+      <h2 id={id} class="mt-1 text-2xl font-bold text-text-primary">{titulo}</h2>
+      <ul class="mt-5 space-y-2.5">
+        {incluye.map((item) => (
+          <li class="flex items-start gap-2.5 text-sm text-text-secondary">
+            <Icon name="check-circle" class="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+            {item}
+          </li>
+        ))}
+      </ul>
+      <div class="mt-6 space-y-2 border-t border-border pt-5 text-sm text-text-secondary">
+        <p class="flex items-center gap-2">
+          <Icon name="clock" class="h-4 w-4 shrink-0 text-brand" />
+          Duración: {duracion} · Grupos de máximo {cupo} personas.
+        </p>
+        <p class="flex items-center gap-2">
+          <Icon name="users" class="h-4 w-4 shrink-0 text-brand" />
+          {paraQuien}
+        </p>
+      </div>
+      {taller && (
+        <div class="mt-6 rounded-xl border border-accent/25 bg-accent/5 p-4">
+          <p class="text-sm font-semibold text-text-primary">Taller: {taller.nombre}</p>
+          <p class="mt-0.5 text-xs text-text-secondary">{taller.detalle}</p>
+          <a
+            href={taller.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Reservar cupo
+          </a>
+        </div>
+      )}
+    </div>
+    <div class="flex flex-col justify-center rounded-2xl border border-border bg-surface-raised p-6 text-center sm:p-8">
+      <p class="text-3xl font-bold text-brand">{precioTexto}</p>
+      <p class="mt-1 text-xs text-text-muted">por persona</p>
+      <a
+        href={hrefReservar}
+        class="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        {textoReservar}
+      </a>
+      <p class="mt-3 text-xs text-text-muted">Corredor Ambalá, Ibagué · ubicación exacta al confirmar la reserva</p>
+    </div>
+  </div>
+</section>
