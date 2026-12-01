@@ -1,0 +1,101 @@
+---
+import ScrollReveal from '@/components/ScrollReveal.astro';
+import Ilustracion from './Ilustracion.astro';
+import type { NombreIlustracion } from '@/lib/ilustraciones';
+
+export interface PasoHistoria {
+  titulo: string;
+  texto: string;
+  ilustracion: NombreIlustracion;
+}
+
+export interface NotaHistoria {
+  termino: string;
+  definicion: string;
+}
+
+interface Props {
+  id: string;
+  etiqueta?: string;
+  titulo: string;
+  pasos: PasoHistoria[];
+  notas?: NotaHistoria[];
+}
+
+const { id, etiqueta, titulo, pasos, notas = [] } = Astro.props;
+---
+
+<section aria-labelledby={id} class="bg-surface-sunken px-4 py-10 sm:px-6 md:py-14">
+  <div class="mx-auto max-w-6xl">
+    <div class="text-center">
+      {etiqueta && <p class="font-mono text-[11px] uppercase tracking-widest text-accent">{etiqueta}</p>}
+      <h2 id={id} class="mt-1 text-2xl font-bold text-text-primary sm:text-3xl">{titulo}</h2>
+    </div>
+    <ol class="mt-8 grid gap-4 md:grid-cols-4" aria-label={titulo}>
+      {pasos.map((paso, i) => (
+        <li class="historia-paso">
+          <ScrollReveal class="h-full" delay={i * 80}>
+            <div class="historia-vineta">
+              <p class="historia-numero" aria-hidden="true">{i + 1}</p>
+              <Ilustracion nombre={paso.ilustracion} class="mt-3 h-14 w-full text-brand" decorativa={false} etiqueta={paso.titulo} />
+              <h3 class="mt-3 text-sm font-semibold text-text-primary">{paso.titulo}</h3>
+              <p class="mt-1 text-xs leading-relaxed text-text-secondary">{paso.texto}</p>
+            </div>
+          </ScrollReveal>
+        </li>
+      ))}
+    </ol>
+    {notas.length > 0 && (
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        {notas.map((n) => (
+          <details class="rounded-xl border border-border bg-surface-raised px-4 py-2 text-sm">
+            <summary class="cursor-pointer font-semibold text-brand">{n.termino}</summary>
+            <p class="mt-1.5 max-w-sm text-xs leading-relaxed text-text-secondary">{n.definicion}</p>
+          </details>
+        ))}
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .historia-paso { position: relative; }
+  .historia-vineta {
+    height: 100%;
+    padding: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    background: var(--color-surface-raised);
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .historia-vineta:hover { border-color: color-mix(in srgb, var(--color-brand) 40%, transparent); box-shadow: 0 10px 24px rgb(40 32 20 / 0.08); }
+  .historia-numero {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    color: white;
+    background: var(--color-brand);
+    font: 700 0.75rem/1 ui-monospace, monospace;
+  }
+  @media (min-width: 768px) {
+    .historia-paso:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      right: -0.875rem;
+      width: 0.875rem;
+      height: 2px;
+      background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-brand) 55%, transparent) 0 3px, transparent 3px 6px);
+      background-size: 12px 2px;
+      animation: flujo-historia 5s linear infinite;
+    }
+  }
+  @keyframes flujo-historia { to { background-position: 12px 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .historia-vineta { transition: none; }
+    .historia-paso::after { animation: none !important; }
+  }
+</style>
