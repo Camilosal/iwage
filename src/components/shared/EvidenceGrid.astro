@@ -1,0 +1,72 @@
+---
+import StatGrid from '@/components/StatGrid.astro';
+import ScrollReveal from '@/components/ScrollReveal.astro';
+import CatalogCardFrame from './CatalogCardFrame.astro';
+import Icon from './Icon.astro';
+
+export interface TarjetaEvidencia {
+  tipo: 'proyecto' | 'experimento';
+  titulo: string;
+  href: string;
+  imagen?: string | null;
+  imagenAlt?: string;
+  icono?: string;
+  eyebrow?: string | null;
+  estado?: string | null;
+  resumen?: string | null;
+  metadata?: string | null;
+}
+
+interface Props {
+  id: string;
+  etiqueta?: string;
+  titulo: string;
+  descripcion?: string;
+  stats: { value: string; label: string }[];
+  nota: string;
+  tarjetas: TarjetaEvidencia[];
+  verTodoHref: string;
+  verTodoTexto: string;
+}
+
+const { id, etiqueta, titulo, descripcion, stats, nota, tarjetas, verTodoHref, verTodoTexto } = Astro.props;
+---
+
+<section aria-labelledby={id} class="px-4 py-10 sm:px-6 md:py-14">
+  <div class="mx-auto max-w-7xl">
+    <div class="text-center">
+      {etiqueta && <p class="font-mono text-[11px] uppercase tracking-widest text-accent">{etiqueta}</p>}
+      <h2 id={id} class="mt-1 text-2xl font-bold text-text-primary sm:text-3xl">{titulo}</h2>
+      {descripcion && <p class="mx-auto mt-2 max-w-3xl text-sm leading-relaxed text-text-secondary">{descripcion}</p>}
+    </div>
+    <ScrollReveal>
+      <div class="mt-8">
+        <StatGrid stats={stats} animateCountUp />
+      </div>
+      <p role="note" class="mx-auto mt-5 max-w-3xl text-center text-xs leading-relaxed text-text-muted">{nota}</p>
+    </ScrollReveal>
+    <div class="iwage-card-grid auto-rows-fr mt-10">
+      {tarjetas.map((t, i) => (
+        <ScrollReveal delay={i * 80}>
+          <CatalogCardFrame
+            title={t.titulo}
+            href={t.href}
+            image={t.imagen}
+            imageAlt={t.imagenAlt || t.titulo}
+            icon={t.icono || (t.tipo === 'proyecto' ? 'sprout' : 'flask-conical')}
+            eyebrow={t.eyebrow || (t.tipo === 'proyecto' ? 'Proyecto' : 'Experimento')}
+            status={t.estado}
+            summary={t.resumen}
+            metadata={t.metadata}
+            action={t.tipo === 'proyecto' ? 'Ver proyecto' : 'Ver experimento'}
+          />
+        </ScrollReveal>
+      ))}
+    </div>
+    <p class="mt-8 text-center">
+      <a href={verTodoHref} class="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        {verTodoTexto} <Icon name="arrow-right" class="h-4 w-4" />
+      </a>
+    </p>
+  </div>
+</section>
