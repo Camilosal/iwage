@@ -21,7 +21,7 @@ test('la matriz enruta con JourneyDoors y no duplica: fuera cadena del ecosistem
 test('las puertas del corredor usan urlMarca (nunca rutas relativas cross-brand)', () => {
   const puertas = hub.slice(hub.indexOf('puertasCorredor'), hub.indexOf('puertasCorredor') + 2200);
   assert.match(puertas, /urlMarca\('granja', '\/granja\/visitas'\)/);
-  assert.match(puertas, /urlMarca\('granja', '\/granja\/subsistemas'\)/);
+  assert.match(puertas, /urlMarca\('granja', '\/granja\/laboratorio'\)/);
   assert.match(puertas, /marcas:/);
 });
 

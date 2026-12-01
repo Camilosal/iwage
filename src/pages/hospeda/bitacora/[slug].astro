@@ -58,7 +58,9 @@ const articleMeta = {
     label={`Bitácora · ${article.categoria || 'Hospeda'}`}
     align="left"
   />
-  <article class="mx-auto max-w-6xl px-6 py-12 md:py-16">
+  <article class="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16">
+    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+    <div class="min-w-0 lg:col-start-1 lg:row-start-1">
     <!-- Breadcrumb -->
     <nav class="mb-8 flex items-center gap-2 text-sm text-text-muted">
       <a href={`/${BRAND}/`} class="hover:text-brand transition-colors">Inicio</a>
@@ -67,26 +69,6 @@ const articleMeta = {
       <span>/</span>
       <span class="text-text-secondary truncate max-w-[200px]">{article.categoria}</span>
     </nav>
-
-    <!-- Metadatos del artículo: el título y extracto están en el hero compartido. -->
-    <header class="mb-10">
-      <div class="flex flex-wrap items-center gap-4 text-sm text-text-muted pb-6 border-b border-border">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full bg-brand-muted flex items-center justify-center"><Icon name={ICON} class="w-4 h-4 text-brand" /></div>
-          <span class="font-medium text-text-secondary">{AUTHOR}</span>
-        </div>
-        <span class="w-1 h-1 rounded-full bg-text-muted"></span>
-        <time>{formatFecha(article.fecha)}</time>
-        {article.tiempo_lectura && (
-          <>
-            <span class="w-1 h-1 rounded-full bg-text-muted"></span>
-            <span>{article.tiempo_lectura} min lectura</span>
-          </>
-        )}
-        <span class="w-1 h-1 rounded-full bg-text-muted"></span>
-        <span>{wordCount.toLocaleString('es-CO')} palabras</span>
-      </div>
-    </header>
 
     <!-- Article Content (full markdown rendering) -->
     {htmlContent ? (
@@ -124,6 +106,22 @@ const articleMeta = {
       </div>
     </div>
     <EcosistemaInvita contexto={`${article.categoria || ''} ${article.titulo}`} />
+    </div>
+    <aside class="order-first lg:order-none lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24">
+      <div class="rounded-2xl border border-border bg-surface-raised p-5">
+        <div class="flex items-center gap-2">
+          <span class="grid h-8 w-8 place-items-center rounded-full bg-brand-muted"><Icon name={ICON} class="h-4 w-4 text-brand" /></span>
+          <span class="text-sm font-medium text-text-secondary">{AUTHOR}</span>
+        </div>
+        <dl class="mt-4 space-y-2 text-sm text-text-muted">
+          <div class="flex items-center justify-between gap-3"><dt>Publicado</dt><dd class="text-text-secondary"><time>{formatFecha(article.fecha)}</time></dd></div>
+          {article.tiempo_lectura && <div class="flex items-center justify-between gap-3"><dt>Lectura</dt><dd class="text-text-secondary">{article.tiempo_lectura} min</dd></div>}
+          <div class="flex items-center justify-between gap-3"><dt>Extensión</dt><dd class="text-text-secondary">{wordCount.toLocaleString('es-CO')} palabras</dd></div>
+          {article.categoria && <div class="flex items-center justify-between gap-3"><dt>Categoría</dt><dd class="text-text-secondary">{article.categoria}</dd></div>}
+        </dl>
+      </div>
+    </aside>
+    </div>
   </article>
 
   <!-- Related Articles -->

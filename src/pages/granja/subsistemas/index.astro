@@ -85,7 +85,7 @@ const arbol = subsistemas.map(s => ({
   {datasetLd && (
     <script type="application/ld+json" set:html={JSON.stringify(datasetLd)} />
   )}
-  <NavegacionInvestigacion activa="subsistemas" ruta={[]} arbol={arbol}>
+  <NavegacionInvestigacion activa="subsistemas" ruta={[]} arbol={arbol} arbolAbierto={false}>
   <Hero slot="hero"
     titulo={hero?.titulo || 'Subsistemas de la granja'}
     subtitulo={hero?.subtitulo || 'Funciones permanentes que sostienen la granja y se conectan con proyectos de investigación aplicada.'}
@@ -103,12 +103,52 @@ const arbol = subsistemas.map(s => ({
       {q && <a href="/granja/subsistemas" class="px-2 text-sm text-brand underline-offset-4 hover:underline">Limpiar búsqueda</a>}
     </form>
     <main class="min-w-0">
+      <p class="mb-6 rounded-xl border border-brand/25 bg-brand-muted/40 px-4 py-3 text-sm leading-relaxed text-text-secondary">¿Primera vez en el laboratorio? <a class="font-semibold text-brand underline-offset-4 hover:underline" href="/granja/laboratorio">Empieza por el mapa de la granja y entiende cómo se estructura</a>.</p>
       <section aria-labelledby="guia-subsistemas" class="mb-8">
-        <div class="max-w-3xl">
-          <p class="text-xs font-semibold uppercase tracking-widest text-brand">Cómo recorrer el sistema</p>
-          <h2 id="guia-subsistemas" class="mt-2 text-2xl font-bold text-text-primary">Seis funciones conectadas en un mismo organismo</h2>
-          <p class="mt-2 text-sm leading-relaxed text-text-secondary">El subsistema sostiene una capacidad de la granja. Los proyectos asociados convierten sus retos en líneas de investigación y pruebas documentadas.</p>
+        <p class="text-xs font-semibold uppercase tracking-widest text-brand">Cómo recorrer el sistema</p>
+        <h2 id="guia-subsistemas" class="mt-2 text-2xl font-bold text-text-primary">Tres pasos conectados</h2>
+        <ol class="mt-4 grid gap-3 sm:grid-cols-3">
+          <li><a href="#catalogo-subsistemas" class="group flex h-full items-start gap-3 rounded-2xl border border-border bg-surface-raised p-4 transition-colors hover:border-brand/40">
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-muted font-mono text-sm font-bold text-brand">1</span>
+            <span><span class="block text-sm font-semibold text-text-primary group-hover:text-brand">Función · subsistema</span><span class="mt-1 block text-xs leading-relaxed text-text-secondary">Elige una función permanente de la granja en el catálogo.</span></span>
+          </a></li>
+          <li><a href="/granja/proyectos" class="group flex h-full items-start gap-3 rounded-2xl border border-border bg-surface-raised p-4 transition-colors hover:border-brand/40">
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-muted font-mono text-sm font-bold text-brand">2</span>
+            <span><span class="block text-sm font-semibold text-text-primary group-hover:text-brand">Proyecto</span><span class="mt-1 block text-xs leading-relaxed text-text-secondary">Cada función agrupa proyectos que abordan sus retos.</span></span>
+          </a></li>
+          <li><a href="/granja/experimentos" class="group flex h-full items-start gap-3 rounded-2xl border border-border bg-surface-raised p-4 transition-colors hover:border-brand/40">
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-muted font-mono text-sm font-bold text-brand">3</span>
+            <span><span class="block text-sm font-semibold text-text-primary group-hover:text-brand">Experimento</span><span class="mt-1 block text-xs leading-relaxed text-text-secondary">Los proyectos organizan experimentos con pruebas documentadas.</span></span>
+          </a></li>
+        </ol>
+      </section>
+
+      <section id="catalogo-subsistemas" aria-labelledby="titulo-catalogo-subsistemas" class="mb-10 scroll-mt-24">
+        <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div><p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Catálogo</p><h2 id="titulo-catalogo-subsistemas" class="mt-1 text-2xl font-bold text-text-primary">Las funciones que componen Iwagé</h2></div>
+          <p class="text-sm text-text-muted">{visibles.length} de {subsistemas.length} subsistemas · {cartera.data.length} proyectos · {totalExperimentos} experimentos</p>
         </div>
+
+        {visibles.length > 0 ? <div class="iwage-card-grid auto-rows-fr">
+          {visibles.map(subsistema => {
+            const estado = estadoConfig[subsistema.estado] || estadoConfig.diseno;
+            const proyectos = proyectosPorSubsistema.get(subsistema.slug) || [];
+            const cantidadExperimentos = experimentosPorSubsistema.get(subsistema.slug) || 0;
+            return <CatalogCardFrame
+              title={subsistema.nombre}
+              href={subsistema.href}
+              image={subsistema.imagen?.url}
+              imageAlt={subsistema.imagen?.alt || subsistema.nombre}
+              icon={subsistema.icon}
+              eyebrow={subsistema.organo}
+              status={estado.etiqueta}
+              summary={subsistema.resumen || subsistema.descripcion}
+              metadata={`${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'} · ${cantidadExperimentos} ${cantidadExperimentos === 1 ? 'experimento' : 'experimentos'}`}
+              relations={proyectos.map(p => ({ label: `Proyecto · ${p.titulo}`, href: `/granja/proyectos/${p.slug}` }))}
+              action="Abrir ficha"
+            />;
+          })}
+        </div> : <p role="status" class="rounded-xl border border-dashed border-border p-6 text-text-secondary">No hay subsistemas que coincidan con la búsqueda.</p>}
       </section>
 
       {subsistemas.length > 0 && (
@@ -155,33 +195,6 @@ const arbol = subsistemas.map(s => ({
         </section>
       )}
 
-      <section id="catalogo-subsistemas" aria-labelledby="titulo-catalogo-subsistemas" class="scroll-mt-24">
-        <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div><p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Catálogo</p><h2 id="titulo-catalogo-subsistemas" class="mt-1 text-2xl font-bold text-text-primary">Las funciones que componen Iwagé</h2></div>
-          <p class="text-sm text-text-muted">{visibles.length} de {subsistemas.length} subsistemas · {cartera.data.length} proyectos · {totalExperimentos} experimentos</p>
-        </div>
-
-        {visibles.length > 0 ? <div class="iwage-card-grid auto-rows-fr">
-          {visibles.map(subsistema => {
-            const estado = estadoConfig[subsistema.estado] || estadoConfig.diseno;
-            const proyectos = proyectosPorSubsistema.get(subsistema.slug) || [];
-            const cantidadExperimentos = experimentosPorSubsistema.get(subsistema.slug) || 0;
-            return <CatalogCardFrame
-              title={subsistema.nombre}
-              href={subsistema.href}
-              image={subsistema.imagen?.url}
-              imageAlt={subsistema.imagen?.alt || subsistema.nombre}
-              icon={subsistema.icon}
-              eyebrow={subsistema.organo}
-              status={estado.etiqueta}
-              summary={subsistema.resumen || subsistema.descripcion}
-              metadata={`${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'} · ${cantidadExperimentos} ${cantidadExperimentos === 1 ? 'experimento' : 'experimentos'}`}
-              relations={proyectos.map(p => ({ label: `Proyecto · ${p.titulo}`, href: `/granja/proyectos/${p.slug}` }))}
-              action="Abrir ficha"
-            />;
-          })}
-        </div> : <p role="status" class="rounded-xl border border-dashed border-border p-6 text-text-secondary">No hay subsistemas que coincidan con la búsqueda.</p>}
-      </section>
     </main>
   </NavegacionInvestigacion>
 </BrandLayout>

@@ -11,64 +11,13 @@ interface Props {
 const { nombre, class: className = 'h-16 w-24', decorativa = true, etiqueta = '' } = Astro.props;
 ---
 
-<svg
-  viewBox="0 0 240 160"
-  class={className}
-  fill="none"
-  stroke="currentColor"
-  stroke-width="6"
-  stroke-linecap="round"
-  stroke-linejoin="round"
-  role={decorativa ? undefined : 'img'}
+<img
+  src={`/images/ilustraciones/${nombre}.webp`}
+  alt={decorativa ? '' : (etiqueta || nombre)}
   aria-hidden={decorativa ? 'true' : undefined}
-  aria-label={decorativa ? undefined : (etiqueta || nombre)}
->
-  {nombre === 'puerta-visitar' && (
-    <g>
-      <circle cx="192" cy="40" r="14" stroke="var(--color-accent)" />
-      <path d="M12 132c28-36 56-36 84 0s56 36 84 0" />
-      <path d="M60 152h16M112 146h16M164 152h16" stroke="var(--color-accent)" />
-    </g>
-  )}
-  {nombre === 'puerta-aprender' && (
-    <g>
-      <circle cx="104" cy="72" r="40" />
-      <path d="M134 102l42 42" stroke="var(--color-accent)" />
-      <path d="M84 72c12-16 28-16 40 0-12 16-28 16-40 0z" />
-    </g>
-  )}
-  {nombre === 'puerta-apoyar' && (
-    <g>
-      <path d="M56 72h128l-16 64H72z" />
-      <path d="M88 72a32 32 0 0 1 64 0" stroke="var(--color-accent)" />
-      <circle cx="104" cy="104" r="6" fill="currentColor" stroke="none" />
-      <circle cx="136" cy="104" r="6" fill="currentColor" stroke="none" />
-    </g>
-  )}
-  {nombre === 'historia-necesidad' && (
-    <g>
-      <path d="M120 28s38 46 38 72a38 38 0 0 1-76 0c0-26 38-72 38-72z" stroke="var(--color-accent)" />
-      <path d="M32 142h176" />
-    </g>
-  )}
-  {nombre === 'historia-experimento' && (
-    <g>
-      <path d="M96 24h48M104 24v46l-40 60a12 12 0 0 0 10 18h92a12 12 0 0 0 10-18l-40-60V24" />
-      <path d="M82 116h76" stroke="var(--color-accent)" />
-      <circle cx="120" cy="94" r="5" fill="currentColor" stroke="none" />
-    </g>
-  )}
-  {nombre === 'historia-evidencia' && (
-    <g>
-      <rect x="64" y="22" width="112" height="120" rx="10" />
-      <path d="M88 110l24-28 20 16 28-36" stroke="var(--color-accent)" />
-    </g>
-  )}
-  {nombre === 'historia-servicio' && (
-    <g>
-      <path d="M120 150V36" />
-      <path d="M120 48h56l16 16-16 16h-56z" stroke="var(--color-accent)" />
-      <path d="M120 98H64l-16 16 16 16h56z" />
-    </g>
-  )}
-</svg>
+  loading="lazy"
+  decoding="async"
+  width={960}
+  height={640}
+  class:list={[className, 'rounded-xl object-cover']}
+/>

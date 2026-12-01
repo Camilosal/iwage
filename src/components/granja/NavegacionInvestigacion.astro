@@ -1,7 +1,7 @@
 ---
 import { urlMarca } from '@/lib/brand-domains';
 
-type Seccion = 'subsistemas' | 'proyectos' | 'experimentos';
+type Seccion = 'laboratorio' | 'subsistemas' | 'proyectos' | 'experimentos';
 interface ArbolExperimento { titulo: string; href: string }
 interface ArbolProyecto { titulo: string; href: string; activa?: boolean; experimentos?: ArbolExperimento[] }
 interface ArbolSubsistema { nombre: string; href: string; proyectos?: ArbolProyecto[] }
@@ -11,12 +11,14 @@ interface Props {
   indice?: { id: string; etiqueta: string }[];
   arbol?: ArbolSubsistema[];
   mostrarCatalogos?: boolean;
+  arbolAbierto?: boolean;
 }
 
-const { activa, ruta = [], indice = [], arbol = [], mostrarCatalogos = true } = Astro.props;
+const { activa, ruta = [], indice = [], arbol = [], mostrarCatalogos = true, arbolAbierto = true } = Astro.props;
 const actual = Astro.url.pathname;
 const hrefPublico = (href: string) => href.startsWith('/meliponas/') ? urlMarca('meliponas', href) : href;
 const catalogos: { id: Seccion; etiqueta: string; href: string }[] = [
+  { id: 'laboratorio', etiqueta: 'Laboratorio', href: '/granja/laboratorio' },
   { id: 'subsistemas', etiqueta: 'Subsistemas', href: '/granja/subsistemas' },
   { id: 'proyectos', etiqueta: 'Proyectos', href: '/granja/proyectos' },
   { id: 'experimentos', etiqueta: 'Experimentos', href: '/granja/experimentos' },
@@ -62,7 +64,7 @@ const totalExperimentos = arbol.reduce((total, subsistema) => total + (subsistem
           <span class="shrink-0 rounded-full bg-surface-sunken px-2 py-1 text-[10px] font-semibold text-text-muted">{totalProyectos} proyectos</span>
         </div>
         {mostrarCatalogos && <>
-          <ul class="grid grid-cols-3 gap-1 rounded-xl bg-surface-sunken p-1 lg:grid-cols-1 lg:bg-transparent lg:p-0">
+          <ul class="grid grid-cols-2 gap-1 rounded-xl bg-surface-sunken p-1 lg:grid-cols-1 lg:bg-transparent lg:p-0">
             {catalogos.map((item) => <li><a href={item.href} aria-current={item.id === activa ? 'page' : undefined} class:list={['flex min-h-10 items-center justify-center rounded-lg px-2 py-2 text-center text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand lg:justify-start lg:px-3 lg:text-sm', item.id === activa ? 'bg-brand text-white shadow-sm' : 'text-text-secondary hover:bg-brand-muted hover:text-brand']}>{item.etiqueta}</a></li>)}
           </ul>
           <slot name="buscar" />
@@ -71,7 +73,8 @@ const totalExperimentos = arbol.reduce((total, subsistema) => total + (subsistem
         {!mostrarCatalogos && <slot name="buscar" />}
 
         {arbol.length > 0 && <div class:list={['mt-4 border-t border-border pt-3', !mostrarCatalogos && 'mt-0 border-t-0 pt-0']}>
-          <div class="mb-2 flex items-center justify-between gap-2 px-2"><p class="text-xs font-semibold text-text-primary">Proyectos por subsistema</p><span class="text-[10px] text-text-muted">{arbol.length} funciones</span></div>
+          <details class="group/arbol" open={arbolAbierto}>
+          <summary class="mb-2 flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"><p class="text-xs font-semibold text-text-primary">Proyectos por subsistema</p><span class="flex items-center gap-2 text-[10px] text-text-muted">{arbol.length} funciones <span aria-hidden="true" class="text-brand transition-transform group-open/arbol:rotate-180">⌄</span></span></summary>
           <div class="space-y-1">
             {arbol.map((subsistema) => <details class="group rounded-lg" open={ramaActiva(subsistema)}>
               <summary class:list={['flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold transition-colors hover:bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand', ramaActiva(subsistema) ? 'bg-brand-muted/60 text-brand' : 'text-text-primary']}>
@@ -89,6 +92,7 @@ const totalExperimentos = arbol.reduce((total, subsistema) => total + (subsistem
               </ul> : <><a href={hrefPublico(subsistema.href)} class="block rounded-lg px-7 pb-2 text-xs font-semibold text-brand">Ver función del sistema</a><p class="px-7 pb-2 text-xs text-text-muted">Aún no hay proyectos asociados.</p></>}
             </details>)}
           </div>
+          </details>
         </div>}
         </nav>
       </details>

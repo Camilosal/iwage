@@ -42,9 +42,10 @@ const indiceProyecto = [
 ---
 <BrandLayout brand="granja" title={proyecto.titulo + ' · Iwagé Granja'} description={proyecto.resumen || proyecto.reto}>
   <NavegacionInvestigacion activa="proyectos" ruta={ruta} indice={indiceProyecto} arbol={arbol} mostrarCatalogos={false}>
-  <header slot="hero" class="relative isolate mx-auto min-h-[18rem] w-full overflow-hidden rounded-3xl bg-dark-bg text-white sm:min-h-[20rem]">
-    <img src={imagenProyecto} alt="" width="1600" height="900" class="absolute inset-0 -z-20 h-full w-full object-cover" fetchpriority="high" />
-    <div class="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-slate-950/15"></div>
+  <div slot="hero" class="px-4 sm:px-6">
+  <header class="relative isolate mx-auto min-h-[18rem] w-full max-w-7xl overflow-hidden rounded-3xl bg-dark-bg text-white sm:min-h-[20rem]">
+    <img src={imagenProyecto} alt="" width="1600" height="900" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-35" fetchpriority="high" />
+    <div class="absolute inset-0 -z-10 bg-gradient-to-br from-dark-bg/95 via-dark-bg/85 to-brand/75"></div>
     <div class="flex min-h-[18rem] flex-col justify-between gap-6 p-5 sm:min-h-[20rem] sm:p-7 md:p-8">
       <nav aria-label="Navegación del proyecto" class="flex flex-wrap gap-2 text-xs sm:text-sm">
         <a class="rounded-full border border-white/35 bg-slate-950/25 px-3 py-2 text-white backdrop-blur hover:bg-white/15" href="/granja/proyectos">← Todos los proyectos</a>
@@ -63,6 +64,7 @@ const indiceProyecto = [
       </div>
     </div>
   </header>
+  </div>
   <main class="min-w-0 space-y-10">
     <ModalFormasApoyo entidad="proyecto" slug={proyecto.slug} titulo={proyecto.titulo} />
     <section id="reto-objetivo" class="scroll-mt-28 grid gap-4 md:grid-cols-2">

@@ -35,11 +35,13 @@ const { id, etiqueta, titulo, pasos, notas = [] } = Astro.props;
       {pasos.map((paso, i) => (
         <li class="historia-paso">
           <ScrollReveal class="h-full" delay={i * 80}>
-            <div class="historia-vineta">
-              <p class="historia-numero" aria-hidden="true">{i + 1}</p>
-              <Ilustracion nombre={paso.ilustracion} class="mt-3 h-14 w-full text-brand" decorativa={false} etiqueta={paso.titulo} />
-              <h3 class="mt-3 text-sm font-semibold text-text-primary">{paso.titulo}</h3>
-              <p class="mt-1 text-xs leading-relaxed text-text-secondary">{paso.texto}</p>
+            <div class="historia-vineta flex flex-row items-center gap-3 md:flex-col md:items-start">
+              <p class="historia-numero shrink-0" aria-hidden="true">{i + 1}</p>
+              <Ilustracion nombre={paso.ilustracion} class="h-14 w-20 shrink-0 md:mt-3 md:h-24 md:w-full" decorativa={false} etiqueta={paso.titulo} />
+              <div class="min-w-0">
+                <h3 class="text-sm font-semibold text-text-primary">{paso.titulo}</h3>
+                <p class="mt-1 text-xs leading-relaxed text-text-secondary">{paso.texto}</p>
+              </div>
             </div>
           </ScrollReveal>
         </li>

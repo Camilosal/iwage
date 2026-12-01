@@ -34,7 +34,7 @@ test('El Gallinero se queda y el Dataset se fue con los datos abiertos', () => {
 
 test('la puerta prioritaria enlaza a visitas y el laboratorio al hub del sistema', () => {
   assert.match(home, /href: '\/granja\/visitas'/);
-  assert.match(home, /verTodoHref="\/granja\/subsistemas"/);
+  assert.match(home, /verTodoHref="\/granja\/laboratorio"/);
   assert.match(home, /cta_secundario_url="\/granja\/subsistemas"/);
 });
 

@@ -106,6 +106,7 @@ export const STATIC_PAGES: Array<[path: string, priority: number, changefreq: Si
 
   // Granja
   ['/granja/', 0.9, 'daily'],
+  ['/granja/laboratorio', 0.8, 'weekly'],
   ['/granja/subsistemas', 0.8, 'weekly'],
   // Las fichas de subsistema conservan sus rutas históricas.
   ['/granja/sistema/agroecosistema-productivo', 0.7, 'monthly'],
