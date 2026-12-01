@@ -8,7 +8,12 @@ export function destinoDocumental(ficha, proyecto) {
     'modelo-financiero-granja-peri-urbana': '/granja/proyectos',
     'definicion-y-viabilidad-del-sistema': '/granja/#organismo',
   };
-  if (ficha.slug && destinosDirectos[ficha.slug] === ficha.ruta_canonica) return ficha.ruta_canonica;
+  // El ancla #organismo vive ahora en /granja/subsistemas/. Las fichas del CMS
+  // siguen declarando la ruta canónica histórica hasta su actualización manual.
+  const destinosRemapeados = {
+    '/granja/#organismo': '/granja/subsistemas#organismo',
+  };
+  if (ficha.slug && destinosDirectos[ficha.slug] === ficha.ruta_canonica) return destinosRemapeados[ficha.ruta_canonica] || ficha.ruta_canonica;
   if (!proyecto?.slug) return null;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(proyecto.slug)) return null;
   const destino = `/granja/proyectos/${proyecto.slug}`;

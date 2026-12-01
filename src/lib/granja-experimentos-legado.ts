@@ -14,7 +14,7 @@ export const DESTINOS_INICIALES_RECLASIFICADOS: Record<string, string> = {
   'bioarquitectura': '/granja/sistema/bioarquitectura',
   'marco-regulatorio-sistema-autosustentable': '/granja/bitacora',
   'modelo-financiero-granja-peri-urbana': '/granja/proyectos',
-  'definicion-y-viabilidad-del-sistema': '/granja/#organismo',
+  'definicion-y-viabilidad-del-sistema': '/granja/subsistemas#organismo',
 };
 
 const slugsRetirados = new Set(Object.keys(DESTINOS_INICIALES_RECLASIFICADOS));
