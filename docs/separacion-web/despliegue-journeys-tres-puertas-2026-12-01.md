@@ -27,5 +27,5 @@ Se llevó la rama `feat/pr-iwage-gallinero-bridge` a `master` (fast-forward a `5
 - Strapi: el destino de antecedentes sigue declarado como `/granja/#organismo`; actualizar en el CMS y/o en `subsistemas/index.astro` de forma coordinada.
 - Cloudflare: verificar el redirect del fragmento histórico `/granja/#organismo` hacia `/granja/subsistemas/#organismo`.
 - Lighthouse a11y 0.92/0.93 con fallas de color-contrast sobre tokens del rediseño; revisar en producción y ajustar tokens si procede.
-- Dataset JSON-LD: los CSV de `public/datos` son artefactos de deploy; confirmar su presencia en la imagen publicada.
+- Dataset JSON-LD: verificado tras el despliegue — la imagen publicada no incluye `public/datos/*.csv` (son artefactos de deploy generados aparte), por lo que el JSON-LD condicional no se emite; agregar los CSV al pipeline de la imagen si se quiere publicar el dataset.
 - Error de hidratación de UnifiedCart solo en dev (pre-existente), sin impacto en producción.
