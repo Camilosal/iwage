@@ -221,38 +221,37 @@ if (transporte) {
       {experiencias.length > 0 ? (
         <div id="exp-grid-view"><div class="iwage-card-grid">
           {experiencias.map((exp) => {
-            const diff = dificultadInfo(exp.nivel_dificultad);
             const foto = experienciaImagen(exp);
             return (
-              <a href={experienciaHref(exp.slug)} class="group rounded-2xl overflow-hidden bg-white shadow-sm hover:shadow-xl transition-all duration-300">
-                <div class="relative h-48 overflow-hidden">
+              <a href={experienciaHref(exp.slug)} class="iwage-catalog-card group">
+                <div class="iwage-catalog-card__media">
                   {foto ? (
-                    <img src={foto.url} alt={foto.alt || exp.titulo} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
+                    <img src={foto.url} alt={foto.alt || exp.titulo} class="h-full w-full object-cover" loading="lazy" />
                   ) : (
-                    <div class="w-full h-full flex items-center justify-center bg-[#4a7c23]/10" role="img" aria-label={`Sin foto de ${exp.titulo}`}>
-                      <Icon name="leaf" class="w-12 h-12 text-[#4a7c23]/40" />
+                    <div class="flex h-full w-full items-center justify-center bg-brand-muted/60 text-brand" role="img" aria-label={`Sin foto de ${exp.titulo}`}>
+                      <Icon name="leaf" class="h-8 w-8" />
                     </div>
                   )}
-                  <div class="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#2d5016]/90 text-white text-[10px] font-bold uppercase tracking-wider">
+                  <div class="absolute left-2 top-2 rounded-full bg-[#2d5016]/90 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-white sm:left-3 sm:top-3 sm:text-[10px]">
                     {exp.categoria}
                   </div>
                   {exp.tipo_propiedad === 'iwage-managed' && (
-                    <div class="absolute top-3 right-3 px-2 py-1 rounded-full bg-[#d4920a]/90 text-white text-[9px] font-bold uppercase">
+                    <div class="absolute right-2 top-2 rounded-full bg-[#d4920a]/90 px-2 py-1 text-[9px] font-bold uppercase text-white sm:right-3 sm:top-3">
                       Iwagé
                     </div>
                   )}
                 </div>
-                <div class="p-5">
-                  <h3 class="text-base font-semibold text-[#1a3009] mb-2 group-hover:text-[#4a7c23] transition-colors">{exp.titulo}</h3>
-                  <p class="text-sm text-gray-600 line-clamp-2 mb-3">{exp.resumen}</p>
-                  <div class="flex items-center justify-between text-xs text-gray-500">
-                    <span class="inline-flex items-center gap-1"><Icon name="timer" class="w-3.5 h-3.5" /> {exp.duracion || '4-5h'}</span>
-                    <span class="inline-flex items-center gap-1"><Icon name="users" class="w-3.5 h-3.5" /> {exp.cupo_maximo_desc || '6-8'}</span>
-                    <span class="font-bold text-[#2d5016]">{formatPrecioCOP(exp.precio_desde)}</span>
+                <div class="iwage-catalog-card__body">
+                  {exp.ubicacion && <p class="mb-1 truncate text-[10px] text-text-muted sm:text-xs">{exp.ubicacion}</p>}
+                  <h3 class="mb-1.5 line-clamp-2 text-sm font-semibold leading-snug text-text-primary transition-colors group-hover:text-brand sm:text-base">{exp.titulo}</h3>
+                  <p class="mb-2 line-clamp-2 flex-1 text-xs leading-relaxed text-text-secondary">{exp.resumen}</p>
+                  <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-text-muted sm:text-xs">
+                    <span class="inline-flex items-center gap-1"><Icon name="timer" class="h-3.5 w-3.5" /> {exp.duracion || '4-5h'}</span>
+                    <span class="inline-flex items-center gap-1"><Icon name="users" class="h-3.5 w-3.5" /> {exp.cupo_maximo_desc || '6-8'}</span>
                   </div>
-                  <div class="mt-3 pt-3 border-t border-gray-100 flex items-center gap-2 flex-wrap">
-                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#f8faf5] text-[#4a7c23] font-medium">{diff.label}</span>
-                    {exp.ubicacion && <span class="text-[10px] text-gray-400 inline-flex items-center gap-1"><Icon name="map-pin" class="w-3 h-3" /> {exp.ubicacion}</span>}
+                  <div class="mt-auto flex items-center justify-between gap-2 border-t border-border pt-2.5">
+                    <span class="text-xs font-bold text-text-primary sm:text-sm">{formatPrecioCOP(exp.precio_desde)}</span>
+                    <span class="shrink-0 text-[10px] font-semibold text-brand sm:text-xs">Ver experiencia →</span>
                   </div>
                 </div>
               </a>

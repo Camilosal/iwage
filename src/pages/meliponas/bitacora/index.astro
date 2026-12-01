@@ -2,14 +2,13 @@
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import BitacoraHero from '@/components/brand/BitacoraHero.astro';
 import BitacoraSidebar from '@/components/brand/BitacoraSidebar.astro';
+import BitacoraCard from '@/components/BitacoraCard.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { getBitacoraByMarca, formatFecha } from '@/lib/bitacora';
 import { noindexDeIndice } from '@/lib/bitacora-noindex';
-import { BITACORA_MARCAS } from '@/config/bitacora-marcas';
 import type { EntradaBitacora } from '@/lib/bitacora';
 
 const BRAND = 'meliponas';
-const ICON = BITACORA_MARCAS[BRAND].icono;
 const BRAND_TITLE = 'Bitácora · Iwagé Meliponario';
 const BRAND_DESC = 'Guías técnicas, flora nativa, territorio Pijao y producción agroecológica';
 
@@ -57,50 +56,22 @@ function normalizeSearch(a: EntradaBitacora): string {
           <div id="bitacora-grid" class="iwage-card-grid">
             {articulos.map((post: EntradaBitacora) => (
               <article
-                class="group relative"
+                class="h-full"
                 data-category={post.categoria || 'General'}
                 data-search={normalizeSearch(post)}
                 data-fecha={post.fecha || ''}
                 data-lectura={String(post.tiempo_lectura || 0)}
               >
-                <a href={`/${BRAND}/bitacora/${post.slug}`} class="block bg-surface-raised rounded-xl border border-border shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-brand/30 transition-all h-full overflow-hidden">
-                  {post.imagen ? (
-                    <div class="h-40 overflow-hidden">
-                      <img src={post.imagen.url} alt={post.imagen.alt || post.titulo} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
-                    </div>
-                  ) : (
-                    <div class="h-32 bg-gradient-to-br from-brand-muted via-brand/10 to-transparent flex items-center justify-center">
-                      <Icon name={ICON} class="w-8 h-8 opacity-40 text-brand" />
-                    </div>
-                  )}
-                  <div class="p-5">
-                    <div class="flex items-center gap-2 mb-3 flex-wrap">
-                      {post.destacado && (
-                        <span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-[10px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5">
-                          ★ Destacado
-                        </span>
-                      )}
-                      {post.categoria && (
-                        <span class="inline-block bg-brand-muted text-brand text-xs font-medium rounded-full px-2.5 py-0.5">
-                          {post.categoria}
-                        </span>
-                      )}
-                    </div>
-                    <h2 class="text-base font-semibold text-text-primary mb-2 group-hover:text-brand transition-colors line-clamp-2">
-                      {post.titulo}
-                    </h2>
-                    <p class="text-sm text-text-secondary leading-relaxed mb-4 line-clamp-3">{post.extracto}</p>
-                    <div class="flex items-center gap-2 text-xs text-text-muted mt-auto">
-                      <span>{formatFecha(post.fecha)}</span>
-                      {post.tiempo_lectura && (
-                        <>
-                          <span class="w-1 h-1 rounded-full bg-text-muted"></span>
-                          <span>{post.tiempo_lectura} min</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </a>
+                <BitacoraCard
+                  title={post.titulo}
+                  excerpt={post.extracto || ''}
+                  category={post.categoria || 'General'}
+                  date={formatFecha(post.fecha)}
+                  readTime={post.tiempo_lectura ? String(post.tiempo_lectura) : undefined}
+                  href={`/${BRAND}/bitacora/${post.slug}`}
+                  image={post.imagen}
+                  featured={post.destacado}
+                />
               </article>
             ))}
           </div>

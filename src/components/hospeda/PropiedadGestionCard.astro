@@ -12,64 +12,50 @@ const { prop } = Astro.props;
 const portada = propiedadGestionImagen(prop);
 const tipo = tipoGestionInfo(prop.tipo_gestion);
 const precio = formatPrecioGestion(prop);
+const conexiones = [
+  prop.propiedad_tierras && 'Tierras',
+  prop.experiencias?.length && 'Experiencias',
+  prop.anfitriones?.length && 'Anfitriones',
+  prop.proveedores?.length && 'Proveedores',
+].filter(Boolean) as string[];
 ---
 
-<a href={`/hospeda/alojamientos/${prop.slug}`} class="group block bg-white rounded-2xl overflow-hidden border border-gray-100 hover:border-[#52B788]/40 hover:shadow-xl transition-all duration-300">
-  <!-- Image -->
-  <div class="relative h-52 bg-gray-100 overflow-hidden">
+<a href={`/hospeda/alojamientos/${prop.slug}`} class="iwage-catalog-card group">
+  <div class="iwage-catalog-card__media">
     {portada ? (
-      <img src={portada.url} alt={portada.alt || prop.titulo} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
+      <img src={portada.url} alt={portada.alt || prop.titulo} class="h-full w-full object-cover" loading="lazy" />
     ) : (
-      <div class="w-full h-full flex items-center justify-center bg-[#1e3a5f]/10">
-        <Icon name={tipo.icon} class="w-10 h-10 text-white/40" />
+      <div class="flex h-full w-full items-center justify-center bg-brand-muted/60 text-brand">
+        <Icon name={tipo.icon} class="h-8 w-8" />
       </div>
     )}
-    <!-- Type badge -->
-    <div class="absolute top-3 left-3">
-      <span class="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase text-white" style={`background-color: ${tipo.color}`}>
+    <div class="absolute left-2 top-2 flex max-w-[calc(100%-1rem)] flex-wrap gap-1.5 sm:left-3 sm:top-3">
+      <span class="truncate rounded-full px-2.5 py-1 text-[9px] font-bold uppercase text-white sm:text-[10px]" style={`background-color: ${tipo.color}`}>
         {tipo.label}
       </span>
+      {prop.es_destacado && <span class="rounded-full bg-[#C8933E] px-2.5 py-1 text-[9px] font-bold text-white sm:text-[10px]">Destacada</span>}
     </div>
-    <!-- Featured -->
-    {prop.es_destacado && (
-      <span class="absolute top-3 right-3 bg-[#C8933E] text-white text-[10px] font-bold px-2 py-1 rounded-full">Destacada</span>
-    )}
-    <!-- Cross-link badges -->
-    <div class="absolute bottom-3 left-3 flex gap-1.5">
-      {prop.propiedad_tierras && (
-        <span class="bg-white/90 backdrop-blur-sm text-[#1B4332] text-[9px] font-bold px-2 py-0.5 rounded-full"><Icon name="home" class="w-3.5 h-3.5 inline" /> En Tierras</span>
-      )}
-      {prop.experiencias && prop.experiencias.length > 0 && (
-        <span class="bg-white/90 backdrop-blur-sm text-[#2E7D32] text-[9px] font-bold px-2 py-0.5 rounded-full"><Icon name="leaf" class="w-3.5 h-3.5 inline" /> Experiencia</span>
-      )}
-      {prop.anfitriones && prop.anfitriones.length > 0 && (
-        <span class="bg-white/90 backdrop-blur-sm text-[#1e3a5f] text-[9px] font-bold px-2 py-0.5 rounded-full"><Icon name="user" class="w-3.5 h-3.5 inline" /> Anfitrión{prop.anfitriones.length > 1 ? 'es' : ''}</span>
-      )}
-      {prop.proveedores && prop.proveedores.length > 0 && (
-        <span class="bg-white/90 backdrop-blur-sm text-[#6D4C41] text-[9px] font-bold px-2 py-0.5 rounded-full"><Icon name="coffee" class="w-3.5 h-3.5 inline" /> Proveedor</span>
-      )}
+    <div class="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] flex-wrap gap-1 sm:bottom-3 sm:left-3">
+      {conexiones.slice(0, 2).map((conexion) => <span class="rounded-full bg-white/90 px-2 py-1 text-[9px] font-semibold text-[#122640] backdrop-blur-sm">{conexion}</span>)}
+      {conexiones.length > 2 && <span class="rounded-full bg-white/90 px-2 py-1 text-[9px] font-semibold text-[#122640] backdrop-blur-sm">+{conexiones.length - 2}</span>}
     </div>
   </div>
 
-  <!-- Content -->
-  <div class="p-5">
-    <h3 class="font-bold text-[#122640] group-hover:text-[#52B788] transition-colors mb-1 line-clamp-1">{prop.titulo}</h3>
-    <p class="text-xs text-gray-500 mb-3">
-      <Icon name="map-pin" class="w-3 h-3 inline" /> {prop.ubicacion_municipio || 'Tolima'}
+  <div class="iwage-catalog-card__body">
+    <h3 class="mb-1 line-clamp-2 text-sm font-semibold leading-snug text-text-primary transition-colors group-hover:text-brand sm:text-base">{prop.titulo}</h3>
+    <p class="mb-2 flex items-center gap-1 truncate text-[10px] text-text-secondary sm:text-xs">
+      <Icon name="map-pin" class="h-3 w-3 shrink-0" /> {prop.ubicacion_municipio || 'Tolima'}
       {prop.area_hectareas ? ` · ${prop.area_hectareas >= 1 ? `${prop.area_hectareas.toFixed(1)} ha` : `${(prop.area_hectareas * 10000).toFixed(0)} m²`}` : ''}
     </p>
 
-    <!-- Quick stats -->
-    <div class="flex items-center gap-3 text-xs text-gray-400 mb-3">
-      {prop.numero_habitaciones && <span><Icon name="bed" class="w-3 h-3 inline" /> {prop.numero_habitaciones}</span>}
-      {prop.numero_banos && <span><Icon name="bath" class="w-3 h-3 inline" /> {prop.numero_banos}</span>}
-      {prop.capacidad_huespedes && <span><Icon name="users" class="w-3 h-3 inline" /> {prop.capacidad_huespedes}</span>}
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-text-muted sm:text-xs">
+      {prop.numero_habitaciones && <span><Icon name="bed" class="h-3 w-3 inline" /> {prop.numero_habitaciones} habitaciones</span>}
+      {prop.capacidad_huespedes && <span><Icon name="users" class="h-3 w-3 inline" /> {prop.capacidad_huespedes} huéspedes</span>}
     </div>
 
-    <!-- Price + CTA -->
-    <div class="flex items-center justify-between pt-3 border-t border-gray-50">
-      <span class="text-sm font-bold text-[#122640]">{precio}</span>
-      <span class="text-xs text-[#52B788] font-bold group-hover:translate-x-1 transition-transform">Ver ficha <Icon name="arrow-right" class="w-3.5 h-3.5 inline" /></span>
+    <div class="mt-auto flex items-center justify-between gap-2 border-t border-border pt-2.5">
+      <span class="truncate text-xs font-bold text-text-primary sm:text-sm">{precio}</span>
+      <span class="shrink-0 text-[10px] font-semibold text-brand sm:text-xs">Ver ficha →</span>
     </div>
   </div>
 </a>

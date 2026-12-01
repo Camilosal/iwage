@@ -127,25 +127,24 @@ const ASISTENCIA = [
 
   <!-- La asistencia técnica salió del catálogo como SKU y quedó como puerta: no es un producto
        suelto, es el acompañamiento de todo lo que se lleva. -->
-  <Section bg="dark" width="7xl" compact id="asistencia-tecnica">
+  <Section bg="brand-muted" width="7xl" compact id="asistencia-tecnica">
     <ScrollReveal>
       <SectionHeader
         label="Asistencia técnica"
         title="Antes de comprar y después de instalar"
         subtitle="Le ayudamos a elegir los productos que necesita su meliponario, a configurarlos y a usarlos."
-        dark
         align="center"
       />
     </ScrollReveal>
-    <div class="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+    <div class="mx-auto grid max-w-5xl gap-3 md:grid-cols-3">
       {ASISTENCIA.map((a, i) => (
         <ScrollReveal delay={i * 100}>
-          <div class="text-center p-6">
-            <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center text-accent mx-auto mb-4">
-              <Icon name={a.icono} class="w-6 h-6" />
+          <div class="h-full rounded-xl border border-border bg-surface-raised p-4 text-center sm:p-5">
+            <div class="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-brand-muted text-brand">
+              <Icon name={a.icono} class="h-5 w-5" />
             </div>
-            <h3 class="font-semibold text-dark-text mb-2">{a.titulo}</h3>
-            <p class="text-sm text-dark-text/60">{a.desc}</p>
+            <h3 class="mb-1.5 text-sm font-semibold text-text-primary sm:text-base">{a.titulo}</h3>
+            <p class="text-xs leading-relaxed text-text-secondary sm:text-sm">{a.desc}</p>
           </div>
         </ScrollReveal>
       ))}
@@ -154,7 +153,7 @@ const ASISTENCIA = [
       <div class="text-center mt-8">
         <a
           href="/meliponas/contacto?tipo=tienda"
-          class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-8 py-3.5 font-medium hover:bg-accent-light hover:scale-[1.02] transition-all"
+          class="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-light dark:bg-[#2d4a3e] dark:hover:bg-[#3d6354]"
         >
           Pedir asistencia técnica
           <Icon name="arrow-right" class="w-5 h-5" />

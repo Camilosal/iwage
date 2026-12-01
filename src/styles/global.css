@@ -30,6 +30,134 @@
   min-width: 0;
 }
 
+/* Tarjeta teaser común para artículos, productos, alojamientos y fichas. En móvil
+   mantiene la galería compacta en horizontal; en escritorio usa portada arriba. */
+.iwage-card-shell,
+.iwage-catalog-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-surface-raised);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.iwage-card-shell:hover,
+.iwage-catalog-card:hover {
+  border-color: color-mix(in srgb, var(--color-brand) 38%, var(--color-border));
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.09);
+  transform: translateY(-2px);
+}
+
+.iwage-card-shell:focus-visible,
+.iwage-catalog-card:focus-visible {
+  outline: 2px solid var(--color-brand-light);
+  outline-offset: 3px;
+}
+
+.iwage-catalog-card {
+  display: flex;
+  height: 100%;
+  flex-direction: row;
+}
+
+.iwage-catalog-card__media {
+  position: relative;
+  display: block;
+  width: 6.25rem;
+  flex: 0 0 6.25rem;
+  align-self: stretch;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--color-surface-sunken);
+}
+
+.iwage-catalog-card__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 300ms ease;
+}
+
+.iwage-catalog-card:hover .iwage-catalog-card__media img {
+  transform: scale(1.04);
+}
+
+.iwage-catalog-card__body {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0%;
+  flex-direction: column;
+  padding: 0.875rem;
+}
+
+.rd-project-summary-card {
+  min-width: 0;
+  min-height: 12rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-surface-raised);
+  padding: 1.25rem;
+}
+
+.rd-project-summary-card__copy,
+.rd-project-summary-card__copy :where(p, li) {
+  color: var(--color-text-primary);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.rd-project-summary-card__copy :where(p, ul, ol):last-child {
+  margin-bottom: 0;
+}
+
+/* CTA panels use a brand surface, visibly separate from the shared dark footer. */
+.iwage-cta-section [class~="text-dark-text"] {
+  color: var(--color-text-primary) !important;
+}
+
+.iwage-cta-section [class*="text-dark-text/"] {
+  color: var(--color-text-secondary) !important;
+}
+
+.iwage-cta-section [class~="bg-accent"][class~="text-white"] {
+  background-color: var(--color-brand-dark) !important;
+  color: #fff !important;
+}
+
+.iwage-cta-section [class~="bg-accent"][class~="text-white"]:hover {
+  filter: brightness(1.12);
+}
+
+.iwage-cta-section :is([class~="border-dark-text/20"], [class~="border-dark-text/30"])[class~="text-dark-text"] {
+  border-color: var(--color-brand) !important;
+  color: var(--color-brand) !important;
+}
+
+.dark .iwage-cta-section [class~="bg-accent"][class~="text-white"] {
+  background-color: var(--color-dark-surface) !important;
+  color: var(--color-dark-text) !important;
+}
+
+@media (min-width: 40rem) {
+  .iwage-catalog-card {
+    flex-direction: column;
+  }
+
+  .iwage-catalog-card__media {
+    width: 100%;
+    flex: 0 0 auto;
+    align-self: auto;
+    aspect-ratio: 16 / 10;
+  }
+
+  .iwage-catalog-card__body {
+    padding: 1rem;
+  }
+}
+
 /* Tarjetas de investigación: imagen lateral en pantallas pequeñas y superior en escritorio. */
 .granja-investigacion-card {
   display: flex;
@@ -247,6 +375,162 @@
   --color-dark-bg: #0f1713;
   --color-dark-surface: #16211c;
   --color-dark-text: #e8efe9;
+}
+
+/* Hospeda y Tierras aún tienen plantillas heredadas con colores Tailwind fijos.
+   En oscuro, convierto sus superficies claras, texto y bordes al tema de marca sin
+   cambiar sus fondos de imagen, botones de color ni bloques intencionalmente oscuros. */
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) {
+  color-scheme: dark;
+}
+
+html.dark[data-brand="hospeda"] {
+  --color-brand: #8bb9e8;
+  --color-brand-light: #a4caf0;
+  --color-brand-dark: #1b344d;
+  --color-brand-muted: #1b2b3a;
+  --color-accent: #77c49d;
+  --color-accent-light: #9bd8b8;
+  --color-accent-muted: #1b342b;
+  --color-surface: #101923;
+  --color-surface-raised: #192635;
+  --color-surface-sunken: #0c1520;
+  --color-text-primary: #e8f0f8;
+  --color-text-secondary: #b9c8d8;
+  --color-text-muted: #91a3b6;
+  --color-border: #304357;
+  --color-dark-bg: #0c1520;
+  --color-dark-surface: #172738;
+  --color-dark-text: #e0eaf5;
+}
+
+html.dark[data-brand="tierras"] {
+  --color-brand: #75c99d;
+  --color-brand-light: #94dbb4;
+  --color-brand-dark: #173c2a;
+  --color-brand-muted: #1a3024;
+  --color-accent: #e0b86b;
+  --color-accent-light: #f0cf8c;
+  --color-accent-muted: #332a1a;
+  --color-surface: #111914;
+  --color-surface-raised: #1a251e;
+  --color-surface-sunken: #0d140f;
+  --color-text-primary: #e9f0eb;
+  --color-text-secondary: #bdc9c0;
+  --color-text-muted: #94a197;
+  --color-border: #33443a;
+  --color-dark-bg: #0d140f;
+  --color-dark-surface: #1a2820;
+  --color-dark-text: #e9f0eb;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class~="bg-white"], [class~="bg-white/80"], [class~="bg-white/90"], [class~="bg-white/95"],
+  [class~="bg-gray-50"], [class~="bg-gray-100"], [class~="bg-gray-200"],
+  [class~="bg-slate-50"], [class~="bg-slate-100"], [class~="bg-stone-50"], [class~="bg-stone-100"],
+  [class*="bg-[#f"], [class*="bg-[#F"], [class*="bg-[#e"], [class*="bg-[#E"]
+) {
+  background-color: var(--color-surface-raised) !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class*="bg-emerald-50"], [class*="bg-emerald-100"], [class*="bg-green-50"], [class*="bg-green-100"]
+) {
+  background-color: color-mix(in srgb, #16a34a 16%, var(--color-surface-raised)) !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class*="bg-amber-50"], [class*="bg-amber-100"], [class*="bg-yellow-50"], [class*="bg-yellow-100"]
+) {
+  background-color: color-mix(in srgb, #d97706 16%, var(--color-surface-raised)) !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class*="bg-red-50"], [class*="bg-red-100"]
+) {
+  background-color: color-mix(in srgb, #dc2626 16%, var(--color-surface-raised)) !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class*="bg-blue-50"], [class*="bg-blue-100"], [class*="bg-indigo-50"], [class*="bg-indigo-100"]
+) {
+  background-color: color-mix(in srgb, #2563eb 16%, var(--color-surface-raised)) !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class~="text-gray-900"], [class~="text-gray-800"], [class~="text-gray-700"],
+  [class~="text-slate-900"], [class~="text-slate-800"], [class~="text-slate-700"],
+  [class~="text-[#122640]"], [class~="text-[#1e3a5f]"], [class~="text-[#0c1520]"],
+  [class~="text-[#1B4332]"], [class~="text-[#153226]"], [class~="text-[#1A1E18]"],
+  [class~="text-[#354337]"], [class~="text-[#333]"], [class~="text-[#40564a]"],
+  [class~="text-[#6b3fa0]"], [class~="text-[#4e3475]"], [class~="text-[#6D4C41]"],
+  [class~="text-[#6E4D19]"], [class~="text-[#8B6914]"]
+) {
+  color: var(--color-text-primary) !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class~="text-gray-600"], [class~="text-gray-500"],
+  [class~="text-slate-600"], [class~="text-slate-500"],
+  [class~="text-stone-600"], [class~="text-stone-500"],
+  [class~="text-[#6B7066]"], [class~="text-[#52606D]"], [class~="text-[#334155]"],
+  [class~="text-[#64748B]"], [class~="text-[#374151]"]
+) {
+  color: var(--color-text-secondary) !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class~="text-gray-400"], [class~="text-gray-300"],
+  [class~="text-slate-400"], [class~="text-slate-300"]
+) {
+  color: var(--color-text-muted) !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class~="text-[#2d5a8f]"], [class~="text-[#2D5A27]"], [class~="text-[#2E7D32]"],
+  [class~="text-[#2d8159]"]
+) {
+  color: var(--color-brand-light) !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class*="text-emerald-900"], [class*="text-emerald-800"], [class*="text-emerald-700"],
+  [class*="text-green-900"], [class*="text-green-800"], [class*="text-green-700"]
+) {
+  color: #86efac !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class*="text-amber-900"], [class*="text-amber-800"], [class*="text-amber-700"],
+  [class*="text-yellow-900"], [class*="text-yellow-800"], [class*="text-yellow-700"]
+) {
+  color: #fcd34d !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class*="text-red-900"], [class*="text-red-800"], [class*="text-red-700"]
+) {
+  color: #fca5a5 !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class*="text-blue-900"], [class*="text-blue-800"], [class*="text-blue-700"],
+  [class*="text-indigo-900"], [class*="text-indigo-800"], [class*="text-indigo-700"]
+) {
+  color: #93c5fd !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) :is(
+  [class~="border-gray-50"], [class~="border-gray-100"], [class~="border-gray-200"],
+  [class~="border-gray-300"], [class~="border-slate-200"],
+  [class*="border-[#d"], [class*="border-[#D"], [class*="border-[#e"], [class*="border-[#E"]
+) {
+  border-color: var(--color-border) !important;
+}
+
+html.dark:is([data-brand="hospeda"], [data-brand="tierras"]) [class~="bg-brand"][class~="text-white"] {
+  background-color: var(--color-dark-surface) !important;
+  color: var(--color-dark-text) !important;
 }
 
 /* ─── Base styles ─── */

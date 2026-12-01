@@ -13,7 +13,6 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import MapaOrganismo from '@/components/granja/MapaOrganismo.astro';
 import MapaEstructuraInvestigacion from '@/components/granja/MapaEstructuraInvestigacion.astro';
-import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 import { getBrand } from '@/config/brands';
 import { getHeroBySlug } from '@/lib/heroes';
 import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
@@ -44,19 +43,6 @@ const fechaProyecto = (proyecto: typeof proyectos[number]) => Date.parse((proyec
 const proyectosRecientes = [...proyectos].sort((a, b) => fechaProyecto(b) - fechaProyecto(a) || a.codigo.localeCompare(b.codigo, 'es')).slice(0, 3);
 const todos = resultadoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental && proyectosPorSlug.has(e.proyecto_experimental.slug));
 const experimentosHome = [...new Map([...experimentos, ...todos].filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental && proyectosPorSlug.has(e.proyecto_experimental.slug)).map(e => [e.slug, e])).values()].slice(0, 4);
-const arbolInvestigacion = subsistemas.map((subsistema) => ({
-  nombre: subsistema.nombre,
-  href: subsistema.href,
-  proyectos: proyectos.filter((proyecto) => proyecto.subsistema_principal?.slug === subsistema.slug).map((proyecto) => ({
-    titulo: proyecto.titulo,
-    href: `/granja/proyectos/${proyecto.slug}`,
-    experimentos: todos.filter((experimento) => experimento.proyecto_experimental?.slug === proyecto.slug).map((experimento) => ({
-      titulo: experimento.titulo,
-      href: urlPublicaExperimento(experimento) || `/granja/experimentos/${experimento.slug}`,
-    })),
-  })),
-}));
-
 // Conteos reales por subsistema para el mapa de flujos, derivados del proyecto padre.
 const experimentosPorSubsistema = new Map<string, number>();
 for (const exp of todos) {
@@ -126,7 +112,6 @@ const stats = [
     </div>
   </section>
 
-  <NavegacionInvestigacion ruta={[]} arbol={arbolInvestigacion}>
   {/* El mapa abre el recorrido y sigue dependiendo del CMS como fuente del sistema. */}
   {subsistemas.length > 0 && (
     <Section id="organismo" width="full" class="!py-10 md:!py-14">
@@ -162,8 +147,6 @@ const stats = [
       />
     </Section>
   )}
-  </NavegacionInvestigacion>
-
   <!-- Evidencia resumida, con el criterio visible en el mismo bloque. -->
   <Section bg="sunken" class="!py-10 md:!py-12">
     <ScrollReveal>
@@ -478,7 +461,7 @@ const stats = [
   </Section>
 
   <!-- CTA servicios + tienda -->
-  <Section bg="dark" class="!py-14">
+  <Section bg="brand-muted" class="!py-14 iwage-cta-section">
     <ScrollReveal>
       <div class="text-center max-w-2xl mx-auto">
         <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-dark-text mb-4">

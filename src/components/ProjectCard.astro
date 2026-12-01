@@ -30,13 +30,13 @@ const statusConfig: Record<string, { label: string; class: string }> = {
 const st = statusConfig[status] ?? statusConfig['en-proceso'];
 ---
 
-<a href={slug ? urlMarca('meliponas', `/meliponas/proyectos/${slug}`) : undefined} class="group block bg-surface-raised rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300">
+<a href={slug ? urlMarca('meliponas', `/meliponas/proyectos/${slug}`) : undefined} class="iwage-catalog-card group">
   {image && (
-    <div class="aspect-[16/10] overflow-hidden bg-surface-sunken">
+    <div class="iwage-catalog-card__media">
       <img
         src={image}
         alt={imageAlt || title}
-        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        class="h-full w-full object-cover"
         loading="lazy"
         decoding="async"
         width="640"
@@ -44,33 +44,34 @@ const st = statusConfig[status] ?? statusConfig['en-proceso'];
       />
     </div>
   )}
-  <div class="p-6">
-    <div class="flex items-center gap-2 mb-3">
-      <span class={`text-xs font-medium rounded-full px-3 py-1 ${st.class}`}>{st.label}</span>
-      <span class="text-xs text-text-muted capitalize">{type}</span>
+  <div class="iwage-catalog-card__body">
+    <div class="mb-2 flex flex-wrap items-center gap-1.5">
+      <span class={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${st.class}`}>{st.label}</span>
+      <span class="text-[10px] capitalize text-text-muted">{type}</span>
     </div>
-    <h3 class="text-lg font-semibold text-text-primary mb-1 group-hover:text-brand transition-colors">{title}</h3>
-    <p class="flex items-center gap-1 text-sm text-text-muted mb-3">
-      <Icon name="map-pin" class="w-3.5 h-3.5" />
+    <h3 class="mb-1 line-clamp-2 text-base font-semibold leading-snug text-text-primary transition-colors group-hover:text-brand">{title}</h3>
+    <p class="mb-2 flex items-center gap-1 truncate text-xs text-text-muted">
+      <Icon name="map-pin" class="h-3.5 w-3.5 shrink-0" />
       {location}
     </p>
-    <p class="text-sm text-text-secondary leading-relaxed line-clamp-2">{description}</p>
-    <div class="mt-4 pt-4 border-t border-border flex items-center justify-between">
+    <p class="line-clamp-2 flex-1 text-xs leading-relaxed text-text-secondary">{description}</p>
+    <div class="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5">
       {colmenas ? (
-        <span class="text-sm font-medium text-brand">{colmenas} colmenas</span>
+        <span class="text-xs font-medium text-brand">{colmenas} colmenas</span>
       ) : <span></span>}
       <div class="flex items-center gap-2">
         {iot && (
           <span class="inline-flex items-center gap-1 text-xs text-text-muted" title="Monitoreo IoT">
-            <Icon name="radio" class="w-3.5 h-3.5 text-brand" /> IoT
+            <Icon name="radio" class="h-3.5 w-3.5 text-brand" /> IoT
           </span>
         )}
         {trazabilidad && (
           <span class="inline-flex items-center gap-1 text-xs text-text-muted" title="Trazabilidad QR">
-            <Icon name="qr-code" class="w-3.5 h-3.5 text-brand" /> QR
+            <Icon name="qr-code" class="h-3.5 w-3.5 text-brand" /> QR
           </span>
         )}
       </div>
+      <span class="shrink-0 text-[10px] font-semibold text-brand">Ver proyecto →</span>
     </div>
   </div>
 </a>

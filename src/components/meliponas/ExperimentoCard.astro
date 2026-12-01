@@ -14,22 +14,22 @@ const fecha = formatFecha(exp.fecha);
 const cantidadLineas = exp.lineas_investigacion?.length ?? 0;
 ---
 
-<article class="group flex h-full min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised shadow-sm transition duration-300 hover:border-brand/40 hover:shadow-md">
-  <a href={href || '/meliponas/investigacion/experimentos'} aria-label={`Abrir experimento: ${exp.titulo}`} class="block w-20 shrink-0 self-stretch overflow-hidden bg-brand-muted">
-    <img src={exp.imagen?.url || imagenFallback} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} width="160" height="240" loading="lazy" decoding="async" class="h-full min-h-36 w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+<article class="iwage-catalog-card group">
+  <a href={href || '/meliponas/investigacion/experimentos'} aria-label={`Abrir experimento: ${exp.titulo}`} class="iwage-catalog-card__media">
+    <img src={exp.imagen?.url || imagenFallback} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} width="640" height="400" loading="lazy" decoding="async" />
   </a>
-  <div class="flex min-w-0 flex-1 flex-col p-3">
-    <div class="flex flex-wrap items-center justify-between gap-1">
-      {estado && <span class={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${estado.class}`}>{estado.label}</span>}
+  <div class="iwage-catalog-card__body">
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-1">
+      {estado && <span class={`rounded-full px-2 py-1 text-[9px] font-semibold sm:text-[10px] ${estado.class}`}>{estado.label}</span>}
       {fecha && <time class="text-[10px] text-text-muted" datetime={exp.fecha ?? undefined}>{fecha}</time>}
     </div>
-    <h3 class="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-text-primary transition-colors group-hover:text-brand">
+    <h3 class="line-clamp-2 text-sm font-semibold leading-snug text-text-primary transition-colors group-hover:text-brand sm:text-base">
       {href ? <a href={href} class="focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">{exp.titulo}</a> : exp.titulo}
     </h3>
-    {exp.extracto && <p class="mt-1 line-clamp-2 text-xs leading-snug text-text-secondary">{exp.extracto}</p>}
-    <div class="mt-auto flex items-center justify-between gap-2 pt-2">
+    {exp.extracto && <p class="mt-1.5 line-clamp-2 flex-1 text-xs leading-relaxed text-text-secondary">{exp.extracto}</p>}
+    <div class="mt-auto flex items-center justify-between gap-2 border-t border-border pt-2.5">
       <span class="truncate text-[10px] text-text-muted">{cantidadLineas ? `${cantidadLineas} ${cantidadLineas === 1 ? 'línea' : 'líneas'}` : 'Sin línea'}</span>
-      {href && <a href={href} class="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-brand">Ver ficha <Icon name="arrow-right" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></a>}
+      {href && <a href={href} class="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-brand sm:text-xs">Ver ficha <Icon name="arrow-right" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></a>}
     </div>
   </div>
 </article>

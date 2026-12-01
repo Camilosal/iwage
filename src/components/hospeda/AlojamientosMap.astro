@@ -114,6 +114,35 @@ const mapItems = propiedades
     color: #1e3a5f !important;
     font-weight: 600 !important;
   }
+  html.dark[data-brand="hospeda"] .leaflet-container .leaflet-popup-content-wrapper {
+    background: var(--color-surface-raised) !important;
+    color: var(--color-text-primary) !important;
+    border-color: var(--color-border) !important;
+  }
+  html.dark[data-brand="hospeda"] .leaflet-container .leaflet-popup-tip {
+    background: var(--color-surface-raised) !important;
+  }
+  html.dark[data-brand="hospeda"] .leaflet-container .leaflet-popup-content,
+  html.dark[data-brand="hospeda"] .leaflet-container .leaflet-popup-content :is(div, p) {
+    color: var(--color-text-primary) !important;
+  }
+  html.dark[data-brand="hospeda"] .leaflet-container .leaflet-popup-content a {
+    background: var(--color-dark-surface) !important;
+    color: var(--color-dark-text) !important;
+  }
+  html.dark[data-brand="hospeda"] .leaflet-container .leaflet-popup-close-button,
+  html.dark[data-brand="hospeda"] .leaflet-container .leaflet-control-zoom a {
+    background: var(--color-surface-raised) !important;
+    color: var(--color-text-primary) !important;
+    border-color: var(--color-border) !important;
+  }
+  html.dark[data-brand="hospeda"] .leaflet-container .leaflet-control-attribution {
+    background: rgb(25 38 53 / 0.94) !important;
+    color: var(--color-text-secondary) !important;
+  }
+  html.dark[data-brand="hospeda"] .leaflet-container .leaflet-control-attribution a {
+    color: var(--color-brand-light) !important;
+  }
 </style>
 
 <script>
