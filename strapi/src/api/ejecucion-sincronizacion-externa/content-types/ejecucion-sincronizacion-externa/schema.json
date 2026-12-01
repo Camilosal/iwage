@@ -1,0 +1,32 @@
+{
+  "kind": "collectionType",
+  "collectionName": "ejecuciones_sincronizacion_externa",
+  "info": {
+    "singularName": "ejecucion-sincronizacion-externa",
+    "pluralName": "ejecuciones-sincronizacion-externas",
+    "displayName": "Ejecución de sincronización externa",
+    "description": "Historial operativo por fuente; no almacena respuestas crudas ni credenciales."
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "codigo": { "type": "string", "required": true, "unique": true, "maxLength": 80 },
+    "disparador": { "type": "enumeration", "enum": ["periodica", "manual"], "required": true },
+    "estado": { "type": "enumeration", "enum": ["en_curso", "correcta", "fallida"], "required": true },
+    "iniciada_en": { "type": "datetime", "required": true },
+    "finalizada_en": { "type": "datetime" },
+    "duracion_ms": { "type": "integer", "min": 0 },
+    "registros_recibidos": { "type": "integer", "min": 0, "default": 0 },
+    "registros_insertados": { "type": "integer", "min": 0, "default": 0 },
+    "registros_actualizados": { "type": "integer", "min": 0, "default": 0 },
+    "registros_sin_cambio": { "type": "integer", "min": 0, "default": 0 },
+    "huella_contenido": { "type": "string", "maxLength": 80 },
+    "resumen_error": { "type": "text" },
+    "integracion_externa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::integracion-externa.integracion-externa",
+      "inversedBy": "ejecuciones",
+      "required": true
+    }
+  }
+}

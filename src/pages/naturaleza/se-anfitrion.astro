@@ -1,173 +1,181 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
-import Icon from '@/components/shared/Icon.astro';
 import Hero from '@/components/Hero.astro';
-import { getHeroBySlug } from '@/lib/heroes';
+import Icon from '@/components/shared/Icon.astro';
 import { getBrand } from '@/config/brands';
 
-const hero = await getHeroBySlug('/naturaleza/se-anfitrion');
 const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
 
-const CAMINOS = [
+const RUTAS = [
   {
-    icon: 'compass',
     tipo: 'ser_anfitrion',
-    title: 'Quiero ser anfitrión',
-    desc: 'Guía experiencias en el territorio, únete a la red Iwagé y crece con el escalafón. Tu conocimiento del lugar es tu mayor activo.',
-    puntos: [
-      'Guía rutas y experiencias que ya existen en la red',
-      'Capacitación gratuita en primeros auxilios e interpretación ambiental',
-      'Escalafón público: mientras mejor anfitrión, más visibilidad',
-      'Ingresos transparentes por cada reserva que operes',
+    badge: 'Para guías y sabedores locales',
+    titulo: 'Ser anfitrión de experiencias',
+    resumen: 'Comparte tu conocimiento del bosque, el café, las aves, la gastronomía o los oficios del Tolima guiando rutas con tu propia mirada.',
+    perfil: [
+      'Mayor de edad con arraigo o conocimiento sólido del territorio que propones.',
+      'Disposición para cursar la formación operativa (2 días: primeros auxilios, interpretación ambiental y hospitalidad).',
+      'Compromiso con grupos pequeños, seguridad en campo y precios claros por persona.',
     ],
-    cta: 'Postularme como anfitrión',
-    dark: false,
+    pasos: [
+      { titulo: 'Postulación', desc: 'Envías tu especialidad, municipio y disponibilidad y recibes tu folio de seguimiento.' },
+      { titulo: 'Entrevista y formación', desc: 'Conversamos sobre tu ruta y coordinamos la capacitación y validación en campo.' },
+      { titulo: 'Diseño y tarifa', desc: 'Definimos juntos el relato sensorial, protocolo, tarifa (referencia 65%–70%) y cupos.' },
+      { titulo: 'Alta en Mi Cuenta', desc: 'Publicamos la experiencia y administras horarios 60d y liquidaciones en tu portal.' },
+    ],
+    guiaHref: '/naturaleza/ayuda?tema=escalafon-anfitriones',
+    guiaLabel: 'Conocer el escalafón de 5 niveles →',
   },
   {
-    icon: 'home',
     tipo: 'presentar_espacio',
-    title: 'Quiero presentar mi espacio',
-    desc: 'Tu finca, predio o lugar puede convertirse en escenario de experiencias de la red Iwagé. Nosotros lo auditamos, lo producimos y lo conectamos con viajeros.',
-    puntos: [
-      'Auditamos y certificamos tu espacio sin costo',
-      'Producimos la experiencia: ruta, relato, fotos y precios',
-      'Tu predio entra al catálogo con reservas en línea',
-      'Genera ingresos sin operar tú mismo cada visita',
+    badge: 'Para propietarios de fincas o predios',
+    titulo: 'Presentar una finca o espacio rural',
+    resumen: 'Abre tu finca, reserva, mirador o taller rural como escenario de experiencias — guiándolas tú mismo o en alianza con anfitriones de la red.',
+    perfil: [
+      'Fincas productivas, reservas privadas, senderos con acceso verificado, cascadas, miradores o talleres rurales.',
+      'Condiciones básicas de acceso, parqueo o punto de encuentro y protocolo de seguridad acordado.',
+      'Flexibilidad para operar tú mismo o delegar la guianza a un anfitrión certificado de Iwagé.',
     ],
-    cta: 'Presentar mi espacio',
-    dark: true,
+    pasos: [
+      { titulo: 'Registro del predio', desc: 'Cuentas ubicación, área aproximada, atractivos del lugar y si deseas operar o co-operar.' },
+      { titulo: 'Visita técnica sin costo', desc: 'Evaluamos el recorrido, accesos, capacidad de carga y medidas de prevención.' },
+      { titulo: 'Diseño de la experiencia', desc: 'Estructuramos experiencia(s), fotografías reales, tarifa y condiciones escritas de operación.' },
+      { titulo: 'Publicación y reportes', desc: 'Conectas tu espacio en el catálogo y sigues reservas e ingresos desde Mi Cuenta.' },
+    ],
+    guiaHref: '/naturaleza/ayuda?tema=registro-alta-anfitrion',
+    guiaLabel: 'Ver procedimiento completo de registro y alta →',
   },
 ];
 
 const BENEFICIOS = [
-  { icon: 'coins', title: 'Ingresos transparentes', desc: 'Sabes exactamente qué ganas por cada experiencia. Cuentas claras, sin sorpresas.' },
-  { icon: 'graduation-cap', title: 'Capacitación gratuita', desc: 'Primeros auxilios, interpretación ambiental, hospitalidad y bilingüismo. Te formamos sin costo.' },
-  { icon: 'sparkles', title: 'Visibilidad en la red', desc: 'Tu perfil y tu espacio publicados ante viajeros calificados de todo el ecosistema Iwagé.' },
-  { icon: 'users', title: 'Comunidad activa', desc: 'Foro de anfitriones, reuniones mensuales y una red que se cuida entre sí.' },
-  { icon: 'shield', title: 'Seguro básico', desc: 'Cobertura de asistencia médica para incidentes durante las experiencias.' },
-  { icon: 'sprout', title: 'Regeneración', desc: 'Parte de cada reserva va a un fondo que restaura el territorio que compartes.' },
-];
-
-const PASOS = [
-  { icon: 'pencil', title: 'Radicación', desc: 'Cuéntanos quién eres o preséntanos tu espacio. Sin compromiso y sin costo.' },
-  { icon: 'search', title: 'Auditoría & capacitación', desc: 'Visitamos tu espacio, certificamos seguridad y te formamos en hospitalidad.' },
-  { icon: 'clapperboard', title: 'Producción', desc: 'Construimos juntos la experiencia: ruta, relato, fotografía y precios justos.' },
-  { icon: 'calendar', title: 'Publica y recibe reservas', desc: 'Tu experiencia entra al catálogo con reservas en línea y pagos seguros.' },
+  { icon: 'graduation-cap', title: 'Formación operativa', desc: 'Capacitación en primeros auxilios, interpretación ambiental y hospitalidad según la ruta de incorporación.' },
+  { icon: 'coins', title: 'Reglas económicas claras', desc: 'Tarifas, porcentajes (referencia 65%–70% guía / 70%–75% con alojamiento) y liquidaciones pactados por escrito.' },
+  { icon: 'calendar', title: 'Control de agenda 60d', desc: 'Tú defines días, horarios y cupo máximo desde tu portal en Mi Cuenta.' },
+  { icon: 'users', title: 'Operación individual o compartida', desc: 'Quien aporta un espacio puede guiar la experiencia o acordar que otro anfitrión la opere.' },
+  { icon: 'sprout', title: 'Conexión con regeneración', desc: 'Desde nivel Raíz puedes priorizar iniciativas en el Banco de Proyectos del territorio.' },
+  { icon: 'shield', title: 'Seguridad antes de publicar', desc: 'Toda ruta sale al aire con protocolo de campo, dificultad (1–7) y póliza o cobertura confirmados.' },
 ];
 
 const FAQS = [
-  { q: '¿Necesito ser guía certificado para ser anfitrión?', a: 'No. Nosotros te capacitamos gratuitamente en interpretación ambiental, primeros auxilios y hospitalidad. Lo que valoramos es tu conocimiento real del territorio y tu vocación de compartirlo.' },
-  { q: '¿Qué espacios califican para presentar?', a: 'Fincas, predios rurales, reservas naturales, cafetales, miradores y lugares con valor natural, cultural o productivo. No necesitas infraestructura turística previa: la experiencia se diseña alrededor de lo que tu espacio ya es.' },
-  { q: '¿Cómo se fijan los precios?', a: 'Los construimos contigo según la duración, el grupo, los servicios incluidos y el valor del territorio. Puedes tener un precio personalizado por anfitrión y ajustarlo con el tiempo. Siempre sabrás exactamente cuánto recibes.' },
-  { q: '¿Qué gano al unirme a la red?', a: 'Ingresos por reservas en línea, visibilidad ante viajeros calificados, formación continua, seguro básico y una comunidad de anfitriones. Además, tu espacio se conecta con todo el ecosistema Iwagé (Tierras, Gestión, Café).' },
-  { q: '¿Hay exclusividad o permanencia obligatoria?', a: 'No. Puedes operar con otras plataformas y salir de la red cuando quieras. Creemos que la mejor forma de retenerte es que te vaya bien con nosotros.' },
-  { q: '¿Quién opera las visitas si presento mi espacio pero no quiero guiar?', a: 'Puedes presentar solo el espacio: un anfitrión certificado de la red opera la experiencia y tú recibes ingresos por el uso del lugar. También puedes formarte y operarla tú mismo.' },
+  { q: '¿Necesito un título profesional para proponer una experiencia?', a: 'No exigimos un título académico previo. Evaluamos tu conocimiento real del lugar, tu capacidad de recibir grupos con calidez y el cumplimiento de la formación operativa prevista según el nivel de dificultad.' },
+  { q: '¿Puedo presentar mi finca sin tener que guiar personalmente los grupos?', a: 'Sí. En el formulario puedes indicar que prefieres operar en alianza con un anfitrión de la red Iwagé. Revisamos el espacio en la visita técnica y definimos juntos quién opera y bajo qué reparto.' },
+  { q: '¿Cuánto cuesta postularse o recibir la revisión inicial?', a: 'Nada. Enviar tu postulación y recibir la evaluación inicial de viabilidad no tiene costo. Cualquier inversión adicional o acuerdo de formación se informa antes de asumir compromisos.' },
+  { q: '¿Cómo administro mis fechas y pagos una vez aprobado?', a: 'Desde Mi Cuenta (reservas.iwage.co/mi-cuenta/recursos) editas tu ficha completa, publicas horarios de 60 días y revisas tus reservas y liquidaciones.' },
 ];
 ---
 
-<BrandLayout brand="naturaleza" title="Sé Anfitrión o Presenta tu Espacio · Iwagé Naturaleza" description="Convierte tu tierra, finca o conocimiento en una experiencia de la red Iwagé. Radicación sin compromiso, capacitación gratuita y reservas en línea.">
+<BrandLayout brand="naturaleza" title="Sé Anfitrión o Presenta tu Espacio · Iwagé Naturaleza" description="Elige cómo vincularte a Iwagé Naturaleza: guía experiencias territoriales como anfitrión local o presenta tu finca o espacio rural.">
 
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Para la comunidad local"
-      align="center"
-      extra={`
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <button type="button" data-goto-tipo="ser_anfitrion" class="bg-[#4a7c23] text-white px-8 py-4 rounded-full font-bold text-sm tracking-wide hover:bg-[#4a7c23]/90 hover:scale-105 transition-all shadow-lg cursor-pointer">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 inline align-[-2px] mr-1"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Quiero ser anfitrión
-          </button>
-          <button type="button" data-goto-tipo="presentar_espacio" class="bg-[#d4920a] text-[#0e1a08] px-8 py-4 rounded-full font-bold text-sm tracking-wide hover:bg-[#d4920a]/90 hover:scale-105 transition-all shadow-lg cursor-pointer">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 inline align-[-2px] mr-1"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Quiero presentar mi espacio
-          </button>
-        </div>
-      `}
-    />
-  ) : (
-    <header class="relative min-h-[70vh] flex items-center overflow-hidden bg-[#0e1a08]">
-      <div class="absolute inset-0 flex items-center justify-center" aria-hidden="true"><Icon name="users" class="w-72 h-72 text-white/10" /></div>
-      <div class="absolute inset-0 bg-gradient-to-b from-[#0e1a08]/70 via-transparent to-[#0e1a08]"></div>
-      <div class="relative z-10 max-w-4xl mx-auto px-6 py-24 text-center">
-        <div class="flex items-center justify-center gap-3 mb-6">
-          <div class="w-2 h-2 rounded-full bg-[#d4920a] animate-pulse"></div>
-          <span class="text-xs font-bold tracking-[0.4em] text-[#d4920a] uppercase">Para la comunidad local</span>
-        </div>
-        <h1 class="text-4xl lg:text-6xl font-light text-white leading-tight mb-6">
-          Convierte tu tierra en<br/><span class="font-serif italic text-[#d4920a]">experiencia</span>
-        </h1>
-        <p class="text-lg lg:text-xl text-white/70 leading-relaxed mb-10 max-w-2xl mx-auto">
-          El territorio te necesita como anfitrión. Si tienes una finca, un predio o un saber territorial, la red Iwagé lo convierte en ingresos, visibilidad y regeneración.
-        </p>
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <button type="button" data-goto-tipo="ser_anfitrion" class="bg-[#4a7c23] text-white px-8 py-4 rounded-full font-bold text-sm tracking-wide hover:bg-[#4a7c23]/90 hover:scale-105 transition-all shadow-lg cursor-pointer">
-            <Icon name="compass" class="w-4 h-4 inline align-[-2px] mr-1" /> Quiero ser anfitrión
-          </button>
-          <button type="button" data-goto-tipo="presentar_espacio" class="bg-[#d4920a] text-[#0e1a08] px-8 py-4 rounded-full font-bold text-sm tracking-wide hover:bg-[#d4920a]/90 hover:scale-105 transition-all shadow-lg cursor-pointer">
-            <Icon name="home" class="w-4 h-4 inline align-[-2px] mr-1" /> Quiero presentar mi espacio
-          </button>
-        </div>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={'Comparte tu territorio<br /><span class="font-serif italic text-[#52B788]">con propósito</span>'}
+    subtitulo="Si sabes guiar una ruta por el bosque, dominas un oficio local o tienes una finca rural con historia, conoce cómo funciona cada camino y postula tu propuesta en un solo flujo."
+    imagen="/images/hero-naturaleza.webp"
+    label="Para la comunidad y fincas del Tolima"
+    cta_primario_texto="Ver rutas de participación"
+    cta_primario_url="#caminos"
+    cta_secundario_texto="Ya soy anfitrión · Ir a Mi Cuenta"
+    cta_secundario_url="https://reservas.iwage.co/mi-cuenta/recursos"
+  />
 
-  <!-- Two Paths -->
-  <section class="py-16 px-4 bg-[#f8faf5]">
+  <!-- Selector interactivo de camino con contenido diferenciado -->
+  <section id="caminos" class="py-16 px-4 bg-[#f8faf5] scroll-mt-20">
     <div class="max-w-5xl mx-auto">
-      <div class="text-center mb-12">
-        <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Dos formas de unirte</span>
-        <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3">Elige tu camino</h2>
+      <div class="text-center mb-8">
+        <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Elige tu modalidad</span>
+        <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3">¿Cómo quieres participar?</h2>
+        <p class="text-sm text-gray-600 mt-2 max-w-xl mx-auto">
+          Explora los requisitos y pasos de cada camino antes de completar tu postulación abajo.
+        </p>
       </div>
-      <div class="grid md:grid-cols-2 gap-6">
-        {CAMINOS.map((camino) => (
-          <div
+
+      <!-- Tabs de selección -->
+      <div class="flex flex-col sm:flex-row justify-center gap-3 mb-8" role="tablist" aria-label="Caminos para vincularse a Iwagé Naturaleza">
+        {RUTAS.map((ruta, i) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={i === 0 ? 'true' : 'false'}
+            data-ruta-selector={ruta.tipo}
             class:list={[
-              'rounded-3xl p-8 border transition-all duration-300 h-full flex flex-col',
-              camino.dark
-                ? 'bg-[#1a3009] border-[#1a3009] shadow-2xl shadow-[#d4920a]/10'
-                : 'bg-white border-gray-100 shadow-sm',
+              'ruta-tab flex items-center justify-center gap-2.5 rounded-2xl border px-6 py-4 text-sm font-bold transition-all cursor-pointer',
+              i === 0
+                ? 'bg-[#1a3009] border-[#1a3009] text-white shadow-lg'
+                : 'bg-white border-gray-200 text-[#1a3009] hover:border-[#4a7c23]/50',
             ]}
           >
-            <span class="block mb-4"><Icon name={camino.icon} class="w-10 h-10" style={camino.dark ? 'color:#d4920a' : 'color:#4a7c23'} /></span>
-            <h3 class:list={['text-xl font-semibold mb-3', camino.dark ? 'text-white' : 'text-[#1a3009]']}>{camino.title}</h3>
-            <p class:list={['text-sm mb-6', camino.dark ? 'text-white/60' : 'text-gray-500']}>{camino.desc}</p>
-            <ul class="space-y-2 mb-8">
-              {camino.puntos.map((punto) => (
-                <li class:list={['flex items-start gap-3 text-sm', camino.dark ? 'text-white/70' : 'text-gray-600']}>
-                  <span class:list={['mt-0.5 shrink-0', camino.dark ? 'text-[#d4920a]' : 'text-[#4a7c23]']}>✓</span>
-                  {punto}
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              data-goto-tipo={camino.tipo}
-              class:list={[
-                'mt-auto inline-block w-full text-center px-6 py-3.5 rounded-full font-bold text-sm transition-all cursor-pointer',
-                camino.dark
-                  ? 'bg-[#d4920a] text-[#0e1a08] hover:bg-[#d4920a]/90'
-                  : 'bg-[#2d5016] text-white hover:bg-[#4a7c23]',
-              ]}
-            >
-              {camino.cta} →
-            </button>
-          </div>
+            <Icon name={i === 0 ? 'compass' : 'home'} class="w-4 h-4 shrink-0" />
+            <span>{i === 0 ? 'Quiero ser anfitrión / guía' : 'Quiero presentar un espacio o finca'}</span>
+          </button>
         ))}
       </div>
+
+      <!-- Paneles diferenciados -->
+      {RUTAS.map((ruta, i) => (
+        <div
+          data-ruta-panel={ruta.tipo}
+          role="tabpanel"
+          class:list={[
+            'rounded-3xl border border-gray-200 bg-white p-6 sm:p-10 shadow-sm space-y-8',
+            i > 0 && 'hidden',
+          ]}
+        >
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-gray-100">
+            <div class="max-w-2xl">
+              <span class="inline-block text-[10px] font-bold uppercase tracking-[0.25em] text-[#d4920a] mb-2">{ruta.badge}</span>
+              <h3 class="text-2xl lg:text-3xl font-light text-[#1a3009] mb-2">{ruta.titulo}</h3>
+              <p class="text-sm text-gray-600 leading-relaxed">{ruta.resumen}</p>
+            </div>
+            <button
+              type="button"
+              data-goto-tipo={ruta.tipo}
+              class="shrink-0 inline-flex items-center justify-center gap-2 rounded-full bg-[#2d5016] px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#4a7c23] transition-colors cursor-pointer"
+            >
+              Postularme por este camino →
+            </button>
+          </div>
+
+          <div class="grid lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-5 rounded-2xl bg-[#f8faf5] border border-[#4a7c23]/10 p-6">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-[#2d5016] mb-4">Qué buscamos en esta modalidad</h4>
+              <ul class="space-y-3">
+                {ruta.perfil.map((item) => (
+                  <li class="flex items-start gap-2.5 text-sm text-gray-700 leading-relaxed">
+                    <span class="text-[#4a7c23] font-bold mt-0.5 shrink-0">✓</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <div class="mt-6 pt-4 border-t border-[#4a7c23]/10">
+                <a href={ruta.guiaHref} class="text-xs font-bold text-[#4a7c23] hover:underline">
+                  {ruta.guiaLabel}
+                </a>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-[#1a3009] mb-4">Tu ruta paso a paso</h4>
+              <div class="grid sm:grid-cols-2 gap-4">
+                {ruta.pasos.map((p, idx) => (
+                  <div class="rounded-2xl border border-gray-100 bg-white p-4 shadow-xs">
+                    <span class="text-[10px] font-mono font-bold text-[#d4920a]">PASO 0{idx + 1}</span>
+                    <h5 class="font-semibold text-sm text-[#1a3009] mt-1 mb-1">{p.titulo}</h5>
+                    <p class="text-xs text-gray-600 leading-relaxed">{p.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   </section>
 
-  <!-- Benefits -->
+  <!-- Lo que ofrece y acuerda Iwagé -->
   <section class="py-16 px-4 bg-white">
     <div class="max-w-6xl mx-auto">
       <div class="text-center mb-12">
-        <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Por qué unirte</span>
-        <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3">Lo que recibes al entrar a la red</h2>
+        <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Respaldo operativo</span>
+        <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3">Qué construimos juntos en cada acuerdo</h2>
       </div>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {BENEFICIOS.map((bene) => (
@@ -183,36 +191,45 @@ const FAQS = [
     </div>
   </section>
 
-  <!-- How it works -->
-  <section class="py-16 px-4 bg-[#0e1a08]">
-    <div class="max-w-6xl mx-auto">
-      <div class="text-center mb-12">
-        <span class="text-xs font-bold tracking-[0.3em] text-[#d4920a] uppercase">Cómo funciona</span>
-        <h2 class="text-3xl lg:text-4xl font-light text-white mt-3">De la radicación a tu primera reserva</h2>
-      </div>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {PASOS.map((paso, i) => (
-          <div class="relative bg-white/5 border border-white/10 rounded-2xl p-6">
-            <span class="absolute top-4 right-4 text-3xl font-mono text-white/10">0{i + 1}</span>
-            <Icon name={paso.icon} class="w-8 h-8 block mb-3 text-[#d4920a]" />
-            <h3 class="font-semibold text-white mb-2">{paso.title}</h3>
-            <p class="text-xs text-white/60 leading-relaxed">{paso.desc}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- Radicación Form -->
-  <section id="radicacion" class="py-16 px-4 bg-[#f8faf5]">
+  <!-- Formulario único integrado con campos adaptativos por camino -->
+  <section id="radicacion" class="py-16 px-4 bg-[#f8faf5] scroll-mt-20">
     <div class="max-w-3xl mx-auto">
-      <div class="text-center mb-10">
-        <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Radicación sin compromiso</span>
-        <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3">Cuéntanos sobre ti o tu espacio</h2>
-        <p class="text-gray-600 mt-4 text-sm">Llena el formulario y nuestro equipo te contactará para una visita. No tiene costo ni compromiso.</p>
+      <div class="text-center mb-8">
+        <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Postulación</span>
+        <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3" id="form-titulo">Postúlate como anfitrión</h2>
+        <p class="text-gray-600 mt-3 text-sm" id="form-subtitulo">
+          Cuéntanos qué sabes hacer o qué recorrido quieres guiar y déjanos tus datos para coordinar el primer contacto.
+        </p>
       </div>
 
-      <form id="radicacion-form" class="bg-white rounded-3xl border border-gray-100 shadow-lg p-8 space-y-5">
+      <form id="radicacion-form" class="bg-white rounded-3xl border border-gray-100 shadow-lg p-6 sm:p-8 space-y-5">
+        <input type="hidden" id="tipo_proyecto" name="tipo_proyecto" value="ser_anfitrion" />
+
+        <!-- Selector sincronizado dentro del formulario -->
+        <div>
+          <span class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Modalidad de postulación *</span>
+          <div class="grid sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              data-form-ruta="ser_anfitrion"
+              aria-pressed="true"
+              class="form-ruta-btn flex items-center gap-2.5 rounded-xl border-2 border-[#2d5016] bg-[#f8faf5] px-4 py-3 text-left text-xs font-bold text-[#1a3009] cursor-pointer transition-all"
+            >
+              <Icon name="compass" class="w-4 h-4 text-[#4a7c23] shrink-0" />
+              <span>Quiero ser anfitrión / guía</span>
+            </button>
+            <button
+              type="button"
+              data-form-ruta="presentar_espacio"
+              aria-pressed="false"
+              class="form-ruta-btn flex items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-4 py-3 text-left text-xs font-semibold text-gray-600 hover:border-[#4a7c23]/40 cursor-pointer transition-all"
+            >
+              <Icon name="home" class="w-4 h-4 text-[#d4920a] shrink-0" />
+              <span>Quiero presentar un espacio o finca</span>
+            </button>
+          </div>
+        </div>
+
         <div class="grid sm:grid-cols-2 gap-4">
           <div>
             <label for="nombre" class="block text-sm font-medium text-gray-700 mb-2">Nombre completo *</label>
@@ -230,23 +247,46 @@ const FAQS = [
             <input type="text" id="municipio" name="municipio" class="w-full rounded-xl border border-gray-200 bg-[#f8faf5] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#4a7c23]/20 focus:border-[#4a7c23]" placeholder="Ej: Ibagué, vereda El Rancho" />
           </div>
           <div>
-            <label for="tipo_proyecto" class="block text-sm font-medium text-gray-700 mb-2">¿Qué quieres hacer? *</label>
-            <select id="tipo_proyecto" name="tipo_proyecto" required class="w-full rounded-xl border border-gray-200 bg-[#f8faf5] px-4 py-3 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#4a7c23]/20 focus:border-[#4a7c23]">
-              <option value="">Selecciona una opción</option>
-              <option value="ser_anfitrion">Quiero ser anfitrión</option>
-              <option value="presentar_espacio">Quiero presentar mi espacio</option>
+            <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+            <input type="email" id="email" name="email" class="w-full rounded-xl border border-gray-200 bg-[#f8faf5] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#4a7c23]/20 focus:border-[#4a7c23]" placeholder="tu@correo.com" />
+          </div>
+        </div>
+
+        <!-- Campos específicos para Guía / Anfitrión -->
+        <div data-campos-ruta="ser_anfitrion" class="grid sm:grid-cols-2 gap-4 rounded-2xl bg-[#f8faf5] p-4 border border-[#4a7c23]/15">
+          <div>
+            <label for="especialidad" class="block text-xs font-bold text-[#1a3009] mb-1.5">Especialidad o saber principal</label>
+            <input type="text" id="especialidad" class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#4a7c23]/20 focus:border-[#4a7c23]" placeholder="Ej: Aves, café, senderismo, cocina" />
+          </div>
+          <div>
+            <label for="disponibilidad" class="block text-xs font-bold text-[#1a3009] mb-1.5">Disponibilidad habitual</label>
+            <select id="disponibilidad" class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#4a7c23]/20 focus:border-[#4a7c23]">
+              <option value="Fines de semana">Fines de semana</option>
+              <option value="Entre semana">Entre semana</option>
+              <option value="Flexible / todos los días">Flexible / todos los días</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Campos específicos para Presentar Espacio / Finca -->
+        <div data-campos-ruta="presentar_espacio" class="hidden grid sm:grid-cols-2 gap-4 rounded-2xl bg-[#f8faf5] p-4 border border-[#d4920a]/25">
+          <div>
+            <label for="tipo_espacio" class="block text-xs font-bold text-[#1a3009] mb-1.5">Tipo de espacio y área aproximada</label>
+            <input type="text" id="tipo_espacio" class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#4a7c23]/20 focus:border-[#4a7c23]" placeholder="Ej: Finca cafetera 4 ha, mirador" />
+          </div>
+          <div>
+            <label for="modalidad_operacion" class="block text-xs font-bold text-[#1a3009] mb-1.5">¿Cómo prefieres operar?</label>
+            <select id="modalidad_operacion" class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#4a7c23]/20 focus:border-[#4a7c23]">
+              <option value="Quiero operarlo y guiar yo mismo">Quiero operarlo y guiar yo mismo</option>
+              <option value="Prefiero un anfitrión de la red">Prefiero que lo opere un anfitrión de la red</option>
+              <option value="Lo definimos en la visita técnica">Lo definimos en la visita técnica</option>
             </select>
           </div>
         </div>
 
         <div>
-          <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email</label>
-          <input type="email" id="email" name="email" class="w-full rounded-xl border border-gray-200 bg-[#f8faf5] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#4a7c23]/20 focus:border-[#4a7c23]" placeholder="tu@correo.com" />
-        </div>
-
-        <div>
-          <label for="mensaje" class="block text-sm font-medium text-gray-700 mb-2">Cuéntanos más</label>
-          <textarea id="mensaje" name="mensaje" rows="5" class="w-full rounded-xl border border-gray-200 bg-[#f8faf5] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#4a7c23]/20 focus:border-[#4a7c23] resize-none" placeholder="Describe tu experiencia como guía, o tu espacio: área, ubicación, qué lo hace especial, qué servicios tiene..."></textarea>
+          <label for="mensaje" class="block text-sm font-medium text-gray-700 mb-2">Cuéntanos tu idea</label>
+          <textarea id="mensaje" name="mensaje" rows="4" class="w-full rounded-xl border border-gray-200 bg-[#f8faf5] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#4a7c23]/20 focus:border-[#4a7c23] resize-none" placeholder="Describe qué experiencia te gustaría guiar, tu historia en el territorio y qué haría especial la salida..."></textarea>
         </div>
 
         <input type="hidden" name="marca" value="naturaleza" />
@@ -257,10 +297,34 @@ const FAQS = [
             <a href="/legal/tratamiento-de-datos" target="_blank" rel="noopener" class="underline">Política de Tratamiento de Datos (Ley 1581 de 2012)</a>. *
           </label>
         </div>
-        <button type="submit" class="w-full bg-[#2d5016] text-white rounded-full px-6 py-4 font-bold text-sm uppercase tracking-wider hover:bg-[#4a7c23] transition-colors">
-          Enviar radicación
+        <button type="submit" class="w-full bg-[#2d5016] text-white rounded-full px-6 py-4 font-bold text-sm uppercase tracking-wider hover:bg-[#4a7c23] transition-colors cursor-pointer">
+          Enviar postulación
         </button>
+        <p class="text-[11px] text-gray-500 text-center leading-relaxed">
+          Enviar tu postulación no tiene costo ni compromiso; los alcances, tarifas y condiciones se acuerdan por escrito antes de publicar.
+        </p>
         <p id="radicacion-status" class="text-sm text-center hidden"></p>
+        <div id="radicacion-confirmacion" class="hidden rounded-2xl border border-[#4a7c23]/30 bg-[#f8faf5] p-5 text-left space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-[#4a7c23]">Postulación registrada</p>
+              <p class="text-sm font-semibold text-[#1a3009] mt-0.5" id="radicacion-modalidad-label">Postulación recibida</p>
+            </div>
+            <span class="rounded-full bg-[#4a7c23]/15 px-3 py-1 text-xs font-mono font-semibold text-[#2d5016]" id="radicacion-folio-badge"></span>
+          </div>
+          <p class="text-xs text-gray-600 leading-relaxed">
+            Conserva este folio de seguimiento. Nuestro equipo revisará tu propuesta y coordinará el primer contacto o visita de verificación.
+          </p>
+          <a
+            id="radicacion-whatsapp-link"
+            href={`https://wa.me/${waPhone}?text=${encodeURIComponent('Hola, quiero hacer seguimiento a mi postulación como anfitrión en Iwagé Naturaleza')}`}
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-2 rounded-full bg-[#2d5016] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#4a7c23] transition-colors"
+          >
+            Continuar por WhatsApp con mi folio →
+          </a>
+        </div>
 
         <div class="pt-2 border-t border-gray-100 text-center">
           <p class="text-xs text-gray-500 mb-3">¿Prefieres hablar directamente?</p>
@@ -279,7 +343,7 @@ const FAQS = [
 
   <!-- FAQ -->
   <section class="py-16 px-4 bg-white">
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <div class="text-center mb-10">
         <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Preguntas frecuentes</span>
         <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3">Resolvemos tus dudas</h2>
@@ -300,16 +364,16 @@ const FAQS = [
 
   <!-- Already a host? -->
   <section class="py-16 px-4 bg-[#0e1a08]">
-    <div class="max-w-3xl mx-auto text-center">
+    <div class="max-w-7xl mx-auto text-center">
       <Icon name="leaf" class="w-10 h-10 block mx-auto mb-4 text-brand" />
-      <h2 class="text-2xl lg:text-3xl font-light text-white mb-4">¿Ya eres anfitrión activo?</h2>
-      <p class="text-white/60 mb-8 max-w-xl mx-auto">Encuentra guías, recursos, formación y comunidad en tu hub de anfitriones.</p>
+      <h2 class="text-2xl lg:text-3xl font-light text-white mb-4">¿Ya eres anfitrión en Iwagé?</h2>
+      <p class="text-white/60 mb-8 max-w-xl mx-auto">Ingresa a tu portal para actualizar fichas, revisar tu agenda de 60 días y consultar tus liquidaciones.</p>
       <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-        <a href="/naturaleza/anfitriones/hub" class="bg-[#4a7c23] text-white px-8 py-4 rounded-full font-bold text-sm uppercase tracking-wider hover:bg-[#4a7c23]/90 transition-all shadow-lg">
-          Ir al Hub de Anfitriones
+        <a href="https://reservas.iwage.co/mi-cuenta/recursos" class="bg-[#4a7c23] text-white px-8 py-4 rounded-full font-bold text-sm uppercase tracking-wider hover:bg-[#4a7c23]/90 transition-all shadow-lg">
+          Entrar a mi portal de anfitrión →
         </a>
-        <a href="/naturaleza/escalafon" class="border border-[#d4920a] text-[#d4920a] px-8 py-4 rounded-full font-bold text-sm uppercase tracking-wider hover:bg-[#d4920a] hover:text-[#0e1a08] transition-all">
-          Ver escalafón
+        <a href="/naturaleza/ayuda?tema=registro-alta-anfitrion" class="border border-[#d4920a] text-[#d4920a] px-8 py-4 rounded-full font-bold text-sm uppercase tracking-wider hover:bg-[#d4920a] hover:text-[#0e1a08] transition-all">
+          Guías de registro, escalafón y proyectos
         </a>
       </div>
     </div>
@@ -317,39 +381,147 @@ const FAQS = [
 </BrandLayout>
 
 <script>
-  // Pre-select the tipo and scroll to the radicación form.
-  document.querySelectorAll('[data-goto-tipo]').forEach((btn) => {
+  const rutaInput = document.getElementById('tipo_proyecto') as HTMLInputElement | null;
+  const formTitulo = document.getElementById('form-titulo');
+  const formSubtitulo = document.getElementById('form-subtitulo');
+  const mensajeField = document.getElementById('mensaje') as HTMLTextAreaElement | null;
+
+  const TEXTOS_RUTA: Record<string, { titulo: string; subtitulo: string; placeholder: string }> = {
+    ser_anfitrion: {
+      titulo: 'Postúlate como anfitrión',
+      subtitulo: 'Cuéntanos qué sabes hacer o qué recorrido quieres guiar y déjanos tus datos para coordinar el primer contacto.',
+      placeholder: 'Describe qué experiencia te gustaría guiar, tu historia en el territorio y qué haría especial la salida...',
+    },
+    presentar_espacio: {
+      titulo: 'Presenta tu espacio o finca',
+      subtitulo: 'Cuéntanos cómo es tu predio, dónde queda y si quieres operarlo tú mismo o con un anfitrión de la red.',
+      placeholder: 'Describe el acceso, senderos, cultivos, miradores o servicios con los que cuenta tu espacio...',
+    },
+  };
+
+  function selectRuta(tipo: string) {
+    const chosen = tipo === 'presentar_espacio' ? 'presentar_espacio' : 'ser_anfitrion';
+    if (rutaInput) rutaInput.value = chosen;
+
+    // Tabs arriba (#caminos)
+    document.querySelectorAll<HTMLButtonElement>('[data-ruta-selector]').forEach((tab) => {
+      const activo = tab.dataset.rutaSelector === chosen;
+      tab.setAttribute('aria-selected', String(activo));
+      tab.classList.toggle('bg-[#1a3009]', activo);
+      tab.classList.toggle('border-[#1a3009]', activo);
+      tab.classList.toggle('text-white', activo);
+      tab.classList.toggle('shadow-lg', activo);
+      tab.classList.toggle('bg-white', !activo);
+      tab.classList.toggle('border-gray-200', !activo);
+      tab.classList.toggle('text-[#1a3009]', !activo);
+    });
+    document.querySelectorAll<HTMLElement>('[data-ruta-panel]').forEach((panel) => {
+      panel.classList.toggle('hidden', panel.dataset.rutaPanel !== chosen);
+    });
+
+    // Selector del formulario + bloques específicos
+    document.querySelectorAll<HTMLButtonElement>('[data-form-ruta]').forEach((btn) => {
+      const activo = btn.dataset.formRuta === chosen;
+      btn.setAttribute('aria-pressed', String(activo));
+      btn.classList.toggle('border-2', activo);
+      btn.classList.toggle('border-[#2d5016]', activo);
+      btn.classList.toggle('bg-[#f8faf5]', activo);
+      btn.classList.toggle('font-bold', activo);
+      btn.classList.toggle('text-[#1a3009]', activo);
+      btn.classList.toggle('border', !activo);
+      btn.classList.toggle('border-gray-200', !activo);
+      btn.classList.toggle('bg-white', !activo);
+      btn.classList.toggle('font-semibold', !activo);
+      btn.classList.toggle('text-gray-600', !activo);
+    });
+    document.querySelectorAll<HTMLElement>('[data-campos-ruta]').forEach((bloque) => {
+      bloque.classList.toggle('hidden', bloque.dataset.camposRuta !== chosen);
+    });
+
+    const copy = TEXTOS_RUTA[chosen];
+    if (formTitulo) formTitulo.textContent = copy.titulo;
+    if (formSubtitulo) formSubtitulo.textContent = copy.subtitulo;
+    if (mensajeField) mensajeField.placeholder = copy.placeholder;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-ruta-selector], [data-form-ruta]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const tipo = btn.getAttribute('data-goto-tipo');
-      const select = document.getElementById('tipo_proyecto') as HTMLSelectElement | null;
-      if (select && tipo) select.value = tipo;
-      const form = document.getElementById('radicacion');
-      if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const tipo = btn.dataset.rutaSelector || btn.dataset.formRuta || 'ser_anfitrion';
+      selectRuta(tipo);
     });
   });
 
-  // Radicación form submission → /api/contacto
+  document.querySelectorAll<HTMLElement>('[data-goto-tipo]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tipo = btn.getAttribute('data-goto-tipo') || 'ser_anfitrion';
+      selectRuta(tipo);
+      document.getElementById('radicacion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
   const form = document.getElementById('radicacion-form') as HTMLFormElement;
   const status = document.getElementById('radicacion-status') as HTMLElement;
+  const confirmCard = document.getElementById('radicacion-confirmacion') as HTMLElement | null;
+  const modalidadLabel = document.getElementById('radicacion-modalidad-label') as HTMLElement | null;
+  const folioBadge = document.getElementById('radicacion-folio-badge') as HTMLElement | null;
+  const whatsappLink = document.getElementById('radicacion-whatsapp-link') as HTMLAnchorElement | null;
+  const waBase = whatsappLink ? whatsappLink.href.split('?')[0] : 'https://wa.me/573026693366';
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
     btn.disabled = true;
     btn.textContent = 'Enviando...';
+    confirmCard?.classList.add('hidden');
 
     try {
       const data = new FormData(form);
+      const modalidadElegida = String(data.get('tipo_proyecto') || 'ser_anfitrion');
+      const nombreElegido = String(data.get('nombre') || '').trim();
+      const extras: string[] = [];
+
+      if (modalidadElegida === 'presentar_espacio') {
+        const esp = (document.getElementById('tipo_espacio') as HTMLInputElement | null)?.value.trim();
+        const modOp = (document.getElementById('modalidad_operacion') as HTMLSelectElement | null)?.value;
+        if (esp) extras.push(`Tipo de espacio y área: ${esp}`);
+        if (modOp) extras.push(`Operación deseada: ${modOp}`);
+      } else {
+        const esp = (document.getElementById('especialidad') as HTMLInputElement | null)?.value.trim();
+        const disp = (document.getElementById('disponibilidad') as HTMLSelectElement | null)?.value;
+        if (esp) extras.push(`Especialidad: ${esp}`);
+        if (disp) extras.push(`Disponibilidad: ${disp}`);
+      }
+
+      const rawMensaje = String(data.get('mensaje') || '').trim();
+      const payload = {
+        ...Object.fromEntries(data),
+        mensaje: [...extras, rawMensaje].filter(Boolean).join('\n'),
+      };
+
       const res = await fetch('/api/contacto', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.fromEntries(data)),
+        body: JSON.stringify(payload),
       });
       const result = await res.json();
       if (res.ok) {
-        status.textContent = '¡Radicación recibida! Nuestro equipo te contactará para coordinar una visita.';
+        status.textContent = '¡Postulación recibida! Nuestro equipo te contactará para coordinar el siguiente paso.';
         status.className = 'text-sm text-center text-[#4a7c23]';
+        if (confirmCard && result.folio_anfitrion) {
+          if (modalidadLabel) {
+            modalidadLabel.textContent = modalidadElegida === 'presentar_espacio'
+              ? 'Presentación de espacio recibida'
+              : 'Postulación como anfitrión recibida';
+          }
+          if (folioBadge) folioBadge.textContent = `Folio ${result.folio_anfitrion.slice(0, 8).toUpperCase()}`;
+          if (whatsappLink) {
+            const msg = `Hola, acabo de enviar mi postulación en Iwagé Naturaleza (${modalidadElegida}) a nombre de ${nombreElegido || 'mi proyecto'}. Folio de seguimiento: ${result.folio_anfitrion}`;
+            whatsappLink.href = `${waBase}?text=${encodeURIComponent(msg)}`;
+          }
+          confirmCard.classList.remove('hidden');
+        }
         form.reset();
+        selectRuta(modalidadElegida);
       } else {
         status.textContent = result.error || 'Error al enviar. Intenta de nuevo.';
         status.className = 'text-sm text-center text-red-500';
@@ -359,7 +531,7 @@ const FAQS = [
       status.className = 'text-sm text-center text-red-500';
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Enviar radicación';
+      btn.textContent = 'Enviar postulación';
       status.classList.remove('hidden');
     }
   });

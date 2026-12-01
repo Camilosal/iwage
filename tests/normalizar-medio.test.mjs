@@ -184,7 +184,7 @@ after(() => {
 });
 
 test('ogImageDe acepta un MediaItem, una ruta, la URL interna y null: siempre absoluta', () => {
-  const esperada = 'https://iwage.co/uploads/x.webp';
+  const esperada = 'https://meliponas.iwage.co/uploads/x.webp';
   const formas = [
     ['MediaItem', { url: '/uploads/x.webp', kind: 'imagen', provider: 'strapi', alt: 'Caja' }],
     ['ruta de sitio', '/uploads/x.webp'],
@@ -198,7 +198,7 @@ test('ogImageDe acepta un MediaItem, una ruta, la URL interna y null: siempre ab
     assert.doesNotMatch(salida, /iwage_strapi|:1337/, `${motivo}: host interno al metadato`);
   }
   // `null` no tiene pieza propia: el contrato es el hero de la marca, igual de absoluto.
-  assert.equal(ogImageDe({ brand: 'meliponas', imagen: null }), 'https://iwage.co/images/hero-meliponas.webp');
+  assert.equal(ogImageDe({ brand: 'meliponas', imagen: null }), 'https://meliponas.iwage.co/images/hero-meliponas.webp');
 });
 
 test('og-image.ts declara el borde en unknown (sin type-check, el tipo ES el contrato)', () => {
@@ -356,7 +356,7 @@ function violacionesDeMedios(archivo) {
 test('el barrido tiene a quién mirar: las 12 rutas, los componentes y TODOS los importadores de @/lib/bitacora', () => {
   const lista = archivosDeBitacora().map((f) => relative(RAIZ, f).replace(/\\/g, '/'));
   assert.ok(lista.length >= 13, `barrido vacío o recortado (${lista.length} archivos): ${lista.join(', ')}`);
-  for (const marca of ['meliponas', 'granja', 'naturaleza', 'cafe', 'gestion', 'tierras']) {
+  for (const marca of ['meliponas', 'granja', 'naturaleza', 'cafe', 'hospeda', 'tierras']) {
     assert.ok(
       lista.some((f) => f === `src/pages/${marca}/bitacora/[slug].astro`),
       `falta ${marca}/bitacora/[slug].astro del barrido`,
@@ -370,7 +370,7 @@ test('el barrido tiene a quién mirar: las 12 rutas, los componentes y TODOS los
     'src/pages/index.astro',
     'src/pages/meliponas/index.astro',
     'src/components/brand/BitacoraEcosistema.astro',
-    'src/components/brand/BrandFooter.astro',
+    'src/components/brand/UltimasDeBitacora.astro',
     'src/pages/granja/sistema/[subsistema].astro',
   ]) {
     assert.ok(lista.includes(fuera), `el barrido deja fuera a ${fuera}, que también pinta filas de bitácora`);

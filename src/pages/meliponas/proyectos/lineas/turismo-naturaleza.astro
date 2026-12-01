@@ -1,253 +1,126 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
 import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
-import StepTimeline from '@/components/StepTimeline.astro';
-import ProjectCard from '@/components/ProjectCard.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getProyectos, TIPO_LABELS } from '@/lib/proyectos';
 
-const proyectosRelacionados = (await getProyectos({ tipo: 'turismo' })).slice(0, 3);
-
-const beneficios = [
-  { icon: 'ticket', title: 'Experiencia diferenciadora', desc: 'Los huéspedes pagan más por vivencias únicas: observación de abejas nativas y cata de miel son memorables e instagrameables.' },
-  { icon: 'shield-check', title: 'Seguras para todo público', desc: 'Meliponas sin aguijón: la experiencia es apta para niños, adultos mayores y personas alérgicas a picaduras de Apis.' },
-  { icon: 'route', title: 'Sendero interpretativo', desc: 'Estaciones señaléticas con narrativa territorial: biología de la colmena, flora melífera y cosmovisión Pijao.' },
-  { icon: 'wine', title: 'Cata de miel premium', desc: 'Degustación guiada de miel de Angelita con maridaje local. Un cierre sensorial que fideliza visitantes.' },
-  { icon: 'qr-code', title: 'Recuerdo con trazabilidad', desc: 'Cada visitante se lleva un QR que conecta su experiencia con la colmena que observó: vínculo emocional duradero.' },
-  { icon: 'users', title: 'Personal capacitado', desc: 'Formamos a tu equipo como guías de la experiencia: guion, manejo de grupos y protocolo de seguridad.' },
-];
-
-const pasos = [
-  { number: 1, title: 'Diagnóstico de experiencia', description: 'Visita al alojamiento: recorrido de huéspedes, puntos de interés, flora disponible y perfil del visitante típico.' },
-  { number: 2, title: 'Diseño de la experiencia', description: 'Guion de la vivencia (45–90 min), trazado del sendero, estaciones, ubicación de colmenas y diseño de señalética.' },
-  { number: 3, title: 'Instalación y montaje', description: 'Colmenas montadas sobre la estructura de observación que corresponde al recorrido, señalética interpretativa bilingüe y estación de cata equipada.' },
-  { number: 4, title: 'Formación y lanzamiento', description: 'Capacitación del personal como guías, prueba piloto con invitados y ajustes finales antes del lanzamiento.' },
-];
-
-const incluye = [
-  'Diagnóstico y diseño de la experiencia',
-  'Colmenas de observación con su estructura de montaje y tapa acrílica',
-  'Sendero interpretativo señalizado (bilingüe)',
-  'Guion de experiencia para guías',
-  'Kit de cata: mieles, fichas sensoriales y menaje',
-  'Capacitación del personal (2 jornadas)',
-  'Señalética de seguridad y protocolo de visita',
-  'Acompañamiento durante 3 meses post-lanzamiento',
+const criterios = [
+  { icon: 'map-pin', title: 'Lugar', desc: 'Ubicación, accesos, condiciones del entorno y reglas del predio.' },
+  { icon: 'users', title: 'Público', desc: 'Quiénes participarían, necesidades del grupo y responsable de la actividad.' },
+  { icon: 'shield-check', title: 'Riesgos y operación', desc: 'Evaluación del sitio, medidas de prevención y responsabilidades antes de considerar una visita.' },
+  { icon: 'clipboard-list', title: 'Alcance', desc: 'Actividad, duración, materiales, costo y calendario definidos por escrito si existe una propuesta.' },
 ];
 
 const formatos = [
-  { icon: 'sunrise', nombre: 'Observación al amanecer', desc: '45 min · Actividad de apertura del día con luz dorada sobre las colmenas.' },
-  { icon: 'wine', nombre: 'Cata sensorial de mieles', desc: '60 min · Degustación guiada con fichas de aroma, sabor y origen.' },
-  { icon: 'route', nombre: 'Sendero completo', desc: '90 min · Recorrido interpretativo con estaciones + cata de cierre.' },
-  { icon: 'microscope', nombre: 'Taller de biodiversidad', desc: '120 min · Para grupos: biología de meliponas, flora y territorio.' },
+  { icon: 'sunrise', nombre: 'Observación al amanecer', duracion: '45 min', desc: 'Actividad breve de observación alrededor de las colonias.' },
+  { icon: 'wine', nombre: 'Cata sensorial de mieles', duracion: '60 min', desc: 'Degustación guiada con fichas sensoriales y relato de origen.' },
+  { icon: 'route', nombre: 'Sendero interpretativo', duracion: '90 min', desc: 'Recorrido con estaciones y cata de cierre.' },
+  { icon: 'microscope', nombre: 'Taller de biodiversidad', duracion: '120 min', desc: 'Actividad grupal sobre meliponas, flora y territorio.' },
 ];
 
-const faqs = [
-  { q: '¿Qué tipo de alojamiento puede tener esta experiencia?', a: 'Ecohoteles, glampings, fincas agroturísticas, centros vacacionales y haciendas con visita guiada. Solo necesitas un sendero o zona verde con sombra parcial y flora cercana.' },
-  { q: '¿Es segura para huéspedes alérgicos?', a: 'Sí. Las meliponas no pueden picar (aguijón atrofiado). Es la única experiencia de abejas apta para personas con alergia a Apis, siempre que no tengan alergia a productos apícolas.' },
-  { q: '¿Cuánto puedo cobrar por la experiencia?', a: 'Nuestros clientes cobran entre $25.000 y $60.000 COP por persona según el formato. Con 4 colmenas y 2 salidas semanales de 8 personas, la inversión se recupera en 4–6 meses.' },
-  { q: '¿Necesito un guía especializado en abejas?', a: 'No. Capacitamos a tu personal existente con el guion diseñado. La experiencia está pensada para ser operada por el equipo del alojamiento con autonomía.' },
-  { q: '¿La experiencia funciona todo el año?', a: 'Sí. Las meliponas son activas los 12 meses en el piedemonte tolimense. En lluvia fuerte se ajusta el recorrido a las estaciones cubiertas.' },
+const proceso = [
+  'Diagnóstico del recorrido, el público, la flora y los puntos de observación.',
+  'Diseño del guion, la duración, las estaciones y los elementos de montaje.',
+  'Instalación, señalética y preparación del kit sensorial que indique la propuesta.',
+  'Capacitación del personal y prueba piloto antes de abrir la actividad.',
 ];
 ---
 
 <BrandLayout
-  title="Turismo de Naturaleza con Meliponas · Iwagé Meliponario"
-  description="Experiencias de observación de abejas sin aguijón y cata de miel para ecohoteles, glampings y agroturismo en el Tolima. Diseño, instalación y formación de guías."
+  title="Experiencias de naturaleza con meliponas · Iwagé"
+  description="Diseño e implementación de experiencias de naturaleza con meliponas: estaciones de observación, senderos interpretativos, catas y talleres para alojamientos y predios rurales."
 >
-  <!-- Hero -->
-  <section class="bg-surface-sunken">
-    <div class="max-w-6xl mx-auto px-6 py-16 md:py-24">
-      <nav class="flex items-center gap-2 text-sm text-text-muted mb-8" aria-label="Breadcrumb">
-        <a href="/meliponas/proyectos" class="hover:text-brand transition-colors">Proyectos</a>
-        <span>/</span>
-        <span class="text-text-primary font-medium">Turismo de Naturaleza</span>
-      </nav>
-      <div class="grid lg:grid-cols-2 gap-12 items-center">
-        <ScrollReveal>
-          <div class="w-16 h-16 rounded-2xl bg-brand-muted flex items-center justify-center text-brand mb-6">
-            <Icon name="palmtree" class="w-8 h-8" />
-          </div>
-          <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Línea · Experiencias turísticas</p>
-          <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-text-primary leading-tight mb-6">
-            Turismo de Naturaleza
-          </h1>
-          <p class="text-lg text-text-secondary leading-relaxed mb-6">
-            Dale a tus huéspedes una experiencia que no olvidarán: observar abejas nativas sin aguijón en su hábitat, recorrer un sendero interpretativo y cerrar con una cata de miel premium del territorio.
-          </p>
-          <div class="flex flex-wrap gap-3">
-            <a href="/meliponas/contacto?tipo=meliponario" class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-7 py-3.5 font-medium hover:bg-brand-light transition-all">
-              Diseñar mi experiencia
-              <Icon name="arrow-right" class="w-4 h-4" />
-            </a>
-            <a href="#formatos" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-7 py-3.5 font-medium hover:border-brand hover:text-brand transition-all">
-              Ver formatos
-            </a>
-          </div>
-        </ScrollReveal>
-        <ScrollReveal delay={150}>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">4</p>
-              <p class="text-xs text-text-muted mt-1">Formatos de experiencia</p>
-            </div>
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">100%</p>
-              <p class="text-xs text-text-muted mt-1">Seguro (sin aguijón)</p>
-            </div>
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">4-6</p>
-              <p class="text-xs text-text-muted mt-1">Meses de recuperación</p>
-            </div>
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">3</p>
-              <p class="text-xs text-text-muted mt-1">Empleos por proyecto</p>
-            </div>
-          </div>
-        </ScrollReveal>
-      </div>
+  <Hero
+    titulo="Experiencias de naturaleza con meliponas"
+    subtitulo="Diseñamos experiencias que conectan a los visitantes con las abejas nativas y el paisaje del predio. Implementamos recorridos interpretativos, puntos de observación, talleres o catas, con guion y operación preparados para el equipo anfitrión."
+    imagen="/images/hero-meliponas.webp"
+    label="Implementación · Turismo de naturaleza"
+  >
+    <nav slot="breadcrumb" class="mb-3 flex items-center gap-2 text-sm text-white/70" aria-label="Migas de pan">
+      <a href="/meliponas/proyectos" class="hover:text-white underline-offset-4 hover:underline">Proyectos</a>
+      <span aria-hidden="true">/</span><span class="text-white">Turismo de naturaleza</span>
+    </nav>
+    <div slot="actions" class="mt-8 flex flex-wrap gap-4">
+      <a href="/meliponas/contacto?tipo=meliponario" data-iwage-event="meliponario_servicio_cta" data-iwage-front="proyectos" data-iwage-location="turismo_naturaleza" class="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#52B788] px-7 py-3.5 font-medium text-white transition-colors hover:bg-[#7fc4a2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+        Diseñar una experiencia <Icon name="arrow-right" class="h-4 w-4" />
+      </a>
+    </div>
+  </Hero>
+
+  <section class="mx-auto max-w-7xl px-6 py-6" aria-label="Criterios para preparar una experiencia">
+    <div class="max-w-3xl rounded-2xl border border-border bg-surface-raised p-5">
+      <p class="text-sm font-semibold text-text-primary">La experiencia también prepara al anfitrión</p>
+      <p class="mt-2 text-sm leading-relaxed text-text-secondary">El diseño incorpora el recorrido, el público, la relación con las colonias y las pautas de observación que el personal anfitrión seguirá durante la actividad.</p>
     </div>
   </section>
 
-  <!-- Formatos de experiencia -->
-  <Section id="formatos">
+  <Section>
     <ScrollReveal>
-      <SectionHeader
-        label="Formatos"
-        title="Cuatro experiencias listas para operar"
-        subtitle="Combínalas según tu flujo de visitantes. Todas incluyen guion, señalética y capacitación de tu personal."
-      />
+      <SectionHeader label="Qué implementamos" title="Del espacio a una experiencia para visitantes" subtitle="Integramos recorrido, observación e interpretación en una actividad que el equipo anfitrión puede operar." align="center" />
     </ScrollReveal>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-      {formatos.map((f, i) => (
-        <ScrollReveal delay={i * 80}>
-          <div class="bg-surface-raised border border-border rounded-2xl p-6 h-full">
-            <div class="w-11 h-11 rounded-xl bg-brand-muted flex items-center justify-center text-brand mb-4">
-              <Icon name={f.icon} class="w-5 h-5" />
-            </div>
-            <h3 class="font-semibold text-text-primary mb-1">{f.nombre}</h3>
-            <p class="text-sm text-text-secondary leading-relaxed">{f.desc}</p>
+    <div class="grid gap-6 md:grid-cols-2">
+      {criterios.map((item) => (
+        <article class="rounded-2xl border border-border bg-surface-raised p-6">
+          <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-muted text-brand">
+            <Icon name={item.icon} class="h-5 w-5" />
           </div>
-        </ScrollReveal>
+          <h2 class="mb-2 font-semibold text-text-primary">{item.title}</h2>
+          <p class="text-sm leading-relaxed text-text-secondary">{item.desc}</p>
+        </article>
       ))}
     </div>
   </Section>
 
-  <!-- Beneficios -->
   <Section bg="sunken">
     <ScrollReveal>
-      <SectionHeader label="Beneficios" title="¿Por qué meliponas en tu alojamiento?" align="center" />
+      <SectionHeader label="Formatos de referencia" title="Actividades que puede combinar la propuesta" subtitle="Los formatos, la duración y la capacidad se ajustan al lugar y a la operación acordada." align="center" />
     </ScrollReveal>
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {beneficios.map((b, i) => (
-        <ScrollReveal delay={i * 60}>
-          <div class="bg-surface-raised rounded-2xl border border-border p-6 h-full">
-            <div class="w-12 h-12 rounded-xl bg-brand-muted flex items-center justify-center text-brand mb-4">
-              <Icon name={b.icon} class="w-6 h-6" />
-            </div>
-            <h3 class="text-base font-semibold text-text-primary mb-2">{b.title}</h3>
-            <p class="text-sm text-text-secondary leading-relaxed">{b.desc}</p>
-          </div>
-        </ScrollReveal>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {formatos.map((item) => (
+        <article class="rounded-2xl border border-border bg-surface-raised p-6">
+          <Icon name={item.icon} class="mb-4 h-7 w-7 text-brand" />
+          <p class="font-mono text-xs text-accent">{item.duracion}</p>
+          <h2 class="mt-2 font-semibold text-text-primary">{item.nombre}</h2>
+          <p class="mt-2 text-sm leading-relaxed text-text-secondary">{item.desc}</p>
+        </article>
       ))}
     </div>
   </Section>
 
-  <!-- Cómo funciona -->
-  <Section>
-    <div class="grid lg:grid-cols-2 gap-12 items-start">
-      <ScrollReveal>
-        <SectionHeader
-          label="Metodología"
-          title="Del diagnóstico al lanzamiento"
-          subtitle="Diseñamos la experiencia alrededor de tu flujo de huéspedes para que sea operable por tu propio equipo desde el día uno."
-        />
-        <StepTimeline steps={pasos} />
-      </ScrollReveal>
-      <ScrollReveal delay={150}>
-        <div class="bg-surface-raised border border-border rounded-2xl p-6">
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-text-muted mb-5 flex items-center gap-2">
-            <Icon name="package-check" class="w-4 h-4" /> Qué incluye
-          </h2>
-          <ul class="space-y-3">
-            {incluye.map((item) => (
-              <li class="flex items-start gap-3 text-sm text-text-secondary">
-                <Icon name="check-circle-2" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </ScrollReveal>
-    </div>
-  </Section>
-
-  <!-- Proyectos relacionados -->
-  {proyectosRelacionados.length > 0 && (
-    <Section bg="sunken">
-      <ScrollReveal>
-        <SectionHeader label="Casos reales" title="Experiencias turísticas activas" />
-      </ScrollReveal>
-      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {proyectosRelacionados.map((p, i) => (
-          <ScrollReveal delay={i * 80}>
-            <ProjectCard
-              title={p.nombre}
-              location={p.ubicacion ?? `${p.municipio ?? ''}, Tolima`}
-              type={TIPO_LABELS[p.tipo] ?? p.tipo}
-              status={p.estado}
-              description={p.descripcion_corta ?? p.descripcion ?? ''}
-              colmenas={p.colmenas ?? undefined}
-              image={p.imagen?.url}
-              imageAlt={p.imagen?.alt}
-              slug={p.slug}
-              iot={p.iot_activo}
-              trazabilidad={p.trazabilidad_qr}
-            />
-          </ScrollReveal>
-        ))}
-      </div>
-    </Section>
-  )}
-
-  <!-- FAQ -->
   <Section>
     <ScrollReveal>
-      <SectionHeader label="Preguntas frecuentes" title="Resolvemos tus dudas" align="center" />
+      <SectionHeader label="Proceso de implementación" title="Del diagnóstico al lanzamiento" subtitle="El alcance y los entregables se detallan en la propuesta aceptada." align="center" />
     </ScrollReveal>
-    <div class="max-w-3xl mx-auto space-y-4">
-      {faqs.map((faq, i) => (
-        <ScrollReveal delay={i * 50}>
-          <details class="group bg-surface-raised border border-border rounded-2xl overflow-hidden">
-            <summary class="flex items-center justify-between gap-4 p-5 cursor-pointer list-none">
-              <span class="font-medium text-text-primary">{faq.q}</span>
-              <Icon name="chevron-down" class="w-5 h-5 text-text-muted shrink-0 group-open:rotate-180 transition-transform" />
-            </summary>
-            <p class="px-5 pb-5 text-sm text-text-secondary leading-relaxed">{faq.a}</p>
-          </details>
-        </ScrollReveal>
+    <ol class="mx-auto grid max-w-4xl gap-4 sm:grid-cols-2">
+      {proceso.map((item, index) => (
+        <li class="flex gap-4 rounded-2xl border border-border bg-surface-raised p-5">
+          <span class="font-mono text-lg font-bold text-accent">0{index + 1}</span>
+          <p class="text-sm leading-relaxed text-text-secondary">{item}</p>
+        </li>
       ))}
+    </ol>
+  </Section>
+
+  <Section bg="sunken">
+    <div class="mx-auto max-w-7xl rounded-2xl border border-border bg-surface-raised p-6 md:p-9">
+      <p class="font-mono text-xs uppercase tracking-widest text-accent">Modelo económico de referencia</p>
+      <h2 class="mt-3 text-2xl font-bold text-text-primary">Escenario de precio y recuperación</h2>
+      <p class="mt-4 text-sm leading-relaxed text-text-secondary">
+        El modelo previo usa precios de referencia de $25.000–$60.000 COP por persona según formato. Un escenario de prefactibilidad con cuatro colonias, dos salidas semanales y ocho participantes por salida estima recuperar la inversión en 4–6 meses. Es un cálculo de referencia, no una garantía: cada propuesta debe sustituirlo con inversión, costos de operación, ocupación, clima y tarifa reales.
+      </p>
+      <p class="mt-4 text-xs leading-relaxed text-text-muted">La visita, el público, la ruta, las medidas de seguridad, el seguro aplicable, los requisitos de alergias y la temporada deben revisarse con el responsable del predio. La actividad no se anuncia como apta o segura para todo público.</p>
     </div>
   </Section>
 
-  <!-- CTA -->
   <Section bg="dark" class="!py-14">
-    <ScrollReveal>
-      <div class="text-center max-w-2xl mx-auto">
-        <h2 class="text-3xl font-bold text-dark-text mb-4">¿Tu alojamiento quiere una experiencia única?</h2>
-        <p class="text-dark-text/60 mb-8">Cuéntanos sobre tus huéspedes y tu espacio. Diseñamos la experiencia completa y formamos a tu equipo para operarla.</p>
-        <div class="flex flex-wrap justify-center gap-4">
-          <a href="/meliponas/contacto?tipo=meliponario" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-8 py-4 font-medium hover:bg-accent-light transition-all">
-            Diseñar experiencia
-            <Icon name="arrow-right" class="w-5 h-5" />
-          </a>
-          <a href="/meliponas/proyectos" class="inline-flex items-center gap-2 border border-dark-text/30 text-dark-text rounded-full px-8 py-4 font-medium hover:border-dark-text/60 transition-all">
-            Ver todos los proyectos
-          </a>
-        </div>
-      </div>
-    </ScrollReveal>
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="mb-4 text-3xl font-bold text-dark-text">Cuéntanos sobre el lugar</h2>
+      <p class="mb-8 text-dark-text/60">El alcance, las medidas, la disponibilidad y el costo se definen por escrito antes de acordar una actividad.</p>
+      <a href="/meliponas/contacto?tipo=meliponario" class="inline-flex items-center gap-2 rounded-full bg-accent px-8 py-4 font-medium text-white transition-all hover:bg-accent-light">
+        Iniciar conversación <Icon name="arrow-right" class="h-5 w-5" />
+      </a>
+    </div>
   </Section>
 </BrandLayout>

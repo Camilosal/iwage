@@ -5,6 +5,7 @@
 import { strapiFetch, CACHE_TTL } from './strapi.ts';
 import { filasAResumen, filasParaPlantilla, type FilaCrudaDeBitacora, type ResumenBitacora } from './bitacora-resumen.ts';
 import type { MediaItem } from './media.ts';
+import { esContenidoDemo } from '../config/demo-mode.ts';
 
 export { conteoDe, type ResumenBitacora } from './bitacora-resumen.ts';
 
@@ -42,7 +43,7 @@ export interface EntradaBitacora {
   updatedAt: string;
 }
 
-export type Marca = 'tierras' | 'naturaleza' | 'meliponas' | 'cafe' | 'gestion' | 'granja';
+export type Marca = 'tierras' | 'naturaleza' | 'meliponas' | 'cafe' | 'hospeda' | 'gestion' | 'granja';
 
 /**
  * Listado de una marca. Las filas que salen de aquí ya son de plantilla
@@ -66,19 +67,21 @@ export async function getBitacoraByMarca(
   opts: { pageSize?: number; page?: number } = {}
 ): Promise<{ data: EntradaBitacora[]; total: number; fallo: boolean }> {
   try {
+    const marcaCms = marca === 'hospeda' ? 'gestion' : marca;
     const res = await strapiFetch<FilaCrudaDeBitacora>('bitacoras', {
       ttl: CACHE_TTL.list,
       populate: ['imagen'],
-      filters: { marca: { $eq: marca }, publicado: { $eq: true } },
+      filters: { marca: { $eq: marcaCms }, publicado: { $eq: true } },
       sort: ['fecha:desc', 'publishedAt:desc'],
       pagination: { page: opts.page || 1, pageSize: opts.pageSize || 20 },
     });
+    const registros = (res.data || []).filter((entry) => !esContenidoDemo(entry));
     return {
       // `filasParaPlantilla` es total (fila rara → `imagen: null`), así que no puede
       // convertir una fila bien formada en el `fallo: true` de abajo, que es lo que
       // prendería el `noindex` del índice por un dato feo.
-      data: filasParaPlantilla(res.data),
-      total: res.meta?.pagination?.total || 0,
+      data: filasParaPlantilla(registros),
+      total: Math.max(0, (res.meta?.pagination?.total || res.data?.length || 0) - ((res.data?.length || 0) - registros.length)),
       fallo: false,
     };
   } catch {

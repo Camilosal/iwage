@@ -2,9 +2,9 @@
  * Aportes al laboratorio vivo como ítem del carro unificado.
  *
  * Flujo: la ficha agrega `aporte-<slug>` al carro con el monto elegido →
- * checkout unificado (café + aporte juntos) por Bold → webhook confirma →
+ * checkout unificado (café + aporte juntos) por Wompi → webhook confirma →
  * la barra lee la suma verificada. Sin parche en reservas o sin llaves
- * Bold, el contacto manual sigue siendo la vía.
+ * Wompi, el contacto manual sigue siendo la vía.
  */
 import { aportesVerificados } from './granja-experimentos.ts';
 

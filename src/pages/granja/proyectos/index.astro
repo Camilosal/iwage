@@ -1,7 +1,7 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
-import { getAntecedentesParaDestino, getExperimentos, rutaExperimento } from '@/lib/granja-experimentos';
+import { getAntecedentesParaDestino, getExperimentos, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import { getSubsistemas } from '@/lib/granja-sistema';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
@@ -28,7 +28,7 @@ const arbol = subsistemasInfo.map(s => ({
   nombre: s.nombre, href: s.href,
   proyectos: proyectos.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({
     titulo: p.titulo, href: `/granja/proyectos/${p.slug}`,
-    experimentos: ensayosCMS.data.filter(e => e.proyecto_experimental?.slug === p.slug && esExperimentoDeCartera(e)).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })),
+    experimentos: ensayosCMS.data.filter(e => e.proyecto_experimental?.slug === p.slug && esExperimentoDeCartera(e)).map(e => ({ titulo: e.titulo, href: urlPublicaExperimento(e) || `/granja/experimentos/${e.slug}` })),
   })),
 }));
 ---
@@ -62,7 +62,7 @@ const arbol = subsistemasInfo.map(s => ({
         ].map(([etiqueta, cantidad]) => <div><dt class="text-xs text-text-muted">{etiqueta}</dt><dd class="mt-1 text-xl font-bold text-text-primary">{cantidad}</dd></div>)}</dl>
       </div>
     </section>
-    {fallo ? <p role="status">No fue posible cargar los proyectos en este momento.</p> : visibles.length === 0 ? <p role="status">No hay proyectos que coincidan con la búsqueda.</p> : <div class="grid auto-rows-fr gap-4 md:grid-cols-2 lg:grid-cols-3">{visibles.map(p => {
+    {fallo ? <p role="status">No fue posible cargar los proyectos en este momento.</p> : visibles.length === 0 ? <p role="status">No hay proyectos que coincidan con la búsqueda.</p> : <div class="iwage-card-grid auto-rows-fr">{visibles.map(p => {
       const cantidadExperimentos = ensayosCMS.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).length;
       const cantidadLineas = p.lineas_investigacion?.length || 0;
       const imagenSubsistema = subsistemasInfo.find(s => s.slug === p.subsistema_principal?.slug)?.imagen;

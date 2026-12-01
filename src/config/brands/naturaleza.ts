@@ -25,38 +25,35 @@ export const naturaleza: BrandConfig = {
       children: [
         { label: 'Catálogo de Experiencias', href: '/naturaleza/experiencias' },
         { label: 'Programas & Paquetes', href: '/naturaleza/programas' },
-        { label: 'Clasificación', href: '/naturaleza/clasificacion' },
       ],
     },
     {
       label: 'Anfitriones',
       href: '/naturaleza/anfitriones',
       children: [
-        { label: 'Directorio', href: '/naturaleza/anfitriones' },
-        { label: 'Escalafón', href: '/naturaleza/escalafon' },
-        { label: 'Hub de Recursos', href: '/naturaleza/anfitriones/hub' },
+        { label: 'Directorio de Anfitriones', href: '/naturaleza/anfitriones' },
+        { label: 'Sé Anfitrión', href: '/naturaleza/se-anfitrion' },
+        { label: 'Guías y Recursos', href: '/naturaleza/ayuda?tema=registro-alta-anfitrion' },
       ],
     },
-    { label: 'Sé Anfitrión', href: '/naturaleza/se-anfitrion' },
+    { label: 'Bitácora', href: '/naturaleza/bitacora' },
     {
       label: 'Más',
-      href: '/naturaleza/bitacora',
+      href: '/naturaleza/nosotros',
       groups: [
         {
-          label: 'Territorio e impacto',
+          label: 'Territorio',
           descripcion: 'Historias y acciones que conectan las experiencias con el territorio.',
           items: [
-            { label: 'Impacto', href: '/naturaleza/impacto' },
             { label: 'Nosotros', href: '/naturaleza/nosotros' },
-            { label: 'Bitácora', href: '/naturaleza/bitacora' },
+            { label: 'Impacto', href: '/naturaleza/impacto' },
           ],
         },
         {
-          label: 'Información',
-          descripcion: 'Resuelve dudas y encuentra los canales de contacto.',
+          label: 'Ayuda',
+          descripcion: 'Resuelve dudas, políticas y canales de contacto.',
           items: [
-            { label: 'Ayuda', href: '/naturaleza/ayuda' },
-            { label: 'Políticas y Legal', href: '/naturaleza/ayuda?tema=politica-cancelaciones' },
+            { label: 'Centro de Ayuda y Políticas', href: '/naturaleza/ayuda' },
             { label: 'Contacto', href: '/naturaleza/contacto' },
           ],
         },
@@ -67,6 +64,25 @@ export const naturaleza: BrandConfig = {
     defaultTitle: 'Iwagé Naturaleza · Turismo Regenerativo · Tolima',
     defaultDescription:
       'Experiencias de turismo regenerativo guiadas por anfitriones locales en el corredor Ambalá, Tolima. Avistamiento, senderismo y conexión con el territorio.',
+    searchThemes: [
+      'experiencias de turismo regenerativo en Tolima',
+      'anfitriones locales en el corredor Ambalá',
+      'avistamiento de aves y senderismo en Ibagué',
+      'programas de inmersión territorial',
+    ],
+  },
+  geo: {
+    topics: ['turismo regenerativo', 'experiencias rurales', 'anfitriones locales', 'avistamiento de aves', 'senderismo', 'corredor Ambalá'],
+    areaServed: ['Corredor Ambalá, Ibagué, Tolima, Colombia'],
+    sourcePages: [
+      { path: '/naturaleza', title: 'Iwagé Naturaleza' },
+      { path: '/naturaleza/experiencias', title: 'Experiencias' },
+      { path: '/naturaleza/anfitriones', title: 'Anfitriones' },
+      { path: '/naturaleza/programas', title: 'Programas' },
+      { path: '/naturaleza/se-anfitrion', title: 'Información para anfitriones' },
+    ],
+    sameAs: ['https://www.instagram.com/iwage.naturaleza/'],
+    contentSignals: { aiTrain: 'yes', search: 'yes', aiInput: 'yes' },
   },
   whatsapp: '573026693366',
   instagram: '@iwage.naturaleza',

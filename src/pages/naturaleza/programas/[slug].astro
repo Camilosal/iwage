@@ -1,20 +1,17 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getPaqueteBySlug, getPaquetes, formatPrecioCOP, DIFICULTAD_LABELS } from '@/lib/naturaleza';
+import { getPaqueteBySlug, formatPrecioCOP, DIFICULTAD_LABELS } from '@/lib/naturaleza';
 import { getBrand } from '@/config/brands';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
-import GaleriaRecorrido from '@/components/gestion/GaleriaRecorrido';
+import GaleriaRecorrido from '@/components/hospeda/GaleriaRecorrido';
 import GaleriaHeroVacio from '@/components/shared/GaleriaHeroVacio.astro';
 import { construirGaleriaCategorizada, extraerMediosNoImagen } from '@/lib/gestion-galeria';
 import BookingWidget from '@/components/reservas/BookingWidget';
+import { resumenFondoNaturaleza } from '@/lib/politica-naturaleza.mjs';
 
-export async function getStaticPaths() {
-  const paquetes = await getPaquetes();
-  return paquetes.map((pkg) => ({ params: { slug: pkg.slug }, props: { pkg } }));
-}
-
-const { pkg } = Astro.props;
+const { slug } = Astro.params;
+const pkg = slug ? await getPaqueteBySlug(slug) : null;
 if (!pkg) return Astro.redirect('/naturaleza/programas', 302);
 
 // null = el paquete no tiene imagen en Strapi; quien la pinta cae al mosaico Icon
@@ -63,6 +60,7 @@ const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
         {pkg.duracion_texto && dificultad && <span>·</span>}
         {dificultad && <span>Dificultad {dificultad.label}</span>}
         {(pkg.duracion_texto || dificultad) && <span>·</span>}
+        <span>Hasta {pkg.capacidad_maxima || 10} personas</span>
         <span class="font-semibold text-[#d4920a]">
           {pkg.precio_base
             ? `${formatPrecioCOP(pkg.precio_base)} ${pkg.precio_por_persona ? 'por persona' : 'por grupo'}`
@@ -105,7 +103,7 @@ const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
           tipoLabel={pkg.categoria || 'Programa'}
           tipoColor="#4a7c23"
           accentBgClass="bg-[#16270e]/70"
-          mensaje="Galería del programa en actualización · Consulta el itinerario y experiencias incluidas abajo."
+          mensaje="Consulta el itinerario, las actividades incluidas y las condiciones del programa a continuación."
         />
       )}
     </div>
@@ -120,6 +118,67 @@ const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
           <section>
             <h2 class="font-serif text-2xl text-[#1a3009] mb-4">Sobre este programa</h2>
             <p class="text-gray-600 leading-relaxed whitespace-pre-line">{pkg.descripcion}</p>
+          </section>
+        )}
+
+        {pkg.itinerario && pkg.itinerario.length > 0 && (
+          <section aria-labelledby="itinerario-programa">
+            <h2 id="itinerario-programa" class="font-serif text-2xl text-[#1a3009] mb-4">Itinerario</h2>
+            <ol class="space-y-4">
+              {pkg.itinerario.map((item) => (
+                <li class="grid gap-2 rounded-xl border border-[#EDE5D4] bg-[#f8faf5] p-4 sm:grid-cols-[6rem_1fr]">
+                  <div class="text-xs font-bold uppercase tracking-wide text-[#4a7c23]">
+                    {item.dia ? `Día ${item.dia}` : 'Programa'}
+                    {item.hora && <span class="mt-1 block normal-case tracking-normal text-gray-500">{item.hora}</span>}
+                  </div>
+                  <div>
+                    <h3 class="font-semibold text-[#1a3009]">{item.titulo}</h3>
+                    {item.descripcion && <p class="mt-1 text-sm leading-relaxed text-gray-600">{item.descripcion}</p>}
+                    {item.experiencia_slug && (
+                      <a href={`/naturaleza/experiencias/${item.experiencia_slug}`} class="mt-2 inline-flex text-xs font-semibold text-[#2d5016] underline">
+                        Ver esta experiencia →
+                      </a>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {(pkg.recomendaciones?.length || pkg.seguridad || pkg.faqs?.length) && (
+          <section class="space-y-5" aria-labelledby="preparacion-programa">
+            <div>
+              <h2 id="preparacion-programa" class="font-serif text-2xl text-[#1a3009] mb-3">Preparación y seguridad</h2>
+              {pkg.seguridad?.titulo && <h3 class="font-semibold text-[#1a3009] mb-2">{pkg.seguridad.titulo}</h3>}
+              {pkg.seguridad?.descripcion && <p class="text-sm leading-relaxed text-gray-600">{pkg.seguridad.descripcion}</p>}
+              {pkg.seguridad?.aspectos && pkg.seguridad.aspectos.length > 0 && (
+                <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+                  {pkg.seguridad.aspectos.map((item) => <li class="rounded-lg bg-[#f8faf5] p-3 text-sm text-gray-600">{item}</li>)}
+                </ul>
+              )}
+            </div>
+            {pkg.recomendaciones && pkg.recomendaciones.length > 0 && (
+              <div>
+                <h3 class="font-semibold text-[#1a3009] mb-2">Qué llevar</h3>
+                <ul class="grid gap-2 sm:grid-cols-2">
+                  {pkg.recomendaciones.map((item) => <li class="flex gap-2 text-sm text-gray-600"><span class="text-[#40916C]">✓</span><span>{item}</span></li>)}
+                </ul>
+              </div>
+            )}
+            {pkg.faqs && pkg.faqs.length > 0 && (
+              <div>
+                <h3 class="font-semibold text-[#1a3009] mb-2">Preguntas prácticas</h3>
+                <div class="space-y-2">
+                  {pkg.faqs.map((item) => (
+                    <details class="rounded-lg border border-[#EDE5D4] px-4 py-3">
+                      <summary class="cursor-pointer text-sm font-medium text-[#1a3009]">{item.pregunta}</summary>
+                      <p class="pt-2 text-sm leading-relaxed text-gray-600">{item.respuesta}</p>
+                    </details>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -152,6 +211,17 @@ const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
             </div>
           </section>
         )}
+
+        <section class="rounded-xl border border-[#EDE5D4] bg-[#f8faf5] p-5" aria-label="Aporte comunitario">
+          <h2 class="font-semibold text-[#1a3009]">Aporte al fondo comunitario</h2>
+          <p class="mt-2 text-sm leading-relaxed text-gray-600">{resumenFondoNaturaleza}</p>
+        </section>
+
+        <section class="rounded-xl border border-[#EDE5D4] p-5">
+          <h2 class="font-serif text-xl text-[#1a3009]">¿Quieres prolongar la visita?</h2>
+          <p class="mt-2 text-sm leading-relaxed text-gray-600">Los alojamientos no forman parte de este programa. Consulta las opciones vigentes en Iwagé Hospeda y coordina por separado las fechas y traslados.</p>
+          <a href="https://hospeda.iwage.co/hospeda/alojamientos" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#2d5016] underline">Explorar alojamientos en Iwagé Hospeda →</a>
+        </section>
 
         <!-- Experiences in package -->
         {pkg.experiencias_data && pkg.experiencias_data.length > 0 && (
@@ -208,18 +278,27 @@ const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
             {pkg.ubicacion && <p class="flex items-center gap-1"><Icon name="map-pin" class="w-4 h-4" /> {pkg.ubicacion}</p>}
             {dificultad && <p class="flex items-center gap-1"><Icon name="mountain" class="w-4 h-4" /> Dificultad: {dificultad.label}</p>}
             {pkg.categoria && <p class="flex items-center gap-1"><Icon name="tag" class="w-4 h-4" /> {pkg.categoria}</p>}
+            <p class="flex items-center gap-1"><Icon name="users" class="w-4 h-4" /> Hasta {pkg.capacidad_maxima || 10} personas</p>
           </div>
 
           <!-- Online Booking Widget -->
-          <BookingWidget
-            client:visible
-            recursoSlug={pkg.slug}
-            recursoNombre={pkg.titulo}
-            precioBase={pkg.precio_base || 0}
-            capacidadMaxima={10}
-            requierePago={true}
-            origen="iwage_naturaleza"
-          />
+          <div id="booking-widget">
+            <BookingWidget
+              client:visible
+              recursoSlug={pkg.slug}
+              recursoNombre={pkg.titulo}
+              precioBase={pkg.precio_base || 0}
+              capacidadMaxima={pkg.capacidad_maxima || 10}
+              requierePago={true}
+              origen="iwage_naturaleza"
+              fechaHoraLabel="Fecha y hora de inicio del programa"
+              whatsappUrl={`https://wa.me/${waPhone}?text=${encodeURIComponent(`Hola, quiero consultar fechas para el programa: ${pkg.titulo}`)}`}
+              primaryLabel="Agregar a mi viaje"
+              addedLabel="✓ Agregado a tu viaje"
+              cartButtonLabel="Ver mi viaje y pagar →"
+              directLabel="Reservar solo este programa"
+            />
+          </div>
 
           <!-- WhatsApp fallback -->
           <div class="mt-3 pt-3 border-t border-[#EDE5D4]">

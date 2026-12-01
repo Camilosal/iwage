@@ -1,8 +1,8 @@
 # Iwagé — Ecosistema de Desarrollo Rural
 
 > Iwagé es un ecosistema de desarrollo rural en el corredor Ambalá, Ibagué, Tolima, Colombia.
-> Seis líneas de acción conectadas por un mismo territorio: meliponicultura, café de origen,
-> inmobiliaria rural, turismo regenerativo, property management y granja autosustentable.
+> Seis unidades de negocio independientes conectadas por Iwagé y el territorio de Ambalá: meliponicultura, café de origen,
+> inmobiliaria rural, turismo regenerativo, servicios de Hospeda para alojamientos y granja autosustentable.
 
 ## Fundador
 
@@ -20,33 +20,33 @@ de los Tres Ejes, documentada en camilosaldarriaga.com.
 ## Estructura del sitio
 
 - https://iwage.co/ — Hub del ecosistema (overview de las 6 marcas)
-- https://iwage.co/meliponas/ — Meliponario & Biotecnología Nativa
-- https://iwage.co/cafe/ — Café de Origen
-- https://iwage.co/tierras/ — Inmobiliaria Rural
-- https://iwage.co/naturaleza/ — Turismo Regenerativo
-- https://iwage.co/gestion/ — Property Management
-- https://iwage.co/granja/ — Granja Autosustentable
-- https://iwage.co/meliponas/bitacora — Publicaciones del Meliponario
-- https://iwage.co/cafe/bitacora — Publicaciones de Café
-- https://iwage.co/tierras/bitacora — Publicaciones de Tierras
-- https://iwage.co/naturaleza/bitacora — Publicaciones de Naturaleza
-- https://iwage.co/gestion/bitacora — Publicaciones de Gestión
-- https://iwage.co/granja/bitacora — Publicaciones de la Granja (bitácora del sistema)
-- https://iwage.co/meliponas/tienda — Tienda online (miel, cajas, kits)
-- https://iwage.co/meliponas/polinizacion — Servicio de polinización gestionada
-- https://iwage.co/meliponas/proyectos — Diseño e instalación de meliponarios
-- https://iwage.co/meliponas/investigacion — Investigación y desarrollo: estándares, IoT y diseño desde la abeja
-- https://iwage.co/meliponas/trazabilidad/miel — Estándar de miel: trazabilidad por lote, laboratorio y QR
-- https://iwage.co/meliponas/trazabilidad/cajas — Estándar de cajas: ID único, sensores IoT e historial transferible
-- https://iwage.co/meliponas/trazabilidad/polinizacion — Estándar de polinización: diagnóstico, contrato e informe de resultados
+- https://meliponas.iwage.co/ — Meliponario & Biotecnología Nativa
+- https://cafe.iwage.co/ — Café de Origen
+- https://tierras.iwage.co/ — Inmobiliaria Rural
+- https://naturaleza.iwage.co/ — Turismo Regenerativo
+- https://hospeda.iwage.co/ — Iwagé Hospeda · Estancias rurales y operación para propietarios
+- https://granja.iwage.co/ — Granja Autosustentable
+- https://meliponas.iwage.co/meliponas/bitacora — Publicaciones del Meliponario
+- https://cafe.iwage.co/cafe/bitacora — Publicaciones de Café
+- https://tierras.iwage.co/tierras/bitacora — Publicaciones de Tierras
+- https://naturaleza.iwage.co/naturaleza/bitacora — Publicaciones de Naturaleza
+- https://hospeda.iwage.co/hospeda/bitacora — Publicaciones de Hospeda
+- https://granja.iwage.co/granja/bitacora — Publicaciones de la Granja (bitácora del sistema)
+- https://meliponas.iwage.co/meliponas/tienda — Tienda online (miel, cajas, kits)
+- https://meliponas.iwage.co/meliponas/polinizacion — Servicio de polinización gestionada
+- https://meliponas.iwage.co/meliponas/proyectos — Diseño e instalación de meliponarios
+- https://meliponas.iwage.co/meliponas/investigacion — Investigación y desarrollo: estándares, IoT y diseño desde la abeja
+- https://meliponas.iwage.co/meliponas/trazabilidad/miel — Estándar de miel: trazabilidad por lote, laboratorio y QR
+- https://meliponas.iwage.co/meliponas/trazabilidad/cajas — Estándar de cajas: ID único, sensores IoT e historial transferible
+- https://meliponas.iwage.co/meliponas/trazabilidad/polinizacion — Protocolo interno de polinización: diagnóstico, alcance y seguimiento acordados por predio
 - https://simulacion.iwage.co — Modelador Técnico Financiero (app externa)
 - https://intranet.iwage.co — Intranet de planeación del ecosistema (app externa, acceso restringido)
-- https://iwage.co/tierras/propiedades — Listado de propiedades rurales
-- https://iwage.co/naturaleza/experiencias — Experiencias de turismo regenerativo
-- https://iwage.co/naturaleza/anfitriones — Guías y guardianes del territorio
-- https://iwage.co/gestion/alojamientos — Alojamientos gestionados para huéspedes
-- https://iwage.co/granja/tienda — Tienda de la granja (cosecha, huevos, plántulas, compost)
-- https://iwage.co/granja/visitas — Visitas guiadas a la granja con reserva online
+- https://tierras.iwage.co/tierras/propiedades — Listado de propiedades rurales
+- https://naturaleza.iwage.co/naturaleza/experiencias — Experiencias de turismo regenerativo
+- https://naturaleza.iwage.co/naturaleza/anfitriones — Guías y guardianes del territorio
+- https://hospeda.iwage.co/hospeda/alojamientos — Estancias rurales disponibles para huéspedes
+- https://granja.iwage.co/granja/tienda — Tienda de la granja (cosecha, huevos, plántulas, compost)
+- https://granja.iwage.co/granja/visitas — Visitas guiadas a la granja con reserva online
 - https://iwage.co/legal/ — Políticas legales y términos
 
 {{BITACORA}}
@@ -67,7 +67,7 @@ meliponicultura; (3) cajas pensadas en las abejas que además mejoran la producc
 cadenas de frío, jardines y sistemas de perfilación de miel y aporte de néctar permanente.
 
 Productos principales:
-- Miel de abeja Angelita (T. angustula) — 100% pura, con trazabilidad QR
+- Miel de abeja Angelita (T. angustula) — consulta la información de trazabilidad por lote y QR
 - Cajas INPA y AF en nogal cafetero
 - Kits de iniciación en meliponicultura
 - Servicio de polinización para cultivos
@@ -92,10 +92,9 @@ recorridos de miel, inmersiones cafeteras, caminatas por senderos ancestrales.
 Sistema de escalafón (5 niveles), dificultad progresiva (7 niveles).
 Paquetes y programas de inmersión territorial.
 
-### Iwagé Gestión (`/gestion/`)
-Property management rural: administración de segunda residencia,
-operación de renta corta (Airbnb/Booking), gestión de finca productiva,
-desarrollo de operación turística para propietarios.
+### Iwagé Hospeda (`hospeda.iwage.co`)
+Estancias rurales y servicios para propietarios: acompañamiento de segunda residencia,
+operación de renta corta, gestión de finca productiva y desarrollo de operación turística.
 Modelo de alianzas con rentabilidad justa para el propietario.
 Plataforma propia para reservas, reportes y trazabilidad en tiempo real.
 
@@ -120,8 +119,6 @@ Productos y servicios:
 - Ubicación principal: Corredor Ambalá, Ibagué, Tolima, Colombia
 - Región: Piedemonte de la Cordillera Central
 - Contexto: Territorio ancestral Pijao
-- Altitud: 1.200-1.800 msnm (zona cafetera y de bosque subtropical)
-- Biodiversidad: Más de 12 km de corredor biológico activo
 
 ## Datos de contacto
 
@@ -133,10 +130,8 @@ Productos y servicios:
 
 ## Cifras clave
 
-- 120+ colmenas activas de abejas nativas
-- {{PROPIEDADES}} propiedades en portafolio (Tierras + Gestión)
-- 6 líneas de acción integradas
-- 12 km de corredor biológico
+- {{PROPIEDADES}} propiedades en portafolio (Tierras + Hospeda)
+- 6 unidades de negocio independientes, conectadas bajo Iwagé
 - {{PUBLICACIONES}} publicaciones en bitácora (guías técnicas, territorio, sostenibilidad)
 
 ## Notas técnicas

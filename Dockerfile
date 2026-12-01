@@ -14,8 +14,12 @@ RUN --mount=type=cache,target=/root/.npm \
 
 # Copy source and build
 ARG PUBLIC_RESERVAS_API=https://reservas.iwage.co
+ARG PUBLIC_IWAGE_INDEXACION_APROBADA=false
+ARG PUBLIC_PAGO_ONLINE_ACTIVO=false
 ARG RESERVAS_API_URL=http://reservas_app:4326
 ENV PUBLIC_RESERVAS_API=$PUBLIC_RESERVAS_API
+ENV PUBLIC_IWAGE_INDEXACION_APROBADA=$PUBLIC_IWAGE_INDEXACION_APROBADA
+ENV PUBLIC_PAGO_ONLINE_ACTIVO=$PUBLIC_PAGO_ONLINE_ACTIVO
 ENV RESERVAS_API_URL=$RESERVAS_API_URL
 COPY . .
 RUN npm run build
@@ -70,7 +74,7 @@ RUN printf '%s\n' \
     '' \
     '# Cache warmup: hit brand homepages after startup' \
     'sleep 5' \
-    'for path in / /meliponas/ /cafe/ /tierras/ /naturaleza/ /gestion/ /granja/; do' \
+    'for path in / /meliponas/ /cafe/ /tierras/ /naturaleza/ /hospeda/ /granja/; do' \
     '  wget -qO /dev/null "http://127.0.0.1:4321${path}" 2>/dev/null || true' \
     'done &' \
     '' \

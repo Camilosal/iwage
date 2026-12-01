@@ -4,7 +4,6 @@ import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import FeatureCard from '@/components/FeatureCard.astro';
-import StatGrid from '@/components/StatGrid.astro';
 import BitacoraCard from '@/components/BitacoraCard.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import CicloConocimiento from '@/components/meliponas/CicloConocimiento.astro';
@@ -14,18 +13,10 @@ import { SEO } from '@/config/site';
 import { getProyectos, getProyectoBySlug } from '@/lib/proyectos';
 import { getProductos } from '@/lib/tienda';
 import { getCultivos } from '@/lib/polinizacion';
-import { SITE_METRICS } from '@/config/site-metrics';
 import { getBitacoraByMarca } from '@/lib/bitacora';
 import { getHeroBySlug } from '@/lib/heroes';
 
 const hero = await getHeroBySlug('/meliponas');
-
-const stats = [
-  { value: `${SITE_METRICS.colmenasActivas}+`, label: SITE_METRICS.colmenasActivasLabel },
-  { value: String(SITE_METRICS.modelosCaja), label: 'Modelos de caja' },
-  { value: `${SITE_METRICS.kmFloraNativa} km`, label: 'Flora nativa' },
-  { value: SITE_METRICS.trazabilidadPorLote, label: 'Trazable por lote' },
-];
 
 // Retrato de cada tarjeta de navegación: la primera portada real del tema al que apunta, leída
 // de Strapi. Sin portada cargada, la tarjeta conserva su mosaico Icon — nunca una ruta inventada.
@@ -123,28 +114,17 @@ const meliponarioLocation = {
        la banda de texto muy luminosos (heliconias, cajas) y con la escala por defecto
        (`ESCALA_CON_MEDIO`, 0.50/0.40/0.70) el subtítulo blanco/80 quedaba a 3.96:1 < AA. El
        overlay de Strapi (0.60/0.50/0.70) lo sube a 5.05:1 sin tocar los otros 38 héroes. -->
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      color_overlay={hero.color_overlay}
-      label="Meliponario · Ibagué, Tolima"
-    />
-  ) : (
-    <section class="relative overflow-hidden bg-surface">
-      <img src="/images/hero-meliponas.webp" alt="" class="absolute inset-0 h-full w-full object-cover" loading="eager" />
-      <div class="absolute inset-0 bg-gradient-to-br from-surface/80 via-surface/70 to-surface/85"></div>
-      <div class="relative max-w-3xl mx-auto px-6 py-16 md:py-20 text-center">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Meliponario · Ibagué, Tolima</p>
-        <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-text-primary leading-tight">Biotecnología<br /><span class="text-brand">Nativa</span></h1>
-      </div>
-    </section>
-  )}
+  <Hero
+    titulo={hero?.titulo || 'Biotecnología<br /><span class="text-[#52B788]">Nativa</span>'}
+    subtitulo={hero?.subtitulo}
+    imagen={hero?.imagen || '/images/hero-meliponas.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    color_overlay={hero?.color_overlay}
+    label="Meliponario · Ibagué, Tolima"
+  />
 
   <Section bg="dark" width="7xl" compact class="!py-7 md:!py-9">
     <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
@@ -160,13 +140,6 @@ const meliponarioLocation = {
     </div>
   </Section>
 
-  <!-- Trust bar - ancho completo como header, compacto -->
-  <Section bg="sunken" width="7xl" compact class="!py-6 md:!py-8">
-    <ScrollReveal>
-      <StatGrid stats={stats} />
-    </ScrollReveal>
-  </Section>
-
   <!-- Los cuatro frentes. No «líneas de acción»: el hub del ecosistema ya llama así a sus seis
        marcas, y prestar el término en dos alturas distintas es la misma ambigüedad que se resolvió
        en /meliponas/investigacion reservando «frente» para el área y «línea» para su interior. -->
@@ -179,7 +152,7 @@ const meliponarioLocation = {
         align="center"
       />
     </ScrollReveal>
-    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="iwage-card-grid">
       {features.map((f, i) => (
         <ScrollReveal delay={i * 100}>
           <FeatureCard icon={f.icon} title={f.title} description={f.description} href={f.href} image={f.image} />
@@ -253,7 +226,7 @@ const meliponarioLocation = {
     <ScrollReveal>
       <SectionHeader label="Proyectos" title="Instalaciones recientes" subtitle="Meliponarios educativos, productivos y turísticos en el Tolima." align="center" />
     </ScrollReveal>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="iwage-card-grid">
       {proyectosHome.map((p, i) => (
         <ScrollReveal delay={i * 100}>
           <ProjectCard
@@ -284,7 +257,7 @@ const meliponarioLocation = {
     <ScrollReveal>
       <SectionHeader label="Bitácora" title="Conocimiento abierto" subtitle="Guías técnicas, flora nativa y territorio Pijao." align="center" />
     </ScrollReveal>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="iwage-card-grid">
       {bitacoraPosts.map((post, i) => (
         <ScrollReveal delay={i * 100}>
           <BitacoraCard

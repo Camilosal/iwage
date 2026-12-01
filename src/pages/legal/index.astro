@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
+import Hero from '@/components/Hero.astro';
 
 const documentos = [
   {
@@ -41,23 +42,15 @@ const documentos = [
   description="Directorio de documentos legales y políticas de la plataforma Iwagé: términos y condiciones, tratamiento de datos, cookies, devoluciones y cancelaciones."
 >
   <div class="pt-16">
-    <!-- Hero -->
-    <section class="border-b border-border bg-surface-raised">
-      <div class="max-w-4xl mx-auto px-6 py-14 text-center">
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-brand-muted mb-5">
-          <Icon name="scale" class="w-7 h-7 text-brand" />
-        </div>
-        <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight text-text-primary">
-          Legal y Políticas
-        </h1>
-        <p class="mt-4 text-base text-text-secondary leading-relaxed max-w-2xl mx-auto">
-          Aquí encuentras todos los documentos que rigen el uso de la plataforma Iwagé: cómo tratamos tus datos, las condiciones de compra y reserva, y tus derechos como consumidor.
-        </p>
-      </div>
-    </section>
+    <Hero
+      titulo="Legal y Políticas"
+      subtitulo="Aquí encuentras todos los documentos que rigen el uso de la plataforma Iwagé: cómo tratamos tus datos, las condiciones de compra y reserva, y tus derechos como consumidor."
+      imagen="/images/hero-ecosistema.webp"
+      label="Documentos legales · Iwagé"
+    />
 
     <!-- Directorio de documentos -->
-    <section class="max-w-4xl mx-auto px-6 py-12">
+    <section class="max-w-7xl mx-auto px-6 py-12">
       <div class="grid gap-4">
         {documentos.map((doc) => (
           <a
@@ -84,7 +77,7 @@ const documentos = [
           <strong class="text-text-primary">Responsable:</strong> Iwagé · Corredor Ambalá, Ibagué, Tolima, Colombia · Correo de contacto: <a href="mailto:info@iwage.co" class="text-brand hover:underline">info@iwage.co</a>.
         </p>
         <p class="mt-2">
-          Si tienes dudas sobre cualquiera de estos documentos, visita el <a href="/ayuda/" class="text-brand hover:underline">Centro de Ayuda</a> o escríbenos por la <a href="/meliponas/contacto" class="text-brand hover:underline">página de contacto</a>.
+          Si tienes dudas sobre cualquiera de estos documentos, visita el <a href="/ayuda/" class="text-brand hover:underline">Centro de Ayuda</a> o escríbenos por la <a href="https://meliponas.iwage.co/meliponas/contacto" class="text-brand hover:underline">página de contacto</a>.
         </p>
       </div>
     </section>

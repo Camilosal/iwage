@@ -1,0 +1,6 @@
+fecha_utc,url,tipo,http,estado,checks,strapi,redis,bitacora_total,enlaces_recientes,resultado,metodo
+2026-11-18T03:59:25Z,https://iwage.co/api/health,salud-produccion,200,healthy,,ok,ok,,,OK,HTTPS público por Cloudflare desde iwage_web; misma red del origen
+2026-11-18T04:34:25Z,https://iwage.co/api/health,salud-post-enlaces,200,healthy,,ok,ok,,,OK,HTTPS público por Cloudflare desde iwage_web tras reconstruir iwage_app; misma red del origen
+2026-11-18,https://iwage.co/,contenido-portada,200,,La tarjeta muestra 'Artículos publicados · 58 en total',,,58,5,OK,HTML público por Cloudflare desde iwage_web; misma red del origen
+2026-11-18T04:58:20Z,https://iwage.co/api/health,salud-post-jsonld,200,healthy,imagen sha256:cac32476051f5a4984c091a7975ea7721a8e91e8bc3150185159e7cab954173c,ok,ok,,,OK,HTTPS público por Cloudflare desde iwage_web; misma red del origen; sin errores nuevos en logs
+2026-11-18T06:14:07.114Z,https://iwage.co/api/health,salud-post-h1,200,healthy,imagen sha256:b1076132e08511de9427bc2c4cb82e42a4c69dc30dad3d3db5d6d5c05bbd7a65,ok,ok,,,OK,GET interno a iwage_web tras despliegue; logs recientes sin error|exception|failed|unhandled

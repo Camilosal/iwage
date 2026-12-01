@@ -1,6 +1,7 @@
-import { mediaSrc, absUrl } from './media.ts';
+import { mediaSrc } from './media.ts';
+import { origenMarca } from './brand-domains.ts';
 
-const MARCAS = ['meliponas', 'cafe', 'tierras', 'naturaleza', 'gestion', 'granja'] as const;
+const MARCAS = ['meliponas', 'cafe', 'tierras', 'naturaleza', 'hospeda', 'granja'] as const;
 type Marca = (typeof MARCAS)[number];
 
 /**
@@ -12,8 +13,8 @@ type Marca = (typeof MARCAS)[number];
  * (ruta relativa, absoluta propia, o con el host interno de Docker). `mediaSrc()` reduce
  * lo propio a ruta de sitio y DESCARTA lo que no es nuestro ni proveedor de video/360
  * conocido (`esPintable`): un hotlink de stock no puede anunciarse como la imagen de
- * nuestra página en Facebook. `absUrl()` le pone el origen al resto. Ninguna de las dos
- * deja salir un host interno, y ninguna ruta pelada sobrevive el par.
+ * nuestra página en Facebook. Las rutas propias se resuelven en el subdominio de la marca;
+ * las páginas genéricas conservan `APP_URL` como origen. Ninguna ruta pelada sobrevive.
  *
  * El parámetro es `unknown`, no `string | null`, por una razón medida: desde la Task 12
  * `EntradaBitacora.imagen` es un `MediaItem`, y esta es la única frontera donde ese
@@ -29,8 +30,18 @@ type Marca = (typeof MARCAS)[number];
  * resuelve el módulo; `src/lib/bitacora-ruta.ts` hace lo mismo).
  */
 export function ogImageDe({ brand, imagen }: { brand: string; imagen?: unknown }): string {
-  const propia = absUrl(mediaSrc(imagen));
-  if (propia) return propia;
-  const slug: Marca = (MARCAS as readonly string[]).includes(brand) ? (brand as Marca) : 'meliponas';
-  return absUrl(`/images/hero-${slug}.webp`)!;
+  // Gestión fue renombrada a Hospeda; conserva la lectura para páginas o datos legacy.
+  const marcaPublica = brand === 'gestion' ? 'hospeda' : brand;
+  const reconocida = (MARCAS as readonly string[]).includes(marcaPublica);
+  const slug: Marca = reconocida ? (marcaPublica as Marca) : 'meliponas';
+  const origin = reconocida ? origenMarca(slug) : (process.env.APP_URL || 'https://iwage.co');
+  const src = mediaSrc(imagen) || `/images/hero-${slug}.webp`;
+
+  // Los metadatos de cada marca anuncian sus propios recursos; una imagen de Strapi
+  // relativa ya pasó por mediaSrc() y se resuelve en el host público de esa marca.
+  try {
+    return new URL(src, `${origin}/`).toString();
+  } catch {
+    return new URL('/images/hero-meliponas.webp', 'https://iwage.co/').toString();
+  }
 }

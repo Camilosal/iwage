@@ -25,8 +25,8 @@ test('con registro: el enlace heredado se repara en el render, sin tocar la base
     registro: REGISTRO,
     marca: 'meliponas',
   });
-  assert.match(html, /href="\/meliponas\/tienda\/miel-angelita-120ml-frasco"/);
-  assert.match(html, /href="\/cafe\/bitacora\/cafe-agroecologico-iwage"/);
+  assert.match(html, /href="https:\/\/meliponas\.iwage\.co\/meliponas\/tienda\/miel-angelita-120ml-frasco"/);
+  assert.match(html, /href="https:\/\/cafe\.iwage\.co\/cafe\/bitacora\/cafe-agroecologico-iwage"/);
 });
 
 test('sin registro: los enlaces salen como los escribió el autor', () => {
@@ -44,8 +44,21 @@ test('el contexto de reparación no se filtra a renders posteriores', () => {
 test('encabezados, citas y listas también interpretan el en línea', () => {
   const html = renderMarkdown('## Título **negro**\n\n> Cita con [enlace](/cafe/menu)\n\n- [item](/producto/miel-angelita)\n');
   assert.match(html, /<h2[^>]*>Título <strong/);
-  assert.match(html, /<blockquote[^>]*>.*<a href="\/cafe\/menu"/s);
+  assert.match(html, /<blockquote[^>]*>.*<a href="https:\/\/cafe\.iwage\.co\/cafe\/menu"/s);
   assert.match(html, /<li class="leading-relaxed"><a href="\/producto\/miel-angelita"/);
+});
+
+test('el cuerpo de artículo desplaza títulos Markdown y HTML debajo del H1 de plantilla', () => {
+  const html = renderMarkdown('# Título del cuerpo\n\n## Sección\n\n<h1>Título HTML</h1>', { headingOffset: 1 });
+  assert.match(html, /<h2[^>]*>Título del cuerpo<\/h2>/);
+  assert.match(html, /<h3[^>]*>Sección<\/h3>/);
+  assert.match(html, /<h2>Título HTML<\/h2>/);
+  assert.doesNotMatch(html, /<h1\b/i);
+});
+
+test('el renderizador conserva la jerarquía Markdown si no se solicita desplazamiento', () => {
+  const html = renderMarkdown('# Título del cuerpo');
+  assert.match(html, /<h1[^>]*>Título del cuerpo<\/h1>/);
 });
 
 test('enlace externo: abre en pestaña nueva y conserva el rótulo', () => {
@@ -56,7 +69,16 @@ test('enlace externo: abre en pestaña nueva y conserva el rótulo', () => {
 test('tablas GFM: las celdas interpretan el en línea', () => {
   const html = renderMarkdown('| producto | precio |\n|---|---|\n| **miel** | [ver](/meliponas/tienda) |\n');
   assert.match(html, /<td[^>]*><strong class="font-semibold text-text-primary">miel<\/strong><\/td>/);
-  assert.match(html, /<td[^>]*><a href="\/meliponas\/tienda"/);
+  assert.match(html, /<td[^>]*><a href="https:\/\/meliponas\.iwage\.co\/meliponas\/tienda"/);
+});
+
+test('los enlaces crudos del HTML del CMS a otra marca se vuelven absolutos', () => {
+  const html = renderMarkdown(
+    '<p><a href="/granja/proyectos/meliponario-iwage">Proyecto</a> · <a href="/meliponas/tienda">Tienda</a></p>',
+    { marca: 'meliponas' },
+  );
+  assert.match(html, /href="https:\/\/granja\.iwage\.co\/granja\/proyectos\/meliponario-iwage"/);
+  assert.match(html, /href="\/meliponas\/tienda"/);
 });
 
 test('placeholder de imagen sin URL (migración WP) no se muestra al lector', () => {

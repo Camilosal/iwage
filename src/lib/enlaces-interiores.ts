@@ -24,7 +24,7 @@ export interface RegistroEnlaces {
 
 /** Primeros segmentos que SÍ son rutas legítimas del sitio. */
 const RUTAS_CONOCIDAS = new Set([
-  'cafe', 'meliponas', 'tierras', 'naturaleza', 'granja', 'gestion',
+  'cafe', 'meliponas', 'tierras', 'naturaleza', 'granja', 'hospeda',
   'ayuda', 'legal', 'contacto', 'api', 'uploads', 'sitemap.xml', 'sitemap-index.xml',
   'robots.txt', 'favicon.ico', 'favicon.svg', '_astro', 'p', 'well-known',
 ]);

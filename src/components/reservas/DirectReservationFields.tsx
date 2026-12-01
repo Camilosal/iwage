@@ -11,7 +11,7 @@ interface DirectReservationFieldsProps {
   radioGroupName: string;
   loading: boolean;
   submitLabel: string;
-  variant?: 'default' | 'gestion';
+  variant?: 'default' | 'hospeda';
   onCancel: () => void;
 }
 
@@ -20,7 +20,7 @@ const STYLES = {
     label: 'block text-sm font-medium text-gray-700 mb-1',
     input: 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm',
   },
-  gestion: {
+  hospeda: {
     label: 'mb-1 block text-[10px] font-bold uppercase tracking-wider text-gray-400',
     input:
       'w-full rounded-lg border border-gray-200 bg-[#f8f9fb] px-2.5 py-2 text-sm text-[#122640] outline-none focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788]',
@@ -98,7 +98,7 @@ export default function DirectReservationFields({
         <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
           <p className="text-xs font-semibold">Método de pago directo</p>
           <div className="mt-2 space-y-1.5">
-            <label className="flex cursor-pointer items-start gap-2">
+            {import.meta.env.PUBLIC_PAGO_ONLINE_ACTIVO === 'true' && <label className="flex cursor-pointer items-start gap-2">
               <input
                 type="radio"
                 name={radioGroupName}
@@ -108,9 +108,9 @@ export default function DirectReservationFields({
                 className="mt-0.5 accent-emerald-700"
               />
               <span className="text-xs">
-                <strong>Pagar en línea.</strong> Pago seguro con Bold.
+                <strong>Pagar en línea.</strong> Pago seguro con Wompi (tarjeta, PSE, Nequi, Bancolombia o Daviplata).
               </span>
-            </label>
+            </label>}
             <label className="flex cursor-pointer items-start gap-2">
               <input
                 type="radio"

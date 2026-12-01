@@ -3,31 +3,117 @@ export const prerender = true;
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import AyudaCuentaYPagos from '@/components/shared/AyudaCuentaYPagos.astro';
+import AyudaGuiasTransversales from '@/components/shared/AyudaGuiasTransversales.astro';
 import AyudaGuiaShell, { type AyudaNavGroup } from '@/components/shared/AyudaGuiaShell.astro';
 import AyudaPoliticasMarca from '@/components/shared/AyudaPoliticasMarca.astro';
+import {
+  GUIAS_TRANSVERSALES_ACCESOS,
+  guiasTransversalesNavGroup,
+} from '@/data/guias-transversales';
+import { SELLOS_VAP } from '@/lib/tierras';
 
-const CATEGORIES = [{"id": "todos", "label": "Todos", "icon": "clipboard-list"}, {"id": "vap", "label": "Protocolo VAP", "icon": "shield"}, {"id": "compra", "label": "Compra", "icon": "home"}, {"id": "venta", "label": "Venta", "icon": "wallet"}, {"id": "legal", "label": "Legal", "icon": "scale"}];
+const CATEGORIES = [
+  { id: 'todos', label: 'Todos', icon: 'clipboard-list' },
+  { id: 'herramientas', label: 'Calculadoras y herramientas', icon: 'calculator' },
+  { id: 'vap', label: 'Proceso VAP', icon: 'shield' },
+  { id: 'compra', label: 'Compra', icon: 'home' },
+  { id: 'venta', label: 'Venta y radicación', icon: 'wallet' },
+  { id: 'legal', label: 'Legal y ficha', icon: 'scale' },
+];
 
 const FAQS = [
-  { pregunta: '¿Qué es el marco VAP?', respuesta: 'Es una guía interna para organizar información y aspectos de revisión de un predio. El registro publicado describe qué se documentó y cuándo; no es una certificación oficial, un estudio jurídico integral ni una garantía de ausencia de riesgos.', categoria: 'vap' },
-  { pregunta: '¿Qué significan las categorías VAP?', respuesta: 'Son categorías internas asociadas al registro de revisión. Consulta la fecha, el alcance y las observaciones disponibles en la ficha. No reemplazan la revisión de documentos vigentes por profesionales de tu elección.', categoria: 'vap' },
-  { pregunta: '¿Cuánto cuesta o tarda una revisión?', respuesta: 'El alcance, los responsables, los costos y el plazo dependen del predio y del servicio solicitado. Se informan por escrito antes de iniciar cualquier trabajo.', categoria: 'vap' },
-  { pregunta: '¿Cómo busco propiedades disponibles?', respuesta: 'Explora el catálogo y usa los filtros por tipo, operación, ubicación, precio y área. La cantidad de información y documentos disponibles puede variar entre fichas.', categoria: 'compra' },
-  { pregunta: '¿Puedo visitar un predio antes de comprar?', respuesta: 'Puedes consultar la disponibilidad de visita para cada propiedad. La fecha, el recorrido y las condiciones se coordinan con las partes involucradas.', categoria: 'compra' },
-  { pregunta: '¿Iwagé financia compras?', respuesta: 'Iwagé no ofrece crédito. Puedes consultar directamente con entidades financieras y preguntar al vendedor si contempla alguna forma de pago acordada entre las partes.', categoria: 'compra' },
-  { pregunta: '¿Cómo presento mi propiedad para venta?', respuesta: 'Completa el formulario de radicación con los datos básicos. Revisaremos la solicitud y, si hay condiciones para avanzar, acordaremos el alcance, los costos y las autorizaciones por escrito.', categoria: 'venta' },
-  { pregunta: '¿Cuánto cobra Iwagé por vender?', respuesta: 'Los honorarios y gastos se definen según el servicio y las condiciones del encargo. Recibirás una propuesta escrita para revisar antes de autorizar la comercialización.', categoria: 'venta' },
-  { pregunta: '¿Qué documentos necesito para vender?', respuesta: 'Para el primer contacto basta con ubicación, área aproximada, tipo de predio y saber si actúas como propietario o representante. Si avanzamos, indicaremos qué documentos serían pertinentes y cómo compartirlos.', categoria: 'venta' },
-  { pregunta: '¿El registro VAP confirma que el predio no tiene problemas jurídicos?', respuesta: 'No. Una ficha o revisión preliminar no garantiza que no existan riesgos. Solicita documentos actualizados y consulta a profesionales competentes antes de comprometer dinero o firmar.', categoria: 'legal' },
-  { pregunta: '¿Qué acredita el Certificado de Tradición y Libertad?', respuesta: 'Es un documento de consulta sobre la situación jurídica y la tradición registral del inmueble. Su lectura no reemplaza el análisis del caso concreto ni confirma por sí sola todos los aspectos físicos, catastrales o de uso del predio.', categoria: 'legal' },
-  { pregunta: '¿Iwagé acompaña la escrituración?', respuesta: 'El acompañamiento, si se ofrece para el caso, debe quedar descrito en el encargo. La escritura y el registro se realizan ante las entidades y profesionales competentes.', categoria: 'legal' },
+  {
+    pregunta: '¿De dónde salen los números de las calculadoras y resúmenes de cada propiedad?',
+    respuesta: 'Cada ficha se alimenta directamente de los datos publicados para ese predio, sus reglas tributarias/notariales activas y los indicadores externos vigentes cuando existen. Si la ficha aún no registra un rendimiento, tarifa o regla para algún cálculo, la herramienta lo indica sin fabricar cifras y te permite probar supuestos editables en el Explorador o el Planificador.',
+    categoria: 'herramientas',
+  },
+  {
+    pregunta: '¿Qué diferencia hay entre Gastos de cierre y Explorador de escenarios?',
+    respuesta: 'El Planificador de gastos de cierre estima los costos únicos de la transacción (notaría, boleta fiscal, registro, retenciones) para calcular el capital requerido por el comprador y el neto del vendedor. El Explorador de usos y escenarios compara ingresos y costos anuales bajo supuestos editables según el perfil de uso (agrícola, ganadero, turístico, arriendo o valorización), y puede recibir directamente los gastos de cierre calculados.',
+    categoria: 'herramientas',
+  },
+  {
+    pregunta: '¿Por qué la ficha del predio muestra etiquetas de origen como "ficha", "externo" o "supuesto"?',
+    respuesta: 'Para evitar confundir hechos registrados con estimaciones: "ficha" o "verificado" proviene del registro del predio o su expediente VAP; "externo" proviene de fuentes estadísticas publicadas con su período; y "supuesto" corresponde a un valor que tú editaste manualmente para simular escenarios.',
+    categoria: 'herramientas',
+  },
+  {
+    pregunta: '¿Dónde quedaron la Calculadora notarial y la Calculadora ROI?',
+    respuesta: 'Evolucionaron y se unificaron para compartir datos con las fichas reales: la anterior Calculadora notarial ahora es el Planificador de gastos de cierre (/tierras/herramientas/gastos-de-cierre) y el ROI de fincas ahora forma parte del Explorador de usos y escenarios (/tierras/herramientas/explorador-escenarios). Sus enlaces antiguos redirigen automáticamente.',
+    categoria: 'herramientas',
+  },
+  {
+    pregunta: '¿Qué es el ciclo VAP de 3 momentos y los 5 bloques (B1–B5)?',
+    respuesta: 'Es el flujo mediante el cual el propietario ingresa su información una sola vez sin repetir campos: Momento 1 (radicación inicial básica para abrir folio), Momento 2 (diligenciamiento completo de bloques B1–B5 y carga de soportes en el Expediente VAP) y Momento 3 (validación independiente, solicitud puntual de aclaraciones si faltan datos y aprobación antes de publicar).',
+    categoria: 'vap',
+  },
+  {
+    pregunta: '¿Qué es el marco VAP y qué significan sus categorías?',
+    respuesta: 'VAP (Verificación de Activos Rurales) es una metodología interna para organizar documentos de propiedad, cabida física, agua/servicios y uso del suelo. Las categorías resumen qué ejes se contrastaron y en qué fecha. No sustituyen una certificación oficial, un avalúo comercial ni un estudio jurídico integral.',
+    categoria: 'vap',
+  },
+  {
+    pregunta: '¿Cuánto cuesta o tarda una revisión VAP?',
+    respuesta: 'El alcance, los responsables, los costos y el plazo dependen del área, ubicación y complejidad documental del predio. Siempre se informan por escrito al propietario antes de iniciar cualquier diligencia.',
+    categoria: 'vap',
+  },
+  {
+    pregunta: '¿Cómo funciona la tabla por bloques B1–B5 y el código SIU en construcciones?',
+    respuesta: 'Agrupamos los atributos sin duplicarlos: B1 (identificación DIVIPOLA, vereda, cabidas escritura/catastro/campo y topografía), B2 (construcciones y anexos medidos en unidades estándar SIU como m²/m³/m, con estado Fitto y licencia), B3 (coberturas productivas y cultivos), B4 (vías, vehículo requerido y servidumbres) y B5 (agua, concesiones, energía, conectividad y situación legal/PBOT).',
+    categoria: 'legal',
+  },
+  {
+    pregunta: '¿Cómo busco propiedades y uso el mapa del catálogo?',
+    respuesta: 'En /tierras/propiedades puedes filtrar por propósito de uso, operación, tipo, municipio, precio y área, y alternar entre la vista Lista y la vista Mapa para inspeccionar la ubicación aproximada de los predios georreferenciados.',
+    categoria: 'compra',
+  },
+  {
+    pregunta: '¿Puedo visitar un predio antes de comprar o explorar primero la zona?',
+    respuesta: 'Sí. En cada ficha encuentras el módulo Agenda una visita para elegir fecha y horario disponibles según el calendario del predio o coordinar por WhatsApp. Si aún estás conociendo la región, también puedes enlazar a las experiencias guiadas en la naturaleza antes de visitar.',
+    categoria: 'compra',
+  },
+  {
+    pregunta: '¿Iwagé financia compras?',
+    respuesta: 'Iwagé no otorga crédito. Puedes gestionar financiación directamente con entidades financieras e incluir el monto del crédito en el Planificador de gastos de cierre para estimar su efecto en los costos.',
+    categoria: 'compra',
+  },
+  {
+    pregunta: '¿Dónde veo todos mis predios radicados, respondo ajustes y apruebo la publicación?',
+    respuesta: 'Entra a Mi Cuenta (reservas.iwage.co/mi-cuenta/predios) con el mismo correo que usaste al radicar. Allí ves la lista completa de tus propiedades en los 3 pasos simples, puedes iniciar un nuevo predio, vincular un folio previo, responder aclaraciones pendientes y autorizar la publicación. También puedes entrar directo por folio en /tierras/herramientas/expediente-vap.',
+    categoria: 'venta',
+  },
+  {
+    pregunta: '¿Cómo presento mi propiedad para venta o arriendo?',
+    respuesta: 'Inicia por Autoevaluación VAP (/tierras/herramientas/evaluacion-vap) o el formulario de radicación en /tierras/vender con los datos básicos (Momento 1). Recibirás un folio para continuar en el Expediente VAP cuando se habilite la siguiente etapa.',
+    categoria: 'venta',
+  },
+  {
+    pregunta: '¿Qué documentos necesito para empezar a radicar mi finca?',
+    respuesta: 'Para el Momento 1 basta con municipio/vereda, área aproximada, operación y contacto. Para el Momento 2 se solicitan soportes de tradición (folio de matrícula / certificado actualizado), recibos o concesiones de agua y ficha catastral si están disponibles.',
+    categoria: 'venta',
+  },
+  {
+    pregunta: '¿Cuánto cobra Iwagé por vender?',
+    respuesta: 'Los honorarios y condiciones dependen del alcance y servicio acordado. Recibirás una propuesta escrita para aprobar antes de autorizar cualquier publicación o gestión.',
+    categoria: 'venta',
+  },
+  {
+    pregunta: '¿El registro VAP confirma que el predio no tiene problemas jurídicos?',
+    respuesta: 'No. Aunque organiza banderas y soportes revisados, ninguna ficha reemplaza el estudio de títulos independiente ni el acompañamiento legal o notarial de tu confianza antes de firmar promesas o escrituras.',
+    categoria: 'legal',
+  },
+  {
+    pregunta: '¿Qué acredita el Certificado de Tradición y Libertad?',
+    respuesta: 'Refleja la historia jurídica y anotaciones vigentes de un folio de matrícula inmobiliaria ante la Oficina de Registro. No valida por sí solo linderos físicos en campo ni permisos ambientales o urbanísticos.',
+    categoria: 'legal',
+  },
 ];
 
 // FAQPage schema for rich snippets
 const faqJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: FAQS.map(f => ({
+  mainEntity: FAQS.map((f) => ({
     '@type': 'Question',
     name: f.pregunta,
     acceptedAnswer: { '@type': 'Answer', text: f.respuesta },
@@ -36,11 +122,24 @@ const faqJsonLd = {
 
 const SIDEBAR_GROUPS: AyudaNavGroup[] = [
   {
+    title: 'Calculadoras y herramientas',
+    items: [
+      { id: 'guia-herramientas', label: 'Guía de calculadoras y herramientas', icon: 'calculator' },
+    ],
+  },
+  {
+    title: 'Proceso y metodología VAP',
+    items: [
+      { id: 'ciclo-vap', label: 'Ciclo VAP (3 momentos, B1–B5 y ejes)', icon: 'shield-check' },
+    ],
+  },
+  {
     title: 'Guía operativa',
     items: [
       { id: 'guia-operativa', label: 'Explorar, reservas, carrito y Mi Cuenta', icon: 'shopping-cart' },
     ],
   },
+  guiasTransversalesNavGroup(false),
   {
     title: 'Políticas y Marco Legal',
     items: [
@@ -58,18 +157,120 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
   },
 ];
 
+const HERRAMIENTAS_GUIA = [
+  {
+    id: 'gastos-cierre',
+    titulo: 'Planificador de gastos de cierre',
+    ruta: '/tierras/herramientas/gastos-de-cierre',
+    icon: 'receipt',
+    proposito: 'Estimar cuánto dinero adicional debe prever el comprador (escritura, boleta fiscal, registro) y cuánto neto aproximado recibiría el vendedor.',
+    insumos: 'Valor de negociación (precargado si entras desde una ficha), tipo de trámite, perfil comprador/vendedor, avalúo catastral y financiación opcionales.',
+    pasos: [
+      'Ingresa el valor de la operación o ábrelo directo desde la tarjeta Gastos de cierre de cualquier predio.',
+      'Revisa la lista de conceptos calculados con las reglas activas en Strapi, ajusta montos cotizados o marca quién asume cada rubro.',
+      'Consulta el resumen por responsable con nivel de certeza (inicial, orientativo, preparado, documentado) y traslada el resultado al Explorador si lo deseas.',
+    ],
+    alcance: 'Herramienta preparatoria. Las liquidaciones oficiales de notaría, rentas departamentales y registro prevalecen sobre el presupuesto.',
+    cta: 'Abrir planificador',
+  },
+  {
+    id: 'explorador-escenarios',
+    titulo: 'Explorador de usos y escenarios',
+    ruta: '/tierras/herramientas/explorador-escenarios',
+    icon: 'bar-chart-3',
+    proposito: 'Comparar escenarios Prudente, Base y Favorable para actividades rurales (agrícola, ganadero, turístico, arriendo o valorización patrimonial).',
+    insumos: 'Datos reales de la ficha del predio, indicadores externos vigentes cargados en Strapi (EVA, SIPSA, EMA) y supuestos editables por el usuario.',
+    pasos: [
+      'Selecciona la actividad que quieres evaluar y verifica qué señales y restricciones del predio la respaldan o condicionan.',
+      'Revisa qué cifras provienen de la ficha/VAP, cuáles de indicadores externos y cuáles quedan vacías para editar.',
+      'Modifica tus propios supuestos (tarifa, ocupación, rendimiento, canon o tasa) y compara ingresos, costos y diferencia neta entre los tres escenarios.',
+    ],
+    alcance: 'Simulador comparativo de sensibilidad. No constituye un avalúo comercial ni una promesa o proyección garantizada de retorno.',
+    cta: 'Abrir explorador',
+  },
+  {
+    id: 'evaluacion-vap',
+    titulo: 'Autoevaluación y radicación VAP (Momento 1)',
+    ruta: '/tierras/herramientas/evaluacion-vap',
+    icon: 'clipboard-check',
+    proposito: 'Iniciar el proceso de revisión de un predio con los datos esenciales, evaluar su nivel de preparación documental y obtener un folio VAP.',
+    insumos: 'Identificación básica de contacto, municipio/vereda, área aproximada y respuesta rápida de disponibilidad de soportes por eje.',
+    pasos: [
+      'Completa los datos mínimos del propietario/representante y del predio (Momento 1, sin formularios extensos).',
+      'Marca en qué estado se encuentran los documentos de propiedad, cabida, agua y norma de uso.',
+      'Genera la autoevaluación preliminar para recibir tu folio de expediente VAP y pasar a la etapa de carga de ficha.',
+    ],
+    alcance: 'Diagnóstico preliminar con datos declarados; no equivale a un expediente VAP contrastado ni publicado.',
+    cta: 'Iniciar autoevaluación',
+  },
+  {
+    id: 'expediente-vap',
+    titulo: 'Mis predios en Mi Cuenta y Expediente VAP (Momentos 2 y 3)',
+    ruta: 'https://reservas.iwage.co/mi-cuenta/predios',
+    icon: 'folder-open',
+    proposito: 'Ver todas tus propiedades en un solo panel dentro de Mi Cuenta, completar la ficha por bloques (B1–B5), responder aclaraciones del equipo y aprobar la publicación.',
+    insumos: 'Tu sesión en Mi Cuenta (o el folio privado de propietario para vincular un predio previo), medidas SIU, coberturas y soportes documentales.',
+    pasos: [
+      'Inicia sesión en Mi Cuenta → Mis predios (o accede directo por folio en /tierras/herramientas/expediente-vap).',
+      'Desde la tarjeta de cada predio, abre el editor para completar los 5 bloques (B1–B5) y adjuntar soportes una sola vez.',
+      'Responde en línea cualquier solicitud de ajuste del equipo técnico y registra tu aprobación final para publicar.',
+    ],
+    alcance: 'Opera bajo segregación de funciones: quien carga o corrige datos como propietario no aprueba el dictamen técnico final.',
+    cta: 'Abrir Mis Predios',
+  },
+];
+
+const MOMENTOS_VAP = [
+  {
+    numero: 'Momento 1',
+    titulo: 'Interés inicial y apertura de folio',
+    icono: 'sparkles',
+    descripcion: 'El propietario comparte datos básicos de contacto, ubicación general y extensión aproximada mediante Autoevaluación VAP o el formulario de radicación. Se genera un folio sin pedir documentos técnicos complejos desde el primer minuto.',
+  },
+  {
+    numero: 'Momento 2',
+    titulo: 'Ficha única en 5 bloques (B1–B5) y soportes',
+    icono: 'layers',
+    descripcion: 'Una vez iniciado formalmente el proceso, se completa la estructura canónica B1–B5 y se adjuntan soportes (escritura/CTL, topografía, concesiones o recibos). Un solo ingreso alimenta la ficha pública, el análisis de perfil de uso y las herramientas.',
+  },
+  {
+    numero: 'Momento 3',
+    titulo: 'Validación técnica, ajustes y aprobación',
+    icono: 'check-circle-2',
+    descripcion: 'El revisor contrasta los 4 ejes VAP, marca hallazgos o banderas y puede pedir aclaraciones puntuales al propietario. Con las subsanaciones listas y la aprobación expresa del propietario, la ficha se publica con su trazabilidad.',
+  },
+];
+
+const BLOQUES_CANONICOS = [
+  { codigo: 'B1', nombre: 'Identificación, cabida y topografía', detalle: 'Municipio, DIVIPOLA, vereda, área en escritura vs. catastral vs. campo, relieve y vistas.' },
+  { codigo: 'B2', nombre: 'Construcciones y anexos (SIU)', detalle: 'Cada estructura medida en m²/m³/m, sistema estructural, estado Fitto, acabados y licencia.' },
+  { codigo: 'B3', nombre: 'Uso actual, coberturas y producción', detalle: 'Distribución en hectáreas (agrícola, pastos, bosque, infraestructura), cultivos y maquinaria.' },
+  { codigo: 'B4', nombre: 'Acceso vial y conectividad física', detalle: 'Rodadura del último tramo, estado invernal, transporte mínimo, servidumbre y tiempos.' },
+  { codigo: 'B5', nombre: 'Agua, servicios y situación legal', detalle: 'Fuentes hídricas, concesión CAR, caudal, energía, conectividad, saneamiento, PBOT y títulos.' },
+];
+
+const EJES_VAP = [
+  { icon: 'search', title: '1. Documentos de propiedad', desc: 'Ordena escrituras, folio de matrícula y Certificado de Tradición y Libertad para identificar anotaciones o pendientes.' },
+  { icon: 'map', title: '2. Área y linderos', desc: 'Contrasta la cabida declarada, registral y catastral contra levantamiento en campo cuando existe.' },
+  { icon: 'droplets', title: '3. Agua y servicios', desc: 'Verifica fuentes declaradas, permanencia hídrica, concesiones/CAR, electricidad, saneamiento y conectividad.' },
+  { icon: 'clipboard-list', title: '4. Uso del suelo y restricciones', desc: 'Cruza la actividad o proyección del predio frente al PBOT/EOT y posibles restricciones ambientales o de fraccionamiento.' },
+];
 ---
 
-<BrandLayout brand="tierras" title="Centro de Ayuda y Recursos · Iwagé Tierras" description="Compra, radicación de predios, protocolo de verificación VAP, pagos, políticas y preguntas frecuentes de Tierras en un solo lugar.">
+<BrandLayout
+  brand="tierras"
+  title="Centro de Ayuda, Calculadoras y Ciclo VAP · Iwagé Tierras"
+  description="Guía de uso por herramienta y calculadora, etapas y ciclo completo VAP (3 momentos y bloques B1–B5), políticas y preguntas frecuentes de Iwagé Tierras."
+>
   <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
 
   <AyudaGuiaShell
     brand="tierras"
     brandName="Iwagé Tierras"
-    eyebrow="Guía y Centro de Ayuda"
-    title="Preguntas, guías y marco técnico VAP"
-    subtitle="Compra, radicación de predios, protocolo de verificación VAP, pagos, políticas y preguntas frecuentes de Tierras en un solo lugar."
-    searchPlaceholder="Buscar sobre VAP, escrituras, visitas, retiro o políticas..."
+    eyebrow="Centro de Ayuda y Recursos"
+    title="Guía de calculadoras, proceso VAP y preguntas frecuentes"
+    subtitle="Aprende paso a paso cómo usar cada herramienta, cómo funciona el ciclo completo de verificación VAP en 3 momentos y 5 bloques, y resuelve tus dudas."
+    searchPlaceholder="Buscar sobre gastos de cierre, escenarios, VAP, bloques B1–B5, escrituras..."
     groups={SIDEBAR_GROUPS}
     showRoleFilter={false}
     contactoHref="/tierras/contacto"
@@ -78,58 +279,226 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
       <div>
         <h2 class="text-2xl font-bold text-text-primary">Todo en un solo centro de ayuda</h2>
         <p class="text-sm text-text-secondary mt-1">
-          Consulta aquí cómo usar la plataforma, las políticas legales específicas de Iwagé Tierras y las preguntas frecuentes.
+          Consulta la guía práctica de cada calculadora, las etapas del ciclo VAP, políticas legales de la marca y respuestas a las dudas más comunes.
         </p>
       </div>
 
       <div class="grid sm:grid-cols-2 gap-3.5">
+        <button type="button" data-topic-link="guia-herramientas" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
+          <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+            <Icon name="calculator" class="w-4 h-4 text-brand shrink-0" /> <span>Guía de calculadoras y herramientas</span>
+          </div>
+          <p class="text-xs text-text-secondary leading-relaxed">Qué datos usa, cómo interpretarla y qué alcance tiene cada una de las 4 herramientas.</p>
+        </button>
+        <button type="button" data-topic-link="ciclo-vap" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
+          <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+            <Icon name="shield-check" class="w-4 h-4 text-brand shrink-0" /> <span>Ciclo VAP, 3 momentos y bloques B1–B5</span>
+          </div>
+          <p class="text-xs text-text-secondary leading-relaxed">Cómo fluye la información desde la radicación inicial hasta el contraste documental y aprobación.</p>
+        </button>
         <button type="button" data-topic-link="guia-operativa" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
           <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
-            <Icon name="shopping-cart" class="w-4 h-4 text-brand" /> Guía operativa y Mi Cuenta
+            <Icon name="shopping-cart" class="w-4 h-4 text-brand shrink-0" /> <span>Guía operativa y Mi Cuenta</span>
           </div>
-          <p class="text-xs text-text-secondary leading-relaxed">Cómo explorar, reservar o comprar en el carrito unificado, pagar con Bold y gestionar tu cuenta.</p>
-        </button>
-        <button type="button" data-topic-link="politica-cancelaciones" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
-          <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
-            <Icon name="scale" class="w-4 h-4 text-brand" /> Políticas y marco legal
-          </div>
-          <p class="text-xs text-text-secondary leading-relaxed">Cancelaciones, devoluciones o garantías, términos y tratamiento de datos propios de Iwagé Tierras.</p>
+          <p class="text-xs text-text-secondary leading-relaxed">Cómo buscar predios, usar el mapa, agendar visitas y contactar a Iwagé Tierras.</p>
         </button>
         <button type="button" data-topic-link="faqs" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
           <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
-            <Icon name="help-circle" class="w-4 h-4 text-brand" /> Preguntas frecuentes ({FAQS.length})
+            <Icon name="help-circle" class="w-4 h-4 text-brand shrink-0" /> <span>Preguntas frecuentes ({FAQS.length})</span>
           </div>
-          <p class="text-xs text-text-secondary leading-relaxed">Respuestas rápidas por tema y buscador instantáneo.</p>
+          <p class="text-xs text-text-secondary leading-relaxed">Respuestas rápidas por tema y buscador instantáneo en todo el centro de ayuda.</p>
         </button>
-        <a href="/tierras/contacto" class="rounded-2xl bg-surface-sunken border border-border p-5 hover:border-brand transition-all block">
-          <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
-            <Icon name="mail" class="w-4 h-4 text-brand" /> Soporte directo
-          </div>
-          <p class="text-xs text-text-secondary leading-relaxed">¿Necesitas ayuda puntual? Escribe al equipo de Iwagé Tierras.</p>
-        </a>
       </div>
 
       <div class="space-y-3">
-        <p class="text-xs font-bold uppercase tracking-widest text-text-muted">Recursos clave de Iwagé Tierras</p>
-        <div class="grid sm:grid-cols-2 gap-3.5">
+        <p class="text-xs font-bold uppercase tracking-widest text-brand">Guías de plataforma: reservas, carrito, Mi Cuenta y pagos</p>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {GUIAS_TRANSVERSALES_ACCESOS.map((item) => (
+            <button type="button" data-topic-link={item.id} class="text-left rounded-xl bg-surface-raised border border-border p-4 hover:border-brand transition-all">
+              <div class="flex items-center gap-2 font-bold text-xs text-text-primary mb-1">
+                <Icon name={item.icon} class="w-3.5 h-3.5 text-brand shrink-0" />
+                <span>{item.titulo}</span>
+              </div>
+              <p class="text-[11px] text-text-secondary leading-relaxed">{item.desc}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <p class="text-xs font-bold uppercase tracking-widest text-text-muted">Accesos directos</p>
+        <div class="grid sm:grid-cols-3 gap-3.5">
           <a href="/tierras/protocolo-vap" class="rounded-2xl bg-surface-raised border border-border p-4 hover:border-brand transition-all flex items-start gap-3">
             <div class="w-9 h-9 rounded-lg bg-surface-sunken flex items-center justify-center text-brand shrink-0">
               <Icon name="shield-check" class="w-4 h-4" />
             </div>
             <div>
-              <p class="text-sm font-bold text-text-primary">Protocolo de verificación VAP</p>
-              <p class="text-xs text-text-secondary mt-0.5 leading-relaxed">Cómo diferenciamos lo comprobado físicamente en campo de proyecciones.</p>
+              <p class="text-sm font-bold text-text-primary">Protocolo VAP</p>
+              <p class="text-xs text-text-secondary mt-0.5 leading-relaxed">Marco de revisión y sellos.</p>
             </div>
           </a>
           <a href="/tierras/lab" class="rounded-2xl bg-surface-raised border border-border p-4 hover:border-brand transition-all flex items-start gap-3">
             <div class="w-9 h-9 rounded-lg bg-surface-sunken flex items-center justify-center text-brand shrink-0">
-              <Icon name="calculator" class="w-4 h-4" />
+              <Icon name="compass" class="w-4 h-4" />
             </div>
             <div>
-              <p class="text-sm font-bold text-text-primary">Calculadoras y herramientas</p>
-              <p class="text-xs text-text-secondary mt-0.5 leading-relaxed">Gastos notariales, escenarios y autoevaluación VAP.</p>
+              <p class="text-sm font-bold text-text-primary">Todas las herramientas</p>
+              <p class="text-xs text-text-secondary mt-0.5 leading-relaxed">Laboratorio y calculadoras.</p>
             </div>
           </a>
+          <a href="/tierras/contacto" class="rounded-2xl bg-surface-sunken border border-border p-4 hover:border-brand transition-all flex items-start gap-3">
+            <div class="w-9 h-9 rounded-lg bg-white flex items-center justify-center text-brand shrink-0">
+              <Icon name="mail" class="w-4 h-4" />
+            </div>
+            <div>
+              <p class="text-sm font-bold text-text-primary">Soporte directo</p>
+              <p class="text-xs text-text-secondary mt-0.5 leading-relaxed">Escríbenos sobre tu caso.</p>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Guía paso a paso por cada calculadora o herramienta -->
+    <section id="guia-herramientas" data-ayuda-article class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Herramientas de decisión · Iwagé Tierras</p>
+        <h2 class="text-2xl font-bold text-text-primary">Guía de uso por cada calculadora y herramienta</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          Todas las herramientas distinguen los datos publicados en Strapi de los indicadores externos y de tus supuestos editables, evitando cifras inventadas.
+        </p>
+      </div>
+
+      <div class="space-y-4">
+        {HERRAMIENTAS_GUIA.map((tool) => (
+          <article class="rounded-2xl border border-border bg-surface-raised p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-surface-sunken flex items-center justify-center text-brand shrink-0">
+                  <Icon name={tool.icon} class="w-4 h-4" />
+                </span>
+                <h3 class="text-base sm:text-lg font-bold text-text-primary leading-snug">{tool.titulo}</h3>
+              </div>
+              <a
+                href={tool.ruta}
+                class="inline-flex items-center gap-1.5 rounded-full bg-brand px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90 transition-opacity shrink-0"
+              >
+                <span>{tool.cta}</span>
+                <Icon name="arrow-right" class="w-3.5 h-3.5 shrink-0" />
+              </a>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-3 text-xs">
+              <div class="rounded-xl bg-surface-sunken/60 border border-border/60 p-3.5">
+                <p class="font-bold text-text-primary mb-1">¿Para qué sirve?</p>
+                <p class="text-text-secondary leading-relaxed">{tool.proposito}</p>
+              </div>
+              <div class="rounded-xl bg-surface-sunken/60 border border-border/60 p-3.5">
+                <p class="font-bold text-text-primary mb-1">¿Qué datos utiliza?</p>
+                <p class="text-text-secondary leading-relaxed">{tool.insumos}</p>
+              </div>
+            </div>
+
+            <div>
+              <p class="text-xs font-bold text-text-primary mb-2">Cómo usarla paso a paso</p>
+              <ol class="space-y-1.5 text-xs text-text-secondary">
+                {tool.pasos.map((paso, idx) => (
+                  <li class="flex items-start gap-2">
+                    <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-surface-sunken font-mono text-[10px] font-bold text-brand shrink-0">
+                      {idx + 1}
+                    </span>
+                    <span class="leading-relaxed">{paso}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <p class="flex items-start gap-2 text-[11px] text-text-muted border-t border-border/60 pt-3">
+              <Icon name="info" class="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{tool.alcance}</span>
+            </p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <!-- Proceso, etapas y ciclo completo VAP -->
+    <section id="ciclo-vap" data-ayuda-article class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Metodología y flujo · VAP</p>
+        <h2 class="text-2xl font-bold text-text-primary">Proceso, etapas y ciclo de verificación VAP</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          Un predio recorre tres momentos de entrada y validación, organizados sobre cinco bloques canónicos (<strong class="text-text-primary">B1–B5</strong>) y cuatro ejes de revisión para que no existan datos repetidos ni supuestos ocultos.
+        </p>
+      </div>
+
+      <!-- 3 Momentos -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-text-primary">1. Los 3 momentos del proceso con el propietario</h3>
+        <div class="grid md:grid-cols-3 gap-3.5">
+          {MOMENTOS_VAP.map((m) => (
+            <div class="rounded-2xl border border-border bg-surface-raised p-4 space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-surface-sunken flex items-center justify-center text-brand shrink-0">
+                  <Icon name={m.icono} class="w-3.5 h-3.5" />
+                </span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-brand">{m.numero}</span>
+              </div>
+              <h4 class="text-sm font-bold text-text-primary">{m.titulo}</h4>
+              <p class="text-xs text-text-secondary leading-relaxed">{m.descripcion}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- 5 Bloques canónicos -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-text-primary">2. Estructura sin duplicados: los 5 bloques canónicos (B1–B5)</h3>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {BLOQUES_CANONICOS.map((b) => (
+            <div class="rounded-xl border border-border bg-surface-raised p-3.5 space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="rounded bg-brand px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">{b.codigo}</span>
+                <span class="text-xs font-bold text-text-primary">{b.nombre}</span>
+              </div>
+              <p class="text-[11px] text-text-secondary leading-relaxed">{b.detalle}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- 4 Ejes de contraste -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-text-primary">3. Cuatro ejes de contraste del expediente VAP</h3>
+        <div class="grid sm:grid-cols-2 gap-3.5">
+          {EJES_VAP.map((eje) => (
+            <div class="rounded-xl border border-border bg-surface-sunken/50 p-4 space-y-1.5">
+              <div class="flex items-center gap-2 text-brand">
+                <Icon name={eje.icon} class="w-4 h-4 shrink-0" />
+                <h4 class="text-xs sm:text-sm font-bold text-text-primary">{eje.title}</h4>
+              </div>
+              <p class="text-xs text-text-secondary leading-relaxed">{eje.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- Categorías / sellos VAP -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-text-primary">4. Niveles o categorías internas del protocolo VAP</h3>
+        <div class="grid sm:grid-cols-2 gap-3">
+          {SELLOS_VAP.map((sello) => (
+            <div class="rounded-xl border border-border bg-surface-raised p-4 flex items-start gap-3">
+              <span class="w-8 h-8 rounded-lg bg-surface-sunken flex items-center justify-center text-[#C8933E] shrink-0">
+                <Icon name={sello.icono} class="w-4 h-4" />
+              </span>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-text-primary">{sello.label}</p>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-brand">{sello.tagline}</p>
+                <p class="text-xs text-text-secondary mt-1 leading-relaxed">{sello.desc}</p>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -145,6 +514,8 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
       <AyudaCuentaYPagos brand="tierras" roleMode="cliente" compact={true} />
     </section>
 
+    <AyudaGuiasTransversales brand="tierras" />
+
     <AyudaPoliticasMarca brand="tierras" />
 
     <section id="faqs" data-ayuda-article class="scroll-mt-24 space-y-6">
@@ -153,14 +524,14 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
         <h2 class="text-2xl font-bold text-text-primary">Preguntas frecuentes de Iwagé Tierras</h2>
       </div>
 
-      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 flex-wrap">
+      <div class="flex gap-2 pb-2 flex-wrap">
         {CATEGORIES.map((cat, i) => (
           <button
             type="button"
-            class={`cat-pill rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-all ${i === 0 ? 'bg-brand text-white' : 'bg-surface-sunken text-text-secondary hover:bg-brand-muted hover:text-brand'}`}
+            class={`cat-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-all ${i === 0 ? 'bg-brand text-white' : 'bg-surface-sunken text-text-secondary hover:bg-brand-muted hover:text-brand'}`}
             data-cat={cat.id}
           >
-            <Icon name={cat.icon} class="w-3.5 h-3.5 inline align-[-2px]" /> {cat.label}
+            <Icon name={cat.icon} class="w-3.5 h-3.5 shrink-0" /> <span>{cat.label}</span>
           </button>
         ))}
       </div>

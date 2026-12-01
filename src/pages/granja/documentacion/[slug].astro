@@ -7,7 +7,7 @@ import BannerApoyo from '@/components/granja/BannerApoyo.astro';
 import { costoDocumentado, ENLACE_APOYO_FICHA } from '@/lib/granja-experimentos';
 import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
 import { getSumaAportes, resolverAportesVerificados } from '@/lib/aportes';
-import { getExperimentoBySlug, getExperimentoResultBySlug, getExperimentosBySubsistema, SUBSISTEMA_META, ESTADO_EXPERIMENTO, SECTIONS, formatFecha, rutaExperimento } from '@/lib/granja-experimentos';
+import { getExperimentoBySlug, getExperimentoResultBySlug, getExperimentosBySubsistema, SUBSISTEMA_META, ESTADO_EXPERIMENTO, SECTIONS, formatFecha, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import { renderMarkdown } from '@/lib/render-markdown';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
 import { IMAGEN_SUBSISTEMA } from '@/lib/subsistemas';
@@ -236,7 +236,7 @@ const verificadoBarra = resolverAportesVerificados(exp, suma);
           Documentación de soporte
           <span class="text-sm font-normal text-text-muted">({exp.bitacoras.length} {exp.bitacoras.length === 1 ? 'artículo' : 'artículos'})</span>
         </h2>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="iwage-card-grid">
           {exp.bitacoras.map(bit => (
             <article class="group relative">
               <a
@@ -375,12 +375,12 @@ const verificadoBarra = resolverAportesVerificados(exp, suma);
         <h2 class="text-2xl font-bold text-text-primary mb-8">
           {subMeta ? `Más experimentos de ${subMeta.label}` : 'Experimentos relacionados'}
         </h2>
-        <div class="grid md:grid-cols-3 gap-6">
+        <div class="iwage-card-grid">
           {related.map(rel => {
             const relSub = rel.subsistema ? SUBSISTEMA_META[rel.subsistema] : null;
             const relEstado = rel.estado_experimento ? ESTADO_EXPERIMENTO[rel.estado_experimento] : null;
             return (
-              <a href={rutaExperimento(rel) ?? undefined} class="group block bg-surface-raised rounded-xl border border-border overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+              <a href={urlPublicaExperimento(rel) ?? undefined} class="group block bg-surface-raised rounded-xl border border-border overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
                 {(rel.imagen?.url ?? (rel.subsistema ? IMAGEN_SUBSISTEMA[rel.subsistema] ?? null : null)) ? (
                   <div class="h-32 overflow-hidden">
                     <img src={rel.imagen?.url ?? IMAGEN_SUBSISTEMA[rel.subsistema!] ?? ''} alt={rel.titulo} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
@@ -431,7 +431,7 @@ const verificadoBarra = resolverAportesVerificados(exp, suma);
 
   <!-- Cierre: conocer, analizar, apoyar (tarjeta clara, separada del pie) -->
   <section class="py-14">
-    <div class="max-w-3xl mx-auto px-6 text-center rounded-2xl border border-border bg-surface-raised py-10">
+    <div class="max-w-7xl mx-auto px-6 text-center rounded-2xl border border-border bg-surface-raised py-10">
       <h2 class="text-xl md:text-2xl font-bold text-text-primary mb-3">Conoce, analiza, apoya</h2>
       <p class="text-text-secondary mb-6">Este experimento está de pie en el predio: ven a verlo, estudia su evidencia y, si te convence la pregunta, apadrínalo.</p>
       <div class="flex flex-wrap justify-center gap-3">

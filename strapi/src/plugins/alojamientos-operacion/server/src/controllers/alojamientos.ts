@@ -1,12 +1,21 @@
 import {
   createOwnerBlock,
+  deleteOwnerBlock,
+  getAdminPropertyDetail,
   getPropertySheet,
   getOwnerProperty,
+  getPropertyCompletenessSheet,
+  linkAliadoToProperties,
+  linkOwnerValuationFolio,
+  listAdminProperties,
   listProperties,
   listOwnerProperties,
+  moderateAdminProperty,
+  proposeOwnerDraftChanges,
   saveIntention,
   saveOwnerRule,
   saveOwnerPropertyRule,
+  savePropertyCompletenessSheet,
   saveSignal,
   updateRecommendationState,
   updateOwnerRecommendation,
@@ -29,6 +38,10 @@ function authorizeOwner(ctx: any): boolean {
 
 function ownerId(ctx: any): string {
   return String(ctx.request.body?.aliadoDocumentId || ctx.query?.aliadoDocumentId || '');
+}
+
+function ownerCuentaHash(ctx: any): string {
+  return String(ctx.request.body?.cuentaPropietarioHash || ctx.query?.cuentaPropietarioHash || '');
 }
 
 function requireOwnerBridge(ctx: any): boolean {
@@ -102,20 +115,130 @@ export default ({ strapi }: { strapi: any }) => ({
     try { ctx.body = { data: await updateRecommendationState(strapi, String(ctx.params.documentId || ''), String(ctx.request.body?.estado || '')) }; }
     catch (error) { sendError(ctx, error); }
   },
+  async bridgeAdminProperties(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try { ctx.body = { data: await listAdminProperties(strapi) }; }
+    catch (error) { sendError(ctx, error); }
+  },
+  async bridgeAdminProperty(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try { ctx.body = { data: await getAdminPropertyDetail(strapi, String(ctx.params.documentId || '')) }; }
+    catch (error) { sendError(ctx, error); }
+  },
+  async bridgeAdminSaveIntention(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try {
+      const body = ctx.request.body || {};
+      const user = { firstname: String(body.verificador || 'Validador Iwagé') };
+      ctx.body = { data: await saveIntention(strapi, String(ctx.params.documentId || ''), body, user) };
+    } catch (error) { sendError(ctx, error); }
+  },
+  async bridgeAdminSaveSignal(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try {
+      const body = ctx.request.body || {};
+      const user = { firstname: String(body.verificador || 'Validador Iwagé') };
+      ctx.body = { data: await saveSignal(strapi, String(ctx.params.documentId || ''), body, user) };
+    } catch (error) { sendError(ctx, error); }
+  },
+  async bridgeAdminModerate(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try { ctx.body = { data: await moderateAdminProperty(strapi, String(ctx.params.documentId || ''), ctx.request.body || {}) }; }
+    catch (error) { sendError(ctx, error); }
+  },
   async ownerProperties(ctx: any) {
     if (!requireOwnerBridge(ctx)) return;
-    try { ctx.body = { data: await listOwnerProperties(strapi, ownerId(ctx)) }; }
+    try { ctx.body = { data: await listOwnerProperties(strapi, ownerId(ctx), ownerCuentaHash(ctx)) }; }
     catch (error) { sendError(ctx, error); }
   },
   async ownerProperty(ctx: any) {
     if (!requireOwnerBridge(ctx)) return;
-    try { ctx.body = { data: await getOwnerProperty(strapi, String(ctx.params.documentId || ''), ownerId(ctx)) }; }
+    try { ctx.body = { data: await getOwnerProperty(strapi, String(ctx.params.documentId || ''), ownerId(ctx), ownerCuentaHash(ctx)) }; }
     catch (error) { sendError(ctx, error); }
+  },
+  async ownerPropertySheet(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try {
+      ctx.body = {
+        data: await getPropertyCompletenessSheet(strapi, String(ctx.params.documentId || ''), {
+          aliadoDocumentId: ownerId(ctx),
+          cuentaPropietarioHash: ownerCuentaHash(ctx),
+          verificadorActor: String(ctx.query?.verificadorActor || ctx.request.body?.verificadorActor || ''),
+        }),
+      };
+    } catch (error) { sendError(ctx, error); }
+  },
+  async saveOwnerPropertySheet(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try {
+      const body = ctx.request.body || {};
+      ctx.body = {
+        data: await savePropertyCompletenessSheet(strapi, String(ctx.params.documentId || ''), {
+          aliadoDocumentId: ownerId(ctx),
+          cuentaPropietarioHash: ownerCuentaHash(ctx),
+          verificadorActor: typeof body.verificadorActor === 'string' ? body.verificadorActor : null,
+          actorLabel: typeof body.actorLabel === 'string' ? body.actorLabel : null,
+          fields: body.fields && typeof body.fields === 'object' ? body.fields : body,
+          enviarRevision: body.enviarRevision === true,
+        }),
+      };
+    } catch (error) { sendError(ctx, error); }
+  },
+  async ownerLinkFolio(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try {
+      ctx.body = {
+        data: await linkOwnerValuationFolio(strapi, {
+          folio: String(ctx.request.body?.folio || ''),
+          aliadoDocumentId: ownerId(ctx),
+          cuentaPropietarioHash: ownerCuentaHash(ctx),
+        }),
+      };
+    } catch (error) { sendError(ctx, error); }
+  },
+  async ownerLinkAliado(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try {
+      ctx.body = {
+        data: await linkAliadoToProperties(strapi, {
+          aliadoDocumentId: ownerId(ctx),
+          cuentaPropietarioHash: ownerCuentaHash(ctx),
+          propertyDocumentId: String(ctx.request.body?.propertyDocumentId || ''),
+          folio: String(ctx.request.body?.folio || ''),
+        }),
+      };
+    } catch (error) { sendError(ctx, error); }
   },
   async ownerBlock(ctx: any) {
     if (!requireOwnerBridge(ctx)) return;
     try { ctx.body = { data: await createOwnerBlock(strapi, String(ctx.params.documentId || ''), ownerId(ctx), ctx.request.body || {}) }; }
     catch (error) { sendError(ctx, error); }
+  },
+  async ownerDeleteBlock(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try {
+      ctx.body = {
+        data: await deleteOwnerBlock(
+          strapi,
+          String(ctx.params.documentId || ''),
+          String(ctx.params.blockId || ''),
+          ownerId(ctx),
+        ),
+      };
+    } catch (error) { sendError(ctx, error); }
+  },
+  async ownerProposeChanges(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try {
+      ctx.body = {
+        data: await proposeOwnerDraftChanges(
+          strapi,
+          String(ctx.params.documentId || ''),
+          ownerId(ctx),
+          ctx.request.body || {},
+        ),
+      };
+    } catch (error) { sendError(ctx, error); }
   },
   async ownerRule(ctx: any) {
     if (!requireOwnerBridge(ctx)) return;
@@ -133,6 +256,69 @@ export default ({ strapi }: { strapi: any }) => ({
       ) };
     } catch (error) { sendError(ctx, error); }
   },
+  async bridgeAdminReviews(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try {
+      const estado = String(ctx.query?.estado || '').trim();
+      const where = ['pendiente', 'revisada', 'archivada'].includes(estado) ? { estado_revision: estado } : {};
+      const rows = await strapi.db.query('api::resena.resena').findMany({
+        where,
+        populate: ['propiedad_gestion', 'experiencia', 'ideal_para_intenciones'],
+        orderBy: { createdAt: 'desc' },
+        limit: 200,
+      });
+      ctx.body = {
+        data: (rows || []).map((r: any) => ({
+          documentId: r.documentId,
+          cumplio_expectativa: r.cumplio_expectativa,
+          estado_revision: r.estado_revision,
+          comentario: r.comentario || null,
+          createdAt: r.createdAt,
+          propiedad_gestion: r.propiedad_gestion
+            ? { documentId: r.propiedad_gestion.documentId, slug: r.propiedad_gestion.slug, titulo: r.propiedad_gestion.titulo }
+            : null,
+          experiencia: r.experiencia
+            ? { documentId: r.experiencia.documentId, slug: r.experiencia.slug, titulo: r.experiencia.titulo }
+            : null,
+          ideal_para_intenciones: (r.ideal_para_intenciones || []).map((i: any) => ({
+            slug: i.slug,
+            nombre_huesped: i.nombre_huesped,
+          })),
+        })),
+      };
+    } catch (error) { sendError(ctx, error); }
+  },
+  async bridgeAdminReviewModerate(ctx: any) {
+    if (!requireOwnerBridge(ctx)) return;
+    try {
+      const documentId = String(ctx.params.documentId || '').trim();
+      const estado = String(ctx.request.body?.estado_revision || '').trim();
+      if (!documentId || !['pendiente', 'revisada', 'archivada'].includes(estado)) {
+        ctx.status = 400;
+        ctx.body = { error: { message: 'Estado de revisión inválido (pendiente | revisada | archivada).' } };
+        return;
+      }
+      const existing = await strapi.db.query('api::resena.resena').findOne({
+        where: { documentId },
+        populate: ['propiedad_gestion', 'experiencia'],
+      });
+      if (!existing) {
+        ctx.status = 404;
+        ctx.body = { error: { message: 'Reseña no encontrada.' } };
+        return;
+      }
+      await strapi.db.query('api::resena.resena').update({
+        where: { id: existing.id },
+        data: { estado_revision: estado },
+      });
+      const { notificarAstroCacheWebhook } = await import('../../../../../utils/cache-webhook');
+      setImmediate(() => void notificarAstroCacheWebhook('entry.update', 'api::resena.resena', {
+        propiedad_gestion: existing.propiedad_gestion ? { slug: existing.propiedad_gestion.slug } : undefined,
+        slug: existing.experiencia?.slug || undefined,
+      }));
+      ctx.body = { data: { documentId, estado_revision: estado } };
+    } catch (error) { sendError(ctx, error); }
+  },
   async createGuestReview(ctx: any) {
     if (!requireOwnerBridge(ctx)) return;
     if (process.env.FF_ALOJAMIENTOS_RESENAS !== 'true') {
@@ -148,7 +334,7 @@ export default ({ strapi }: { strapi: any }) => ({
       return;
     }
 
-    const { codigoReserva, propiedadSlug, idealPara, cumplioExpectativa } = normalized.value;
+    const { codigoReserva, propiedadSlug, experienciaSlug, idealPara, cumplioExpectativa, comentario } = normalized.value;
     try {
       const reviews = strapi.db.query('api::resena.resena');
       const existing = await reviews.findOne({ where: { codigo_reserva: codigoReserva }, select: ['documentId'] });
@@ -157,12 +343,26 @@ export default ({ strapi }: { strapi: any }) => ({
         return;
       }
 
-      const property = await strapi.db.query('api::propiedad-gestion.propiedad-gestion')
-        .findOne({ where: { slug: propiedadSlug }, select: ['id'] });
-      if (!property) {
-        ctx.status = 404;
-        ctx.body = { error: { message: 'No encontramos el alojamiento relacionado con la reserva.' } };
-        return;
+      let propertyId: number | null = null;
+      let experienceId: number | null = null;
+      if (propiedadSlug) {
+        const property = await strapi.db.query('api::propiedad-gestion.propiedad-gestion')
+          .findOne({ where: { slug: propiedadSlug }, select: ['id'] });
+        if (!property) {
+          ctx.status = 404;
+          ctx.body = { error: { message: 'No encontramos el alojamiento relacionado con la reserva.' } };
+          return;
+        }
+        propertyId = property.id;
+      } else if (experienciaSlug) {
+        const exp = await strapi.db.query('api::experiencia.experiencia')
+          .findOne({ where: { slug: experienciaSlug }, select: ['id'] });
+        if (!exp) {
+          ctx.status = 404;
+          ctx.body = { error: { message: 'No encontramos la experiencia relacionada con la reserva.' } };
+          return;
+        }
+        experienceId = exp.id;
       }
 
       const intentions = await strapi.db.query('api::intencion.intencion')
@@ -176,7 +376,9 @@ export default ({ strapi }: { strapi: any }) => ({
       const created = await reviews.create({
         data: {
           codigo_reserva: codigoReserva,
-          propiedad_gestion: property.id,
+          ...(propertyId ? { propiedad_gestion: propertyId } : {}),
+          ...(experienceId ? { experiencia: experienceId } : {}),
+          ...(comentario ? { comentario } : {}),
           ideal_para_intenciones: intentions.map((item: any) => item.id),
           cumplio_expectativa: cumplioExpectativa,
           estado_revision: 'pendiente',

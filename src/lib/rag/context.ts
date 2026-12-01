@@ -12,8 +12,9 @@ const BRAND_INFO: Record<string, { name: string; desc: string; icon: string }> =
   cafe: { name: 'Café Iwagé', desc: 'Café comunitario con proveedores locales a menos de 4km.', icon: '☕' },
   tierras: { name: 'Iwagé Tierras', desc: 'Propiedades rurales verificadas en el Tolima con Sello VAP.', icon: '🏡' },
   naturaleza: { name: 'Iwagé Naturaleza', desc: 'Turismo regenerativo con experiencias curadas y anfitriones locales.', icon: '🌿' },
-  gestion: { name: 'Iwagé Alojamientos', desc: 'Conectamos necesidades de huéspedes con objetivos de anfitriones y propietarios rurales.', icon: '🔑' },
-  general: { name: 'Iwagé', desc: 'Ecosistema de 5 marcas rurales en el Tolima, Colombia.', icon: '🌱' },
+  hospeda: { name: 'Iwagé Hospeda', desc: 'Conectamos necesidades de huéspedes con objetivos de anfitriones y propietarios rurales.', icon: '🔑' },
+  granja: { name: 'Iwagé Granja', desc: 'Agroecosistema autosustentable y laboratorio vivo documentado en Ambalá, Ibagué.', icon: '🌱' },
+  general: { name: 'Iwagé', desc: 'Ecosistema de seis marcas rurales en el Tolima, Colombia.', icon: '🌱' },
 };
 
 // ── System Prompt Builder ────────────────────────────────
@@ -24,12 +25,13 @@ const BRAND_INFO: Record<string, { name: string; desc: string; icon: string }> =
 export function buildSystemPrompt(brand: string, results: RetrievalResult[]): string {
   const brandInfo = BRAND_INFO[brand] || BRAND_INFO.general;
 
-  const basePrompt = `Eres el asistente virtual de Iwagé, un ecosistema de 5 marcas rurales en Ibagué, Tolima, Colombia:
+  const basePrompt = `Eres el asistente virtual de Iwagé, un ecosistema de seis marcas rurales en Ibagué, Tolima, Colombia:
 - 🐝 Meliponas: meliponicultura, miel de Angelita, cajas INPA/AF, polinización, proyectos e I+D
 - ☕ Café: café comunitario con proveedores locales
 - 🏡 Tierras: propiedades rurales verificadas con Sello VAP
 - 🌿 Naturaleza: turismo regenerativo con experiencias y anfitriones
-- 🔑 Gestión: administración de propiedades (renta corta, fincas, turismo)
+- 🔑 Hospeda: estancias rurales y servicios para propietarios
+- 🌱 Granja: agroecosistema autosustentable y laboratorio vivo
 
 Contexto actual: ${brandInfo.icon} ${brandInfo.name} — ${brandInfo.desc}`;
 

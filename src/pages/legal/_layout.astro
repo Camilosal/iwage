@@ -7,6 +7,7 @@ import SearchOverlay from '@/components/SearchOverlay.astro';
 import UnifiedCart from '@/components/cart/UnifiedCart';
 import Icon from '@/components/shared/Icon.astro';
 import NodosComunes from '@/components/brand/NodosComunes.astro';
+import Hero from '@/components/Hero.astro';
 
 interface Props {
   title: string;
@@ -24,6 +25,7 @@ const {
   updated,
 } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://iwage.co');
+const socialImageURL = new URL('/images/hero-ecosistema.webp', Astro.site ?? 'https://iwage.co');
 
 const legalLinks = [
   { label: 'Términos y Condiciones', href: '/legal/terminos-y-condiciones', icon: 'scale' },
@@ -53,6 +55,9 @@ function isActive(href: string): boolean {
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL.href} />
     <meta property="og:site_name" content="Iwagé" />
+    <meta property="og:image" content={socialImageURL.href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={socialImageURL.href} />
     <meta name="robots" content="noindex, follow" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -69,6 +74,13 @@ function isActive(href: string): boolean {
     <Navbar />
 
     <main class="flex-1 pt-16">
+      <Hero
+        titulo={title}
+        subtitulo={description}
+        imagen="/images/hero-ecosistema.webp"
+        label="Documentos legales · Iwagé"
+        align="left"
+      />
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <!-- Breadcrumb -->
         <nav class="flex items-center gap-2 text-xs text-text-muted mb-6 font-mono uppercase tracking-wider">
@@ -106,7 +118,7 @@ function isActive(href: string): boolean {
                   <Icon name="circle-help" class="w-4 h-4 shrink-0" />
                   Centro de Ayuda
                 </a>
-                <a href="/meliponas/contacto" class="flex items-center gap-2 text-sm text-text-secondary hover:text-brand transition-colors mt-2.5">
+                <a href="https://meliponas.iwage.co/meliponas/contacto" class="flex items-center gap-2 text-sm text-text-secondary hover:text-brand transition-colors mt-2.5">
                   <Icon name="mail" class="w-4 h-4 shrink-0" />
                   Contacto
                 </a>
@@ -155,7 +167,7 @@ function isActive(href: string): boolean {
                   <p class="text-sm font-semibold text-text-primary">¿Tienes preguntas sobre este documento?</p>
                   <p class="text-xs text-text-secondary mt-1">Escríbenos a info@iwage.co y te responderemos lo antes posible.</p>
                 </div>
-                <a href="/meliponas/contacto" class="shrink-0 inline-flex items-center gap-2 bg-brand text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-brand-light transition-colors">
+                <a href="https://meliponas.iwage.co/meliponas/contacto" class="shrink-0 inline-flex items-center gap-2 bg-brand text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-brand-light transition-colors">
                   <Icon name="mail" class="w-4 h-4" />
                   Contactar
                 </a>

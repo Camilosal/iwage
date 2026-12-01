@@ -31,7 +31,7 @@ const cafeConfig = {
   data: {
     titulo: 'El territorio en cada taza',
     descripcion: 'Un café comunitario construido sobre ingredientes nombrados, proveedores a menos de 4 km y un menú donde cada producto es un personaje.',
-    horario: 'Lunes a Sábado\n7:00 am – 5:00 pm\nDomingos: 8:00 am – 1:00 pm',
+    horario: 'Lunes a sábado · 7:00 a. m. – 7:00 p. m. · Domingo · 7:00 a. m. – 5:00 p. m.',
     direccion: 'Corredor Ambalá, Ibagué, Tolima',
     telefono: '+57 300 123 4567',
     whatsapp: '573001234567',

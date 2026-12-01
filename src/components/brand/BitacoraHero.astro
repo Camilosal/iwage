@@ -1,0 +1,25 @@
+---
+import Hero from '@/components/Hero.astro';
+
+interface Props {
+  brandName: string;
+  title: string;
+  subtitle: string;
+  image: string;
+}
+
+const { brandName, title, subtitle, image } = Astro.props;
+---
+
+<div class="mb-6 md:mb-8">
+  <Hero
+    titulo={title}
+    subtitulo={subtitle}
+    imagen={image}
+    label={`Bitácora · ${brandName}`}
+    cta_primario_texto="Explorar artículos"
+    cta_primario_url="#articulos"
+    max_width="max-w-7xl"
+    align="left"
+  />
+</div>

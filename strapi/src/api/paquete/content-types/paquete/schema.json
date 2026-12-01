@@ -36,6 +36,23 @@
     "duracion_texto": {
       "type": "string"
     },
+    "capacidad_maxima": {
+      "type": "integer",
+      "min": 1,
+      "default": 10
+    },
+    "dias_disponibilidad": {
+      "type": "json",
+      "description": "Días de la semana en formato ISO (1=lunes, 7=domingo) para las franjas del programa."
+    },
+    "hora_inicio": {
+      "type": "string",
+      "default": "09:00"
+    },
+    "hora_fin": {
+      "type": "string",
+      "default": "10:00"
+    },
     "precio_base": {
       "type": "decimal"
     },
@@ -109,6 +126,21 @@
     },
     "experiencias_data": {
       "type": "json"
+    },
+    "itinerario": {
+      "type": "json"
+    },
+    "recomendaciones": {
+      "type": "json",
+      "description": "Qué llevar y recomendaciones prácticas por actividad."
+    },
+    "seguridad": {
+      "type": "json",
+      "description": "Alcance, condiciones del recorrido y medidas de seguridad comunicadas al visitante."
+    },
+    "faqs": {
+      "type": "json",
+      "description": "Respuestas operativas sobre logística, inclusiones, clima y reserva."
     },
     "anfitriones_data": {
       "type": "json"

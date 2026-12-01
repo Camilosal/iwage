@@ -4,6 +4,7 @@
  */
 import { marked } from 'marked';
 import { repararEnlaceInterno, type RegistroEnlaces } from './enlaces-interiores.ts';
+import { BRAND_SLUGS, urlMarca } from './brand-domains.ts';
 
 export interface OpcionesRender {
   /**
@@ -13,11 +14,31 @@ export interface OpcionesRender {
   registro?: RegistroEnlaces;
   /** Marca de la página que renderiza; decide el balde de fallback. */
   marca?: string;
+  /** Desplaza la jerarquía de los títulos del cuerpo cuando la plantilla ya tiene H1. */
+  headingOffset?: number;
 }
 
 // `marked.parse` con renderer propio corre SINCRÓNICO acá, así que el contexto
 // vive entre el set y el clear sin ventana de intercalado en el hilo único.
-let contexto: { registro: RegistroEnlaces; marca: string } | null = null;
+let contexto: { registro?: RegistroEnlaces; marca: string; headingOffset: number } | null = null;
+
+function desplazarTitulosHtml(html: string, offset: number): string {
+  if (offset <= 0) return html;
+  return html.replace(/(<\/?h)([1-6])(?=[\s>])/gi, (_match, etiqueta: string, nivel: string) => {
+    const nivelNuevo = Math.min(6, Number(nivel) + offset);
+    return `${etiqueta}${nivelNuevo}`;
+  });
+}
+
+function absolutizarEnlacesEntreMarcas(html: string, marcaActual: string): string {
+  return html.replace(/<a\b[^>]*>/gi, (tag) => tag.replace(
+    /(\bhref\s*=\s*)(["'])(\/((?:meliponas|cafe|tierras|naturaleza|hospeda|granja))(?=\/|[?#]|$)[^"']*)\2/i,
+    (match, prefijo: string, comilla: string, href: string, destino: string) => {
+      if (destino.toLowerCase() === marcaActual.toLowerCase()) return match;
+      return `${prefijo}${comilla}${urlMarca(destino.toLowerCase(), href)}${comilla}`;
+    },
+  ));
+}
 
 // Configure marked for GFM (tables, strikethrough) and line breaks
 marked.setOptions({
@@ -45,14 +66,15 @@ function inline(ctx: any, token: any): string {
 }
 
 renderer.heading = function (token: any) {
+  const depth = Math.min(6, Math.max(1, token.depth + (contexto?.headingOffset ?? 0)));
   const styles: Record<number, string> = {
     1: 'text-3xl font-bold text-text-primary mt-12 mb-6',
     2: 'text-2xl font-bold text-text-primary mt-10 mb-4',
     3: 'text-xl font-semibold text-text-primary mt-8 mb-3',
     4: 'text-lg font-semibold text-text-primary mt-6 mb-2',
   };
-  const cls = styles[token.depth] || styles[4];
-  return `<h${token.depth} class="${cls}">${inline(this, token)}</h${token.depth}>`;
+  const cls = styles[depth] || styles[4];
+  return `<h${depth} class="${cls}">${inline(this, token)}</h${depth}>`;
 };
 
 renderer.paragraph = function (token: any) {
@@ -101,13 +123,32 @@ renderer.hr = () => {
 
 renderer.link = function (token: any) {
   let href = token.href;
-  if (contexto && typeof href === 'string') {
+  if (contexto?.registro && typeof href === 'string') {
     const reparado = repararEnlaceInterno(href, contexto.registro, contexto.marca);
     if (reparado) href = reparado;
   }
-  const external = href?.startsWith('http');
+  if (typeof href === 'string') {
+    const match = href.match(/^\/(meliponas|cafe|tierras|naturaleza|hospeda|granja)(?=\/|$)/);
+    if (match && BRAND_SLUGS.includes(match[1] as (typeof BRAND_SLUGS)[number])) {
+      href = urlMarca(match[1], href);
+    }
+  }
+  const host = typeof href === 'string' && /^https?:\/\//i.test(href)
+    ? (() => { try { return new URL(href).hostname.toLowerCase(); } catch { return ''; } })()
+    : '';
+  const internalIwaveHost = host === 'iwage.co' || host.endsWith('.iwage.co');
+  const external = /^https?:\/\//i.test(href || '') && !internalIwaveHost;
   const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
   return `<a href="${href}" class="text-brand font-medium hover:underline"${attrs}>${inline(this, token)}</a>`;
+};
+
+renderer.html = function (token: any) {
+  const html = token.text ?? '';
+  if (!contexto) return html;
+  return absolutizarEnlacesEntreMarcas(
+    desplazarTitulosHtml(html, contexto.headingOffset),
+    contexto.marca,
+  );
 };
 
 renderer.image = (token: any) => {
@@ -143,9 +184,10 @@ export function renderMarkdown(content: string, opciones?: OpcionesRender): stri
     .replace(/\\n/g, '\n')
     .replace(/!\[[^\]]*\](?!\()/g, '');
   const anterior = contexto;
-  if (opciones?.registro) {
-    contexto = { registro: opciones.registro, marca: opciones.marca || 'meliponas' };
-  }
+  const headingOffset = Number.isInteger(opciones?.headingOffset)
+    ? Math.max(0, Math.min(5, opciones!.headingOffset!))
+    : 0;
+  contexto = { registro: opciones?.registro, marca: opciones?.marca || 'meliponas', headingOffset };
   try {
     return marked.parse(cleaned, { renderer }) as string;
   } catch (err: any) {
@@ -156,8 +198,14 @@ export function renderMarkdown(content: string, opciones?: OpcionesRender): stri
       .split('\n\n')
       .filter(Boolean)
       .map(block => {
-        if (block.startsWith('## ')) return `<h2 class="text-2xl font-bold text-text-primary mt-10 mb-4">${block.slice(3)}</h2>`;
-        if (block.startsWith('# ')) return `<h1 class="text-3xl font-bold text-text-primary mt-12 mb-6">${block.slice(2)}</h1>`;
+        if (block.startsWith('## ')) {
+          const level = Math.min(6, 2 + headingOffset);
+          return `<h${level} class="text-2xl font-bold text-text-primary mt-10 mb-4">${block.slice(3)}</h${level}>`;
+        }
+        if (block.startsWith('# ')) {
+          const level = Math.min(6, 1 + headingOffset);
+          return `<h${level} class="text-3xl font-bold text-text-primary mt-12 mb-6">${block.slice(2)}</h${level}>`;
+        }
         return `<p class="text-text-secondary leading-relaxed mb-4">${block.replace(/\n/g, '<br/>')}</p>`;
       })
       .join('\n');

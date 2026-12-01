@@ -2,21 +2,18 @@
 export const prerender = true;
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
+import Hero from '@/components/Hero.astro';
 
 const INTERESES = [{"value": "reserva", "label": "Reservar experiencia", "link": "/naturaleza/experiencias"}, {"value": "programa", "label": "Programas / Paquetes", "link": "/naturaleza/programas"}, {"value": "anfitrion", "label": "Ser anfitrión", "link": "/naturaleza/anfitriones"}, {"value": "grupo", "label": "Grupo / Evento privado", "link": "/naturaleza/ayuda"}, {"value": "otro", "label": "Otro", "link": "/naturaleza/ayuda"}];
 ---
 
-<BrandLayout brand="naturaleza" title="Contacto · Iwagé Naturaleza" description="Contáctanos por WhatsApp, email o formulario. Respondemos en minutos durante horario de oficina.">
-  <!-- Hero -->
-  <section class="bg-surface pt-12 pb-8">
-    <div class="max-w-5xl mx-auto px-6">
-      <span class="text-xs font-bold uppercase tracking-[0.3em] text-brand block mb-4">Hablemos</span>
-      <h1 class="text-3xl md:text-4xl font-serif text-text-primary mb-4">
-        ¿En qué podemos <span class="italic text-brand">ayudarte</span>?
-      </h1>
-      <p class="text-text-secondary max-w-xl">Reservas, experiencias personalizadas o únete como anfitrión. Escríbenos y te respondemos en minutos.</p>
-    </div>
-  </section>
+<BrandLayout brand="naturaleza" title="Contacto · Iwagé Naturaleza" description="Contacta a Iwagé Naturaleza sobre reservas, experiencias personalizadas o el proceso para integrarte como anfitrión local en el Tolima.">
+  <Hero
+    titulo={'¿En qué podemos <span class="font-serif italic text-[#52B788]">ayudarte</span>?'}
+    subtitulo="Escríbenos para consultar por reservas, experiencias personalizadas o propuestas como anfitrión."
+    imagen="/images/hero-naturaleza.webp"
+    label="Hablemos · Iwagé Naturaleza"
+  />
 
   <div class="max-w-6xl mx-auto px-6 py-12">
     <div class="grid lg:grid-cols-2 gap-16">
@@ -74,21 +71,21 @@ const INTERESES = [{"value": "reserva", "label": "Reservar experiencia", "link":
               <span class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 group-hover:scale-110 transition-transform"><Icon name="message-circle" class="w-5 h-5" /></span>
               <div>
                 <p class="text-sm font-medium text-text-primary">WhatsApp</p>
-                <p class="text-xs text-text-muted">Respuesta en &lt; 2h (horario laboral)</p>
+                <p class="text-xs text-text-muted">Consultas sobre experiencias, reservas y anfitriones locales.</p>
               </div>
             </a>
             <a href="mailto:info@iwage.co" class="flex items-center gap-4 group">
               <span class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 group-hover:scale-110 transition-transform"><Icon name="mail" class="w-5 h-5" /></span>
               <div>
                 <p class="text-sm font-medium text-text-primary">Email</p>
-                <p class="text-xs text-text-muted">info@iwage.co · Respuesta en 24h</p>
+                <p class="text-xs text-text-muted">info@iwage.co</p>
               </div>
             </a>
             <div class="flex items-center gap-4">
               <span class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-700"><Icon name="map-pin" class="w-5 h-5" /></span>
               <div>
                 <p class="text-sm font-medium text-text-primary">Oficina</p>
-                <p class="text-xs text-text-muted">Ibagué, Tolima · Lun-Vie 8am-6pm</p>
+                <p class="text-xs text-text-muted">Ibagué, Tolima</p>
               </div>
             </div>
           </div>
@@ -103,12 +100,6 @@ const INTERESES = [{"value": "reserva", "label": "Reservar experiencia", "link":
           </div>
         </div>
 
-        <div class="bg-brand/5 rounded-2xl border border-brand/10 p-6">
-          <p class="text-sm text-text-secondary leading-relaxed">
-            <span class="font-semibold text-text-primary inline-flex items-center gap-1"><Icon name="timer" class="w-4 h-4" /> Tiempos de respuesta:</span><br/>
-            WhatsApp: &lt; 2 horas · Formulario: &lt; 24 horas · Email: &lt; 48 horas
-          </p>
-        </div>
       </div>
     </div>
   </div>

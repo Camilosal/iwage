@@ -2,6 +2,7 @@
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import Section from '@/components/Section.astro';
+import Hero from '@/components/Hero.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import { getPropiedades, formatPrecio, formatArea, propiedadImagen, PERFILES_COMPRADOR } from '@/lib/tierras';
 
@@ -22,26 +23,31 @@ const { data: propiedades } = await getPropiedades({ perfil: perfilId, pageSize:
 
 <BrandLayout brand="tierras" title={`${perfilData.label} · Iwagé Tierras`} description={perfilData.subheadline}>
 
-  <!-- Hero -->
-  <section class="bg-[#0F120E] text-white py-14 md:py-20">
-    <div class="max-w-4xl mx-auto px-6 text-center">
-      <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#52B788] mb-4">{perfilData.tag}</p>
-      <h1 class="text-3xl md:text-5xl font-bold leading-tight mb-4">{perfilData.headline}</h1>
-      <p class="text-white/70 text-lg max-w-2xl mx-auto">{perfilData.subheadline}</p>
-      <p class="mx-auto mt-4 max-w-2xl text-sm text-white/50">Este arquetipo nace de intereses observados en personas que llegan al territorio. Orienta la búsqueda; cada predio requiere revisar sus condiciones propias.</p>
-      <div class="mt-7 flex flex-col sm:flex-row justify-center gap-3">
-        <a href={`/tierras/propiedades?perfil=${perfilId}`} data-iwage-event="tierras_catalog_by_profile_click" data-iwage-front="tierras" data-iwage-location={perfilId} class="inline-flex items-center justify-center gap-2 rounded-full bg-[#52B788] px-6 py-3 text-sm font-bold text-[#0F120E] hover:bg-[#52B788]/90 transition-colors">
-          Ver propiedades para este uso <Icon name="arrow-right" class="w-4 h-4" />
-        </a>
-        <a href="/tierras/comprar" class="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-medium text-white hover:border-[#52B788] hover:text-[#52B788] transition-colors">
-          Volver a la guía de compra
-        </a>
-      </div>
-      <div class="flex justify-center gap-8 mt-8">
+  <Hero
+    titulo={perfilData.headline}
+    subtitulo={perfilData.subheadline}
+    imagen="/images/hero-tierras.webp"
+    label={perfilData.tag}
+    tituloEsHtml={false}
+  >
+    <div slot="actions" class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href={`/tierras/propiedades?perfil=${perfilId}`} data-iwage-event="tierras_catalog_by_profile_click" data-iwage-front="tierras" data-iwage-location={perfilId} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#52B788] px-6 py-3 text-sm font-bold text-[#0F120E] transition-colors hover:bg-[#7fc4a2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1B4332]">
+        Ver propiedades para este uso <Icon name="arrow-right" class="w-4 h-4" />
+      </a>
+      <a href="/tierras/comprar" class="inline-flex min-h-11 items-center justify-center rounded-full border border-white/40 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1B4332]">
+        Volver a la guía de compra
+      </a>
+    </div>
+  </Hero>
+
+  <section class="bg-[#FAFAF7] px-6 py-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <p class="max-w-2xl text-sm leading-relaxed text-gray-600">Este arquetipo nace de intereses observados en personas que llegan al territorio. Orienta la búsqueda; cada predio requiere revisar sus condiciones propias.</p>
+      <div class="flex shrink-0 flex-wrap gap-x-6 gap-y-3">
         {perfilData.metrics.map((m) => (
-          <div class="text-center">
-            <p class="text-2xl font-bold text-[#52B788]">{m.val}</p>
-            <p class="text-xs text-white/40">{m.lbl}</p>
+          <div>
+            <p class="text-lg font-bold text-[#1B4332]">{m.val}</p>
+            <p class="text-xs text-gray-500">{m.lbl}</p>
           </div>
         ))}
       </div>
@@ -50,7 +56,7 @@ const { data: propiedades } = await getPropiedades({ perfil: perfilId, pageSize:
 
   <!-- Buyer benefits -->
   <Section class="bg-white">
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <h2 class="text-xl font-bold text-[#1B4332] mb-2">Qué revisar para este uso</h2>
       <p class="text-sm text-gray-500 mb-6">La información disponible varía por predio. Revisa la ficha, solicita documentos actualizados y confirma los aspectos relevantes antes de negociar. <a href="/tierras/protocolo-vap" class="text-[#52B788] font-medium underline underline-offset-2 hover:text-[#1B4332] transition-colors">Conoce el alcance del marco VAP</a>.</p>
       <div class="space-y-4">
@@ -79,7 +85,7 @@ const { data: propiedades } = await getPropiedades({ perfil: perfilId, pageSize:
       <div class="max-w-7xl mx-auto">
         <h2 class="text-xl font-bold text-[#1B4332] mb-6">Propiedades asociadas a este perfil</h2>
         <p class="text-sm text-gray-500 mb-5">La clasificación sirve para explorar el catálogo. No confirma que un predio sea apto ni que siga disponible.</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="iwage-card-grid">
           {propiedades.map((prop) => {
             // Una sola resolución por tarjeta; el `MediaItem` trae la ruta de sitio y el
             // `alternativeText` del admin, que antes se perdía contra `prop.titulo`.

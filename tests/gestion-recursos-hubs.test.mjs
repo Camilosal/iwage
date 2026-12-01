@@ -16,7 +16,7 @@ import {
   RECURSOS_USUARIOS_SECCIONES,
   REGLAS_PROPIETARIO_DOC,
   SENALES_POR_CATEGORIA,
-} from '../src/data/gestion-recursos.ts';
+} from '../src/data/hospeda-recursos.ts';
 import { STATIC_PAGES } from '../src/lib/sitemap-bitacora.ts';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -80,7 +80,7 @@ describe('datos y catálogos de Recursos de Alojamientos', () => {
       );
       assert.ok(!item.href.startsWith('/ayuda'), `No debe salir al /ayuda/ genérico (${item.href})`);
       assert.ok(!item.href.startsWith('/legal'), `No debe salir al /legal/ genérico (${item.href})`);
-      assert.ok(!item.href.startsWith('/gestion/recursos'), `Debe apuntar directo a /gestion/ayuda (${item.href})`);
+      assert.ok(!item.href.startsWith('/gestion/recursos'), `Debe apuntar directo a /hospeda/ayuda (${item.href})`);
     }
   });
 });
@@ -103,18 +103,18 @@ describe('Centro de Ayuda y Recursos unificado por marca estilo Guía Iwagé', (
 
     const rutasSitemap = new Set(STATIC_PAGES.map(([r]) => r));
     assert.ok(!rutasSitemap.has('/gestion/recursos'), 'STATIC_PAGES no debe incluir rutas 301 /gestion/recursos');
-    assert.ok(rutasSitemap.has('/gestion/ayuda'), 'STATIC_PAGES debe conservar /gestion/ayuda');
+    assert.ok(rutasSitemap.has('/hospeda/ayuda'), 'STATIC_PAGES debe conservar /hospeda/ayuda');
 
     const urlMap = lee('src/lib/rag/url-map.ts');
     assert.ok(!urlMap.includes("'/gestion/recursos'"), 'RAG no debe apuntar a /gestion/recursos');
-    assert.ok(urlMap.includes('/gestion/ayuda?tema=clasificaciones-senales'));
+    assert.ok(urlMap.includes('/hospeda/ayuda?tema=clasificaciones-senales'));
   });
 
-  it('/gestion/ayuda reúne todas las guías, 27 señales sin columna de formato y políticas de Alojamientos', () => {
-    const ayudaGestion = lee('src/pages/gestion/ayuda.astro');
+  it('/hospeda/ayuda reúne todas las guías, señales sin columna de formato y políticas de Alojamientos', () => {
+    const ayudaGestion = lee('src/pages/hospeda/ayuda.astro');
     assert.match(ayudaGestion, /<AyudaGuiaShell/);
     assert.match(ayudaGestion, /<AyudaCuentaYPagos/);
-    assert.match(ayudaGestion, /<AyudaPoliticasMarca\s+brand="gestion"/);
+    assert.match(ayudaGestion, /<AyudaPoliticasMarca\s+brand="hospeda"/);
 
     // Filtros por perfil + guías operativas completas
     const ayudaShell = lee('src/components/shared/AyudaGuiaShell.astro');
@@ -136,14 +136,16 @@ describe('Centro de Ayuda y Recursos unificado por marca estilo Guía Iwagé', (
 
     const ayudaReservas = lee('src/pages/ayuda/usuarios/reservas.astro');
     assert.ok(ayudaReservas.includes('Agregar pedido'), 'debe explicar el flujo actual con Agregar pedido');
-    assert.ok(ayudaReservas.includes('/gestion/ayuda?tema=clasificaciones-senales'));
+    assert.ok(ayudaReservas.includes('/hospeda/ayuda?tema=clasificaciones-senales'));
   });
 
   it('mantiene los centros de ayuda autocontenidos con Guía y Políticas en todas las 6 marcas', () => {
-    for (const marca of ['gestion', 'tierras', 'naturaleza', 'meliponas', 'cafe', 'granja']) {
+    for (const marca of ['hospeda', 'tierras', 'naturaleza', 'meliponas', 'cafe', 'granja']) {
       const txt = lee(`src/pages/${marca}/ayuda.astro`);
       assert.ok(txt.includes('<AyudaGuiaShell'), `${marca}/ayuda.astro debe usar AyudaGuiaShell`);
       assert.ok(txt.includes('<AyudaCuentaYPagos'), `${marca}/ayuda.astro debe incrustar AyudaCuentaYPagos`);
+      assert.ok(txt.includes('<AyudaGuiasTransversales'), `${marca}/ayuda.astro debe incrustar AyudaGuiasTransversales`);
+      assert.ok(txt.includes('guiasTransversalesNavGroup'), `${marca}/ayuda.astro debe exponer el grupo de guías transversales`);
       assert.ok(txt.includes('<AyudaPoliticasMarca'), `${marca}/ayuda.astro debe incrustar AyudaPoliticasMarca`);
       assert.ok(!txt.includes('href="/ayuda'), `${marca}/ayuda.astro no debe expulsar usuarios hacia /ayuda/`);
 
@@ -151,9 +153,26 @@ describe('Centro de Ayuda y Recursos unificado por marca estilo Guía Iwagé', (
       assert.ok(!brandCfg.includes("href: '/legal/'"), `brands/${marca}.ts debe enlazar sus políticas dentro de /${marca}/ayuda`);
     }
 
-    const natHub = lee('src/pages/naturaleza/anfitriones/hub.astro');
-    assert.ok(!natHub.includes('/ayuda/'), 'naturaleza/anfitriones/hub.astro debe permanecer dentro de /naturaleza/');
-    assert.ok(!natHub.includes("'/gestion/modelo-alianzas'"), 'no debe quedar ruta rota /gestion/modelo-alianzas');
+    const transvSrc = lee('src/components/shared/AyudaGuiasTransversales.astro');
+    for (const id of [
+      'guia-reservas-experiencias',
+      'guia-carrito-sitio',
+      'guia-mi-cuenta',
+      'guia-pedidos-pagos',
+    ]) {
+      assert.ok(transvSrc.includes(`id="${id}"`), `AyudaGuiasTransversales debe incluir #${id}`);
+    }
+    assert.ok(!transvSrc.includes('href="/ayuda'), 'AyudaGuiasTransversales no debe expulsar a /ayuda/');
+    assert.ok(!transvSrc.includes('href="/legal/'), 'AyudaGuiasTransversales no debe expulsar a /legal/');
+    assert.ok(!transvSrc.includes('/tierras/protocolo-vap') && !transvSrc.includes('/tierras/lab'), 'AyudaGuiasTransversales no debe mezclar rutas exclusivas de Tierras');
+
+    assert.ok(!existsSync(join(RAIZ, 'src/pages/naturaleza/anfitriones/hub.astro')), 'naturaleza/anfitriones/hub.astro debe estar unificado en /naturaleza/ayuda');
+    const mw = lee('src/middleware.ts');
+    assert.ok(mw.includes('/naturaleza/ayuda?tema=registro-alta-anfitrion'), 'middleware debe redirigir /naturaleza/anfitriones/hub a /naturaleza/ayuda');
+    const natAyuda = lee('src/pages/naturaleza/ayuda.astro');
+    for (const topicId of ['registro-alta-anfitrion', 'escalafon-anfitriones', 'clasificaciones-dificultad', 'banco-proyectos-regeneracion']) {
+      assert.ok(natAyuda.includes(topicId), `naturaleza/ayuda.astro debe incluir la guía ${topicId}`);
+    }
 
     assert.ok(!lee('src/components/shared/AyudaCuentaYPagos.astro').includes('href="/ayuda'), 'AyudaCuentaYPagos no debe expulsar a /ayuda/');
     assert.ok(!lee('src/components/shared/AyudaCuentaYPagos.astro').includes('href="/legal/'), 'AyudaCuentaYPagos no debe enlazar fuera hacia /legal/');

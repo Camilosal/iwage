@@ -1,5 +1,35 @@
 @import "tailwindcss";
 
+/* One responsive layout for card catalogs and galleries across every Iwagé unit. */
+.iwage-card-grid {
+  display: grid;
+  /* Keep empty tracks when a gallery has fewer cards; cards must not stretch into them. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .iwage-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 56rem) {
+  .iwage-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 75rem) {
+  .iwage-card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.iwage-card-grid > * {
+  min-width: 0;
+}
+
 /* Tarjetas de investigación: imagen lateral en pantallas pequeñas y superior en escritorio. */
 .granja-investigacion-card {
   display: flex;
@@ -71,6 +101,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* Standard page shells share the Hospeda catalog width; prose and forms set narrower widths explicitly. */
+  --container-4xl: 92rem;
+  --container-5xl: 92rem;
+  --container-6xl: 92rem;
+  --container-7xl: 92rem;
+
   /* Default brand (Meliponas) */
   --color-brand: #2d4a3e;
   --color-brand-light: #3d6354;
@@ -155,7 +191,7 @@
   --color-dark-text: #e8f3e0;
 }
 
-[data-brand="gestion"] {
+[data-brand="hospeda"] {
   --color-brand: #1e3a5f;
   --color-brand-light: #2d5a8f;
   --color-brand-dark: #122640;
@@ -222,6 +258,23 @@ body {
   font-family: var(--font-sans);
   background-color: var(--color-surface);
   color: var(--color-text-primary);
+}
+
+/* Keep long-form reading comfortable when its surrounding page uses a wider layout. */
+.article-body {
+  width: 100%;
+  max-width: 82ch;
+  margin-inline: auto;
+}
+
+.article-body :where(img, video, iframe) {
+  max-width: 100%;
+}
+
+.article-body :where(table) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 /* Smooth theme transition */

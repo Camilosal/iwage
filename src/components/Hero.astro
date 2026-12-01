@@ -7,18 +7,22 @@ interface Props {
   titulo: string;
   subtitulo?: string | null;
   imagen?: string | null;
+  /** Optional description when the hero image carries editorial meaning. */
+  imagenAlt?: string | null;
   cta_primario_texto?: string | null;
   cta_primario_url?: string | null;
   cta_secundario_texto?: string | null;
   cta_secundario_url?: string | null;
   /** Optional label above the title */
   label?: string | null;
+  /** Render CMS-provided titles as plain text instead of trusted editorial HTML. */
+  tituloEsHtml?: boolean;
   /** Tailwind gradient classes for the overlay (e.g. "from-black/50 via-black/40 to-black/70").
    *  Si no se pasa, el default depende de si hay medio pintando: ver `pinturaDelHero`. */
   color_overlay?: string | null;
-  /** Optional max-width class for the content */
+  /** @deprecated Kept for old callers; all heroes use the shared max width. */
   max_width?: string;
-  /** Text alignment: 'center' (default) or 'left' */
+  /** @deprecated Kept for old callers; all heroes use the shared left alignment. */
   align?: 'center' | 'left';
   /** Extra content rendered below the hero text (e.g. SearchBar) */
   extra?: any;
@@ -34,6 +38,7 @@ const {
   titulo,
   subtitulo,
   imagen,
+  imagenAlt,
   embed,
   poster,
   topRightLabel,
@@ -43,13 +48,10 @@ const {
   cta_secundario_texto,
   cta_secundario_url,
   label,
+  tituloEsHtml = true,
   color_overlay,
-  max_width = 'max-w-3xl',
-  align = 'center',
   extra,
 } = Astro.props;
-
-const isCenter = align === 'center';
 
 // Densidad del overlay y fondo del header: la MISMA decisión, en `src/lib/hero-overlay.ts`
 // (allí está la cuenta WCAG 1.4.3 y el motivo de que sean una sola pregunta). Con foto, el
@@ -73,21 +75,20 @@ const embedCubreElPoster = esEmbedTercero || esVideoPropio;
 ---
 
 <header class:list={[
-  'relative overflow-hidden min-h-[38vh] flex items-center',
+  'iwage-page-hero relative isolate flex min-h-[18rem] items-center overflow-hidden sm:min-h-[20rem] lg:min-h-[22rem]',
   pintura.fondo,
-  isCenter && 'justify-center',
 ]}>
   {imagen && (
     <img
       src={imagen}
-      alt=""
-      aria-hidden="true"
+      alt={imagenAlt || ''}
+      aria-hidden={imagenAlt ? undefined : 'true'}
       class="absolute inset-0 h-full w-full object-cover opacity-70 dark:opacity-50"
       loading="eager"
     />
   )}
   {posterSrc && !imagen && !embedCubreElPoster && (
-    <img src={posterSrc} alt="" aria-hidden="true"
+    <img src={posterSrc} alt={imagenAlt || ''} aria-hidden={imagenAlt ? undefined : 'true'}
       class="absolute inset-0 h-full w-full object-cover opacity-70 dark:opacity-50" loading="eager" />
   )}
   {embedItem && !imagen && (esEmbedTercero ? (
@@ -125,26 +126,26 @@ const embedCubreElPoster = esEmbedTercero || esVideoPropio;
     </a>
   )}
   <div class:list={[
-    'relative w-full mx-auto px-6',
-    topRightHref ? 'pt-24 pb-16 md:py-20' : 'py-16 md:py-20',
-    isCenter ? `${max_width} text-center` : 'max-w-6xl text-left',
+    'relative mx-auto w-full max-w-6xl px-6 text-left',
+    topRightHref ? 'pt-20 pb-10 md:py-12' : 'py-10 sm:py-12',
   ]}>
+    <slot name="breadcrumb" />
     {label && (
       <p class:list={[
-        'font-mono text-xs uppercase tracking-widest text-[#d4920a] mb-4',
-        !isCenter && 'text-left',
+        'mb-3 font-mono text-xs uppercase tracking-[0.2em] text-[#52B788]',
+        'text-left',
       ]}>{label}</p>
     )}
     <h1 class:list={[
-      'text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.4)]',
-      isCenter ? 'text-center' : 'text-left',
+      'text-balance break-words text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.4)] md:text-4xl lg:text-5xl',
+      'text-left',
     ]}>
-      <Fragment set:html={titulo} />
+      {tituloEsHtml ? <Fragment set:html={titulo} /> : titulo}
     </h1>
     {subtitulo && (
       <p class:list={[
         'mt-4 text-base md:text-lg text-white/80 leading-relaxed drop-shadow-[0_1px_4px_rgba(0,0,0,0.3)]',
-        isCenter ? 'max-w-2xl mx-auto text-center' : 'max-w-2xl text-left',
+        'max-w-2xl text-left',
       ]}>
         {subtitulo}
       </p>
@@ -152,12 +153,12 @@ const embedCubreElPoster = esEmbedTercero || esVideoPropio;
     {(cta_primario_texto || cta_secundario_texto) && (
       <div class:list={[
         'flex flex-wrap gap-4 mt-8',
-        isCenter ? 'justify-center' : 'justify-start',
+        'justify-start',
       ]}>
         {cta_primario_texto && cta_primario_url && (
           <a
             href={cta_primario_url}
-            class="inline-flex items-center gap-2 bg-[#52B788] text-white rounded-full px-8 py-4 font-medium hover:bg-[#7fc4a2] transition-all shadow-lg"
+            class="inline-flex items-center gap-2 bg-[#52B788] text-white rounded-full px-8 py-4 font-medium hover:bg-[#7fc4a2] transition-colors shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1B4332]"
           >
             {cta_primario_texto}
             <Icon name="arrow-right" class="w-5 h-5" />
@@ -166,17 +167,19 @@ const embedCubreElPoster = esEmbedTercero || esVideoPropio;
         {cta_secundario_texto && cta_secundario_url && (
           <a
             href={cta_secundario_url}
-            class="inline-flex items-center gap-2 border border-white/40 text-white rounded-full px-8 py-4 font-medium hover:bg-white/10 transition-all"
+            class="inline-flex items-center gap-2 border border-white/40 text-white rounded-full px-8 py-4 font-medium hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1B4332]"
           >
             {cta_secundario_texto}
           </a>
         )}
       </div>
     )}
+    <slot name="actions" />
     {extra && (
-      <div class:list={[isCenter ? 'mt-8' : 'mt-8']}>
+      <div class="mt-8">
         <Fragment set:html={extra} />
       </div>
     )}
+    <slot name="extra" />
   </div>
 </header>

@@ -46,12 +46,13 @@ function normalizeSearch(a: EntradaBitacora): string {
   <Hero
     titulo={hero?.titulo || 'Bitácora de la granja'}
     subtitulo={hero?.subtitulo || 'Notas de campo, decisiones, datos y aprendizajes de construir un sistema productivo en Ambalá.'}
-    imagen={hero?.imagen || null}
+    imagen={hero?.imagen || '/images/hero-granja.webp'}
     label="Diario técnico · Iwagé Granja"
     cta_primario_texto="Explorar artículos"
     cta_primario_url="#articulos"
     cta_secundario_texto="Recibir la bitácora"
     cta_secundario_url="#suscripcion"
+    max_width="max-w-7xl"
   />
 
   <section class="bg-surface py-8 md:py-10" aria-labelledby="guia-bitacora">
@@ -75,7 +76,7 @@ function normalizeSearch(a: EntradaBitacora): string {
 
         <!-- Articles grid -->
         <div class="flex-1 min-w-0">
-          <div id="bitacora-grid" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-6">
+          <div id="bitacora-grid" class="iwage-card-grid">
             {articulos.map((post: EntradaBitacora) => (
               <article
                 class="group relative"
@@ -141,7 +142,7 @@ function normalizeSearch(a: EntradaBitacora): string {
 
   <!-- Cierre: del índice a la acción -->
   <section class="py-14">
-    <div class="max-w-3xl mx-auto px-6 text-center rounded-2xl border border-border bg-surface-raised py-10">
+    <div class="max-w-7xl mx-auto px-6 text-center rounded-2xl border border-border bg-surface-raised py-10">
       <h2 class="text-xl md:text-2xl font-bold text-text-primary mb-3">Lleva un poco de la granja contigo</h2>
       <p class="text-text-secondary mb-6">Cada compra en la tienda ayuda a sostener el trabajo diario de la granja.</p>
       <a href="/granja/tienda" class="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Icon name="shopping-bag" class="h-4 w-4" /> Explorar la tienda</a>

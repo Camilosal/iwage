@@ -1,11 +1,11 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
 
-export type BrandAyudaSlug = 'gestion' | 'naturaleza' | 'tierras' | 'meliponas' | 'cafe' | 'granja';
+export type BrandAyudaSlug = 'hospeda' | 'naturaleza' | 'tierras' | 'meliponas' | 'cafe' | 'granja';
 
 interface Props {
   brand: BrandAyudaSlug;
-  /** En marcas con dos caras (gestion, naturaleza) habilita bloques diferenciados de cliente y aliado/propietario */
+  /** En marcas con dos caras (Hospeda y Naturaleza) habilita bloques diferenciados de cliente y aliado/propietario */
   roleMode?: 'dual' | 'cliente';
   /** Mostrar tarjeta de filtros de rol en las tarjetas internas para compatibilidad con buscadores por rol */
   compact?: boolean;
@@ -30,40 +30,42 @@ interface BrandGuideProfile {
   hasCartFlow: boolean;
 }
 
+const CARRITO_SITIO_DESC = 'El carrito conserva los productos y servicios agregados desde este sitio. Cada subdominio tiene su propio carrito y checkout; al cambiar de unidad, no se trasladan items ni datos de contacto.';
+
 const PROFILES: Record<BrandAyudaSlug, BrandGuideProfile> = {
-  gestion: {
-    label: 'Iwagé Alojamientos',
+  hospeda: {
+    label: 'Iwagé Hospeda',
     explorarTitulo: 'Explora alojamientos por propósito y señales',
     explorarDesc: 'Filtra fincas, cabañas y glamping por destino del Tolima, fechas, huéspedes, tipo de inmueble o intención de viaje. Cada ficha separa la promesa comercial de las señales verificadas en visita.',
-    explorarHref: '/gestion/alojamientos#catalogo',
+    explorarHref: '/hospeda/alojamientos#catalogo',
     explorarCta: 'Ir al catálogo de alojamientos',
     reservasTitulo: 'Reserva estadías en 1 clic (o directo)',
     reservasDesc: 'Elige fechas, número de huéspedes y paquetes compatibles con tu intención, luego pulsa «Agregar pedido» sin llenar formularios repetitivos. Si solo reservas una estancia puntual, despliega la reserva directa debajo del botón.',
-    carritoDesc: 'Tu carrito unificado conserva fechas, huéspedes y complementos de alojamiento junto con experiencias de Naturaleza o productos de Meliponas/Café en una sola orden, recordando tus datos de contacto durante la sesión.',
-    pagosDesc: 'Pagos digitales con Bold (tarjeta crédito/débito, PSE o Nequi) o coordinación acordada según el predio. Recibes código de confirmación, indicaciones verificadas el día del check-in y respaldo según nuestra política de cancelación.',
-    clienteDesc: 'Revisa tus reservas activas, descarga comprobantes, consulta mensajes de llegada, solicita cambios con anticipación o califica tu estadía verificada después del check-out.',
+    carritoDesc: CARRITO_SITIO_DESC,
+    pagosDesc: 'Coordina el pago y las condiciones de la estancia con el equipo antes de confirmar.',
+    clienteDesc: 'Revisa tus reservas activas, descarga comprobantes y consulta mensajes de llegada. Cuando la reseña post-estadía está habilitada, puedes evaluar una reserva completada desde Mi Cuenta.',
     aliadoTitle: 'Portal de Aliados / Propietarios (Mi Cuenta)',
     aliadoDesc: 'Administra únicamente tus propiedades asignadas: solicita bloqueos de uso propio (mínimo 15 días de anticipación), revisa reportes mensuales por intención, atiende oportunidades de demanda y consulta liquidaciones.',
-    aliadoHref: '/gestion/ayuda?tema=portal-aliado',
+    aliadoHref: '/hospeda/ayuda?tema=portal-aliado',
     aliadoCta: 'Cómo operar en el Portal Aliado',
-    contactoHref: '/gestion/contacto',
+    contactoHref: '/hospeda/contacto',
     hasCartFlow: true,
   },
   naturaleza: {
     label: 'Iwagé Naturaleza',
-    explorarTitulo: 'Elige experiencias, programas y anfitriones certificados',
+    explorarTitulo: 'Elige experiencias, programas y conoce a sus anfitriones',
     explorarDesc: 'Filtra salidas por nivel de esfuerzo físico, duración, corredor territorial y tipo de experiencia con guías locales del Tolima.',
     explorarHref: '/naturaleza/experiencias',
     explorarCta: 'Ver catálogo de experiencias',
     reservasTitulo: 'Reserva horarios y cupos sin fricción',
-    reservasDesc: 'Selecciona fecha, horario y número de participantes y pulsa «Agregar pedido» en 1 clic, o despliega la reserva directa cuando reserves una sola experiencia.',
-    carritoDesc: 'Combina rutas de naturaleza y programas con tu alojamiento rural o café/miel en un único itinerario antes de confirmar tus datos una sola vez.',
-    pagosDesc: 'Pago seguro mediante Bold (tarjeta, PSE, Nequi). Si ocurre clima adverso o reprogramación del anfitrión, aplica reembolso o cambio de fecha sin penalidad.',
+    reservasDesc: 'Selecciona fecha, horario y número de participantes y pulsa «Agregar a mi viaje» en 1 clic, o despliega la reserva directa cuando reserves una sola experiencia.',
+    carritoDesc: CARRITO_SITIO_DESC,
+    pagosDesc: 'El pago se coordina en sitio. Consulta las condiciones de cancelación y reprogramación antes de confirmar.',
     clienteDesc: 'Consulta tus fechas programadas, punto de encuentro, recomendaciones de indumentaria y deja tu reseña una vez completada la salida.',
     aliadoTitle: 'Portal de Anfitriones (Mi Cuenta)',
     aliadoDesc: 'Publica horarios disponibles, revisa listados de asistentes confirmados, administra reservas de tus experiencias y haz seguimiento a tus liquidaciones.',
-    aliadoHref: '/naturaleza/anfitriones/hub',
-    aliadoCta: 'Ir al Centro de Anfitriones',
+    aliadoHref: '/naturaleza/ayuda?tema=registro-alta-anfitrion',
+    aliadoCta: 'Ver guías para anfitriones',
     contactoHref: '/naturaleza/contacto',
     hasCartFlow: true,
   },
@@ -75,7 +77,7 @@ const PROFILES: Record<BrandAyudaSlug, BrandGuideProfile> = {
     explorarCta: 'Explorar propiedades disponibles',
     reservasTitulo: 'Agenda visitas guiadas o recorridos en campo',
     reservasDesc: 'En la ficha de cada predio puedes añadir la visita técnica a tu itinerario en 1 clic con fecha y horario o abrir la agenda directa para coordinar con nuestro equipo.',
-    carritoDesc: 'Si combinas una visita de Tierras con una estadía de prueba («Probar la finca / vida rural» en Alojamientos) o experiencia de territorio, todo queda en un mismo itinerario.',
+    carritoDesc: CARRITO_SITIO_DESC,
     pagosDesc: 'Las citas informativas iniciales no tienen costo; los estudios técnicos o peritajes adicionales se acuerdan previamente con alcance y tarifa transparente.',
     clienteDesc: 'Consulta tus visitas confirmadas, citas pendientes y mensajes de seguimiento vinculados a tu correo de registro.',
     contactoHref: '/tierras/contacto',
@@ -89,8 +91,8 @@ const PROFILES: Record<BrandAyudaSlug, BrandGuideProfile> = {
     explorarCta: 'Ir a tienda y servicios',
     reservasTitulo: 'Pedidos en tienda o consulta técnica de cultivos',
     reservasDesc: 'Añade frascos de miel, kits o cajas tecnificadas INPA al carrito en 1 clic; para polinización o PRAE escolar usa la consulta técnica guiada.',
-    carritoDesc: 'El carrito agrupa tus productos del meliponario junto con café tostado u otras reservas del ecosistema bajo un mismo envío o entrega coordinada.',
-    pagosDesc: 'Pago en línea con Bold (tarjeta, PSE, Nequi) o contraentrega en rutas habilitadas de Ibagué. Los envíos nacionales incluyen número de guía.',
+    carritoDesc: CARRITO_SITIO_DESC,
+    pagosDesc: 'Confirma el pedido y coordina el pago y la entrega con el equipo.',
     clienteDesc: 'Haz seguimiento al estado de preparación y despacho de tus pedidos y descarga tus comprobantes desde Mi Cuenta.',
     contactoHref: '/meliponas/contacto',
     hasCartFlow: true,
@@ -103,8 +105,8 @@ const PROFILES: Record<BrandAyudaSlug, BrandGuideProfile> = {
     explorarCta: 'Explorar orígenes y menú',
     reservasTitulo: 'Agrega bolsas de café o catas a tu pedido',
     reservasDesc: 'Elige molienda y presentación para agregar en 1 clic al carrito, o agenda tu visita de cata y recorrido cafetero.',
-    carritoDesc: 'Combina café recién tostado con estadías rurales o productos locales en una única orden sin repetir tus datos de entrega.',
-    pagosDesc: 'Aceptamos Bold (tarjeta, PSE, Nequi) y entrega local coordinada en Ibagué o envío nacional.',
+    carritoDesc: CARRITO_SITIO_DESC,
+    pagosDesc: 'Confirma el pedido y paga en el sitio, o coordina la entrega y el pago con el equipo.',
     clienteDesc: 'Consulta tu historial de órdenes, estado de tueste/despacho y próximas catas reservadas en Mi Cuenta.',
     contactoHref: '/cafe/contacto',
     hasCartFlow: true,
@@ -117,8 +119,8 @@ const PROFILES: Record<BrandAyudaSlug, BrandGuideProfile> = {
     explorarCta: 'Explorar el sistema vivo',
     reservasTitulo: 'Agenda visitas técnicas y talleres',
     reservasDesc: 'Reserva recorridos educativos, talleres en finca o solicita acompañamiento técnico directamente desde la ficha de cada servicio.',
-    carritoDesc: 'Puedes combinar visitas a la granja, insumos de tienda y experiencias o alojamientos cercanos en un mismo itinerario.',
-    pagosDesc: 'Confirmación digital con Bold o liquidación acordada para grupos institucionales y visitas educativas.',
+    carritoDesc: CARRITO_SITIO_DESC,
+    pagosDesc: 'El pago se realiza en sitio o se acuerda previamente con el equipo.',
     clienteDesc: 'Consulta las fechas de tus visitas programadas y pedidos realizados dentro de Mi Cuenta.',
     contactoHref: '/granja/contacto',
     hasCartFlow: true,
@@ -169,19 +171,25 @@ const isDual = roleMode === 'dual' && Boolean(cfg.aliadoTitle);
         </span>
         <h3 class="text-base font-bold text-text-primary">{cfg.reservasTitulo}</h3>
       </div>
-      <p class="text-xs sm:text-sm text-text-secondary leading-relaxed">{cfg.reservasDesc}</p>
+      <p class="text-xs sm:text-sm text-text-secondary leading-relaxed mb-3">{cfg.reservasDesc}</p>
+      <button type="button" data-topic-link="guia-reservas-experiencias" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1">
+        Ver guía de reservas y disponibilidad <Icon name="arrow-right" class="w-3 h-3" />
+      </button>
     </article>
 
-    <!-- 3. Carrito unificado -->
+    <!-- 3. Carrito del sitio -->
     {cfg.hasCartFlow && (
       <article id="carrito" data-ayuda-rol="huesped" class="ayuda-guide-card rounded-2xl border border-border bg-surface-raised p-5 scroll-mt-24">
         <div class="flex items-center gap-2.5 mb-2.5">
           <span class="w-8 h-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
             <Icon name="shopping-cart" class="w-4 h-4" />
           </span>
-          <h3 class="text-base font-bold text-text-primary">Carrito unificado multi-marca</h3>
+          <h3 class="text-base font-bold text-text-primary">Carrito de este sitio</h3>
         </div>
-        <p class="text-xs sm:text-sm text-text-secondary leading-relaxed">{cfg.carritoDesc}</p>
+        <p class="text-xs sm:text-sm text-text-secondary leading-relaxed mb-3">{cfg.carritoDesc}</p>
+        <button type="button" data-topic-link="guia-carrito-sitio" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1">
+          Ver guía completa del carrito <Icon name="arrow-right" class="w-3 h-3" />
+        </button>
       </article>
     )}
 
@@ -194,9 +202,14 @@ const isDual = roleMode === 'dual' && Boolean(cfg.aliadoTitle);
         <h3 class="text-base font-bold text-text-primary">Pagos, confirmaciones y cancelación</h3>
       </div>
       <p class="text-xs sm:text-sm text-text-secondary leading-relaxed mb-3">{cfg.pagosDesc}</p>
-      <a href={`/${brand}/ayuda?tema=politica-cancelaciones`} data-topic-link="politica-cancelaciones" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1">
-        Ver política de cancelaciones y reembolsos <Icon name="arrow-right" class="w-3 h-3" />
-      </a>
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" data-topic-link="guia-pedidos-pagos" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1">
+          Ver guía de pedidos y pagos <Icon name="arrow-right" class="w-3 h-3" />
+        </button>
+        <a href={`/${brand}/ayuda?tema=politica-cancelaciones`} data-topic-link="politica-cancelaciones" class="text-xs font-semibold text-text-secondary hover:text-brand inline-flex items-center gap-1">
+          Política de cancelaciones →
+        </a>
+      </div>
     </article>
   </div>
 
@@ -224,6 +237,9 @@ const isDual = roleMode === 'dual' && Boolean(cfg.aliadoTitle);
         >
           Ir a Mis Reservas (Mi Cuenta) <Icon name="external-link" class="w-3.5 h-3.5" />
         </a>
+        <button type="button" data-topic-link="guia-mi-cuenta" class="text-xs font-semibold text-brand hover:underline">
+          Ver guía de Mi Cuenta →
+        </button>
         <a href={cfg.contactoHref} class="text-xs font-semibold text-text-secondary hover:text-brand">
           ¿Problemas de acceso? Contáctanos →
         </a>
@@ -246,7 +262,7 @@ const isDual = roleMode === 'dual' && Boolean(cfg.aliadoTitle);
         </div>
         <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-white/10">
           <a
-            href={brand === 'gestion' ? PORTAL_ALIADO_URL : PORTAL_URL}
+            href={brand === 'hospeda' ? PORTAL_ALIADO_URL : PORTAL_URL}
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex items-center gap-1.5 rounded-full bg-[#52B788] px-4 py-2 text-xs font-bold text-[#0c1520] hover:bg-[#7fc4a2] transition-colors"

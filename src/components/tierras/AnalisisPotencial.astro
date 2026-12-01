@@ -1,0 +1,381 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+import { leerPotenciales } from '@/lib/tierras-potenciales';
+import type { AjusteSenalPotencial, LecturaPotencial } from '@/lib/tierras-potenciales';
+import { formatPrecio, formatArea, propiedadTieneRegistroVAPPublicable, type Propiedad } from '@/lib/tierras';
+
+interface Props { prop: Propiedad; }
+const { prop } = Astro.props;
+
+const usosRaw = leerPotenciales(prop);
+const metaPerfil: Record<LecturaPotencial['id'], { shortLabel: string; icon: string }> = {
+  productivo: { shortLabel: 'Producción', icon: 'wheat' },
+  campestre: { shortLabel: 'Vivienda', icon: 'home' },
+  nomada: { shortLabel: 'Trabajo remoto', icon: 'monitor' },
+  turistico: { shortLabel: 'Turismo', icon: 'tent' },
+  patrimonial: { shortLabel: 'Patrimonio', icon: 'landmark' },
+};
+
+const usosConIndice = usosRaw.map((uso) => {
+  const total = Math.max(1, uso.senales.length);
+  const scorePct = Math.round((uso.coincidencias / total) * 100);
+  const condicionPct = Math.round((uso.condiciones / total) * 100);
+  const meta = metaPerfil[uso.id];
+  return {
+    ...uso,
+    shortLabel: meta.shortLabel,
+    icon: meta.icon,
+    scorePct,
+    condicionPct,
+  };
+});
+
+// Orden de mayor a menor afinidad calculada desde Strapi (perfil_comprador solo desempata)
+const usosRanking = [...usosConIndice].sort((a, b) => {
+  if (b.scorePct !== a.scorePct) return b.scorePct - a.scorePct;
+  if (a.condiciones !== b.condiciones) return a.condiciones - b.condiciones;
+  if (b.registradas !== a.registradas) return b.registradas - a.registradas;
+  if (a.id === prop.perfil_comprador) return -1;
+  if (b.id === prop.perfil_comprador) return 1;
+  return 0;
+});
+
+const usoInicial = usosRanking[0] || usosConIndice[0];
+
+// Coordenadas del diagrama radar (pentágono SVG) — escala estrictamente proporcional a los datos de Strapi
+const cx = 155;
+const cy = 132;
+const radioMax = 74;
+const anillos = [0.33, 0.66, 1];
+const angulo = (idx: number) => (-Math.PI / 2) + (idx * 2 * Math.PI) / usosConIndice.length;
+
+const puntoEn = (idx: number, ratio: number) => {
+  const a = angulo(idx);
+  return {
+    x: Math.round((cx + Math.cos(a) * radioMax * ratio) * 10) / 10,
+    y: Math.round((cy + Math.sin(a) * radioMax * ratio) * 10) / 10,
+  };
+};
+
+const poligonoAnillo = (ratio: number) =>
+  usosConIndice.map((_, i) => {
+    const p = puntoEn(i, ratio);
+    return `${p.x},${p.y}`;
+  }).join(' ');
+
+const radarVertices = usosConIndice.map((uso, i) => {
+  const ratioVisual = Math.max(0, Math.min(1, uso.scorePct / 100));
+  const pt = puntoEn(i, ratioVisual);
+  const axisEnd = puntoEn(i, 1);
+  const labelPt = puntoEn(i, 1.24);
+  const cos = Math.cos(angulo(i));
+  const anchor = Math.abs(cos) < 0.25 ? 'middle' : cos > 0 ? 'start' : 'end';
+  return {
+    uso,
+    pt,
+    axisEnd,
+    labelPt,
+    anchor,
+  };
+});
+
+const poligonoAfinidad = radarVertices.map((v) => `${v.pt.x},${v.pt.y}`).join(' ');
+
+// Respuestas clave integradas por perfil (una sola vista unificada)
+const dr = prop.detalle_rural;
+const fb = prop.ficha_bloques;
+const b4 = fb?.acceso_predio;
+const b5 = fb?.agua_servicios;
+const sinDato = 'Sin dato registrado';
+
+const areaTexto = formatArea(prop) || sinDato;
+const cultivosTexto = (prop.cultivos || [])
+  .map((c) => `${c.nombre}${c.area_hectareas != null ? ` (${c.area_hectareas.toLocaleString('es-CO', { maximumFractionDigits: 2 })} ha)` : ''}`)
+  .join(', ') || sinDato;
+const casaTexto = [
+  prop.area_construida != null ? `${prop.area_construida.toLocaleString('es-CO')} m² construidos` : null,
+  prop.numero_habitaciones != null ? `${prop.numero_habitaciones} hab.` : null,
+  prop.numero_banos != null ? `${prop.numero_banos} baños` : null,
+  prop.estado_conservacion_construccion,
+].filter(Boolean).join(' · ') || sinDato;
+const aguaTexto = [
+  b5?.fuentes_agua?.length ? b5.fuentes_agua.map((f) => f.replace(/_/g, ' ')).join(', ') : prop.disponibilidad_agua,
+  (b5?.tiene_concesion_car ?? dr?.tiene_concesion_agua) != null
+    ? `Concesión: ${(b5?.tiene_concesion_car ?? dr?.tiene_concesion_agua) ? 'sí' : 'no'}`
+    : null,
+  (b5?.caudal_concesion_ls ?? dr?.caudal_autorizado_ls) != null
+    ? `${b5?.caudal_concesion_ls ?? dr?.caudal_autorizado_ls} L/s`
+    : null,
+].filter(Boolean).join(' · ') || sinDato;
+const energiaTexto = b5?.energia_tipo
+  ? b5.energia_tipo.replace(/_/g, ' ')
+  : prop.energia_electrica == null
+    ? sinDato
+    : prop.energia_electrica
+      ? 'Energía eléctrica disponible'
+      : 'Sin servicio eléctrico';
+const saneamientoTexto = (b5?.saneamiento_tipo || prop.sistema_saneamiento)?.replace(/_/g, ' ') || null;
+const serviciosTexto = [energiaTexto !== sinDato ? energiaTexto : null, aguaTexto !== sinDato ? aguaTexto : null, saneamientoTexto].filter(Boolean).join(' · ') || sinDato;
+const accesoTexto = [
+  (b4?.rodadura_ultimo_tramo || dr?.tipo_via_acceso || prop.tipo_via)?.replace(/_/g, ' '),
+  (b4?.distancia_via_principal_m ?? prop.distancia_via_principal_m) != null ? `${b4?.distancia_via_principal_m ?? prop.distancia_via_principal_m} m a vía principal` : null,
+  (b4?.tiempo_casco_urbano_min ?? dr?.distancia_casco_urbano_min) != null ? `${b4?.tiempo_casco_urbano_min ?? dr?.distancia_casco_urbano_min} min al casco urbano` : null,
+].filter(Boolean).join(' · ') || sinDato;
+const usoSueloTexto = [dr?.vocacion_suelo_pbot?.replace(/_/g, ' '), dr?.uso_suelo_permitido].filter(Boolean).join(' · ') || sinDato;
+const internetTexto = [
+  (b5?.velocidad_internet_mbps ?? dr?.velocidad_internet_mbps) != null ? `${b5?.velocidad_internet_mbps ?? dr?.velocidad_internet_mbps} Mbps` : null,
+  b5?.conectividad_tipo ? b5.conectividad_tipo.replace(/_/g, ' ') : null,
+  dr?.cobertura_starlink_verificada ? 'Cobertura Starlink reportada' : null,
+].filter(Boolean).join(' · ') || sinDato;
+const ubicacionTexto = [prop.vereda ? `Vereda ${prop.vereda}` : null, prop.ubicacion_municipio, prop.ubicacion_departamento].filter(Boolean).join(', ') || sinDato;
+const revisionVapCompleta = propiedadTieneRegistroVAPPublicable(prop);
+const vapTexto = revisionVapCompleta && prop.verificacion_vap
+  ? `VAP ${prop.sello_vap?.toUpperCase() || ''} (${prop.verificacion_vap.codigo || 'publicado'}): ${prop.verificacion_vap.conclusion_auditor || 'ver soportes en bloque VAP.'}`
+  : 'Pendiente de expediente documental VAP publicado.';
+
+const respuestasPorUso: Record<LecturaPotencial['id'], Array<{ pregunta: string; respuesta: string }>> = {
+  productivo: [
+    { pregunta: 'Cultivos o coberturas registradas', respuesta: cultivosTexto },
+    { pregunta: 'Extensión y topografía', respuesta: [areaTexto, dr?.inclinacion_topografica?.replace(/_/g, ' '), dr?.porcentaje_area_plana != null ? `${dr.porcentaje_area_plana}% plano` : null].filter(Boolean).join(' · ') },
+    { pregunta: 'Disponibilidad hídrica', respuesta: aguaTexto },
+    { pregunta: 'Acceso y vocación del suelo', respuesta: `${accesoTexto} · ${usoSueloTexto}` },
+  ],
+  campestre: [
+    { pregunta: 'Construcciones registradas', respuesta: casaTexto },
+    { pregunta: 'Servicios y saneamiento', respuesta: serviciosTexto },
+    { pregunta: 'Acceso al predio', respuesta: accesoTexto },
+    { pregunta: 'Situación legal y PBOT', respuesta: [dr?.estado_legal?.replace(/_/g, ' ') || sinDato, usoSueloTexto].join(' · ') },
+  ],
+  nomada: [
+    { pregunta: 'Internet y conectividad', respuesta: internetTexto },
+    { pregunta: 'Señal móvil y operadores', respuesta: [prop.senal_telefonia, b5?.operadores_moviles || prop.operadores_telefonia].filter(Boolean).join(' · ') || sinDato },
+    { pregunta: 'Espacio construido y energía', respuesta: `${casaTexto} · ${energiaTexto}` },
+    { pregunta: 'Acceso al casco urbano', respuesta: accesoTexto },
+  ],
+  turistico: [
+    { pregunta: 'Antecedente turístico en ficha', respuesta: [dr?.pre_viabilidad_turistica, dr?.apta_glamping_agroturismo ? 'Señalado como apto' : null].filter(Boolean).join(' · ') || sinDato },
+    { pregunta: 'Vistas y atributos del entorno', respuesta: [prop.descripcion_vista, prop.tiene_vista_panoramica ? 'Vista panorámica' : null, dr?.tiene_mirador_natural ? 'Mirador natural' : null].filter(Boolean).join(' · ') || sinDato },
+    { pregunta: 'Servicios básicos y acceso', respuesta: `${serviciosTexto} · ${accesoTexto}` },
+    { pregunta: 'Normativa de uso del suelo', respuesta: usoSueloTexto },
+  ],
+  patrimonial: [
+    { pregunta: 'Valor publicado y área', respuesta: `${prop.precio != null ? formatPrecio(prop.precio, prop.moneda) : sinDato} · ${areaTexto}` },
+    { pregunta: 'Localización del predio', respuesta: ubicacionTexto },
+    { pregunta: 'Estado legal reportado', respuesta: dr?.estado_legal?.replace(/_/g, ' ') || sinDato },
+    { pregunta: 'Revisión VAP', respuesta: vapTexto },
+  ],
+};
+
+const badgeAjuste: Record<AjusteSenalPotencial, { icon: string; classes: string }> = {
+  coincide: { icon: 'check', classes: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  condicion: { icon: 'alert-triangle', classes: 'bg-amber-50 text-amber-800 border-amber-200' },
+  informativa: { icon: 'info', classes: 'bg-slate-50 text-slate-700 border-slate-200' },
+  sin_dato: { icon: 'minus', classes: 'bg-stone-50 text-stone-500 border-stone-200' },
+};
+---
+
+<section class="uso-orientacion-root rounded-2xl border border-[#d9e5dc] bg-white p-5 sm:p-6 shadow-sm" aria-labelledby="potencial-title" data-uso-root>
+  <!-- Título en una sola fila con icono -->
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span class="w-8 h-8 rounded-lg bg-[#eef5ef] flex items-center justify-center shrink-0">
+        <Icon name="compass" class="w-4 h-4 text-[#2d8159]" />
+      </span>
+      <div>
+        <h2 id="potencial-title" class="text-base sm:text-lg font-bold text-[#1B4332] leading-tight">
+          Orientación por perfil de uso
+        </h2>
+        <p class="text-[11px] text-gray-500">
+          Índice de afinidad basado en señales de la ficha + preguntas clave por perfil
+        </p>
+      </div>
+    </div>
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-[#eef5ef] border border-[#cfe0cf] px-3 py-1 text-xs font-bold text-[#1B4332] shrink-0">
+      <Icon name={usoInicial.icon} class="w-3.5 h-3.5 text-[#2d8159]" />
+      Mayor afinidad: {usoInicial.shortLabel} ({usoInicial.scorePct}%)
+    </span>
+  </div>
+
+  <!-- Diagrama Radar + Barras de Índice KPI -->
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center rounded-xl border border-[#e3ebe0] bg-[#fafcf9] p-4 mb-4">
+    <!-- Columna izquierda: Mapa Radar SVG -->
+    <div class="md:col-span-5 flex flex-col items-center">
+      <svg viewBox="0 0 310 264" class="w-full max-w-[290px] h-auto" role="img" aria-label="Diagrama radar de afinidad por perfil de uso">
+        {anillos.map((ratio) => (
+          <polygon
+            points={poligonoAnillo(ratio)}
+            fill="none"
+            stroke="#d7e2d4"
+            stroke-width={ratio === 1 ? '1.3' : '1'}
+            stroke-dasharray={ratio < 1 ? '3 3' : undefined}
+          />
+        ))}
+
+        {radarVertices.map((v) => (
+          <line x1={cx} y1={cy} x2={v.axisEnd.x} y2={v.axisEnd.y} stroke="#dbe5d8" stroke-width="1" />
+        ))}
+
+        <polygon
+          points={poligonoAfinidad}
+          fill="#52B788"
+          fill-opacity="0.26"
+          stroke="#1B4332"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+
+        {radarVertices.map((v) => (
+          <g>
+            <circle cx={v.pt.x} cy={v.pt.y} r="4" fill="#1B4332" stroke="#ffffff" stroke-width="1.5" />
+            <text
+              x={v.labelPt.x}
+              y={v.labelPt.y}
+              text-anchor={v.anchor}
+              dominant-baseline="middle"
+              class="fill-[#1B4332] text-[10px] font-bold"
+            >
+              {v.uso.shortLabel}
+            </text>
+            <text
+              x={v.labelPt.x}
+              y={v.labelPt.y + 11}
+              text-anchor={v.anchor}
+              dominant-baseline="middle"
+              class="fill-[#2d8159] text-[9px] font-semibold"
+            >
+              {v.uso.scorePct}%
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
+
+    <!-- Columna derecha: Ranking KPI seleccionable -->
+    <div class="md:col-span-7 space-y-2" role="tablist" aria-label="Seleccionar perfil de uso">
+      {usosRanking.map((uso) => {
+        const activo = uso.id === usoInicial.id;
+        return (
+          <button
+            type="button"
+            role="tab"
+            data-uso-tab={uso.id}
+            aria-selected={activo ? 'true' : 'false'}
+            class:list={[
+              'uso-kpi-btn w-full text-left rounded-xl border px-3.5 py-2.5 transition-all',
+              activo
+                ? 'uso-tab-active border-[#1B4332] bg-white shadow-xs ring-1 ring-[#1B4332]/15'
+                : 'border-gray-200 bg-white/80 hover:border-[#52B788]',
+            ]}
+          >
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#1B4332] min-w-0">
+                <Icon name={uso.icon} class="w-4 h-4 text-[#2d8159] shrink-0" />
+                <span class="truncate">{uso.shortLabel}</span>
+              </span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] text-gray-500 font-medium hidden sm:inline">{uso.lectura}</span>
+                <span class="rounded-full bg-[#eef5ef] px-2 py-0.5 text-[11px] font-bold text-[#1B4332]">
+                  {uso.scorePct}% · {uso.coincidencias}/{uso.senales.length}
+                </span>
+              </div>
+            </div>
+            <div class="h-2 w-full rounded-full bg-gray-100 overflow-hidden flex">
+              <div class="h-full bg-[#52B788] transition-all" style={`width:${uso.scorePct}%`}></div>
+              {uso.condicionPct > 0 && (
+                <div class="h-full bg-[#E09F3E]" style={`width:${uso.condicionPct}%`} title="Señales con condición explícita"></div>
+              )}
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  </div>
+
+  <!-- Panel unificado del perfil seleccionado (1 sola vista activa a la vez) -->
+  {usosConIndice.map((uso) => {
+    const activo = uso.id === usoInicial.id;
+    const preguntas = respuestasPorUso[uso.id] || [];
+    return (
+      <div
+        data-uso-panel={uso.id}
+        class:list={['rounded-xl border border-[#dfe7dd] bg-[#fcfdfb] p-4 space-y-3.5', !activo && 'hidden']}
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200/80 pb-2.5">
+          <div class="flex items-center gap-2">
+            <Icon name={uso.icon} class="w-4 h-4 text-[#2d8159] shrink-0" />
+            <h3 class="text-sm font-bold text-[#1B4332]">{uso.nombre}</h3>
+          </div>
+          <span class="text-[11px] font-semibold text-[#2d8159]">{uso.resumen}</span>
+        </div>
+
+        <!-- Señales evaluadas como chips compactos (sin repetir párrafos largos) -->
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Criterios verificados para este perfil</p>
+          <div class="flex flex-wrap gap-1.5">
+            {uso.senales.map((senal) => {
+              const b = badgeAjuste[senal.ajuste];
+              return (
+                <span
+                  class:list={['inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium', b.classes]}
+                  title={`${senal.criterio}${senal.valor ? ` · Dato: ${senal.valor}` : ''}`}
+                >
+                  <Icon name={b.icon} class="w-3 h-3 shrink-0" />
+                  <span>{senal.nombre}</span>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        <!-- Respuestas clave para este uso -->
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Respuestas clave según la ficha</p>
+          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {preguntas.map((item) => (
+              <div class="rounded-lg border border-gray-200/90 bg-white px-3 py-2">
+                <dt class="text-[11px] font-semibold text-gray-500">{item.pregunta}</dt>
+                <dd class:list={['mt-0.5 text-xs leading-snug break-words', item.respuesta === sinDato ? 'text-gray-400 italic' : 'font-semibold text-[#1B4332]']}>
+                  {item.respuesta}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    );
+  })}
+
+  <p class="mt-3 flex items-center gap-2 text-[11px] text-gray-500 leading-snug">
+    <Icon name="info" class="w-3.5 h-3.5 shrink-0 text-gray-400" />
+    <span>Índice orientativo según datos publicados. No sustituye conceptos de norma urbana ni evaluación financiera o VAP.</span>
+  </p>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-uso-root]').forEach((root) => {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-uso-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-uso-panel]'));
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const id = tab.dataset.usoTab;
+        if (!id) return;
+        tabs.forEach((btn) => {
+          const isSelected = btn === tab;
+          btn.setAttribute('aria-selected', String(isSelected));
+          btn.classList.toggle('uso-tab-active', isSelected);
+          btn.classList.toggle('border-[#1B4332]', isSelected);
+          btn.classList.toggle('bg-white', isSelected);
+          btn.classList.toggle('shadow-xs', isSelected);
+          btn.classList.toggle('ring-1', isSelected);
+          btn.classList.toggle('ring-[#1B4332]/15', isSelected);
+          btn.classList.toggle('border-gray-200', !isSelected);
+          btn.classList.toggle('bg-white/80', !isSelected);
+        });
+        panels.forEach((panel) => {
+          panel.classList.toggle('hidden', panel.dataset.usoPanel !== id);
+        });
+      });
+    });
+  });
+</script>

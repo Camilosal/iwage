@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { articuloSchema } from '../src/lib/schema-bitacora.ts';
 
-const URL_ARTICULO = 'https://iwage.co/granja/bitacora/agua';
+const URL_ARTICULO = 'https://granja.iwage.co/granja/bitacora/agua';
 const OG = 'https://iwage.co/images/hero-granja.webp';
 
 const meta = (extras = {}) => ({
@@ -29,7 +29,7 @@ test('articuloSchema: declara los seis campos que pide el goal, más el tipo y e
   assert.equal(a.datePublished, '2026-07-25');
   assert.equal(a.dateModified, '2026-09-02');
   assert.equal(a.author.name, 'Manuel Camilo Saldarriaga Acosta');
-  assert.equal(a.publisher['@id'], 'https://iwage.co/granja/#organization');
+  assert.equal(a.publisher['@id'], 'https://granja.iwage.co/#organization');
   assert.equal(a.mainEntityOfPage, URL_ARTICULO);
   assert.equal(a.inLanguage, 'es-CO');
   assert.ok(Array.isArray(a.about) && a.about.length > 0, 'about debe ir en el nodo');
@@ -67,7 +67,7 @@ test('articuloSchema: about se corta en 8 términos para no inflar el nodo', () 
 test('articuloSchema: sin sección ni keywords el nodo no emite about vacío', () => {
   const a = articuloSchema({
     brand: 'cafe',
-    url: 'https://iwage.co/cafe/bitacora/v60',
+    url: 'https://cafe.iwage.co/cafe/bitacora/v60',
     imagen: OG,
     article: meta({ section: undefined, keywords: [] }),
   });

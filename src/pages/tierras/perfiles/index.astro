@@ -1,6 +1,7 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Section from '@/components/Section.astro';
+import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { PERFILES_COMPRADOR, SELLOS_VAP } from '@/lib/tierras';
 import { icons } from 'lucide';
@@ -31,33 +32,33 @@ const SIN_IMAGEN_TILE = (
 const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
   const extended: Record<string, { descripcion: string; idealPara: string; incluye: string[]; imagen: string | null; imagenAlt: string; color: string }> = {
     productivo: {
-      descripcion: 'Compara predios rurales para producción y revisa qué información se publica sobre agua, uso del suelo, área, topografía y acceso. La aptitud depende del predio, la actividad y las autorizaciones aplicables.',
+      descripcion: 'Compara señales productivas registradas: cultivos, agua, área, topografía, acceso y uso del suelo. La ficha distingue los datos publicados de las coincidencias preliminares y sus soportes VAP.',
       idealPara: 'Personas y organizaciones que evalúan predios para agricultura, ganadería u otros sistemas productivos.',
-      incluye: ['Datos disponibles de uso del suelo', 'Información reportada sobre agua y concesiones', 'Área y topografía disponibles', 'Condiciones de acceso reportadas', 'Documentos y datos por confirmar antes de negociar'],
+      incluye: ['Uso del suelo reportado', 'Agua, concesiones y caudal registrados', 'Área y topografía disponibles', 'Tipo de vía y distancia registrada', 'Soportes y observaciones VAP por eje'],
       imagen: null, // sin foto: la tarjeta cae al mosaico Icon
       imagenAlt: 'Finca productiva con cultivos y sistema de riego en el Tolima',
       color: '#2D6A4F',
     },
     campestre: {
-      descripcion: 'Compara casas y lotes campestres según ubicación, acceso, servicios y entorno. Confirma distancias, disponibilidad y condiciones directamente con los prestadores y durante una visita.',
+      descripcion: 'Compara viviendas y lotes por construcción, servicios, saneamiento, acceso, entorno y uso del suelo registrado.',
       idealPara: 'Personas y familias que comparan vivienda o lotes rurales fuera del casco urbano.',
-      incluye: ['Ubicación y distancias indicadas en la ficha', 'Servicios reportados para el predio', 'Condiciones de conjunto o parcelación, si aplica', 'Material visual disponible', 'Información del entorno por confirmar en visita'],
+      incluye: ['Ubicación y distancias registradas', 'Agua, energía y saneamiento', 'Condiciones de conjunto o parcelación publicadas', 'Material visual disponible', 'Datos faltantes identificados en la ficha'],
       imagen: null, // sin foto: la tarjeta cae al mosaico Icon
       imagenAlt: 'Casa campestre moderna con vista a montañas del Tolima',
       color: '#40916C',
     },
     nomada: {
-      descripcion: 'Compara información reportada sobre internet, energía y espacios de trabajo. La cobertura, velocidad y estabilidad deben verificarse en la ubicación exacta con el prestador y durante la visita.',
-      idealPara: 'Personas que trabajan a distancia y necesitan revisar conectividad, energía y acceso en una ubicación concreta.',
-      incluye: ['Proveedor y tecnología reportados', 'Cobertura por confirmar para la ubicación exacta', 'Velocidad y estabilidad por medir en sitio', 'Energía y espacios de trabajo por evaluar', 'Fotos o recorridos disponibles en cada ficha'],
+      descripcion: 'Compara señal móvil, internet, energía y espacio construido registrados para cada predio; la ficha distingue mediciones, reportes y datos faltantes.',
+      idealPara: 'Personas que trabajan a distancia y comparan conectividad, energía y acceso en una ubicación concreta.',
+      incluye: ['Operadores reportados', 'Cobertura móvil y satelital registrada', 'Mediciones de velocidad disponibles', 'Energía y espacio construido', 'Fotos o recorridos disponibles en cada ficha'],
       imagen: null, // sin foto: la tarjeta cae al mosaico Icon
       imagenAlt: 'Espacio de trabajo con laptop y vista al campo verde',
       color: '#52B788',
     },
     turistico: {
-      descripcion: 'Para explorar un proyecto turístico, compara acceso, servicios, entorno e información de uso del suelo. La viabilidad requiere revisar normativa, demanda, inversión, operación y condiciones específicas del sitio.',
+      descripcion: 'Compara atributos del lugar, antecedentes turísticos, estancias vinculadas, servicios, acceso y uso del suelo. La ficha separa señales del predio de permisos y viabilidad.',
       idealPara: 'Inversionistas de hospitality, operadores de glamping, emprendedores de ecoturismo y familias que quieren un negocio de experiencias en su tierra.',
-      incluye: ['Atractivos y características reportadas', 'Uso del suelo por confirmar ante las autoridades', 'Costos de acceso, servicios e infraestructura por estimar', 'Demanda y modelo de operación por validar', 'Supuestos propios antes de proyectar ingresos'],
+      incluye: ['Atributos y características registrados', 'Uso del suelo reportado y soporte VAP', 'Acceso, servicios y saneamiento', 'Estancias reales vinculadas cuando existen', 'Supuestos editables en el simulador'],
       imagen: null, // sin foto: la tarjeta cae al mosaico Icon
       imagenAlt: 'Glamping con domo geodésico y vista panorámica al valle',
       color: '#74C69D',
@@ -65,7 +66,7 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
     patrimonial: {
       descripcion: 'Evalúa la compra de tierra como una decisión patrimonial de largo plazo. Compara precio, costos de cierre, liquidez, uso previsto y documentación disponible; la valorización y la posibilidad de venta futura no están garantizadas.',
       idealPara: 'Compradores que comparan la tierra como una tenencia patrimonial de largo plazo y consideran su liquidez y riesgos.',
-      incluye: ['Documentos disponibles en la ficha', 'Revisión jurídica independiente antes de negociar', 'Avalúo profesional cuando corresponda', 'Estimación inicial de gastos de cierre', 'Análisis personal de liquidez y horizonte'],
+      incluye: ['Soportes y fecha de revisión VAP', 'Precio y área publicados', 'Ubicación del predio', 'Calculadora que suma valores cotizados', 'Simulador de horizontes y cambios de valor supuestos'],
       imagen: null, // sin foto: la tarjeta cae al mosaico Icon
       imagenAlt: 'Vista aérea de terreno rural con linderos definidos y escritura',
       color: '#1B4332',
@@ -77,25 +78,23 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
 
 <BrandLayout brand="tierras" title="Usos del Predio · Iwagé Tierras" description="Explora criterios para comparar predios rurales según su posible uso: productivo, campestre, trabajo remoto, turístico o patrimonial.">
 
-  <!-- Hero -->
-  <section class="bg-[#0F120E] text-white py-16 md:py-24 relative overflow-hidden">
-    <div class="absolute inset-0 opacity-10">
-      <div class="absolute top-0 right-0 w-96 h-96 rounded-full bg-[#52B788] blur-[120px]"></div>
-      <div class="absolute bottom-0 left-0 w-64 h-64 rounded-full bg-[#2D6A4F] blur-[100px]"></div>
+  <Hero
+    titulo="Usos del predio"
+    subtitulo="Estos cinco arquetipos resumen los usos e intereses de quienes llegan al territorio. Sirven para leer señales específicas de cada predio; no equivalen a una autorización ni a una promesa de viabilidad."
+    imagen="/images/hero-tierras.webp"
+    label="¿Para qué buscas tu tierra?"
+    tituloEsHtml={false}
+  />
+
+  <nav aria-label="Perfiles de uso del predio" class="border-b border-gray-100 bg-white px-6 py-4">
+    <div class="mx-auto flex max-w-7xl flex-wrap justify-center gap-3">
+      {PERFILES_EXTENDED.map((p) => (
+        <a href={`#perfil-${p.id}`} class="rounded-full border border-gray-200 px-4 py-2 text-xs font-medium text-[#1B4332] transition-colors hover:border-[#52B788] hover:text-[#2D6A4F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#52B788]">
+          {p.num}. {p.label}
+        </a>
+      ))}
     </div>
-      <div class="max-w-4xl mx-auto px-6 text-center relative">
-      <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#52B788] mb-4">¿Para qué buscas tu tierra?</p>
-      <h1 class="text-3xl md:text-5xl font-bold leading-tight mb-4">Usos del Predio</h1>
-      <p class="text-white/70 text-lg max-w-2xl mx-auto mb-8">Estos cinco arquetipos resumen los usos e intereses de las personas que llegan al territorio. Elige el que más se acerca a tu búsqueda: ayuda a ordenar preguntas, pero no certifica que un predio sea apto.</p>
-      <div class="flex flex-wrap justify-center gap-3">
-        {PERFILES_EXTENDED.map((p) => (
-          <a href={`#perfil-${p.id}`} class="px-4 py-2 rounded-full border border-white/15 text-xs font-medium text-white/70 hover:border-[#52B788] hover:text-[#52B788] transition-all">
-            {p.num}. {p.label}
-          </a>
-        ))}
-      </div>
-    </div>
-  </section>
+  </nav>
 
   <!-- Accordions -->
   <Section class="bg-[#FAFAF7]">
@@ -138,7 +137,7 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
                 <h3 class="text-sm font-bold text-[#1B4332] uppercase tracking-wide mb-3">Ideal para</h3>
                 <p class="text-sm text-gray-600 mb-5">{perfil.ext.idealPara}</p>
 
-                <h3 class="text-sm font-bold text-[#1B4332] uppercase tracking-wide mb-3">Qué conviene revisar</h3>
+                <h3 class="text-sm font-bold text-[#1B4332] uppercase tracking-wide mb-3">Qué datos incluye la ficha</h3>
                 <ul class="space-y-2">
                   {perfil.ext.incluye.map((item) => (
                     <li class="flex items-start gap-2 text-sm text-gray-600">
@@ -168,7 +167,7 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
 
                 <!-- Verification checks -->
                 <div class="bg-[#FAFAF7] rounded-xl p-4 border border-gray-100">
-                  <h4 class="text-xs font-bold text-[#1B4332] uppercase tracking-wide mb-3"><Icon name="shield" class="w-3.5 h-3.5 inline" /> Preguntas para comparar predios</h4>
+                  <h4 class="text-xs font-bold text-[#1B4332] uppercase tracking-wide mb-3"><Icon name="shield" class="w-3.5 h-3.5 inline" /> Señales del perfil</h4>
                   <div class="space-y-2">
                     {perfil.checks.map((check) => (
                       <div class="flex items-start gap-2">
@@ -203,22 +202,22 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
   <Section class="bg-white">
     <div class="max-w-4xl mx-auto text-center">
       <h2 class="text-2xl font-bold text-[#1B4332] mb-3">¿Cómo funciona?</h2>
-      <p class="text-gray-500 text-sm mb-10 max-w-xl mx-auto">Tres pasos para comparar opciones, revisar información y decidir si quieres avanzar.</p>
+      <p class="text-gray-500 text-sm mb-10 max-w-xl mx-auto">Tres pasos para relacionar el uso que buscas con las señales publicadas para cada predio.</p>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="p-6 rounded-2xl bg-[#FAFAF7] border border-gray-100">
           <div class="w-10 h-10 rounded-full bg-[#52B788]/10 flex items-center justify-center mx-auto mb-4 text-lg">1️⃣</div>
           <h3 class="font-bold text-[#1B4332] text-sm mb-2">Identifica tu perfil</h3>
-          <p class="text-xs text-gray-500">Cada perfil ayuda a filtrar propiedades publicadas y preguntas que conviene resolver; no confirma aptitud ni disponibilidad.</p>
+          <p class="text-xs text-gray-500">Cada perfil orienta la lectura de las señales de la ficha y de su estado de soporte.</p>
         </div>
         <div class="p-6 rounded-2xl bg-[#FAFAF7] border border-gray-100">
           <div class="w-10 h-10 rounded-full bg-[#52B788]/10 flex items-center justify-center mx-auto mb-4 text-lg">2️⃣</div>
           <h3 class="font-bold text-[#1B4332] text-sm mb-2">Consulta opciones disponibles</h3>
-          <p class="text-xs text-gray-500">Escríbenos para consultar qué propiedades están publicadas y qué información falta en cada ficha.</p>
+          <p class="text-xs text-gray-500">La ficha muestra las propiedades publicadas, los soportes VAP y los datos que aún no están registrados.</p>
         </div>
         <div class="p-6 rounded-2xl bg-[#FAFAF7] border border-gray-100">
           <div class="w-10 h-10 rounded-full bg-[#52B788]/10 flex items-center justify-center mx-auto mb-4 text-lg">3️⃣</div>
-          <h3 class="font-bold text-[#1B4332] text-sm mb-2">Revisa antes de negociar</h3>
-          <p class="text-xs text-gray-500">Solicita documentos vigentes, confirma condiciones con asesoría profesional y acuerda por escrito los siguientes pasos.</p>
+          <h3 class="font-bold text-[#1B4332] text-sm mb-2">Conoce el alcance de la revisión</h3>
+          <p class="text-xs text-gray-500">VAP publica el eje revisado, los soportes consultados, la fecha y las observaciones registradas por Iwagé.</p>
         </div>
       </div>
     </div>
@@ -230,7 +229,7 @@ const PERFILES_EXTENDED = PERFILES_COMPRADOR.map((p) => {
         <p class="text-sm font-semibold">¿Aún estás conociendo la zona?</p>
         <p class="mt-1 text-sm text-white/60">Reserva una experiencia guiada; cada ficha indica precio, disponibilidad y condiciones.</p>
       </div>
-      <a href="/naturaleza/experiencias?origen=tierras" class="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#52B788] px-5 py-3 text-sm font-bold text-[#0F120E] hover:bg-[#52B788]/90">
+      <a href="https://naturaleza.iwage.co/naturaleza/experiencias?origen=tierras" class="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#52B788] px-5 py-3 text-sm font-bold text-[#0F120E] hover:bg-[#52B788]/90">
         Explorar el territorio <Icon name="arrow-right" class="w-4 h-4" />
       </a>
     </div>

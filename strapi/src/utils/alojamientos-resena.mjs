@@ -19,7 +19,10 @@ export function normalizarEntradaResena(input) {
   if (!RESERVA_CODIGO.test(codigoReserva)) return { error: 'No pudimos validar la reserva.' };
 
   const propiedadSlug = typeof input.propiedadSlug === 'string' ? input.propiedadSlug.trim() : '';
-  if (!PROPERTY_SLUG.test(propiedadSlug)) return { error: 'No pudimos validar el alojamiento.' };
+  const experienciaSlug = typeof input.experienciaSlug === 'string' ? input.experienciaSlug.trim() : '';
+  if (!propiedadSlug && !experienciaSlug) return { error: 'No pudimos validar el alojamiento.' };
+  if (propiedadSlug && !PROPERTY_SLUG.test(propiedadSlug)) return { error: 'No pudimos validar el alojamiento.' };
+  if (experienciaSlug && !PROPERTY_SLUG.test(experienciaSlug)) return { error: 'No pudimos validar la experiencia.' };
 
   const seleccion = Array.isArray(input.idealPara) ? input.idealPara : [];
   const idealPara = [...new Set(seleccion)];
@@ -35,5 +38,18 @@ export function normalizarEntradaResena(input) {
     return { error: 'Cuéntanos si la estadía cumplió tus expectativas.' };
   }
 
-  return { value: { codigoReserva, propiedadSlug, idealPara, cumplioExpectativa } };
+  const comentario = typeof input.comentario === 'string'
+    ? input.comentario.replace(/<[^>]*>/g, '').trim().slice(0, 800) || null
+    : null;
+
+  return {
+    value: {
+      codigoReserva,
+      ...(propiedadSlug ? { propiedadSlug } : {}),
+      ...(experienciaSlug ? { experienciaSlug } : {}),
+      idealPara,
+      cumplioExpectativa,
+      ...(comentario ? { comentario } : {}),
+    },
+  };
 }

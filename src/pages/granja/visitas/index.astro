@@ -8,6 +8,7 @@ import { getBrand } from '@/config/brands';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 import { TALLER, precioFormateado, tallerVigente } from '@/lib/taller-meliponicultura';
+import { urlMarca } from '@/lib/brand-domains';
 
 const brand = getBrand('granja')!;
 const waPhone = brand.whatsapp;
@@ -40,7 +41,7 @@ const jsonLd = {
   '@type': 'TouristAttraction',
   name: 'Visita guiada · Granja Autosustentable Iwagé',
   description: 'Recorrido guiado por la granja autosustentable Iwagé en el corredor Ambalá, Ibagué: gestión hídrica, solar off-grid, bio-refinería, agroecosistema, gemelo digital y meliponario.',
-  url: 'https://iwage.co/granja/visitas/',
+  url: urlMarca('granja', '/granja/visitas/'),
   address: { '@type': 'PostalAddress', addressLocality: 'Ibagué', addressRegion: 'Tolima', addressCountry: 'CO' },
   isAccessibleForFree: false,
 };
@@ -53,30 +54,16 @@ const jsonLd = {
 >
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Granja Autosustentable · Tolima"
-    />
-  ) : (
-    <header class="bg-surface pt-12 pb-8">
-      <div class="max-w-4xl mx-auto px-6 text-center">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Visitas</p>
-        <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-text-primary mb-4">
-          Conoce el sistema en persona
-        </h1>
-        <p class="text-lg text-text-secondary leading-relaxed max-w-2xl mx-auto">
-          Un recorrido guiado de ~2 horas por la granja autosustentable: verás cada subsistema funcionando, los datos en vivo del gemelo digital y probarás lo que produce el sistema.
-        </p>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={hero?.titulo || 'Conoce el sistema en persona'}
+    subtitulo={hero?.subtitulo || 'Un recorrido guiado de ~2 horas por la granja autosustentable: verás cada subsistema funcionando, los datos en vivo del gemelo digital y probarás lo que produce el sistema.'}
+    imagen={hero?.imagen || '/images/hero-granja.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    label="Visitas · Granja Autosustentable"
+  />
 
   <Section class="!pt-6">
     <div class="grid lg:grid-cols-[1fr_380px] gap-10 items-start">
@@ -152,7 +139,7 @@ const jsonLd = {
   <!-- Service ladder: what comes after the visit -->
   <Section bg="sunken" class="!py-12">
     <ScrollReveal>
-      <div class="max-w-3xl mx-auto">
+      <div class="max-w-7xl mx-auto">
         <p class="font-mono text-xs uppercase tracking-widest text-accent mb-6 text-center">Después de la visita</p>
         <p class="text-sm text-text-secondary text-center mb-8 max-w-xl mx-auto">
           La visita guiada es el primer paso. Si te interesa profundizar, estos son los siguientes niveles de servicio que se derivan del laboratorio vivo:

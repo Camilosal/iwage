@@ -1,5 +1,6 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
 import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
@@ -7,41 +8,35 @@ import Icon from '@/components/shared/Icon.astro';
 import { SEO, SITE } from '@/config/site';
 
 const pilares = [
-  { numero: 1, titulo: 'Diagnóstico de predio', desc: 'Evaluación de flora, cultivo objetivo y capacidad de carga antes de instalar.', icono: 'search-check' },
-  { numero: 2, titulo: 'Contrato de servicio', desc: 'Alcance, duración, número de colonias y compromisos por escrito.', icono: 'file-signature' },
-  { numero: 3, titulo: 'Colonias certificadas', desc: 'Solo colmenas sanas con reina activa y población verificada.', icono: 'badge-check' },
-  { numero: 4, titulo: 'Monitoreo en campo', desc: 'Visitas programadas con registro de actividad de pecoreo.', icono: 'clipboard-list' },
-  { numero: 5, titulo: 'Informe de resultados', desc: 'Métricas de cuajado y actividad entregadas al finalizar el ciclo.', icono: 'bar-chart-3' },
+  { numero: 1, titulo: 'Diagnóstico del predio', desc: 'Revisar flora, cultivo, prácticas de manejo y condiciones del sitio antes de proponer una instalación.', icono: 'search-check' },
+  { numero: 2, titulo: 'Alcance por escrito', desc: 'Acordar duración, número de colonias, visitas y responsabilidades antes de iniciar.', icono: 'file-signature' },
+  { numero: 3, titulo: 'Revisión de colonias', desc: 'Registrar el estado, la actividad de la reina y la población observada antes de considerar la instalación.', icono: 'badge-check' },
+  { numero: 4, titulo: 'Seguimiento en campo', desc: 'Las visitas y los registros de actividad se ajustan al calendario acordado en la propuesta.', icono: 'clipboard-list' },
+  { numero: 5, titulo: 'Informe del servicio', desc: 'Resume las variables, el método y el periodo pactados; no atribuye resultados que no se midieron.', icono: 'bar-chart-3' },
 ];
 
 const cultivos = [
-  { titulo: 'Aguacate Hass', desc: 'Aumento de cuajado con pecoreo dirigido en floración.', icono: 'leaf' },
-  { titulo: 'Café', desc: 'Polinización complementaria que mejora llenado de grano.', icono: 'coffee' },
-  { titulo: 'Mora y Cítricos', desc: 'Mayor tamaño y uniformidad de fruto con meliponas.', icono: 'citrus' },
+  { titulo: 'Aguacate Hass', desc: 'La consulta revisa la floración, el manejo del cultivo y las condiciones del predio.', icono: 'leaf' },
+  { titulo: 'Café', desc: 'La propuesta define qué variables conviene observar y con qué método.', icono: 'coffee' },
+  { titulo: 'Mora y cítricos', desc: 'La pertinencia del servicio y el seguimiento se acuerdan para cada predio.', icono: 'citrus' },
 ];
 ---
 
 <BrandLayout title={SEO.trazabilidadPolinizacion.title} description={SEO.trazabilidadPolinizacion.description}>
-  <!-- Hero -->
-  <section class="bg-dark-bg text-dark-text">
-    <div class="max-w-6xl mx-auto px-6 py-16 md:py-24 text-center">
-      <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Trazabilidad · Estándar 03</p>
-      <h1 class="text-4xl md:text-5xl font-bold tracking-tight leading-tight mb-6">
-        Polinización con<br />resultados medibles
-      </h1>
-      <p class="text-lg text-dark-text/60 leading-relaxed max-w-2xl mx-auto">
-        La polinización gestionada no es un acto de fe: es un protocolo con diagnóstico, contrato, monitoreo e informe de resultados.
-      </p>
-    </div>
-  </section>
+  <Hero
+    titulo={'Polinización con<br /><span class="text-[#52B788]">seguimiento acordado</span>'}
+    subtitulo="En el corredor Ambalá, Ibagué, el proceso empieza con un diagnóstico. Si el caso avanza, alcance, visitas, variables y método quedan definidos por escrito antes de iniciar."
+    imagen="/images/hero-meliponas.webp"
+    label="Trazabilidad · Protocolo interno 03"
+  />
 
   <!-- Pilares -->
   <Section>
     <ScrollReveal>
       <SectionHeader
         label="Protocolo"
-        title="5 pilares del servicio de polinización"
-        subtitle="Del diagnóstico al informe: cada paso queda documentado."
+        title="5 etapas del servicio de polinización"
+        subtitle="Cada visita y registro se define con el alcance acordado."
         align="center"
       />
     </ScrollReveal>
@@ -66,8 +61,8 @@ const cultivos = [
     <ScrollReveal>
       <SectionHeader
         label="Cultivos atendidos"
-        title="Donde nuestras colonias trabajan"
-        subtitle="Especies con respuesta comprobada a la polinización por meliponas en el corredor Ambalá."
+        title="Cultivos para evaluar"
+        subtitle="La consulta considera el cultivo, la floración, las prácticas de manejo y las condiciones de cada predio."
         align="center"
       />
     </ScrollReveal>
@@ -89,7 +84,7 @@ const cultivos = [
   <!-- CTA diagnóstico -->
   <Section>
     <ScrollReveal>
-      <div class="max-w-3xl mx-auto text-center">
+      <div class="max-w-7xl mx-auto text-center">
         <div class="w-14 h-14 rounded-2xl bg-brand-muted flex items-center justify-center text-brand mx-auto mb-5">
           <Icon name="search-check" class="w-7 h-7" />
         </div>
@@ -109,8 +104,8 @@ const cultivos = [
   <Section bg="dark" class="!py-14">
     <ScrollReveal>
       <div class="text-center max-w-2xl mx-auto">
-        <h2 class="text-3xl font-bold text-dark-text mb-4">¿Tienes un cultivo que polinizar?</h2>
-        <p class="text-dark-text/60 mb-8">Cuéntanos qué produces y te decimos si nuestras colonias pueden ayudarte.</p>
+        <h2 class="text-3xl font-bold text-dark-text mb-4">¿Quieres evaluar la polinización de un cultivo?</h2>
+        <p class="text-dark-text/60 mb-8">Cuéntanos qué produces y revisamos contigo si el caso puede avanzar a una propuesta.</p>
         <div class="flex flex-col sm:flex-row gap-4 justify-center">
           <a href="/meliponas/polinizacion" class="inline-flex items-center justify-center gap-2 bg-accent text-white rounded-full px-8 py-4 font-medium hover:bg-accent-light transition-all">
             <Icon name="leaf" class="w-5 h-5" />

@@ -1,5 +1,6 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
+import { estadoStockVenta } from '@/lib/stock-venta.mjs';
 
 interface Props {
   name: string;
@@ -14,6 +15,7 @@ interface Props {
   precioComparativo?: number | null;
   envioGratis?: boolean;
   stockDisponible?: boolean;
+  stockCantidad?: number | null;
   recursoSlug?: string;
   tipo?: string;
   tipoDisponibilidad?: string;
@@ -22,6 +24,7 @@ interface Props {
   brand?: string;
   /** Etiqueta de categoría para el badge de la card (p.ej. "Miel", "Cajas"). */
   categoriaLabel?: string;
+  categoria?: string;
   /** Número de variaciones de la familia. Con >1 la card muestra badge y CTA "Elegir". */
   variaciones?: number;
   /** Eje de variación (p.ej. "Presentación", "Tamaño") para el texto del badge. */
@@ -31,12 +34,14 @@ interface Props {
   /** Ruta base de la tienda para el enlace de la card (default: /meliponas/tienda). */
   basePath?: string;
 }
-const { name, description, price, presentation, image, imageAlt, destacado = false, slug, precioComparativo, envioGratis = false, stockDisponible = true, recursoSlug, tipo = 'producto', tipoDisponibilidad = 'inmediato', requierePago = true, origen = 'iwage_meliponas', brand = 'meliponas', categoriaLabel, variaciones = 1, ejeVariacion = null, precioDesde = false, basePath = '/meliponas/tienda' } = Astro.props;
+const { name, description, price, presentation, image, imageAlt, destacado = false, slug, precioComparativo, envioGratis = false, stockDisponible = true, stockCantidad = null, recursoSlug, tipo = 'producto', tipoDisponibilidad = 'inmediato', requierePago = true, origen = 'iwage_meliponas', brand = 'meliponas', categoriaLabel, categoria, variaciones = 1, ejeVariacion = null, precioDesde = false, basePath = '/meliponas/tienda' } = Astro.props;
 const fmt = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 const formattedPrice = fmt.format(price);
 const descuento = precioComparativo ? Math.round((1 - price / precioComparativo) * 100) : null;
 const tieneVariaciones = variaciones > 1;
-const href = slug ? `${basePath}/${slug}` : undefined;
+const esExperienciaReservable = brand === 'granja' && categoria === 'experiencia';
+const estadoStock = tieneVariaciones ? null : estadoStockVenta({ marca: brand, stock_disponible: stockDisponible, stock_cantidad: stockCantidad });
+const href = esExperienciaReservable ? '/granja/visitas#booking-widget' : slug ? `${basePath}/${slug}` : undefined;
 
 /** Plural en minúsculas del eje de variación: Presentación → presentaciones, Tamaño → tamaños. */
 function pluralEje(eje: string | null): string {
@@ -48,9 +53,9 @@ function pluralEje(eje: string | null): string {
 const variacionesLabel = `${variaciones} ${pluralEje(ejeVariacion)}`;
 ---
 
-<div class="group h-full flex flex-col bg-surface-raised rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300">
-  <a href={href} class="block">
-    <div class="aspect-square overflow-hidden bg-surface-sunken relative">
+<div class="group h-full flex flex-row sm:flex-col bg-surface-raised rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300">
+  <a href={href} class="block w-[34%] min-w-28 shrink-0 self-stretch sm:w-auto sm:min-w-0">
+    <div class="relative h-full min-h-44 overflow-hidden bg-surface-sunken sm:aspect-[16/10] sm:h-auto sm:min-h-0">
       {image ? (
         <img
           src={image}
@@ -63,66 +68,83 @@ const variacionesLabel = `${variaciones} ${pluralEje(ejeVariacion)}`;
                     <Icon name="package" class="w-12 h-12" />
         </div>
       )}
-      <div class="absolute top-3 left-3 flex flex-col items-start gap-1.5">
+      <div class="absolute top-2 left-2 flex max-w-[calc(100%-1rem)] flex-col items-start gap-1 sm:top-3 sm:left-3 sm:gap-1.5">
         {destacado && (
-          <span class="bg-accent text-white text-xs font-medium rounded-full px-3 py-1">
+          <span class="bg-accent text-white text-[10px] sm:text-xs font-medium rounded-full px-2 sm:px-3 py-1">
             Destacado
           </span>
         )}
         {categoriaLabel && (
-          <span class="bg-surface-raised/90 backdrop-blur-sm text-text-secondary text-xs font-medium rounded-full px-3 py-1 border border-border">
+          <span class="max-w-full truncate bg-surface-raised/90 backdrop-blur-sm text-text-secondary text-[10px] sm:text-xs font-medium rounded-full px-2 sm:px-3 py-1 border border-border">
             {categoriaLabel}
           </span>
         )}
       </div>
       {descuento && (
-        <span class="absolute top-3 right-3 bg-red-500 text-white text-xs font-bold rounded-full px-2 py-1">
+        <span class="absolute top-2 right-2 bg-red-500 text-white text-[10px] sm:text-xs font-bold rounded-full px-2 py-1 sm:top-3 sm:right-3">
           -{descuento}%
         </span>
       )}
       {tieneVariaciones && (
-        <span class="absolute bottom-3 left-3 bg-brand/90 backdrop-blur-sm text-white text-xs font-medium rounded-full px-3 py-1">
+        <span class="absolute bottom-2 left-2 bg-brand/90 backdrop-blur-sm text-white text-[10px] sm:text-xs font-medium rounded-full px-2 sm:px-3 py-1 sm:bottom-3 sm:left-3">
           {variacionesLabel}
         </span>
       )}
-      {!stockDisponible && (
+      {!tieneVariaciones && estadoStock !== 'disponible' && (
         <div class="absolute inset-0 bg-black/50 flex items-center justify-center">
-          <span class="bg-white/90 text-gray-800 text-sm font-medium rounded-full px-4 py-1.5">Agotado</span>
+          <span class="bg-white/90 text-gray-800 text-sm font-medium rounded-full px-4 py-1.5">
+            {estadoStock === 'agotado' ? 'Agotado' : 'Consulta disponibilidad'}
+          </span>
         </div>
       )}
     </div>
   </a>
-  <div class="p-5 flex flex-1 flex-col">
+  <div class="min-w-0 p-3 flex flex-1 flex-col sm:p-4">
     <a href={href} class="block">
-      <h3 class="text-base font-semibold text-text-primary leading-snug line-clamp-2 min-h-[2.75rem] mb-1 group-hover:text-brand transition-colors">{name}</h3>
+      <h3 class="text-sm sm:text-base font-semibold text-text-primary leading-snug line-clamp-2 mb-1 group-hover:text-brand transition-colors">{name}</h3>
     </a>
-    <!-- no `truncate`: hay presentaciones de 68 caracteres y la línea mide ~37 -->
-    <p class="text-xs text-text-muted mb-2 min-h-[1rem] line-clamp-2">{presentation ?? '\u00A0'}</p>
-    <!-- Sin line-clamp: la descripción de la card es `descripcion_corta` (una línea pensada),
-         y recortarla con "…" hacía parecer que la ficha no tenía contenido. `min-h` mantiene el
-         bloque de precio y CTA alineado cuando la descripción ocupa una sola línea. -->
-    <p class="text-sm text-text-secondary leading-relaxed min-h-[2.875rem] mb-2">{description}</p>
-    <p class:list={["text-xs mb-3 flex items-center gap-1", envioGratis ? "text-green-600 dark:text-green-400" : "invisible"]}>
-      <Icon name="truck" class="w-3.5 h-3.5" /> Envío gratis
-    </p>
+    <p class="text-[11px] sm:text-xs text-text-muted mb-1 sm:mb-2 line-clamp-1">{presentation ?? ''}</p>
+    {(brand === 'granja' || brand === 'meliponas') && (
+      <p class="text-[10px] sm:text-xs text-brand mb-1 sm:mb-2">{esExperienciaReservable ? 'Reserva sujeta a cupo por franja' : 'Disponible bajo pedido'}</p>
+    )}
+    <p class="text-xs sm:text-sm text-text-secondary leading-relaxed line-clamp-2 mb-2">{description}</p>
+    {envioGratis && (
+      <p class="text-[10px] sm:text-xs mb-2 flex items-center gap-1 text-green-600 dark:text-green-400">
+        <Icon name="truck" class="w-3.5 h-3.5" /> Envío gratis
+      </p>
+    )}
     <div class="mt-auto">
-      <div class="flex items-baseline gap-2 flex-wrap min-h-[1.75rem] mb-3">
-        <span class="text-lg font-bold text-brand whitespace-nowrap">{precioDesde ? `Desde ${formattedPrice}` : formattedPrice}</span>
+      <div class="flex items-baseline gap-1 sm:gap-2 flex-wrap mb-2 sm:mb-3">
+        <span class="text-base sm:text-lg font-bold text-brand">{precioDesde ? `Desde ${formattedPrice}` : formattedPrice}</span>
         {precioComparativo && (
           <span class="text-sm text-text-muted line-through whitespace-nowrap">{fmt.format(precioComparativo)}</span>
         )}
       </div>
-      {tieneVariaciones ? (
+      {esExperienciaReservable ? (
+        <a
+          href="/granja/visitas#booking-widget"
+          class="block w-full text-center bg-brand text-white text-xs sm:text-sm font-medium rounded-full px-2 sm:px-4 py-2 hover:bg-brand-light hover:scale-[1.02] transition-all"
+        >
+          Elegir horario
+        </a>
+      ) : tieneVariaciones ? (
         <a
           href={href}
-          class="block w-full text-center bg-brand text-white text-sm font-medium rounded-full px-4 py-2 hover:bg-brand-light hover:scale-[1.02] transition-all"
+          class="block w-full text-center bg-brand text-white text-xs sm:text-sm font-medium rounded-full px-2 sm:px-4 py-2 hover:bg-brand-light hover:scale-[1.02] transition-all"
         >
           Elegir
+        </a>
+      ) : estadoStock === 'por_confirmar' ? (
+        <a
+          href={href}
+          class="block w-full text-center bg-brand text-white text-xs sm:text-sm font-medium rounded-full px-2 sm:px-4 py-2 hover:bg-brand-light hover:scale-[1.02] transition-all"
+        >
+          Consultar disponibilidad
         </a>
       ) : (
         <button
           type="button"
-          class="add-to-cart block w-full text-center bg-brand text-white text-sm font-medium rounded-full px-4 py-2 hover:bg-brand-light hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          class="add-to-cart block w-full text-center bg-brand text-white text-xs sm:text-sm font-medium rounded-full px-2 sm:px-4 py-2 hover:bg-brand-light hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           data-name={name}
           data-price={price}
           data-slug={slug}
@@ -132,9 +154,9 @@ const variacionesLabel = `${variaciones} ${pluralEje(ejeVariacion)}`;
           data-requiere-pago={String(requierePago)}
           data-origen={origen}
           data-brand={brand}
-          disabled={!stockDisponible}
+          disabled={estadoStock === 'agotado'}
         >
-          Agregar
+          {estadoStock === 'agotado' ? 'Agotado' : esExperienciaReservable ? 'Reservar' : (brand === 'granja' || brand === 'meliponas') ? 'Agregar pedido' : 'Agregar'}
         </button>
       )}
     </div>

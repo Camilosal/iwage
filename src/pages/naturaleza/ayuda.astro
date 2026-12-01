@@ -3,18 +3,126 @@ export const prerender = true;
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import AyudaCuentaYPagos from '@/components/shared/AyudaCuentaYPagos.astro';
+import AyudaGuiasTransversales from '@/components/shared/AyudaGuiasTransversales.astro';
 import AyudaGuiaShell, { type AyudaNavGroup } from '@/components/shared/AyudaGuiaShell.astro';
 import AyudaPoliticasMarca from '@/components/shared/AyudaPoliticasMarca.astro';
+import {
+  GUIAS_TRANSVERSALES_ACCESOS,
+  guiasTransversalesNavGroup,
+} from '@/data/guias-transversales';
+import { NIVELES_ESCALAFON } from '@/lib/naturaleza';
+import {
+  CRITERIOS_ESCALAFON_DOC,
+  ESTANDARES_CAMPO_DOC,
+  FASES_BANCO_PROYECTOS_DOC,
+  GUIA_EMERGENCIAS_CODISENO_DOC,
+  GUIA_FOTOS_DOC,
+  GUIA_HOSPITALIDAD_CAMPO_DOC,
+  GUIA_LIQUIDACIONES_ANFITRION_DOC,
+  GUIA_PROGRAMAS_GRUPOS_DOC,
+  GUIA_RESENAS_DOC,
+  GUIA_SEGURIDAD_VIAJERO_IMPACTO_DOC,
+  GUIA_TARIFAS_AGENDA_DOC,
+  GUIA_VIAJERO_ACCESO_FAMILIAS_DOC,
+  NIVELES_DIFICULTAD_DOC,
+  PASOS_ALTA_ANFITRION_DOC,
+  TABLA_UMBRALES_ESCALAFON_DOC,
+} from '@/data/naturaleza-recursos';
 
-const CATEGORIES = [{"id": "todos", "label": "Todos", "icon": "clipboard-list"}, {"id": "reservas", "label": "Reservas", "icon": "calendar"}, {"id": "experiencias", "label": "Experiencias", "icon": "leaf"}, {"id": "anfitriones", "label": "Anfitriones", "icon": "sprout"}, {"id": "escalafon", "label": "Escalafón", "icon": "trending-up"}];
+const PORTAL_RECURSOS_URL = `${import.meta.env.PUBLIC_RESERVAS_API || 'https://reservas.iwage.co'}/mi-cuenta/recursos`;
+const nivelesEscalafon = Object.entries(NIVELES_ESCALAFON).map(([nivel, datos]) => ({
+  nivel: Number(nivel),
+  ...datos,
+}));
 
-const FAQS = [{"pregunta": "¿Cómo reservo una experiencia?", "respuesta": "Explora el catálogo en /naturaleza/experiencias, elige tu experiencia, selecciona fecha y número de personas, y completa la reserva. Recibirás confirmación por email y WhatsApp.", "categoria": "reservas"}, {"pregunta": "¿Puedo cancelar mi reserva?", "respuesta": "Sí. Cancelación gratuita hasta 48 horas antes. Entre 48-24 horas se cobra el 50%. Menos de 24 horas no hay reembolso. Las condiciones pueden variar por experiencia.", "categoria": "reservas"}, {"pregunta": "¿Qué incluye el precio de una experiencia?", "respuesta": "Cada experiencia detalla qué incluye: guía certificado, seguro de asistencia, transporte desde punto de encuentro, hidratación y en algunos casos alimentación. Los detalles están en los bloques «Incluye» y «No incluye» de la página de cada experiencia, junto al nivel de dificultad y la forma de llegar.", "categoria": "reservas"}, {"pregunta": "¿Hay experiencias para niños?", "respuesta": "Sí. Varias experiencias son aptas para familias. Cada una indica la edad mínima recomendada y nivel de dificultad. Filtra por 'Familiar' en el catálogo.", "categoria": "experiencias"}, {"pregunta": "¿Qué nivel de condición física necesito?", "respuesta": "Cada experiencia indica su dificultad: Suave (apta para todos), Moderada (caminatas de 2-4h) y Exigente (terreno montañoso, 4h+). Recomendamos leer la descripción completa antes de reservar.", "categoria": "experiencias"}, {"pregunta": "¿Qué es turismo regenerativo?", "respuesta": "A diferencia del turismo sostenible (no dañar), el regenerativo busca dejar el territorio mejor de lo que lo encontramos. Parte de cada reserva financia restauración ecológica y proyectos comunitarios.", "categoria": "experiencias"}, {"pregunta": "¿Cómo me convierto en anfitrión Iwagé?", "respuesta": "Aplica desde /naturaleza/anfitriones o por WhatsApp. Evaluamos tu territorio, capacidad y motivación. Si cumples los requisitos, te capacitamos en primeros auxilios, interpretación ambiental y hospitalidad.", "categoria": "anfitriones"}, {"pregunta": "¿Cuánto gana un anfitrión?", "respuesta": "Como guía: 65-70% del valor del tour. Como anfitrión con alojamiento: 70-75% de la tarifa nocturna. La estructura es completamente transparente y se detalla en el acuerdo de alianza.", "categoria": "anfitriones"}, {"pregunta": "¿Qué requisitos necesito para ser anfitrión?", "respuesta": "Ser mayor de edad, conocer el territorio que propones, disponer de tiempo para formaciones (2 días), y pasar la evaluación de capacidad. No necesitas título profesional, solo pasión por tu territorio.", "categoria": "anfitriones"}, {"pregunta": "¿Qué es el Escalafón de Anfitriones?", "respuesta": "Es nuestro sistema de 5 niveles: Semilla → Brote → Raíz → Guardián → Sabio Ancestral. Cada nivel se alcanza con experiencia, reseñas positivas y formación. Niveles superiores desbloquean mayor visibilidad y mejores comisiones.", "categoria": "escalafon"}, {"pregunta": "¿Cómo subo de nivel en el escalafón?", "respuesta": "Completando experiencias exitosas, obteniendo reseñas de 4+ estrellas, participando en formaciones y demostrando compromiso con la regeneración del territorio.", "categoria": "escalafon"}];
+const CATEGORIES = [
+  { id: 'todos', label: 'Todos', icon: 'clipboard-list' },
+  { id: 'reservas', label: 'Reservas', icon: 'calendar' },
+  { id: 'experiencias', label: 'Experiencias', icon: 'leaf' },
+  { id: 'anfitriones', label: 'Anfitriones', icon: 'sprout' },
+  { id: 'escalafon', label: 'Escalafón', icon: 'trending-up' },
+  { id: 'proyectos', label: 'Regeneración', icon: 'mountain' },
+];
 
-// FAQPage schema for rich snippets
+const FAQS = [
+  {
+    pregunta: '¿Cómo consulto o reservo una experiencia?',
+    respuesta: 'Filtra en el catálogo por tipo, zona, fecha deseada y número de personas. En la ficha elige tu anfitrión favorito (cada uno con su tarifa y enfoque), selecciona un horario disponible y pulsa «Agregar a mi viaje» o reserva directo.',
+    categoria: 'reservas',
+    rol: 'huesped',
+  },
+  {
+    pregunta: '¿Qué condiciones aplican si cancelo o cambia el clima?',
+    respuesta: 'Antes de pagar, revisa las condiciones visibles de cancelación y cambios en tu reserva. Ante clima adverso o reprogramación del anfitrión, coordinamos nueva fecha sin costo o devolución según las condiciones contratadas y derechos del consumidor.',
+    categoria: 'reservas',
+    rol: 'huesped',
+  },
+  {
+    pregunta: '¿Qué incluye el precio de una experiencia?',
+    respuesta: 'Los componentes incluidos (guianza, alimentación, transporte o equipo) figuran explícitamente en la sección «Qué incluye» de cada ficha. No des por incluidos servicios adicionales que no aparezcan listados.',
+    categoria: 'reservas',
+    rol: 'huesped',
+  },
+  {
+    pregunta: '¿Cómo uso los 7 niveles de dificultad para elegir ruta?',
+    respuesta: 'Cada ruta declara un nivel entre 1 (Rarezas del Viento, paseo plano) y 7 (Caminante del Cielo, alta montaña técnica). Revisa esfuerzo, duración, terreno y edad mínima en la guía de clasificación dentro de este centro antes de reservar.',
+    categoria: 'experiencias',
+    rol: 'huesped',
+  },
+  {
+    pregunta: '¿Cómo me postulo como anfitrión o presento mi finca?',
+    respuesta: 'Completa el formulario en /naturaleza/se-anfitrion eligiendo tu camino (guía local o propietario de espacio). Recibes un folio de seguimiento para coordinar la entrevista o visita técnica inicial sin costo.',
+    categoria: 'anfitriones',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Cómo ingreso a Mi Cuenta y doy de alta una experiencia?',
+    respuesta: 'Cuando tu cuenta quede habilitada como aliado, entra en reservas.iwage.co/mi-cuenta/recursos con tu correo, pulsa «+ Nueva experiencia / recurso» y completa los 4 pasos (identidad, itinerario, protocolo de seguridad + galería y tarifa) antes de enviar a revisión.',
+    categoria: 'anfitriones',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Por qué mi nueva experiencia pasa por revisión antes de publicarse?',
+    respuesta: 'Todo recurso nuevo es revisado por un validador distinto al creador para confirmar protocolo de seguridad, fotos reales del lugar y claridad en tarifa e inclusiones. Si falta un dato, verás las notas exactas en el estado «ajustes solicitados».',
+    categoria: 'anfitriones',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Qué pago recibe un anfitrión?',
+    respuesta: 'Como referencia operativa, el guía recibe 65%–70% del valor de la experiencia y el anfitrión con alojamiento 70%–75% de la tarifa nocturna. Las cifras definitivas, deducciones y calendario de liquidación quedan en el acuerdo escrito de cada experiencia.',
+    categoria: 'anfitriones',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Qué es el Escalafón de Anfitriones y cómo se avanza?',
+    respuesta: 'Tiene cinco niveles: Semilla, Brote, Raíz, Guardián y Sabio Ancestral. Evalúa años en la red, experiencias publicadas, reseñas verificadas, calificación sostenida y certificaciones. Iwagé revisa el expediente antes de actualizar el nivel.',
+    categoria: 'escalafon',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Cómo funcionan las reseñas y cuándo no se publica una crítica negativa?',
+    respuesta: 'Las reseñas se recogen tras verificar la asistencia y nadie puede alterarlas arbitrariamente. Solo se descartan cuando la persona no asistió, afirma hechos desmentidos por el registro, incurre en ataque/exposición de datos privados o exige beneficios bajo amenaza.',
+    categoria: 'anfitriones',
+    rol: 'propietario',
+  },
+  {
+    pregunta: '¿Cómo funciona el Banco de Proyectos de Regeneración del Territorio?',
+    respuesta: 'Reúne iniciativas locales documentadas en el territorio. Antes de anunciar aportes en reservas, se aprueban el procedimiento, responsable, periodo de liquidación y soporte; luego, anfitriones desde nivel Raíz participan en la priorización y seguimiento con evidencia en /naturaleza/impacto.',
+    categoria: 'proyectos',
+    rol: 'todos',
+  },
+  {
+    pregunta: '¿Quién puede postular un proyecto al Banco de Regeneración?',
+    respuesta: 'Anfitriones activos, propietarios vinculados y organizaciones locales del corredor pueden presentar propuestas con ubicación, área, responsable, línea base y plan de seguimiento desde /naturaleza/contacto.',
+    categoria: 'proyectos',
+    rol: 'propietario',
+  },
+];
+
 const faqJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: FAQS.map(f => ({
+  mainEntity: FAQS.map((f) => ({
     '@type': 'Question',
     name: f.pregunta,
     acceptedAnswer: { '@type': 'Answer', text: f.respuesta },
@@ -23,31 +131,53 @@ const faqJsonLd = {
 
 const SIDEBAR_GROUPS: AyudaNavGroup[] = [
   {
-    title: 'Guía operativa',
+    title: 'Para Viajeros',
+    rol: 'huesped',
     items: [
-      { id: 'guia-operativa', label: 'Explorar, reservas, carrito y Mi Cuenta', icon: 'shopping-cart' },
+      { id: 'guia-operativa', label: 'Explorar, reservar, pagos y Mi Cuenta', icon: 'shopping-cart', rol: 'huesped' },
+      { id: 'clasificaciones-dificultad', label: 'Clasificación de dificultad (7 niveles)', icon: 'mountain', rol: 'huesped' },
+      { id: 'preparacion-acceso-familias', label: 'Acceso a Ambalá, equipaje y familias', icon: 'map-pin', rol: 'huesped' },
+      { id: 'programas-grupos-privados', label: 'Programas multi-día y grupos privados', icon: 'users', rol: 'huesped' },
+      { id: 'seguridad-viajero-regeneracion', label: 'Seguridad, clima, reseñas e impacto', icon: 'shield', rol: 'huesped' },
     ],
   },
   {
-    title: 'Políticas y Marco Legal',
+    title: 'Para Anfitriones y Territorio',
+    rol: 'propietario',
     items: [
-      { id: 'politica-cancelaciones', label: 'Cancelaciones y devoluciones', icon: 'refresh-cw' },
-      { id: 'politica-terminos', label: 'Términos de uso de la marca', icon: 'file-text' },
-      { id: 'politica-datos', label: 'Tratamiento de datos (Ley 1581)', icon: 'lock' },
-      { id: 'politica-cookies', label: 'Cookies y sesión del portal', icon: 'sliders' },
+      { id: 'registro-alta-anfitrion', label: 'Registro, ingreso y alta de experiencias', icon: 'clipboard', rol: 'propietario' },
+      { id: 'escalafon-anfitriones', label: 'Escalafón de anfitriones (5 niveles)', icon: 'award', rol: 'propietario' },
+      { id: 'tarifas-agenda-60d', label: 'Tarifas, mínimos y Agenda 60d', icon: 'calendar', rol: 'propietario' },
+      { id: 'liquidaciones-soportes', label: 'Liquidaciones, RUT y pagos', icon: 'receipt', rol: 'propietario' },
+      { id: 'banco-proyectos-regeneracion', label: 'Banco de proyectos de regeneración', icon: 'sprout', rol: 'propietario' },
+      { id: 'fotos-profesionales', label: 'Fotografía profesional y galería', icon: 'camera', rol: 'propietario' },
+      { id: 'calificaciones-resenas', label: 'Calificaciones, 5 estrellas y reseñas', icon: 'star', rol: 'propietario' },
+      { id: 'calidad-seguridad-hospitalidad', label: 'Seguridad en campo, clima y hospitalidad', icon: 'shield-check', rol: 'propietario' },
+      { id: 'emergencias-codiseno-programas', label: 'Emergencias y co-diseño de programas', icon: 'compass', rol: 'propietario' },
+    ],
+  },
+  guiasTransversalesNavGroup(true),
+  {
+    title: 'Políticas y Marco Legal',
+    rol: 'ambos',
+    items: [
+      { id: 'politica-cancelaciones', label: 'Cancelaciones y devoluciones', icon: 'refresh-cw', rol: 'ambos' },
+      { id: 'politica-terminos', label: 'Términos de uso de la marca', icon: 'file-text', rol: 'ambos' },
+      { id: 'politica-datos', label: 'Tratamiento de datos (Ley 1581)', icon: 'lock', rol: 'ambos' },
+      { id: 'politica-cookies', label: 'Cookies y sesión del portal', icon: 'sliders', rol: 'ambos' },
     ],
   },
   {
     title: 'Preguntas Frecuentes',
+    rol: 'ambos',
     items: [
-      { id: 'faqs', label: 'Preguntas frecuentes (FAQ)', icon: 'help-circle' },
+      { id: 'faqs', label: 'Preguntas frecuentes (FAQ)', icon: 'help-circle', rol: 'ambos' },
     ],
   },
 ];
-
 ---
 
-<BrandLayout brand="naturaleza" title="Centro de Ayuda y Recursos · Iwagé Naturaleza" description="Experiencias, reservas, anfitriones, escalafón, políticas de seguridad en campo y preguntas frecuentes en un solo lugar.">
+<BrandLayout brand="naturaleza" title="Centro de Ayuda y Recursos · Iwagé Naturaleza" description="Guías completas de Iwagé Naturaleza en un solo lugar: reservas, dificultad en 7 niveles, alta de anfitriones, escalafón con umbrales, banco de regeneración, fotografía, reseñas, hospitalidad y políticas.">
   <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
 
   <AyudaGuiaShell
@@ -55,86 +185,974 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
     brandName="Iwagé Naturaleza"
     eyebrow="Guía y Centro de Ayuda"
     title="Centro de Ayuda y Recursos"
-    subtitle="Experiencias, reservas, anfitriones, escalafón, políticas de seguridad en campo y preguntas frecuentes en un solo lugar."
-    searchPlaceholder="Buscar sobre experiencias, clima, anfitriones, escalafón o pagos..."
+    subtitle="Todas las guías para viajeros, anfitriones y proyectos territoriales centralizadas aquí, sin saltos innecesarios ni páginas duplicadas."
+    searchPlaceholder="Buscar sobre reservas, dificultad, registro, escalafón, fotos, reseñas o pagos..."
     groups={SIDEBAR_GROUPS}
-    showRoleFilter={false}
+    showRoleFilter={true}
+    roleLabels={{ todos: 'Ver todo', huesped: 'Soy Viajero', propietario: 'Soy Anfitrión' }}
     contactoHref="/naturaleza/contacto"
   >
-    <section id="inicio" data-ayuda-article class="space-y-8">
+    <section id="inicio" data-ayuda-article data-ayuda-rol="ambos" class="space-y-8">
       <div>
-        <h2 class="text-2xl font-bold text-text-primary">Todo en un solo centro de ayuda</h2>
+        <h2 class="text-2xl font-bold text-text-primary">Guías operativas y recursos de Iwagé Naturaleza</h2>
         <p class="text-sm text-text-secondary mt-1">
-          Consulta aquí cómo usar la plataforma, las políticas legales específicas de Iwagé Naturaleza y las preguntas frecuentes.
+          Filtra por perfil arriba o abre cualquier guía para consultar el detalle completo directamente en esta página.
         </p>
       </div>
 
-      <div class="grid sm:grid-cols-2 gap-3.5">
-        <button type="button" data-topic-link="guia-operativa" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
-          <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
-            <Icon name="shopping-cart" class="w-4 h-4 text-brand" /> Guía operativa y Mi Cuenta
+      <details open data-ayuda-accordion class="ayuda-role-card group rounded-2xl border border-border bg-surface-raised overflow-hidden" data-ayuda-rol="huesped">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 hover:bg-brand-muted/20 transition-colors">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-brand">Guías para viajeros</p>
+            <p class="text-xs text-text-secondary mt-0.5">Reservas, 7 niveles de dificultad, acceso a Ambalá, grupos y seguridad</p>
           </div>
-          <p class="text-xs text-text-secondary leading-relaxed">Cómo explorar, reservar o comprar en el carrito unificado, pagar con Bold y gestionar tu cuenta.</p>
-        </button>
-        <button type="button" data-topic-link="politica-cancelaciones" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
-          <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
-            <Icon name="scale" class="w-4 h-4 text-brand" /> Políticas y marco legal
-          </div>
-          <p class="text-xs text-text-secondary leading-relaxed">Cancelaciones, devoluciones o garantías, términos y tratamiento de datos propios de Iwagé Naturaleza.</p>
-        </button>
-        <button type="button" data-topic-link="faqs" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
-          <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
-            <Icon name="help-circle" class="w-4 h-4 text-brand" /> Preguntas frecuentes ({FAQS.length})
-          </div>
-          <p class="text-xs text-text-secondary leading-relaxed">Respuestas rápidas por tema y buscador instantáneo.</p>
-        </button>
-        <a href="/naturaleza/contacto" class="rounded-2xl bg-surface-sunken border border-border p-5 hover:border-brand transition-all block">
-          <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
-            <Icon name="mail" class="w-4 h-4 text-brand" /> Soporte directo
-          </div>
-          <p class="text-xs text-text-secondary leading-relaxed">¿Necesitas ayuda puntual? Escribe al equipo de Iwagé Naturaleza.</p>
-        </a>
-      </div>
+          <span class="inline-flex items-center gap-2 shrink-0">
+            <span class="rounded-full bg-surface-sunken border border-border px-2.5 py-0.5 text-[11px] font-mono text-text-muted">5 guías</span>
+            <Icon name="chevron-down" class="w-4 h-4 text-text-muted transition-transform duration-200 group-open:rotate-180" />
+          </span>
+        </summary>
+        <div class="border-t border-border p-4 grid sm:grid-cols-2 gap-3.5">
+          <button type="button" data-topic-link="guia-operativa" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="shopping-cart" class="w-4 h-4 text-brand" /> Explorar, reservar y Mi Cuenta
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Filtro por fecha y personas, elección de anfitrión, condiciones de pago y seguimiento de reservas.</p>
+          </button>
 
-      <div class="space-y-3">
-        <p class="text-xs font-bold uppercase tracking-widest text-text-muted">Recursos clave de Iwagé Naturaleza</p>
-        <div class="grid sm:grid-cols-2 gap-3.5">
-          <a href="/naturaleza/escalafon" class="rounded-2xl bg-surface-raised border border-border p-4 hover:border-brand transition-all flex items-start gap-3">
-            <div class="w-9 h-9 rounded-lg bg-surface-sunken flex items-center justify-center text-brand shrink-0">
-              <Icon name="award" class="w-4 h-4" />
+          <button type="button" data-topic-link="clasificaciones-dificultad" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="mountain" class="w-4 h-4 text-brand" /> Clasificación de dificultad (7 niveles)
             </div>
-            <div>
-              <p class="text-sm font-bold text-text-primary">Escalafón de Anfitriones</p>
-              <p class="text-xs text-text-secondary mt-0.5 leading-relaxed">Niveles Semilla a Sabio Ancestral, criterios e ingresos.</p>
+            <p class="text-xs text-text-secondary leading-relaxed">Esfuerzo, duración, terreno, edad mínima, requisitos físicos y qué llevar de nivel 1 a nivel 7.</p>
+          </button>
+
+          <button type="button" data-topic-link="preparacion-acceso-familias" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="map-pin" class="w-4 h-4 text-brand" /> Acceso a Ambalá, equipaje y familias
             </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Vías rurales, conectividad, qué empacar, niños, adultos mayores y reglas para mascotas.</p>
+          </button>
+
+          <button type="button" data-topic-link="programas-grupos-privados" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="users" class="w-4 h-4 text-brand" /> Programas multi-día y grupos privados
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Paquetes territoriales, cruces con Hospeda/Granja y reservas para colegios o empresas.</p>
+          </button>
+
+          <button type="button" data-topic-link="seguridad-viajero-regeneracion" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all sm:col-span-2">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="shield" class="w-4 h-4 text-brand" /> Seguridad en sendero, clima, reseñas e impacto
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Asistencia médica, reprogramación por lluvia, código del viajero y trazabilidad de regeneración en Impacto.</p>
+          </button>
+        </div>
+      </details>
+
+      <details data-ayuda-accordion class="ayuda-role-card group rounded-2xl border border-border bg-surface-raised overflow-hidden" data-ayuda-rol="propietario">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 hover:bg-brand-muted/20 transition-colors">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-accent">Guías para anfitriones y territorio</p>
+            <p class="text-xs text-text-secondary mt-0.5">Alta en 4 pasos, escalafón, Agenda 60d, liquidaciones, fotos, reseñas y regeneración</p>
+          </div>
+          <span class="inline-flex items-center gap-2 shrink-0">
+            <span class="rounded-full bg-surface-sunken border border-border px-2.5 py-0.5 text-[11px] font-mono text-text-muted">9 guías</span>
+            <Icon name="chevron-down" class="w-4 h-4 text-text-muted transition-transform duration-200 group-open:rotate-180" />
+          </span>
+        </summary>
+        <div class="border-t border-border p-4 grid sm:grid-cols-2 gap-3.5">
+          <button type="button" data-topic-link="registro-alta-anfitrion" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="clipboard" class="w-4 h-4 text-brand" /> Registro, ingreso y alta de experiencias
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Postulación con folio, entrevista o visita técnica, carga de ficha en 4 pasos, Agenda 60d y liquidaciones.</p>
+          </button>
+
+          <button type="button" data-topic-link="escalafon-anfitriones" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="award" class="w-4 h-4 text-brand" /> Escalafón de anfitriones (5 niveles)
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Semilla a Sabio Ancestral: tabla completa de umbrales, criterios de evaluación y rol territorial.</p>
+          </button>
+
+          <button type="button" data-topic-link="banco-proyectos-regeneracion" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="sprout" class="w-4 h-4 text-brand" /> Banco de proyectos de regeneración
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Cómo se postulan, financian, priorizan y documentan las iniciativas ambientales del territorio.</p>
+          </button>
+
+          <button type="button" data-topic-link="fotos-profesionales" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="camera" class="w-4 h-4 text-brand" /> Fotografía profesional y galería
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Resolución mínima (1000 px), encuadre 1:1 y 3:2, texto alternativo obligatorio y lista de chequeo.</p>
+          </button>
+
+          <button type="button" data-topic-link="calificaciones-resenas" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="star" class="w-4 h-4 text-brand" /> Calificaciones, 5 estrellas y reseñas
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Promesa fiel, 3 momentos memorables, moderación de reseñas y protocolo de respuesta en 48 horas.</p>
+          </button>
+
+          <button type="button" data-topic-link="calidad-seguridad-hospitalidad" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="shield-check" class="w-4 h-4 text-brand" /> Seguridad en campo, clima y hospitalidad
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Ficha transparente, mensaje de la víspera, primeros 10 minutos, cierre y suspensión por clima.</p>
+          </button>
+
+          <button type="button" data-topic-link="tarifas-agenda-60d" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="calendar" class="w-4 h-4 text-brand" /> Tarifas, mínimos y Agenda 60d
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Cómo fijar tarifa sostenible, mínimos de grupo y gestión diaria de cupos y bloqueos.</p>
+          </button>
+
+          <button type="button" data-topic-link="liquidaciones-soportes" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="receipt" class="w-4 h-4 text-brand" /> Liquidaciones, RUT y calendario de pagos
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Soportes contables, reparto sobre reservas pagadas y verificación de abonos en Mi Cuenta.</p>
+          </button>
+
+          <button type="button" data-topic-link="emergencias-codiseno-programas" class="text-left rounded-2xl bg-surface border border-border p-4 hover:border-brand transition-all sm:col-span-2">
+            <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
+              <Icon name="compass" class="w-4 h-4 text-brand" /> Protocolo de emergencias y co-diseño de programas
+            </div>
+            <p class="text-xs text-text-secondary leading-relaxed">Manejo de incidentes en sendero, botiquín por nivel y articulación con Hospeda, Granja y Café.</p>
+          </button>
+        </div>
+      </details>
+
+      <details data-ayuda-accordion class="ayuda-role-card group rounded-2xl border border-border bg-surface-raised overflow-hidden" data-ayuda-rol="ambos">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 hover:bg-brand-muted/20 transition-colors">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-brand">Guías de plataforma: reservas, carrito, Mi Cuenta y pagos</p>
+            <p class="text-xs text-text-secondary mt-0.5">Flujo transversal entre reservas, carrito por sitio, portal de usuario y pedidos</p>
+          </div>
+          <span class="inline-flex items-center gap-2 shrink-0">
+            <span class="rounded-full bg-surface-sunken border border-border px-2.5 py-0.5 text-[11px] font-mono text-text-muted">{GUIAS_TRANSVERSALES_ACCESOS.length} guías</span>
+            <Icon name="chevron-down" class="w-4 h-4 text-text-muted transition-transform duration-200 group-open:rotate-180" />
+          </span>
+        </summary>
+        <div class="border-t border-border p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {GUIAS_TRANSVERSALES_ACCESOS.map((item) => (
+            <button type="button" data-topic-link={item.id} class="text-left rounded-xl bg-surface border border-border p-4 hover:border-brand transition-all">
+              <div class="flex items-center gap-2 font-bold text-xs text-text-primary mb-1">
+                <Icon name={item.icon} class="w-3.5 h-3.5 text-brand shrink-0" />
+                <span>{item.titulo}</span>
+              </div>
+              <p class="text-[11px] text-text-secondary leading-relaxed">{item.desc}</p>
+            </button>
+          ))}
+        </div>
+      </details>
+
+      <details data-ayuda-accordion class="ayuda-role-card group rounded-2xl border border-border bg-surface-raised overflow-hidden" data-ayuda-rol="ambos">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 hover:bg-brand-muted/20 transition-colors">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-text-muted">Políticas, marco legal y preguntas frecuentes</p>
+            <p class="text-xs text-text-secondary mt-0.5">Cancelaciones, términos, tratamiento de datos (Ley 1581), cookies y FAQ</p>
+          </div>
+          <span class="inline-flex items-center gap-2 shrink-0">
+            <span class="rounded-full bg-surface-sunken border border-border px-2.5 py-0.5 text-[11px] font-mono text-text-muted">3 bloques</span>
+            <Icon name="chevron-down" class="w-4 h-4 text-text-muted transition-transform duration-200 group-open:rotate-180" />
+          </span>
+        </summary>
+        <div class="border-t border-border p-4 grid sm:grid-cols-3 gap-3">
+          <button type="button" data-topic-link="politica-cancelaciones" class="text-left rounded-xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <p class="font-bold text-xs text-text-primary">Cancelaciones y devoluciones</p>
+            <p class="text-[11px] text-text-secondary mt-1">Cambios de fecha, clima y garantías.</p>
+          </button>
+          <button type="button" data-topic-link="politica-terminos" class="text-left rounded-xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <p class="font-bold text-xs text-text-primary">Términos y datos (Ley 1581)</p>
+            <p class="text-[11px] text-text-secondary mt-1">Acuerdos escritos, Habeas Data y cookies.</p>
+          </button>
+          <button type="button" data-topic-link="faqs" class="text-left rounded-xl bg-surface border border-border p-4 hover:border-brand transition-all">
+            <p class="font-bold text-xs text-text-primary">Preguntas frecuentes ({FAQS.length})</p>
+            <p class="text-[11px] text-text-secondary mt-1">Respuestas rápidas por categoría y rol.</p>
+          </button>
+        </div>
+      </details>
+
+      <div class="rounded-2xl bg-surface-sunken border border-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-brand">Acceso operativo</p>
+          <p class="text-sm font-semibold text-text-primary mt-0.5">¿Ya eres anfitrión o tienes una reserva activa?</p>
+          <p class="text-xs text-text-secondary mt-0.5">Entra directo a tu portal para administrar reservas, fichas de experiencias, agenda 60d o liquidaciones.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <a href={PORTAL_RECURSOS_URL} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-light transition-colors">
+            Abrir Mi Cuenta <Icon name="external-link" class="w-3.5 h-3.5" />
           </a>
-          <a href="/naturaleza/anfitriones/hub" class="rounded-2xl bg-surface-raised border border-border p-4 hover:border-brand transition-all flex items-start gap-3">
-            <div class="w-9 h-9 rounded-lg bg-surface-sunken flex items-center justify-center text-brand shrink-0">
-              <Icon name="users" class="w-4 h-4" />
-            </div>
-            <div>
-              <p class="text-sm font-bold text-text-primary">Centro de Anfitriones</p>
-              <p class="text-xs text-text-secondary mt-0.5 leading-relaxed">Guías prácticas para publicar rutas y recibir viajeros.</p>
-            </div>
+          <a href="/naturaleza/se-anfitrion" class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-4 py-2 text-xs font-semibold text-text-primary hover:border-brand transition-colors">
+            Postular ruta o finca
           </a>
         </div>
       </div>
     </section>
 
-    <section id="guia-operativa" data-ayuda-article class="scroll-mt-24 space-y-6">
+    <section id="guia-operativa" data-ayuda-article data-ayuda-rol="huesped" class="scroll-mt-24 space-y-6">
       <div class="border-b border-border pb-4">
-        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Operación · Iwagé Naturaleza</p>
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Viajeros · Iwagé Naturaleza</p>
         <h2 class="text-2xl font-bold text-text-primary">Cómo explorar, reservar, pagar y usar Mi Cuenta</h2>
         <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
-          Guía práctica del flujo en plataforma adaptada a Iwagé Naturaleza.
+          Usa el buscador por fecha y cantidad de personas en el catálogo, compara los enfoques de cada anfitrión en la ficha y confirma tu viaje con horario asegurado.
         </p>
       </div>
       <AyudaCuentaYPagos brand="naturaleza" roleMode="dual" compact={true} />
     </section>
 
-    <AyudaPoliticasMarca brand="naturaleza" />
+    <section id="clasificaciones-dificultad" data-ayuda-article data-ayuda-rol="huesped" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Guía de campo · 7 niveles</p>
+          <h2 class="text-2xl font-bold text-text-primary">Clasificación de dificultad física y terreno</h2>
+          <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+            Cada experiencia Iwagé declara su nivel entre 1 y 7 para que elijas con confianza según condición física, terreno, duración y equipo requerido.
+          </p>
+        </div>
+        <a href="/naturaleza/experiencias" class="text-xs font-bold text-brand hover:underline">Explorar catálogo completo →</a>
+      </div>
 
-    <section id="faqs" data-ayuda-article class="scroll-mt-24 space-y-6">
+      <div class="flex flex-wrap gap-2">
+        {NIVELES_DIFICULTAD_DOC.map((n) => (
+          <a
+            href={`#nivel-${n.level}`}
+            class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-raised px-3 py-1.5 text-xs font-semibold text-text-primary hover:border-brand transition-colors"
+            title={`Nivel ${n.level}: ${n.nombre}`}
+          >
+            <Icon name={n.icono} class="w-3.5 h-3.5 text-brand" />
+            <span>Nivel {n.level}</span>
+          </a>
+        ))}
+      </div>
+
+      <div class="space-y-4">
+        {NIVELES_DIFICULTAD_DOC.map((n) => (
+          <article id={`nivel-${n.level}`} class="rounded-2xl border border-border bg-surface-raised p-5 border-l-4 scroll-mt-24" style={`border-left-color: ${n.color}`}>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2.5">
+                <Icon name={n.icono} class="w-5 h-5 shrink-0" />
+                <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full text-white" style={`background: ${n.color}`}>Nivel {n.level}</span>
+                <h3 class="font-bold text-base text-text-primary">{n.nombre}</h3>
+              </div>
+              <a href={`/naturaleza/experiencias?dificultad=${n.level}#experiencias-resultados`} class="text-xs font-semibold text-brand hover:underline">
+                Ver experiencias hasta nivel {n.level} →
+              </a>
+            </div>
+            <p class="text-sm text-text-secondary leading-relaxed mb-3">{n.descripcion}</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs rounded-xl bg-surface-sunken p-3 mb-4">
+              <div><span class="block text-[10px] font-bold uppercase text-text-muted">Esfuerzo</span><strong class="text-text-primary">{n.esfuerzo}</strong></div>
+              <div><span class="block text-[10px] font-bold uppercase text-text-muted">Duración</span><strong class="text-text-primary">{n.duracion}</strong></div>
+              <div><span class="block text-[10px] font-bold uppercase text-text-muted">Terreno</span><strong class="text-text-primary">{n.terreno}</strong></div>
+              <div><span class="block text-[10px] font-bold uppercase text-text-muted">Edad mín.</span><strong class="text-text-primary">{n.edad}</strong></div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <p class="font-bold uppercase tracking-wider text-text-muted mb-2 flex items-center gap-1.5">
+                  <Icon name="zap" class="w-3.5 h-3.5 text-brand" /> Requisitos
+                </p>
+                <ul class="space-y-1.5 text-text-secondary">
+                  {n.requisitos.map((r) => (
+                    <li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={`background: ${n.color}`}></span>
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p class="font-bold uppercase tracking-wider text-text-muted mb-2 flex items-center gap-1.5">
+                  <Icon name="backpack" class="w-3.5 h-3.5 text-brand" /> Recomendaciones
+                </p>
+                <ul class="space-y-1.5 text-text-secondary">
+                  {n.recomendaciones.map((r) => (
+                    <li class="flex items-start gap-2">
+                      <span class="text-brand font-bold shrink-0">✓</span>
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section id="registro-alta-anfitrion" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Procedimiento operativo · Anfitriones y Fincas</p>
+          <h2 class="text-2xl font-bold text-text-primary">Registro, ingreso a Mi Cuenta y alta de experiencias</h2>
+          <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+            Paso a paso desde la postulación inicial hasta la publicación validada, apertura de agenda de 60 días y cobro en liquidaciones.
+          </p>
+        </div>
+        <a href="/naturaleza/se-anfitrion" class="text-xs font-bold text-brand hover:underline">Ir al formulario de postulación →</a>
+      </div>
+
+      <div class="space-y-4">
+        {PASOS_ALTA_ANFITRION_DOC.map((p) => (
+          <article class="rounded-2xl border border-border bg-surface-raised p-5 sm:p-6">
+            <div class="flex items-start gap-4">
+              <span class="shrink-0 w-9 h-9 rounded-xl bg-brand-muted text-brand font-mono font-bold text-sm flex items-center justify-center">
+                {p.paso}
+              </span>
+              <div class="flex-1 min-w-0">
+                <h3 class="text-base font-bold text-text-primary">{p.titulo}</h3>
+                <p class="text-sm text-text-secondary mt-1 mb-3">{p.resumen}</p>
+                <ul class="space-y-1.5 text-xs text-text-secondary leading-relaxed">
+                  {p.acciones.map((acc) => (
+                    <li class="flex items-start gap-2">
+                      <span class="text-brand font-bold mt-0.5 shrink-0">›</span>
+                      <span>{acc}</span>
+                    </li>
+                  ))}
+                </ul>
+                {p.enlace && (
+                  <a
+                    href={p.enlace.href}
+                    target={p.enlace.externo ? '_blank' : undefined}
+                    rel={p.enlace.externo ? 'noopener noreferrer' : undefined}
+                    class="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-brand hover:underline"
+                  >
+                    {p.enlace.label}
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section id="escalafon-anfitriones" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Modelo operativo de reconocimiento · 5 niveles</p>
+          <h2 class="text-2xl font-bold text-text-primary">Escalafón de Anfitriones</h2>
+          <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+            Cinco niveles describen la trayectoria en la red —Semilla, Brote, Raíz, Guardián y Sabio Ancestral— considerando experiencia, reseñas verificadas, formación y contribución territorial.
+          </p>
+        </div>
+        <a href="/naturaleza/se-anfitrion" class="text-xs font-bold text-brand hover:underline">Postularme o presentar finca →</a>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        {nivelesEscalafon.map((n) => (
+          <article class="rounded-2xl border border-border bg-surface-raised p-4 border-l-4" style={`border-left-color: ${n.color}`}>
+            <div class="flex items-center gap-2 mb-1.5">
+              <Icon name={n.icono} class="w-5 h-5 shrink-0" />
+              <span class="text-xs font-mono font-bold text-text-muted">Nivel {n.nivel}</span>
+            </div>
+            <h3 class="font-bold text-text-primary text-sm">{n.nombre}</h3>
+            <p class="text-xs text-text-secondary mt-1 leading-relaxed">{n.descripcion}</p>
+          </article>
+        ))}
+      </div>
+
+      <div class="rounded-2xl border border-border bg-surface-raised overflow-hidden">
+        <div class="px-5 py-3.5 bg-surface-sunken border-b border-border">
+          <h3 class="text-sm font-bold text-text-primary">Tabla de umbrales de referencia por nivel</h3>
+          <p class="text-xs text-text-secondary mt-0.5">El avance no es automático: Iwagé revisa el historial completo antes de actualizar el nivel y los beneficios aplican según acuerdo escrito.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-border text-left text-[11px] uppercase tracking-wider text-text-muted">
+                <th class="px-4 py-2.5 font-semibold">Nivel</th>
+                <th class="px-4 py-2.5 font-semibold">Años</th>
+                <th class="px-4 py-2.5 font-semibold">Experiencias</th>
+                <th class="px-4 py-2.5 font-semibold">Reseñas</th>
+                <th class="px-4 py-2.5 font-semibold">Calificación</th>
+                <th class="px-4 py-2.5 font-semibold">Certificaciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border text-text-secondary">
+              {TABLA_UMBRALES_ESCALAFON_DOC.map((row) => (
+                <tr>
+                  <td class="px-4 py-2.5 font-semibold text-text-primary">{row.nivel}. {row.nombre}</td>
+                  <td class="px-4 py-2.5">{row.anos}</td>
+                  <td class="px-4 py-2.5">{row.experiencias}</td>
+                  <td class="px-4 py-2.5">{row.resenas}</td>
+                  <td class="px-4 py-2.5 font-semibold text-text-primary">{row.calificacion}</td>
+                  <td class="px-4 py-2.5">{row.certificaciones}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        {CRITERIOS_ESCALAFON_DOC.map((bloque) => (
+          <div class="rounded-2xl bg-surface-sunken border border-border p-5">
+            <h3 class="font-bold text-sm text-text-primary mb-2.5">{bloque.titulo}</h3>
+            <ul class="space-y-2 text-xs text-text-secondary leading-relaxed">
+              {bloque.items.map((item) => (
+                <li class="flex items-start gap-2">
+                  <span class="text-brand font-bold shrink-0">✓</span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <div class="rounded-2xl border border-brand/20 bg-brand-muted/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <p class="text-xs text-text-secondary leading-relaxed">
+          ¿Quieres entender cómo se calcula el promedio de reseñas y proteger tu calificación para subir de nivel?
+        </p>
+        <button type="button" data-topic-link="calificaciones-resenas" class="shrink-0 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-light transition-colors">
+          Ver guía de 5 estrellas y reseñas →
+        </button>
+      </div>
+    </section>
+
+    <section id="banco-proyectos-regeneracion" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Gobernanza ambiental y territorial</p>
+          <h2 class="text-2xl font-bold text-text-primary">Operación del Banco de Proyectos de Regeneración del Territorio</h2>
+          <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+            Cómo se postulan, aprueban, priorizan y documentan las acciones de restauración y conservación vinculadas a Iwagé Naturaleza.
+          </p>
+        </div>
+        <a href="/naturaleza/impacto" class="text-xs font-bold text-brand hover:underline">Ver iniciativas publicadas en Impacto →</a>
+      </div>
+
+      <div class="space-y-4">
+        {FASES_BANCO_PROYECTOS_DOC.map((f) => (
+          <article class="rounded-2xl border border-border bg-surface-raised p-5">
+            <div class="flex items-start gap-4">
+              <span class="shrink-0 text-xl font-mono font-bold text-brand/60">{f.fase}</span>
+              <div class="space-y-2">
+                <h3 class="font-bold text-base text-text-primary">{f.titulo}</h3>
+                <p class="text-sm text-text-secondary leading-relaxed">{f.descripcion}</p>
+                <ul class="space-y-1 text-xs text-text-secondary pt-1">
+                  {f.entregables.map((e) => (
+                    <li class="flex items-start gap-2">
+                      <span class="text-brand font-bold shrink-0">•</span>
+                      <span>{e}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div class="rounded-2xl border border-brand/20 bg-brand-muted/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="text-xs text-text-secondary leading-relaxed max-w-xl">
+          <strong class="block text-sm text-text-primary mb-1">¿Quieres postular un proyecto de restauración o polinización en tu vereda?</strong>
+          Prepara ubicación, área, responsable comunitario y objetivo medible y envíalo al equipo para evaluación técnica.
+        </div>
+        <a href="/naturaleza/contacto" class="shrink-0 rounded-full bg-brand px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-light transition-colors">
+          Presentar iniciativa →
+        </a>
+      </div>
+    </section>
+
+    <section id="fotos-profesionales" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Anfitriones · Galería y portada</p>
+        <h2 class="text-2xl font-bold text-text-primary">{GUIA_FOTOS_DOC.titulo}</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">{GUIA_FOTOS_DOC.subtitulo}</p>
+      </div>
+
+      <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+        <h3 class="text-sm font-bold text-text-primary">Cómo llegan las fotos a tu ficha</h3>
+        <ul class="space-y-2 text-xs text-text-secondary leading-relaxed">
+          {GUIA_FOTOS_DOC.flujoActual.map((item) => (
+            <li class="flex items-start gap-2">
+              <span class="text-brand font-bold shrink-0">›</span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+          <h3 class="text-sm font-bold text-text-primary">Resolución mínima (recortes 500 / 750 / 1000 px)</h3>
+          <ul class="space-y-2.5 text-xs text-text-secondary leading-relaxed">
+            {GUIA_FOTOS_DOC.resoluciones.map((res) => (
+              <li>
+                <strong class="block text-text-primary">{res.etiqueta}</strong>
+                <span>{res.detalle}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+          <h3 class="text-sm font-bold text-text-primary">Proporciones y encuadre</h3>
+          <div class="space-y-2.5 text-xs text-text-secondary leading-relaxed">
+            {GUIA_FOTOS_DOC.proporciones.map((prop) => (
+              <div class="rounded-xl bg-surface-sunken p-3">
+                <p class="font-mono text-[11px] font-bold uppercase text-brand">{prop.formato}</p>
+                <p class="mt-1">{prop.uso}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+        <h3 class="text-sm font-bold text-text-primary">Autenticidad y privacidad en campo</h3>
+        <ul class="space-y-2 text-xs text-text-secondary leading-relaxed">
+          {GUIA_FOTOS_DOC.reglasAutenticidad.map((regla) => (
+            <li class="flex items-start gap-2">
+              <span class="text-brand font-bold shrink-0">✓</span>
+              <span>{regla}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+        <h3 class="text-sm font-bold text-text-primary">Texto alternativo obligatorio (accesibilidad y SEO)</h3>
+        <p class="text-xs text-text-secondary leading-relaxed">{GUIA_FOTOS_DOC.altText.explicacion}</p>
+        <div class="grid sm:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-surface-sunken border border-border p-3.5">
+            <p class="font-mono text-[10px] font-bold uppercase text-red-600 mb-1">No sirve</p>
+            <p class="text-text-secondary">{GUIA_FOTOS_DOC.altText.noSirve.join(' · ')}</p>
+          </div>
+          <div class="rounded-xl bg-surface-sunken border border-border p-3.5">
+            <p class="font-mono text-[10px] font-bold uppercase text-brand mb-1">Sí sirve</p>
+            <p class="text-text-secondary">{GUIA_FOTOS_DOC.altText.siSirve.join(' · ')}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-surface-sunken border border-border p-5 space-y-3">
+        <h3 class="text-sm font-bold text-text-primary">Checklist antes de subir o enviar</h3>
+        <ol class="space-y-1.5 text-xs text-text-secondary list-decimal pl-5 leading-relaxed">
+          {GUIA_FOTOS_DOC.checklist.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section id="calificaciones-resenas" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Anfitriones · Reputación y mejora continua</p>
+          <h2 class="text-2xl font-bold text-text-primary">{GUIA_RESENAS_DOC.titulo}</h2>
+          <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">{GUIA_RESENAS_DOC.subtitulo}</p>
+        </div>
+        <button type="button" data-topic-link="escalafon-anfitriones" class="text-xs font-bold text-brand hover:underline">
+          Ver tabla del escalafón →
+        </button>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-3.5">
+        {GUIA_RESENAS_DOC.expectativasPrevias.map((item) => (
+          <div class="rounded-2xl border border-border bg-surface-raised p-4">
+            <h3 class="text-sm font-bold text-text-primary">{item.titulo}</h3>
+            <p class="text-xs text-text-secondary mt-1 leading-relaxed">{item.detalle}</p>
+          </div>
+        ))}
+      </div>
+
+      <div class="grid sm:grid-cols-3 gap-3.5">
+        {GUIA_RESENAS_DOC.tresMomentos.map((m) => (
+          <div class="rounded-2xl bg-surface-sunken border border-border p-4">
+            <p class="font-mono text-[11px] font-bold uppercase text-brand mb-1">{m.momento}</p>
+            <p class="text-xs text-text-secondary leading-relaxed">{m.detalle}</p>
+          </div>
+        ))}
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Cómo pedir reseñas sin presionar</h3>
+          <ul class="space-y-2 text-xs text-text-secondary leading-relaxed">
+            {GUIA_RESENAS_DOC.solicitarResenas.map((pt) => (
+              <li class="flex items-start gap-2">
+                <span class="text-brand font-bold shrink-0">✓</span>
+                <span>{pt}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Por qué importa el volumen en tu promedio</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="border-b border-border text-left text-[10px] uppercase text-text-muted">
+                  <th class="py-1.5 pr-2">Situación</th>
+                  <th class="py-1.5 pr-2">Con 1 de 2★</th>
+                  <th class="py-1.5">Efecto</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border text-text-secondary">
+                {GUIA_RESENAS_DOC.pesoPromedio.map((row) => (
+                  <tr>
+                    <td class="py-2 pr-2 font-medium text-text-primary">{row.situacion}</td>
+                    <td class="py-2 pr-2">{row.conUnaDe2}</td>
+                    <td class="py-2">{row.efecto}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+        <h3 class="text-sm font-bold text-text-primary">Moderación y cuándo NO se publica una reseña negativa</h3>
+        <p class="text-xs text-text-secondary leading-relaxed">{GUIA_RESENAS_DOC.moderacionPublicacion.resumen}</p>
+        <ol class="space-y-1.5 text-xs text-text-secondary list-decimal pl-5 leading-relaxed">
+          {GUIA_RESENAS_DOC.moderacionPublicacion.criteriosNoPublicacion.map((c) => (
+            <li>{c}</li>
+          ))}
+        </ol>
+      </div>
+
+      <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+        <h3 class="text-sm font-bold text-text-primary">Protocolo de respuesta en las primeras 48 horas</h3>
+        <ol class="space-y-1.5 text-xs text-text-secondary list-decimal pl-5 leading-relaxed">
+          {GUIA_RESENAS_DOC.protocolo48h.map((step) => (
+            <li>{step}</li>
+          ))}
+        </ol>
+        <div class="grid sm:grid-cols-2 gap-3 pt-2 text-xs">
+          <div class="rounded-xl bg-surface-sunken p-4">
+            <p class="font-mono text-[10px] font-bold uppercase text-red-600 mb-2">Evítalo</p>
+            <ul class="space-y-1.5 text-text-secondary list-disc pl-4">
+              {GUIA_RESENAS_DOC.comparativaManejo.evitar.map((e) => <li>{e}</li>)}
+            </ul>
+          </div>
+          <div class="rounded-xl bg-surface-sunken p-4">
+            <p class="font-mono text-[10px] font-bold uppercase text-brand mb-2">Sí funciona</p>
+            <ul class="space-y-1.5 text-text-secondary list-disc pl-4">
+              {GUIA_RESENAS_DOC.comparativaManejo.funciona.map((f) => <li>{f}</li>)}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calidad-seguridad-hospitalidad" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Estándares en campo y atención al viajero</p>
+        <h2 class="text-2xl font-bold text-text-primary">Seguridad, clima, logística previa y hospitalidad</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+          Lineamientos que revisa la moderación antes de aprobar una experiencia y guía práctica para cada etapa de la salida.
+        </p>
+      </div>
+
+      <div class="grid sm:grid-cols-3 gap-4">
+        {ESTANDARES_CAMPO_DOC.map((std) => (
+          <article class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+            <div class="w-9 h-9 rounded-xl bg-brand-muted text-brand flex items-center justify-center">
+              <Icon name={std.icon} class="w-4 h-4" />
+            </div>
+            <h3 class="font-bold text-sm text-text-primary">{std.titulo}</h3>
+            <ul class="space-y-2 text-xs text-text-secondary leading-relaxed">
+              {std.puntos.map((pt) => (
+                <li class="flex items-start gap-2">
+                  <span class="text-brand font-bold shrink-0">✓</span>
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">En la ficha: rellena con precisión</h3>
+          <ul class="space-y-1.5 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_HOSPITALIDAD_CAMPO_DOC.fichaRellenar.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Límites no negociables</h3>
+          <ul class="space-y-1.5 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_HOSPITALIDAD_CAMPO_DOC.fichaNoTocar.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-surface-sunken border border-border p-5 space-y-2.5">
+        <h3 class="text-sm font-bold text-text-primary">El mensaje de la víspera (día anterior)</h3>
+        <ol class="space-y-1.5 text-xs text-text-secondary list-decimal pl-5 leading-relaxed">
+          {GUIA_HOSPITALIDAD_CAMPO_DOC.mensajeVispera.map((item) => <li>{item}</li>)}
+        </ol>
+      </div>
+
+      <div class="grid sm:grid-cols-3 gap-4">
+        {GUIA_HOSPITALIDAD_CAMPO_DOC.operacionCampo.map((etapa) => (
+          <div class="rounded-2xl border border-border bg-surface-raised p-4 space-y-2">
+            <h3 class="text-sm font-bold text-text-primary">{etapa.momento}</h3>
+            <ul class="space-y-1.5 text-xs text-text-secondary leading-relaxed">
+              {etapa.puntos.map((pt) => (
+                <li class="flex items-start gap-2">
+                  <span class="text-brand font-bold shrink-0">›</span>
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <div class="rounded-2xl border border-border bg-surface-raised overflow-hidden">
+        <div class="px-5 py-3.5 bg-surface-sunken border-b border-border">
+          <h3 class="text-sm font-bold text-text-primary">Cinco fallos operativos evitables antes de salir</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="border-b border-border text-left text-[11px] uppercase text-text-muted">
+                <th class="px-4 py-2.5">Fallo</th>
+                <th class="px-4 py-2.5">Cómo se siente en la reseña</th>
+                <th class="px-4 py-2.5">Solución preventiva</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border text-text-secondary">
+              {GUIA_HOSPITALIDAD_CAMPO_DOC.cincoFallos.map((row) => (
+                <tr>
+                  <td class="px-4 py-2.5 font-medium text-text-primary">{row.falla}</td>
+                  <td class="px-4 py-2.5">{row.impacto}</td>
+                  <td class="px-4 py-2.5">{row.solucion}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-brand/20 bg-brand-muted/30 p-5 space-y-3">
+        <p class="text-xs font-semibold text-text-primary">{GUIA_HOSPITALIDAD_CAMPO_DOC.suspensionClima}</p>
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-brand mb-1.5">Respaldo de la red Iwagé Naturaleza</p>
+          <ul class="space-y-1 text-xs text-text-secondary list-disc pl-4">
+            {GUIA_HOSPITALIDAD_CAMPO_DOC.apoyosRed.map((ap) => <li>{ap}</li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="preparacion-acceso-familias" data-ayuda-article data-ayuda-rol="huesped" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Viajeros · Logística en territorio</p>
+        <h2 class="text-2xl font-bold text-text-primary">{GUIA_VIAJERO_ACCESO_FAMILIAS_DOC.titulo}</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">{GUIA_VIAJERO_ACCESO_FAMILIAS_DOC.subtitulo}</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Acceso vial y cobertura móvil en Ambalá</h3>
+          <ul class="space-y-2 text-xs text-text-secondary leading-relaxed list-disc pl-4">
+            {GUIA_VIAJERO_ACCESO_FAMILIAS_DOC.accesoYConectividad.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Qué empacar según piso térmico</h3>
+          <ul class="space-y-2 text-xs text-text-secondary leading-relaxed list-disc pl-4">
+            {GUIA_VIAJERO_ACCESO_FAMILIAS_DOC.equipajeRecomendado.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-3 gap-4">
+        {GUIA_VIAJERO_ACCESO_FAMILIAS_DOC.familiasYAccesibilidad.map((item) => (
+          <div class="rounded-2xl bg-surface-sunken border border-border p-4 space-y-1.5">
+            <h3 class="text-sm font-bold text-text-primary">{item.perfil}</h3>
+            <p class="text-xs text-text-secondary leading-relaxed">{item.criterio}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section id="programas-grupos-privados" data-ayuda-article data-ayuda-rol="huesped" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Viajeros · Inmersiones y grupos</p>
+          <h2 class="text-2xl font-bold text-text-primary">{GUIA_PROGRAMAS_GRUPOS_DOC.titulo}</h2>
+          <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">{GUIA_PROGRAMAS_GRUPOS_DOC.subtitulo}</p>
+        </div>
+        <a href="/naturaleza/programas" class="text-xs font-bold text-brand hover:underline">Ver programas y paquetes →</a>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-4">
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Programas multi-día</h3>
+          <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_PROGRAMAS_GRUPOS_DOC.comoFuncionanProgramas.map((pt) => <li>{pt}</li>)}
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Combinar con Hospeda y Granja</h3>
+          <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_PROGRAMAS_GRUPOS_DOC.combinarEcosistema.map((pt) => <li>{pt}</li>)}
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Grupos cerrados y colegios</h3>
+          <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_PROGRAMAS_GRUPOS_DOC.gruposPrivados.map((pt) => <li>{pt}</li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="seguridad-viajero-regeneracion" data-ayuda-article data-ayuda-rol="huesped" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Viajeros · Cuidado e impacto</p>
+          <h2 class="text-2xl font-bold text-text-primary">{GUIA_SEGURIDAD_VIAJERO_IMPACTO_DOC.titulo}</h2>
+          <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">{GUIA_SEGURIDAD_VIAJERO_IMPACTO_DOC.subtitulo}</p>
+        </div>
+        <a href="/naturaleza/impacto" class="text-xs font-bold text-brand hover:underline">Ver seguimiento en Impacto →</a>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Asistencia, seguros y lluvia fuerte</h3>
+          <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_SEGURIDAD_VIAJERO_IMPACTO_DOC.asistenciaYClima.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Reseñas verificadas y trazabilidad de proyectos</h3>
+          <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_SEGURIDAD_VIAJERO_IMPACTO_DOC.resenasYImpacto.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-surface-sunken border border-border p-5 space-y-3">
+        <h3 class="text-sm font-bold text-text-primary">Código del viajero regenerativo</h3>
+        <div class="grid sm:grid-cols-2 gap-2.5 text-xs text-text-secondary leading-relaxed">
+          {GUIA_SEGURIDAD_VIAJERO_IMPACTO_DOC.codigoViajero.map((regla) => (
+            <div class="flex items-start gap-2">
+              <span class="text-brand font-bold shrink-0">✓</span>
+              <span>{regla}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section id="tarifas-agenda-60d" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Anfitriones · Operación comercial</p>
+        <h2 class="text-2xl font-bold text-text-primary">{GUIA_TARIFAS_AGENDA_DOC.titulo}</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">{GUIA_TARIFAS_AGENDA_DOC.subtitulo}</p>
+      </div>
+
+      <div class="grid sm:grid-cols-3 gap-4">
+        {GUIA_TARIFAS_AGENDA_DOC.estructuraTarifa.map((item) => (
+          <div class="rounded-2xl border border-border bg-surface-raised p-4 space-y-1.5">
+            <h3 class="text-sm font-bold text-text-primary">{item.componente}</h3>
+            <p class="text-xs text-text-secondary leading-relaxed">{item.detalle}</p>
+          </div>
+        ))}
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Mínimos de grupo y salidas privadas</h3>
+          <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_TARIFAS_AGENDA_DOC.minimosYTemporadas.map((pt) => <li>{pt}</li>)}
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Operación diaria en Agenda 60d</h3>
+          <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_TARIFAS_AGENDA_DOC.operacionAgenda60d.map((pt) => <li>{pt}</li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="liquidaciones-soportes" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Anfitriones · Pagos y soportes</p>
+        <h2 class="text-2xl font-bold text-text-primary">{GUIA_LIQUIDACIONES_ANFITRION_DOC.titulo}</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">{GUIA_LIQUIDACIONES_ANFITRION_DOC.subtitulo}</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Soportes contables habituales</h3>
+          <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_LIQUIDACIONES_ANFITRION_DOC.soportesRequeridos.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Cómo se calcula el reparto</h3>
+          <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_LIQUIDACIONES_ANFITRION_DOC.calculoYDeducciones.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-surface-sunken border border-border p-5 space-y-2">
+        <h3 class="text-sm font-bold text-text-primary">Consulta de cortes en Mi Cuenta</h3>
+        <ul class="space-y-1.5 text-xs text-text-secondary leading-relaxed">
+          {GUIA_LIQUIDACIONES_ANFITRION_DOC.consultaYPagos.map((item) => (
+            <li class="flex items-start gap-2">
+              <span class="text-brand font-bold shrink-0">›</span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section id="emergencias-codiseno-programas" data-ayuda-article data-ayuda-rol="propietario" class="scroll-mt-24 space-y-6">
+      <div class="border-b border-border pb-4">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Para Anfitriones · Contingencias y alianzas</p>
+        <h2 class="text-2xl font-bold text-text-primary">{GUIA_EMERGENCIAS_CODISENO_DOC.titulo}</h2>
+        <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">{GUIA_EMERGENCIAS_CODISENO_DOC.subtitulo}</p>
+      </div>
+
+      <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+        <h3 class="text-sm font-bold text-text-primary">Protocolo de respuesta ante emergencias en campo (5 pasos)</h3>
+        <ol class="space-y-2 text-xs text-text-secondary list-decimal pl-5 leading-relaxed">
+          {GUIA_EMERGENCIAS_CODISENO_DOC.protocoloEmergencia.map((paso) => <li>{paso}</li>)}
+        </ol>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+          <h3 class="text-sm font-bold text-text-primary">Botiquín preventivo por nivel de dificultad</h3>
+          <div class="space-y-2.5 text-xs text-text-secondary leading-relaxed">
+            {GUIA_EMERGENCIAS_CODISENO_DOC.botiquinPorNivel.map((b) => (
+              <div class="rounded-xl bg-surface-sunken p-3">
+                <strong class="block text-text-primary">{b.rango}</strong>
+                <span>{b.contenido}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-text-primary">Co-diseño de programas combinados</h3>
+          <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+            {GUIA_EMERGENCIAS_CODISENO_DOC.codisenoProgramas.map((pt) => <li>{pt}</li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <AyudaGuiasTransversales brand="naturaleza" roleAttr={true} />
+
+    <AyudaPoliticasMarca brand="naturaleza" roleAttr={true} />
+
+    <section id="faqs" data-ayuda-article data-ayuda-rol="ambos" class="scroll-mt-24 space-y-6">
       <div class="border-b border-border pb-4">
         <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Respuestas rápidas</p>
         <h2 class="text-2xl font-bold text-text-primary">Preguntas frecuentes de Iwagé Naturaleza</h2>
@@ -154,7 +1172,7 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
 
       <div class="space-y-3" id="faq-list">
         {FAQS.map((faq) => (
-          <details class="faq-item group bg-surface-raised border border-border rounded-xl overflow-hidden" data-cat={faq.categoria}>
+          <details class="faq-item group bg-surface-raised border border-border rounded-xl overflow-hidden" data-cat={faq.categoria} data-rol={faq.rol || 'todos'}>
             <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer select-none hover:bg-surface-sunken/50 transition-colors">
               <span class="text-sm font-medium text-text-primary">{faq.pregunta}</span>
               <span class="text-text-muted group-open:rotate-180 transition-transform shrink-0">▾</span>

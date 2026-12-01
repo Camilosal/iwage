@@ -3,6 +3,11 @@
  */
 import { strapiFetch, strapiSingle, CACHE_TTL } from './strapi.ts';
 import { mediaSrc } from './media.ts';
+import { esContenidoDemo } from '../config/demo-mode.ts';
+
+// Horario operativo aprobado para el Café. Mantenerlo aquí evita que una
+// configuración antigua del CMS muestre horas distintas en páginas públicas.
+export const HORARIO_CAFE = 'Lunes a sábado · 7:00 a. m. – 7:00 p. m. · Domingo · 7:00 a. m. – 5:00 p. m.';
 
 // ── Types ──────────────────────────────────────────────
 
@@ -166,13 +171,14 @@ export interface HistoriaVisitante {
 
 export async function getCafeConfig(): Promise<CafeConfig | null> {
   try {
-    return await strapiSingle<CafeConfig>('cafe-config', {
+    const config = await strapiSingle<CafeConfig>('cafe-config', {
       // La configuración del Café incluye FAQ, contacto y enlaces operativos;
       // mantenerla corta permite que los cambios editoriales lleguen sin rebuild.
       ttl: 300,
       populate: ['imagen_hero', 'preguntas_frecuentes'],
       cacheKey: 'strapi:single:cafe-config:v2',
     });
+    return config ? { ...config, horario: HORARIO_CAFE } : null;
   } catch {
     return null;
   }
@@ -190,7 +196,7 @@ export async function getMenuItems(categoria?: string): Promise<ItemMenu[]> {
       sort: ['orden:asc', 'nombre:asc'],
       pagination: { pageSize: 100 },
     });
-    return (res.data ?? []).map((item) => ({
+    return (res.data ?? []).filter((item) => !esContenidoDemo(item)).map((item) => ({
       ...item,
       disponible: item.disponible !== false,
       temporada: item.temporada === true,
@@ -215,7 +221,7 @@ export async function getProveedores(): Promise<Proveedor[]> {
       sort: ['orden:asc', 'distancia_km:asc'],
       pagination: { pageSize: 50 },
     });
-    return (res.data ?? []).map((p) => ({
+    return (res.data ?? []).filter((provider) => !esContenidoDemo(provider)).map((p) => ({
       ...p,
       anfitriones: p.anfitriones ?? [],
       experiencias: p.experiencias ?? [],
@@ -242,7 +248,7 @@ export async function getHistoriasVisitantes(categoria?: string): Promise<Histor
       sort: ['orden:asc', 'titulo:asc'],
       pagination: { pageSize: 50 },
     });
-    return (res.data ?? []).map((h) => ({
+    return (res.data ?? []).filter((history) => !esContenidoDemo(history)).map((h) => ({
       ...h,
       destacado: h.destacado === true,
     }));

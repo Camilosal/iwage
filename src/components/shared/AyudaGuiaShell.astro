@@ -1,5 +1,6 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
+import Hero from '@/components/Hero.astro';
 import type { BrandAyudaSlug } from './AyudaCuentaYPagos.astro';
 
 export interface AyudaNavItem {
@@ -47,58 +48,67 @@ const {
   contactoHref,
 } = Astro.props;
 
-const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label: i.label })));
+const heroImageByBrand: Record<BrandAyudaSlug, string> = {
+  cafe: '/images/hero-cafe.webp',
+  granja: '/images/hero-granja.webp',
+  hospeda: '/images/hero-hospeda.webp',
+  meliponas: '/images/hero-meliponas.webp',
+  naturaleza: '/images/hero-naturaleza.webp',
+  tierras: '/images/hero-tierras.webp',
+};
+
+const allTopicIds = groups.flatMap((g, groupIndex) =>
+  g.items.map((i) => ({
+    id: i.id,
+    label: i.label,
+    rol: i.rol || g.rol || 'ambos',
+    groupTitle: g.title,
+    groupIndex,
+  })),
+);
 ---
 
 <div class="ayuda-guia-root" data-default-topic={defaultTopic} data-brand={brand}>
-  <!-- Cabecera editorial compacta -->
-  <section class="bg-[#0c1520] text-white pt-10 pb-8 px-4 border-b border-white/10">
-    <div class="max-w-7xl mx-auto">
-      <nav aria-label="Migas de pan" class="flex items-center gap-2 text-xs text-white/50 mb-4 font-mono uppercase tracking-wider">
-        <a href={`/${brand}/`} class="hover:text-[#52B788] transition-colors">{brandName}</a>
-        <span>/</span>
-        <span class="text-white">Centro de Ayuda y Recursos</span>
-      </nav>
+  <Hero titulo={title} subtitulo={subtitle} imagen={heroImageByBrand[brand]} label={eyebrow} align="left">
+    <nav slot="breadcrumb" aria-label="Migas de pan" class="mb-3 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-white/65">
+      <a href={`/${brand}/`} class="hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded">{brandName}</a>
+      <span aria-hidden="true">/</span>
+      <span class="text-white">Centro de Ayuda y Recursos</span>
+    </nav>
 
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div class="max-w-2xl">
-          <span class="inline-flex items-center gap-2 rounded-full bg-[#52B788]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#52B788] mb-3">
-            {eyebrow}
-          </span>
-          <h1 class="text-3xl sm:text-4xl font-light tracking-tight">{title}</h1>
-          <p class="mt-2.5 text-sm sm:text-base text-white/75 leading-relaxed">{subtitle}</p>
+    <div slot="extra" class:list={[
+      'mt-6 grid gap-3',
+      showRoleFilter ? 'lg:grid-cols-[minmax(0,1fr)_minmax(18rem,28rem)] lg:items-center' : 'max-w-xl',
+    ]}>
+      {showRoleFilter && (
+        <div class="flex flex-wrap gap-1.5 rounded-2xl border border-white/15 bg-black/15 p-1.5 backdrop-blur-sm" role="tablist" aria-label="Filtrar ayuda por perfil">
+          <button type="button" data-role-tab="todos" class="role-tab min-h-10 rounded-xl px-3.5 py-1.5 text-xs font-bold bg-[#52B788] text-[#0c1520] transition-colors">
+            {roleLabels.todos}
+          </button>
+          <button type="button" data-role-tab="huesped" class="role-tab min-h-10 rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white/85 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            {roleLabels.huesped}
+          </button>
+          <button type="button" data-role-tab="propietario" class="role-tab min-h-10 rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white/85 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            {roleLabels.propietario}
+          </button>
         </div>
+      )}
 
-        <div class="w-full lg:max-w-md space-y-3">
-          {showRoleFilter && (
-            <div class="flex flex-wrap gap-1.5 rounded-2xl bg-white/5 border border-white/10 p-1.5" role="tablist" aria-label="Filtrar ayuda por perfil">
-              <button type="button" data-role-tab="todos" class="role-tab rounded-xl px-3.5 py-1.5 text-xs font-bold bg-[#52B788] text-[#0c1520] transition-colors">
-                {roleLabels.todos}
-              </button>
-              <button type="button" data-role-tab="huesped" class="role-tab rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white/80 hover:text-white transition-colors">
-                {roleLabels.huesped}
-              </button>
-              <button type="button" data-role-tab="propietario" class="role-tab rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white/80 hover:text-white transition-colors">
-                {roleLabels.propietario}
-              </button>
-            </div>
-          )}
-
-          <div class="relative">
-            <input
-              type="search"
-              id="faq-search"
-              placeholder={searchPlaceholder}
-              class="w-full rounded-full border border-white/20 bg-white/10 px-5 py-2.5 pl-11 text-sm text-white placeholder-white/50 focus:outline-none focus:border-[#52B788] focus:bg-white/15"
-            />
-            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-white/60">
-              <Icon name="search" class="w-4 h-4" />
-            </span>
-          </div>
-        </div>
-      </div>
+      <label class="relative block min-w-0">
+        <span class="sr-only">Buscar en las guías de {brandName}</span>
+        <input
+          type="search"
+          id="faq-search"
+          name="faq-search"
+          placeholder={searchPlaceholder}
+          class="min-h-11 w-full rounded-full border border-white/25 bg-black/20 px-5 py-2.5 pl-11 text-sm text-white placeholder-white/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/40"
+        />
+        <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/75">
+          <Icon name="search" class="w-4 h-4" />
+        </span>
+      </label>
     </div>
-  </section>
+  </Hero>
 
   <!-- Cuerpo estilo Guía de la plataforma Iwagé (Sidebar sticky + Artículo unificado) -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
@@ -125,18 +135,38 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
             </button>
           </div>
 
-          {groups.map((group) => (
-            <div data-ayuda-group data-ayuda-rol={group.rol || 'ambos'}>
-              <h3 class="text-[11px] font-bold uppercase tracking-widest text-accent mb-2 px-3">
-                {group.title}
-              </h3>
-              <ul class="space-y-0.5">
+          {groups.map((group, groupIndex) => (
+            <div
+              data-ayuda-group
+              data-ayuda-rol={group.rol || 'ambos'}
+              data-ayuda-group-index={groupIndex}
+              data-group-open={groupIndex === 0 ? 'true' : 'false'}
+              class="rounded-xl border border-border/70 bg-surface-raised/60 p-2 transition-colors"
+            >
+              <button
+                type="button"
+                data-group-toggle
+                aria-expanded={groupIndex === 0 ? 'true' : 'false'}
+                aria-controls={`ayuda-desk-grp-${groupIndex}`}
+                class="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left rounded-lg hover:bg-brand-muted/30 transition-colors"
+              >
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-accent truncate">{group.title}</span>
+                  <span data-group-count class="shrink-0 rounded-full bg-surface-sunken border border-border px-1.5 py-0.5 text-[10px] font-mono text-text-muted">{group.items.length}</span>
+                </span>
+                <Icon
+                  name="chevron-down"
+                  data-group-chevron
+                  class:list={['w-3.5 h-3.5 shrink-0 text-text-muted transition-transform duration-200', groupIndex === 0 && 'rotate-180']}
+                />
+              </button>
+              <ul id={`ayuda-desk-grp-${groupIndex}`} data-group-list class:list={['mt-1.5 space-y-0.5', groupIndex !== 0 && 'hidden']}>
                 {group.items.map((item) => (
                   <li data-ayuda-nav-item data-ayuda-rol={item.rol || group.rol || 'ambos'}>
                     <button
                       type="button"
                       data-topic-link={item.id}
-                      class="ayuda-nav-btn w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition-colors text-text-secondary hover:text-brand hover:bg-brand-muted/50"
+                      class="ayuda-nav-btn w-full text-left flex items-center gap-2.5 px-2.5 py-2 text-sm rounded-lg transition-colors text-text-secondary hover:text-brand hover:bg-brand-muted/50"
                     >
                       <Icon name={item.icon} class="w-4 h-4 shrink-0" />
                       <span class="leading-snug">{item.label}</span>
@@ -156,7 +186,7 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
             <Icon name="book-open" class="w-4 h-4" />
             Índice de ayuda
           </summary>
-          <div class="absolute bottom-14 right-0 w-72 max-h-[70vh] overflow-y-auto bg-surface-raised border border-border rounded-2xl shadow-2xl p-3 space-y-4">
+          <div class="absolute bottom-14 right-0 w-72 max-h-[70vh] overflow-y-auto bg-surface-raised border border-border rounded-2xl shadow-2xl p-3 space-y-2.5">
             <button
               type="button"
               data-topic-link={defaultTopic}
@@ -165,22 +195,43 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
               <Icon name="home" class="w-4 h-4 shrink-0" />
               <span>Vista general</span>
             </button>
-            {groups.map((group) => (
-              <div data-ayuda-group data-ayuda-rol={group.rol || 'ambos'}>
-                <p class="text-[10px] font-bold uppercase tracking-widest text-accent mb-1.5 px-3">
-                  {group.title}
-                </p>
-                <div class="space-y-0.5">
+            {groups.map((group, groupIndex) => (
+              <div
+                data-ayuda-group
+                data-ayuda-rol={group.rol || 'ambos'}
+                data-ayuda-group-index={groupIndex}
+                data-group-open={groupIndex === 0 ? 'true' : 'false'}
+                class="rounded-xl border border-border/70 bg-surface/70 p-1.5"
+              >
+                <button
+                  type="button"
+                  data-group-toggle
+                  aria-expanded={groupIndex === 0 ? 'true' : 'false'}
+                  aria-controls={`ayuda-mob-grp-${groupIndex}`}
+                  class="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left rounded-lg hover:bg-brand-muted/30 transition-colors"
+                >
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-accent truncate">{group.title}</span>
+                    <span data-group-count class="shrink-0 rounded-full bg-surface-sunken border border-border px-1.5 py-0.5 text-[9px] font-mono text-text-muted">{group.items.length}</span>
+                  </span>
+                  <Icon
+                    name="chevron-down"
+                    data-group-chevron
+                    class:list={['w-3.5 h-3.5 shrink-0 text-text-muted transition-transform duration-200', groupIndex === 0 && 'rotate-180']}
+                  />
+                </button>
+                <div id={`ayuda-mob-grp-${groupIndex}`} data-group-list class:list={['mt-1 space-y-0.5', groupIndex !== 0 && 'hidden']}>
                   {group.items.map((item) => (
-                    <button
-                      type="button"
-                      data-topic-link={item.id}
-                      data-ayuda-rol={item.rol || group.rol || 'ambos'}
-                      class="ayuda-nav-btn w-full text-left flex items-center gap-2 px-3 py-2 text-xs rounded-lg transition-colors text-text-secondary hover:text-brand"
-                    >
-                      <Icon name={item.icon} class="w-3.5 h-3.5 shrink-0" />
-                      <span>{item.label}</span>
-                    </button>
+                    <div data-ayuda-nav-item data-ayuda-rol={item.rol || group.rol || 'ambos'}>
+                      <button
+                        type="button"
+                        data-topic-link={item.id}
+                        class="ayuda-nav-btn w-full text-left flex items-center gap-2 px-2.5 py-2 text-xs rounded-lg transition-colors text-text-secondary hover:text-brand"
+                      >
+                        <Icon name={item.icon} class="w-3.5 h-3.5 shrink-0" />
+                        <span>{item.label}</span>
+                      </button>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -190,12 +241,24 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
       </div>
 
       <!-- Columna principal de lectura -->
-      <article id="ayuda-reading-pane" class="flex-1 min-w-0 max-w-4xl space-y-10">
+      <article id="ayuda-reading-pane" class="flex-1 min-w-0 max-w-[64rem] space-y-10">
         <div id="ayuda-search-banner" class="hidden rounded-xl border border-brand/20 bg-brand-muted/40 px-4 py-3 text-xs text-text-primary flex items-center justify-between gap-3">
           <span id="ayuda-search-count">Mostrando coincidencias en toda la guía</span>
           <button type="button" id="ayuda-clear-search" class="font-semibold text-brand hover:underline">
             Limpiar búsqueda
           </button>
+        </div>
+
+        <div id="ayuda-topic-bar" class="hidden flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-raised px-4 py-2.5 text-xs">
+          <button type="button" data-topic-link={defaultTopic} class="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline shrink-0">
+            <Icon name="arrow-left" class="w-3.5 h-3.5" />
+            <span>Vista general</span>
+          </button>
+          <div class="flex items-center gap-1.5 text-text-secondary min-w-0">
+            <span id="ayuda-topic-group" class="text-text-muted font-medium truncate"></span>
+            <span aria-hidden="true" class="text-text-muted">/</span>
+            <span id="ayuda-topic-current" class="font-semibold text-text-primary truncate"></span>
+          </div>
         </div>
 
         <slot />
@@ -249,6 +312,9 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
     const searchBanner = document.getElementById('ayuda-search-banner');
     const searchCount = document.getElementById('ayuda-search-count');
     const clearSearchBtn = document.getElementById('ayuda-clear-search');
+    const topicBar = document.getElementById('ayuda-topic-bar');
+    const topicGroupEl = document.getElementById('ayuda-topic-group');
+    const topicCurrentEl = document.getElementById('ayuda-topic-current');
     const noResultsEl = document.getElementById('ayuda-no-results');
     const toggleAllBtn = document.getElementById('ayuda-toggle-all');
     const toggleAllLabel = document.querySelector('[data-toggle-all-label]');
@@ -272,6 +338,27 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
     let showAllMode = false;
 
     const topicOrder = allTopicIds;
+
+    function openExclusiveGroup(targetIndex) {
+      navGroups.forEach((grp) => {
+        const idx = Number(grp.getAttribute('data-ayuda-group-index') ?? -1);
+        const open = idx === targetIndex;
+        const toggle = grp.querySelector('[data-group-toggle]');
+        const list = grp.querySelector('[data-group-list]');
+        const chevron = grp.querySelector('[data-group-chevron]');
+        grp.setAttribute('data-group-open', open ? 'true' : 'false');
+        if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (list) list.classList.toggle('hidden', !open);
+        if (chevron) chevron.classList.toggle('rotate-180', open);
+      });
+    }
+
+    function syncActiveGroup() {
+      const meta = topicOrder.find((t) => t.id === activeTopic);
+      if (meta && typeof meta.groupIndex === 'number') {
+        openExclusiveGroup(meta.groupIndex);
+      }
+    }
 
     function resolveTopicForId(rawId) {
       if (!rawId) return '';
@@ -303,17 +390,51 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
         li.classList.toggle('hidden', !show);
       });
 
+      let hasVisibleOpenGroup = false;
+      let firstVisibleGroupIdx = -1;
       navGroups.forEach((grp) => {
         const gRol = grp.getAttribute('data-ayuda-rol') || 'ambos';
-        const groupVisible = activeRol === 'todos' || gRol === 'ambos' || gRol === activeRol;
+        const visibleCount = grp.querySelectorAll('[data-ayuda-nav-item]:not(.hidden)').length;
+        const countEl = grp.querySelector('[data-group-count]');
+        if (countEl) countEl.textContent = String(visibleCount);
+        const groupVisible = (activeRol === 'todos' || gRol === 'ambos' || gRol === activeRol) && visibleCount > 0;
         grp.classList.toggle('hidden', !groupVisible);
+        if (groupVisible) {
+          const idx = Number(grp.getAttribute('data-ayuda-group-index') ?? -1);
+          if (firstVisibleGroupIdx === -1) firstVisibleGroupIdx = idx;
+          if (grp.getAttribute('data-group-open') === 'true') hasVisibleOpenGroup = true;
+        }
       });
+
+      if (!hasVisibleOpenGroup && firstVisibleGroupIdx !== -1) {
+        openExclusiveGroup(firstVisibleGroupIdx);
+      }
 
       document.querySelectorAll('.ayuda-role-card[data-ayuda-rol]').forEach((card) => {
         const cRol = card.getAttribute('data-ayuda-rol') || 'ambos';
         const show = activeRol === 'todos' || cRol === 'ambos' || cRol === activeRol;
         card.classList.toggle('hidden', !show);
+        if (!show && card.hasAttribute('data-ayuda-accordion')) {
+          card.removeAttribute('open');
+        }
       });
+
+      const homeAccordions = Array.from(document.querySelectorAll('details[data-ayuda-accordion]'));
+      if (homeAccordions.length > 0) {
+        const visibleAccordions = homeAccordions.filter((acc) => !acc.classList.contains('hidden'));
+        const hasOpenVisible = visibleAccordions.some((acc) => acc.hasAttribute('open'));
+        if (!hasOpenVisible && visibleAccordions.length > 0) {
+          visibleAccordions[0].setAttribute('open', '');
+        }
+      }
+
+      if (activeTopic !== defaultTopic) {
+        const currentArticle = articles.find((a) => a.id === activeTopic);
+        const aRol = currentArticle?.getAttribute('data-ayuda-rol') || 'ambos';
+        if (activeRol !== 'todos' && aRol !== 'ambos' && aRol !== activeRol) {
+          activeTopic = defaultTopic;
+        }
+      }
     }
 
     function filterFaqs(query) {
@@ -334,14 +455,18 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
     }
 
     function updatePrevNext() {
-      const idx = topicOrder.findIndex((t) => t.id === activeTopic);
+      const visibleOrder = topicOrder.filter((t) => {
+        const r = t.rol || 'ambos';
+        return activeRol === 'todos' || r === 'ambos' || r === activeRol;
+      });
+      const idx = visibleOrder.findIndex((t) => t.id === activeTopic);
       if (showAllMode || (searchInput && searchInput.value.trim())) {
         prevBtn?.classList.add('hidden');
         nextBtn?.classList.add('hidden');
         return;
       }
       if (idx > 0) {
-        const prev = topicOrder[idx - 1];
+        const prev = visibleOrder[idx - 1];
         if (prevBtn && prevLabel) {
           prevLabel.textContent = prev.label;
           prevBtn.setAttribute('data-jump-topic', prev.id);
@@ -351,15 +476,15 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
         prevBtn?.classList.add('hidden');
       }
 
-      if (idx >= 0 && idx < topicOrder.length - 1) {
-        const next = topicOrder[idx + 1];
+      if (idx >= 0 && idx < visibleOrder.length - 1) {
+        const next = visibleOrder[idx + 1];
         if (nextBtn && nextLabel) {
           nextLabel.textContent = next.label;
           nextBtn.setAttribute('data-jump-topic', next.id);
           nextBtn.classList.remove('hidden');
         }
-      } else if (activeTopic === defaultTopic && topicOrder.length > 0) {
-        const first = topicOrder[0];
+      } else if (activeTopic === defaultTopic && visibleOrder.length > 0) {
+        const first = visibleOrder[0];
         if (nextBtn && nextLabel) {
           nextLabel.textContent = first.label;
           nextBtn.setAttribute('data-jump-topic', first.id);
@@ -407,9 +532,29 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
         }
       }
 
+      if (topicBar) {
+        const showTopicBar = !query && !showAllMode && activeTopic !== defaultTopic;
+        const meta = topicOrder.find((t) => t.id === activeTopic);
+        if (showTopicBar && meta) {
+          if (topicGroupEl) topicGroupEl.textContent = meta.groupTitle || '';
+          if (topicCurrentEl) topicCurrentEl.textContent = meta.label || '';
+          topicBar.classList.remove('hidden');
+        } else {
+          topicBar.classList.add('hidden');
+        }
+      }
+
       if (noResultsEl) {
         noResultsEl.classList.toggle('hidden', !(query && visibleArticles === 0));
       }
+
+      const activeMeta = topicOrder.find((t) => t.id === activeTopic);
+      navGroups.forEach((grp) => {
+        const idx = Number(grp.getAttribute('data-ayuda-group-index') ?? -1);
+        const hasActive = Boolean(!showAllMode && !query && activeMeta && activeMeta.groupIndex === idx);
+        grp.classList.toggle('border-brand/35', hasActive);
+        grp.classList.toggle('bg-brand-muted/20', hasActive);
+      });
 
       navButtons.forEach((btn) => {
         const target = btn.getAttribute('data-topic-link') || '';
@@ -432,6 +577,7 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
       activeTopic = resolved;
       showAllMode = false;
       if (searchInput && searchInput.value) searchInput.value = '';
+      syncActiveGroup();
       renderView();
 
       try {
@@ -449,6 +595,32 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
       const scrollTarget = (scrollAnchorId && document.getElementById(scrollAnchorId)) || document.getElementById('ayuda-reading-pane');
       scrollTarget?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+
+    navGroups.forEach((grp) => {
+      const toggle = grp.querySelector('[data-group-toggle]');
+      const idx = Number(grp.getAttribute('data-ayuda-group-index') ?? -1);
+      toggle?.addEventListener('click', () => {
+        const isOpen = grp.getAttribute('data-group-open') === 'true';
+        openExclusiveGroup(isOpen ? -1 : idx);
+      });
+    });
+
+    root.addEventListener(
+      'toggle',
+      (e) => {
+        const el = e.target;
+        if (!(el instanceof HTMLDetailsElement) || !el.open) return;
+        const isAccordion = el.hasAttribute('data-ayuda-accordion');
+        const isFaq = el.classList.contains('faq-item');
+        if (!isAccordion && !isFaq) return;
+        const selector = isAccordion ? 'details[data-ayuda-accordion]' : 'details.faq-item';
+        const scope = el.parentElement || root;
+        scope.querySelectorAll(selector).forEach((other) => {
+          if (other !== el && other.hasAttribute('open')) other.removeAttribute('open');
+        });
+      },
+      true,
+    );
 
     document.addEventListener('click', (e) => {
       const target = e.target instanceof Element ? e.target.closest('[data-topic-link]') : null;
@@ -533,6 +705,7 @@ const allTopicIds = groups.flatMap((g) => g.items.map((i) => ({ id: i.id, label:
     }
 
     applyRoleFilter();
+    syncActiveGroup();
     renderView();
 
     if (hashId) {

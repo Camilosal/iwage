@@ -61,6 +61,16 @@
       "private": true,
       "description": "Condiciones y capacidades declaradas en la solicitud de valoración; no son datos verificados"
     },
+    "cuenta_propietario_hash": {
+      "type": "string",
+      "private": true,
+      "description": "Hash HMAC-SHA256 del correo del propietario para vinculación automática en Mi Cuenta sin almacenar PII"
+    },
+    "trazabilidad_campos": {
+      "type": "json",
+      "private": true,
+      "description": "Trazabilidad de diligenciamiento por campo (cuenta_usuario vs. cuenta_verificador)"
+    },
     "aliado_reservas_document_id": {
       "type": "string",
       "private": true,
@@ -112,6 +122,32 @@
       "type": "boolean",
       "default": false
     },
+    "estado_revision": {
+      "type": "enumeration",
+      "enum": [
+        "borrador",
+        "pendiente_revision",
+        "ajustes_solicitados",
+        "aprobado",
+        "pausado",
+        "rechazado"
+      ],
+      "default": "borrador"
+    },
+    "verificada_por": {
+      "type": "string",
+      "private": true
+    },
+    "verificada_en": {
+      "type": "datetime"
+    },
+    "notas_revision": {
+      "type": "text",
+      "private": true
+    },
+    "solicitudes_ajuste": {
+      "type": "json"
+    },
     "precio_noche": {
       "type": "decimal"
     },
@@ -124,6 +160,11 @@
     },
     "ubicacion_municipio": {
       "type": "string"
+    },
+    "codigo_divipola_municipio": {
+      "type": "string",
+      "maxLength": 5,
+      "description": "Código oficial DANE DIVIPOLA del municipio; permite enlazar referencias territoriales y turísticas."
     },
     "ubicacion_latitud": {
       "type": "decimal"

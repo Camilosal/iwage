@@ -9,9 +9,13 @@
     "build": "strapi build",
     "strapi": "strapi",
     "seed": "node scripts/seed.mjs",
+    "seed:polinizacion-demo": "node scripts/seed-polinizacion-demo.mjs",
+    "clean:polinizacion-demo": "node scripts/seed-polinizacion-demo.mjs --clean",
+    "cafe:horario": "node scripts/actualizar-horario-cafe.mjs",
     "seed:cafe-faq": "node scripts/seed-cafe-faq.mjs",
     "alojamientos:importar": "node scripts/importar-aptitudes-alojamientos.mjs",
-    "alojamientos:pilotos": "node scripts/seed-pilotos-alojamientos.mjs"
+    "alojamientos:pilotos": "node scripts/seed-pilotos-alojamientos.mjs",
+    "gastos-cierre:fuentes": "node scripts/seed-fuentes-gastos-cierre.mjs"
   },
   "dependencies": {
     "@strapi/strapi": "^5.0.0",

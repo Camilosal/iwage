@@ -1,0 +1,408 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import HospedaPageHero from '@/components/hospeda/HospedaPageHero.astro';
+import Icon from '@/components/shared/Icon.astro';
+import AlojamientoCard from '@/components/hospeda/AlojamientoCard.astro';
+import SearchBar from '@/components/hospeda/SearchBar.astro';
+import AccommodationFilters from '@/components/hospeda/AccommodationFilters.astro';
+import AlojamientosMap from '@/components/hospeda/AlojamientosMap.astro';
+import MapListToggle from '@/components/shared/MapListToggle.astro';
+import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
+import {
+  getAlojamientosDisponibles,
+  getIntencionesGestion,
+  registrarBusquedaIntencion,
+  MUNICIPIOS_TOLIMA,
+} from '@/lib/hospeda';
+import { getHeroBySlug } from '@/lib/heroes';
+
+interface Props {
+  mode?: 'hub' | 'catalogo';
+  rutaBase?: string;
+  heroSlug?: string;
+  title?: string;
+  description?: string;
+  analyticsLocation?: 'home' | 'catalogo_alojamientos';
+}
+
+const {
+  mode = 'hub',
+  rutaBase = '/hospeda/alojamientos',
+  heroSlug = '/hospeda',
+  title = 'Iwagé Hospeda · Estancias rurales y gestión de predios en el Tolima',
+  description = 'Encuentra una estancia rural conectada con el territorio del Tolima o confía la operación y cuidado de tu propiedad a Iwagé bajo reglas acordadas.',
+  analyticsLocation = 'catalogo_alojamientos',
+} = Astro.props;
+
+const isHub = mode === 'hub';
+const hero = isHub
+  ? ((await getHeroBySlug(heroSlug)) ?? (heroSlug !== '/hospeda' ? await getHeroBySlug('/hospeda') : null))
+  : null;
+
+const url = new URL(Astro.request.url);
+const municipio = url.searchParams.get('municipio') || '';
+const checkin = url.searchParams.get('checkin') || '';
+const checkout = url.searchParams.get('checkout') || '';
+const huespedes = url.searchParams.get('huespedes') || '';
+const query = url.searchParams.get('q') || '';
+const normalizarBusqueda = (value: string) => value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const queryNormalizada = normalizarBusqueda(query);
+const municipioDetectado = MUNICIPIOS_TOLIMA.find((item) => queryNormalizada.includes(normalizarBusqueda(item)));
+const personasDetectadas = query.match(/\b(\d{1,2})\s*(?:personas?|huesped(?:es)?|adultos?)\b/i)?.[1] || '';
+let querySemantica = query;
+if (municipioDetectado) querySemantica = querySemantica.replace(new RegExp(municipioDetectado.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), ' ');
+querySemantica = querySemantica.replace(/\b\d{1,2}\s*(?:personas?|hu[eé]spedes?|adultos?)\b/ig, ' ').replace(/\s+/g, ' ').trim();
+const tipoFilter = url.searchParams.get('tipo') || '';
+const precioMin = url.searchParams.get('precioMin') || '';
+const precioMax = url.searchParams.get('precioMax') || '';
+const amenidad = url.searchParams.get('amenidad') || '';
+
+const intenciones = await getIntencionesGestion();
+const requestedIntent = url.searchParams.get('intencion') || '';
+const selectedIntent = intenciones.find((item) => item.slug === requestedIntent) || null;
+
+const catalogResult = !isHub
+  ? await getAlojamientosDisponibles({
+      municipio: municipio || municipioDetectado || undefined,
+      tipoAlojamiento: tipoFilter || undefined,
+      checkin: checkin || undefined,
+      checkout: checkout || undefined,
+      huespedes: huespedes ? Number(huespedes) : personasDetectadas ? Number(personasDetectadas) : undefined,
+      search: querySemantica || undefined,
+      intencion: selectedIntent?.slug,
+      precioMin: precioMin ? Number(precioMin) : undefined,
+      precioMax: precioMax ? Number(precioMax) : undefined,
+      amenidad: amenidad || undefined,
+      pageSize: 24,
+    })
+  : { data: [], total: 0 };
+const featuredAlojamientos = isHub
+  ? (await getAlojamientosDisponibles({ pageSize: 4 })).data.map((property) => ({ ...property, es_destacado: true }))
+  : [];
+
+const alojamientos = catalogResult.data;
+const total = catalogResult.total;
+const hasMapResults = alojamientos.some((prop) => {
+  const lat = Number(prop.ubicacion_latitud);
+  const lng = Number(prop.ubicacion_longitud);
+  return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+});
+
+if (!isHub && selectedIntent) {
+  await registrarBusquedaIntencion({
+    intencionDocumentId: selectedIntent.documentId,
+    zona: municipio || municipioDetectado || undefined,
+    fechaDesde: checkin || undefined,
+    fechaHasta: checkout || undefined,
+    personas: huespedes ? Number(huespedes) : personasDetectadas ? Number(personasDetectadas) : undefined,
+    filtros: {
+      ...(tipoFilter ? { tipo_alojamiento: tipoFilter } : {}),
+      ...(municipio || municipioDetectado ? { zona: municipio || municipioDetectado } : {}),
+    },
+    resultados: total,
+  });
+}
+
+const hayFiltrosActivos = Boolean(municipio || checkin || checkout || huespedes || query || tipoFilter || selectedIntent || precioMin || precioMax || amenidad);
+const mapQueryParts = [
+  municipio || municipioDetectado ? `municipio=${encodeURIComponent(municipio || municipioDetectado || '')}` : '',
+  checkin ? `checkin=${encodeURIComponent(checkin)}` : '',
+  checkout ? `checkout=${encodeURIComponent(checkout)}` : '',
+  huespedes || personasDetectadas ? `huespedes=${encodeURIComponent(huespedes || personasDetectadas)}` : '',
+  selectedIntent?.slug ? `intencion=${encodeURIComponent(selectedIntent.slug)}` : '',
+  query ? `q=${encodeURIComponent(query)}` : '',
+].filter(Boolean);
+const mapQuerySuffix = mapQueryParts.length > 0 ? `?${mapQueryParts.join('&')}` : '';
+---
+
+<BrandLayout brand="hospeda" title={title} description={description}>
+  {isHub && <div hidden data-iwage-home-view="hospeda" aria-hidden="true"></div>}
+
+  {isHub ? (
+    <>
+      <!-- Recorrido de huéspedes por defecto; el acceso de propietarios queda en la esquina superior. -->
+      {hero ? (
+        <HospedaPageHero
+          title={hero.titulo}
+          subtitle={hero.subtitulo}
+          image={hero.imagen}
+          primaryLabel="Explorar alojamientos"
+          primaryHref="/hospeda/alojamientos"
+          topRightLabel="Soy propietario"
+          topRightHref="/hospeda/propietarios"
+          label={hero.label || 'Iwagé Hospeda · Tolima'}
+          align="center"
+        />
+      ) : (
+        <HospedaPageHero
+          title="Estancias rurales para vivir el territorio."
+          subtitle="Explora alojamientos rurales publicados y servicios de operación para propietarios en el Tolima."
+          label="Iwagé Hospeda · Tolima"
+          primaryLabel="Explorar alojamientos"
+          primaryHref="/hospeda/alojamientos"
+          topRightLabel="Soy propietario"
+          topRightHref="/hospeda/propietarios"
+          align="center"
+        />
+      )}
+
+      <section class="bg-[#F5F0E8] px-4 py-7 sm:py-9" aria-label="Buscar alojamiento">
+        <div class="mx-auto max-w-7xl">
+          <SearchBar action="/hospeda/alojamientos" query={query} municipio={municipio} checkin={checkin} checkout={checkout} huespedes={huespedes} intencion={selectedIntent?.slug} />
+        </div>
+      </section>
+      {featuredAlojamientos.length > 0 && (
+        <section class="bg-white px-4 py-10 sm:py-14" aria-labelledby="gestion-home-featured-title">
+          <div class="mx-auto max-w-7xl">
+            <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#2d5a8f]">Alojamientos destacados</p>
+                <h2 id="gestion-home-featured-title" class="mt-2 text-2xl font-semibold text-[#122640] sm:text-3xl">Encuentra tu lugar en el territorio</h2>
+              </div>
+              <a href="/hospeda/alojamientos" class="text-sm font-bold text-[#1e3a5f] underline underline-offset-4">Ver todos los alojamientos</a>
+            </div>
+            <div class="iwage-card-grid">
+              {featuredAlojamientos.map((prop) => <AlojamientoCard prop={prop} />)}
+            </div>
+            <div class="mt-7 flex flex-col items-center justify-center gap-3 rounded-2xl bg-[#f8f9fb] px-5 py-6 text-center sm:flex-row sm:justify-between sm:text-left">
+              <p class="max-w-xl text-sm text-gray-600">¿Buscas algo distinto? Describe tu plan y encuentra la estancia que mejor coincide.</p>
+              <a href="/hospeda/alojamientos" class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[#1e3a5f] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#2d5a8f]">Explorar todas las estancias <Icon name="arrow-right" class="h-4 w-4" /></a>
+            </div>
+          </div>
+        </section>
+      )}
+    </>
+  ) : (
+    <>
+      <!-- CABECERA ENFOCADA DEL CATÁLOGO (/hospeda/alojamientos) -->
+      <HospedaPageHero
+        title="Alojamientos en el Tolima"
+        subtitle="Revisa las características, el precio, la disponibilidad y las condiciones de cada estancia antes de reservar."
+        label="Estancias rurales · Tolima"
+        primaryLabel="Soy propietario"
+        primaryHref="/hospeda/propietarios"
+        align="left"
+      />
+
+      <section class="bg-[#F5F0E8] px-4 py-5" aria-label="Buscar alojamientos">
+        <div class="mx-auto max-w-7xl">
+          <SearchBar action="/hospeda/alojamientos" query={query} municipio={municipio || municipioDetectado || ''} checkin={checkin} checkout={checkout} huespedes={huespedes || personasDetectadas} intencion={selectedIntent?.slug} />
+        </div>
+      </section>
+
+      {selectedIntent && (
+        <section class="border-b border-[#2D5A27]/10 bg-[#F5F0E8] px-4 py-4">
+          <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-sm">
+            <p class="text-[#1A1E18]"><span class="font-semibold">Buscas: {selectedIntent.nombre_huesped}.</span> Los filtros usan la información publicada en cada ficha; revisa su fuente y fecha antes de decidir.</p>
+            <a href="/hospeda/alojamientos#catalogo" class="font-semibold text-[#2D5A27] underline underline-offset-4">Quitar filtro de intención</a>
+          </div>
+        </section>
+      )}
+
+      <!-- Catálogo completo (/hospeda/alojamientos) -->
+      <section
+        id="catalogo"
+        class="scroll-mt-20 bg-[#f8f9fb] px-4 py-10 min-h-[42vh]"
+        data-iwage-catalog="alojamientos"
+        data-iwage-location={analyticsLocation}
+        data-iwage-intencion={selectedIntent?.slug || ''}
+        data-iwage-resultados={String(total)}
+      >
+        <div class="mx-auto max-w-7xl">
+          <div class="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+            <AccommodationFilters
+              municipio={municipio || municipioDetectado || ''}
+              checkin={checkin}
+              checkout={checkout}
+              huespedes={huespedes}
+              intencion={selectedIntent?.slug || ''}
+              tipo={tipoFilter}
+              precioMin={precioMin}
+              precioMax={precioMax}
+              amenidad={amenidad}
+              query={query}
+              total={total}
+            />
+            <div class="min-w-0">
+          <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <div>
+              <span class="text-xs font-bold tracking-[0.3em] text-[#2d5a8f] uppercase">Para huéspedes</span>
+              <h2 class="text-2xl lg:text-3xl font-light text-[#122640] mt-2">
+                Alojamientos disponibles en el Tolima
+              </h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              {hasMapResults && <MapListToggle listTarget="alojamientos-grid-view" mapTarget="alojamientos-map-view" label="Vista de alojamientos" />}
+              <a href="/hospeda/experiencias" class="text-sm font-bold text-[#2d5a8f] hover:text-[#52B788] transition-colors">
+                Complementar con experiencias <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
+              </a>
+            </div>
+          </div>
+
+          {query && <p class="mb-5 text-sm text-gray-600" aria-live="polite">Resultados relacionados con <strong class="text-[#122640]">“{query}”</strong>{municipioDetectado ? ` en ${municipioDetectado}` : ''}{personasDetectadas ? ` para ${personasDetectadas} personas` : ''}.</p>}
+
+          {alojamientos.length > 0 ? (
+            <>
+              {hasMapResults && <div id="alojamientos-map-view" class="hidden mb-8">
+                <AlojamientosMap
+                  propiedades={alojamientos}
+                  mode="catalog"
+                  mapId="alojamientos-catalog-map"
+                  querySuffix={mapQuerySuffix}
+                />
+                <p class="mt-2.5 text-xs text-gray-500">
+                  Los círculos muestran la zona aproximada de cada propiedad; la ubicación exacta se comparte al confirmar tu reserva.
+                </p>
+              </div>}
+              <div id="alojamientos-grid-view" class="iwage-card-grid">
+                {alojamientos.map((prop) => (
+                  <AlojamientoCard
+                    prop={prop}
+                    checkin={checkin || undefined}
+                    checkout={checkout || undefined}
+                    huespedes={huespedes || undefined}
+                    intencion={selectedIntent?.slug}
+                  />
+                ))}
+              </div>
+            </>
+          ) : (
+            <div class="text-center py-20 bg-white rounded-3xl border border-gray-100 px-6">
+              <Icon name="home" class="w-10 h-10 block mb-4 mx-auto text-[#1e3a5f]/40" />
+              <h3 class="text-xl font-semibold text-[#122640] mb-2">
+                {checkin && checkout
+                  ? 'Sin disponibilidad para esas fechas'
+                  : selectedIntent
+                    ? 'Aún no hay alojamientos publicados para esta búsqueda'
+                    : query
+                      ? 'No encontramos estancias que coincidan con esa búsqueda'
+                      : municipio || tipoFilter || precioMin || precioMax || amenidad
+                    ? 'No encontramos alojamientos con esos filtros'
+                    : 'Próximamente nuevos alojamientos'}
+              </h3>
+              <p class="text-gray-500 max-w-md mx-auto mb-6 text-sm">
+                {checkin && checkout
+                  ? 'Prueba con otras fechas o contáctanos: te ayudamos a encontrar el alojamiento ideal.'
+                  : selectedIntent
+                    ? 'No hay alojamientos publicados para este filtro. Puedes consultar al equipo sobre otras opciones.'
+                    : query
+                      ? 'Prueba con otra descripción o amplía los criterios. Puedes escribir un lugar, una amenidad o el ambiente que buscas.'
+                    : 'Estamos incorporando nuevas propiedades. Déjanos tu contacto y te avisamos cuando haya disponibilidad.'}
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-3">
+                {hayFiltrosActivos && (
+                  <a
+                    href={`${rutaBase}#catalogo`}
+                    class="inline-block px-6 py-3 rounded-full border border-[#1e3a5f]/20 text-[#122640] text-sm font-semibold hover:bg-gray-50 transition-colors"
+                  >
+                    Ver todo el catálogo
+                  </a>
+                )}
+                <a
+                  href={selectedIntent ? `https://wa.me/573026693366?text=${encodeURIComponent(`Hola, busco un alojamiento para: ${selectedIntent.nombre_huesped}`)}` : 'https://wa.me/573026693366?text=Hola,%20busco%20alojamiento%20rural%20en%20el%20Tolima'}
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-block px-6 py-3 rounded-full bg-[#52B788] text-[#0c1520] text-sm font-bold hover:bg-[#7fc4a2] transition-colors"
+                >
+                  Consultar por WhatsApp
+                </a>
+              </div>
+            </div>
+          )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cómo funciona tu estadía -->
+      <section class="py-14 px-4 bg-white">
+        <div class="max-w-5xl mx-auto">
+          <div class="text-center mb-10">
+            <span class="text-xs font-bold tracking-[0.3em] text-[#2d5a8f] uppercase">Paso a paso</span>
+            <h2 class="text-3xl lg:text-4xl font-light text-[#122640] mt-2">¿Cómo funciona tu estadía?</h2>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              { icon: 'search', step: '1. Explora', desc: 'Filtra por municipio, fechas, tipo de alojamiento o propósito de estadía.' },
+              { icon: 'file-text', step: '2. Revisa', desc: 'Consulta la fuente, la fecha y las reglas publicadas para cada predio.' },
+              { icon: 'shopping-cart', step: '3. Reserva', desc: 'Agrega tu estancia al carrito de Hospeda. Las ofertas de otras unidades se consultan en sus propios sitios.' },
+              { icon: 'user', step: '4. Consulta', desc: 'Revisa el estado y la información de tu operación en Mi Cuenta cuando el servicio esté habilitado.' },
+            ].map((item) => (
+              <div class="text-center p-6 rounded-3xl bg-[#f8f9fb] border border-gray-100">
+                <div class="mb-3 flex justify-center"><Icon name={item.icon} class="w-8 h-8 text-[#2d5a8f]" /></div>
+                <h3 class="text-base font-bold text-[#122640] mb-2">{item.step}</h3>
+                <p class="text-xs sm:text-sm text-gray-600">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+          <div class="mt-8 flex flex-wrap items-center justify-center gap-6">
+            <a href="/hospeda/ayuda?rol=huesped" class="inline-flex items-center gap-2 text-sm font-semibold text-[#1e3a5f] hover:text-[#52B788] transition-colors">
+              Guía completa y Centro de Ayuda para huéspedes <Icon name="arrow-right" class="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Complementa tu viaje -->
+      <section class="py-14 px-4 bg-[#f8f9fb]">
+        <div class="max-w-4xl mx-auto text-center">
+          <span class="text-xs font-bold tracking-[0.3em] text-[#2d5a8f] uppercase">Complementa tu viaje</span>
+          <h2 class="text-3xl font-light text-[#122640] mt-3 mb-4">Más que un alojamiento, una experiencia en territorio</h2>
+          <p class="text-gray-600 mb-8 max-w-lg mx-auto">
+            Conoce también las experiencias de Naturaleza, Café y Meliponario. Cada unidad atiende sus consultas y reservas desde su propio sitio.
+          </p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <a href="/hospeda/experiencias" class="px-8 py-3.5 rounded-full bg-[#1e3a5f] text-white text-sm font-bold hover:bg-[#2d5a8f] transition-colors">
+              Ver experiencias <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
+            </a>
+            <a href="https://naturaleza.iwage.co/naturaleza/" class="px-8 py-3.5 rounded-full border-2 border-[#2d5a8f] text-[#2d5a8f] text-sm font-bold hover:bg-[#2d5a8f] hover:text-white transition-colors">
+              Iwagé Naturaleza <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
+            </a>
+          </div>
+        </div>
+      </section>
+    </>
+  )}
+
+  <UltimasDeBitacora marca="hospeda" />
+
+</BrandLayout>
+
+<style>
+  @keyframes gestionFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .gestion-door {
+    animation: gestionFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .gestion-door-2 {
+    animation-delay: 0.1s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gestion-door {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import { registrarEventoIwage } from '@/lib/attribution';
+  const home = document.querySelector<HTMLElement>('[data-iwage-home-view="hospeda"]');
+  if (home) registrarEventoIwage('iwage_gestion_home_view', 'hospeda', 'home');
+
+  const catalogo = document.querySelector<HTMLElement>('[data-iwage-catalog="alojamientos"]');
+  if (catalogo) {
+    const location = catalogo.dataset.iwageLocation || 'catalogo_alojamientos';
+    registrarEventoIwage('iwage_gestion_catalog_view', 'hospeda', location, {
+      intencion: catalogo.dataset.iwageIntencion || 'sin_intencion',
+      resultados: catalogo.dataset.iwageResultados || '0',
+    });
+  }
+</script>

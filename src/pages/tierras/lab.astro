@@ -7,15 +7,15 @@ import { getHeroBySlug } from '@/lib/heroes';
 const TOOLS = [
   {
     title: 'Calculadora de Gastos Notariales',
-    desc: 'Obtén una estimación inicial de algunos costos de escrituración y registro. Las tarifas y los valores pueden cambiar; confirma el cálculo con la notaría y la oficina de registro correspondientes.',
-    url: '/tierras/herramientas/calculadora-notarial',
+    desc: 'Organiza referencias, cotizaciones y valores confirmados de una compraventa. Las liquidaciones oficiales prevalecen sobre el presupuesto.',
+    url: '/tierras/herramientas/gastos-de-cierre',
     cta: 'Abrir Calculadora',
     icon: 'calculator',
   },
   {
-    title: 'Simulador de escenarios rurales',
+    title: 'Explorador de usos y escenarios',
     desc: 'Explora escenarios con supuestos editables de ingresos y costos. El resultado no es una proyección validada ni una promesa de rentabilidad.',
-    url: '/tierras/herramientas/roi-calculator',
+    url: '/tierras/herramientas/explorador-escenarios',
     cta: 'Iniciar Análisis',
     icon: 'bar-chart-3',
   },
@@ -25,6 +25,13 @@ const TOOLS = [
     url: '/tierras/herramientas/evaluacion-vap',
     cta: 'Evaluar mi Predio',
     icon: 'shield',
+  },
+  {
+    title: 'Mis predios y expedientes VAP',
+    desc: 'Consulta tus propiedades radicadas, completa tu ficha y documentos, responde aclaraciones y aprueba la publicación desde Mi Cuenta.',
+    url: 'https://reservas.iwage.co/mi-cuenta/predios?volver=https://tierras.iwage.co/tierras/lab',
+    cta: 'Ir a Mis Predios',
+    icon: 'folder-open',
   },
   {
     title: 'Buscar por perfil',
@@ -45,36 +52,16 @@ const hero = await getHeroBySlug('/tierras/lab');
 ---
 
 <BrandLayout brand="tierras" title="Herramientas para evaluar predios · Iwagé Tierras" description="Calculadoras y listas de revisión orientativas para explorar costos, escenarios y datos de predios rurales.">
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Inmobiliaria Rural · Tolima"
-    />
-  ) : (
-    <header class="relative pt-28 pb-20 overflow-hidden bg-[#1A1E18]">
-      <div class="absolute inset-0 bg-gradient-to-br from-[#1A1E18]/95 via-[#1A1E18]/80 to-[#40916C]/20"></div>
-      <div class="max-w-6xl mx-auto px-6 relative z-10">
-        <div class="max-w-3xl">
-          <div class="flex items-center gap-3 mb-6">
-            <div class="w-2 h-2 rounded-full bg-[#C8933E] animate-pulse"></div>
-            <span class="text-xs font-bold tracking-[0.4em] text-[#C8933E] uppercase">Iwagé Lab & Data</span>
-          </div>
-          <h1 class="text-4xl lg:text-6xl font-light text-white leading-tight mb-8">
-            Herramientas <span class="font-serif italic text-[#C8933E]">para decidir.</span>
-          </h1>
-          <p class="text-xl text-white/70 leading-relaxed max-w-2xl font-light">
-            Usa estas herramientas para organizar preguntas y explorar escenarios iniciales. Confirma datos, tarifas y supuestos antes de tomar decisiones o comprometer recursos.
-          </p>
-        </div>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={hero?.titulo ?? 'Herramientas <span class="font-serif italic text-[#C8933E]">para decidir.</span>'}
+    subtitulo={hero?.subtitulo ?? 'Usa estas herramientas para organizar preguntas y explorar escenarios iniciales. Confirma datos, tarifas y supuestos antes de tomar decisiones o comprometer recursos.'}
+    imagen={hero?.imagen || '/images/hero-tierras.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    label="Iwagé Lab & Data · Inmobiliaria rural"
+  />
 
   <!-- Tools Grid -->
   <section class="py-16 px-6 bg-[#FAF8F5]">

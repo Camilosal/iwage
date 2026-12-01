@@ -4,6 +4,7 @@ import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
+import Hero from '@/components/Hero.astro';
 import { SEO, SITE } from '@/config/site';
 
 const opciones = [
@@ -14,18 +15,12 @@ const opciones = [
 ---
 
 <BrandLayout title={SEO.contacto.title} description={SEO.contacto.description}>
-  <!-- Hero -->
-  <section class="bg-surface">
-    <div class="max-w-4xl mx-auto px-6 py-16 md:py-24 text-center">
-      <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Contacto</p>
-      <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-text-primary leading-tight mb-6">
-        Hablemos de tu proyecto
-      </h1>
-      <p class="text-lg text-text-secondary leading-relaxed max-w-2xl mx-auto">
-        Cuéntanos qué tienes en mente y buscaremos contigo el camino para empezar.
-      </p>
-    </div>
-  </section>
+  <Hero
+    titulo="Hablemos de tu proyecto"
+    subtitulo="Cuéntanos qué tienes en mente y buscaremos contigo el camino para empezar."
+    imagen="/images/hero-meliponas.webp"
+    label="Contacto · Iwagé Meliponario"
+  />
 
   <!-- Contact options -->
   <Section class="!pt-0">
@@ -55,7 +50,7 @@ const opciones = [
         <SectionHeader
           label="Formulario"
           title="Cuéntanos tu idea"
-          subtitle="Máximo 6 campos. Sin spam, sin newsletters no solicitados."
+          subtitle="Comparte lo necesario para revisar tu consulta. Si eliges polinización, te pediremos también algunos datos del cultivo y el predio."
         />
         <div class="space-y-6">
           <div class="flex items-start gap-3">
@@ -110,6 +105,29 @@ const opciones = [
               <option value="otro">Otro</option>
             </select>
           </div>
+          <fieldset id="polinizacion-fields" hidden class="space-y-5 rounded-xl border border-border bg-surface p-4">
+            <legend class="px-1 text-sm font-semibold text-text-primary">Datos para revisar la consulta de polinización</legend>
+            <div>
+              <label for="cultivo_consulta" class="mb-2 block text-sm font-medium text-text-secondary">Cultivo *</label>
+              <input type="text" id="cultivo_consulta" name="cultivo_consulta" maxlength="120" class="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="¿Qué cultivo quieres consultar?" />
+            </div>
+            <div>
+              <label for="vereda_consulta" class="mb-2 block text-sm font-medium text-text-secondary">Vereda o sector</label>
+              <input type="text" id="vereda_consulta" name="vereda_consulta" maxlength="120" class="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Vereda, corregimiento o sector" />
+            </div>
+            <div>
+              <label for="area_consulta" class="mb-2 block text-sm font-medium text-text-secondary">Área aproximada</label>
+              <input type="text" id="area_consulta" name="area_consulta" maxlength="80" class="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Por ejemplo, 2 hectáreas" />
+            </div>
+            <div>
+              <label for="floracion_consulta" class="mb-2 block text-sm font-medium text-text-secondary">Periodo de floración o fechas a revisar</label>
+              <input type="text" id="floracion_consulta" name="floracion_consulta" maxlength="160" class="w-full rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Fechas aproximadas o temporada" />
+            </div>
+            <div>
+              <label for="manejo_consulta" class="mb-2 block text-sm font-medium text-text-secondary">Prácticas de manejo y productos utilizados</label>
+              <textarea id="manejo_consulta" name="manejo_consulta" rows="3" maxlength="600" class="w-full resize-none rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" placeholder="Incluye prácticas o productos que debamos tener en cuenta"></textarea>
+            </div>
+          </fieldset>
           <div>
             <label for="mensaje" class="block text-sm font-medium text-text-secondary mb-2">Mensaje</label>
             <textarea id="mensaje" name="mensaje" rows="4" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand resize-none" placeholder="Cuéntanos más sobre tu proyecto..."></textarea>
@@ -136,10 +154,25 @@ const opciones = [
   const form = document.getElementById('contact-form') as HTMLFormElement;
   const status = document.getElementById('form-status') as HTMLElement;
   const tipo = document.getElementById('tipo_proyecto') as HTMLSelectElement | null;
-  const tipoSolicitado = new URLSearchParams(window.location.search).get('tipo');
+  const municipio = document.getElementById('municipio') as HTMLInputElement | null;
+  const camposPolinizacion = document.getElementById('polinizacion-fields') as HTMLFieldSetElement | null;
+  const cultivo = document.getElementById('cultivo_consulta') as HTMLInputElement | null;
+  const consulta = new URLSearchParams(window.location.search);
+  const tipoSolicitado = consulta.get('tipo');
   if (tipo && tipoSolicitado && Array.from(tipo.options).some((opcion) => opcion.value === tipoSolicitado)) {
     tipo.value = tipoSolicitado;
   }
+  if (cultivo && tipo?.value === 'polinizacion') {
+    cultivo.value = (consulta.get('cultivo') || '').trim().slice(0, 120);
+  }
+  const actualizarCamposPolinizacion = () => {
+    const esPolinizacion = tipo?.value === 'polinizacion';
+    if (camposPolinizacion) camposPolinizacion.hidden = !esPolinizacion;
+    if (cultivo) cultivo.required = esPolinizacion;
+    if (municipio) municipio.required = esPolinizacion;
+  };
+  actualizarCamposPolinizacion();
+  tipo?.addEventListener('change', actualizarCamposPolinizacion);
 
   const analyticsWindow = window as typeof window & { swetrix?: { track?: (event: Record<string, string>) => void } };
   let inicioRegistrado = false;
@@ -168,6 +201,7 @@ const opciones = [
         status.className = 'text-sm text-center text-brand';
         analyticsWindow.swetrix?.track?.({ ev: 'meliponario_solicitud_aceptada', front: tipo?.value || 'sin_clasificar' });
         form.reset();
+        actualizarCamposPolinizacion();
       } else {
         status.textContent = result.error || 'Error al enviar. Intenta de nuevo.';
         status.className = 'text-sm text-center text-red-500';

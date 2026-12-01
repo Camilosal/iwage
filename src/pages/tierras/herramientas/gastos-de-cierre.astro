@@ -1,0 +1,350 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import HerramientaIntro from '@/components/tierras/HerramientaIntro.astro';
+import { getPropiedadBySlug, propiedadTieneRegistroVAPPublicable } from '@/lib/tierras';
+import { getReglasGastosCierreActivas } from '@/lib/tierras-gastos-cierre-data';
+
+export const prerender = false;
+const q = Astro.url.searchParams;
+const slug = q.get('slug')?.trim() || '';
+const propiedad = /^[a-z0-9-]+$/i.test(slug) ? await getPropiedadBySlug(slug) : null;
+const vapPublicable = propiedad ? propiedadTieneRegistroVAPPublicable(propiedad) : false;
+const reglas = await getReglasGastosCierreActivas();
+const valorUrl = q.get('valor');
+const supuestoUrl = valorUrl && /^\d{1,15}$/.test(valorUrl) ? Number(valorUrl) : null;
+const contexto = {
+  propiedad: propiedad ? {
+    slug: propiedad.slug, titulo: propiedad.titulo, precio: propiedad.precio,
+    municipio: propiedad.ubicacion_municipio, departamento: propiedad.ubicacion_departamento,
+    codigoDivipola: propiedad.codigo_divipola_municipio, operacion: propiedad.operacion,
+  } : null,
+  vap: vapPublicable ? {
+    sello: propiedad?.sello_vap,
+    codigo: propiedad?.evaluacion_vap?.codigo,
+    costoSaneamiento: propiedad?.evaluacion_vap?.costo_estimado_saneamiento || 0,
+    fechaVencimiento: propiedad?.evaluacion_vap?.fecha_vencimiento,
+  } : null,
+  supuestoUrl,
+  reglas,
+};
+---
+
+<BrandLayout brand="tierras" title="Planificador de gastos de compraventa rural · Iwagé Tierras" description="Estima los gastos de cierre de una compraventa rural, organiza quién los asume y distingue montos pendientes de valores confirmados.">
+  <header class="bg-[#0F120E] py-10 text-white"><div class="mx-auto max-w-6xl px-6">
+    <p class="font-mono text-xs uppercase tracking-[.3em] text-[#52B788]">Preparar el cierre</p>
+    <h1 class="mt-2 text-3xl font-bold md:text-4xl">Planificador de gastos de cierre</h1>
+    <p class="mt-3 max-w-3xl text-white/70">Calcula cuánto debería prever cada parte para una compraventa y qué montos todavía necesitan confirmación.</p>
+    {propiedad && <a href={`/tierras/propiedades/${propiedad.slug}`} class="mt-4 inline-block min-h-11 py-3 text-sm font-bold text-[#52B788]">← Volver a {propiedad.titulo}</a>}
+  </div></header>
+
+  <main class="bg-[#FAFAF7] py-8"><div class="mx-auto max-w-[72rem] space-y-5 px-4 sm:px-6">
+    <HerramientaIntro
+      proposito="Te permite anticipar el capital que necesita el comprador y el neto aproximado que recibiría el vendedor."
+      necesitas="El valor acordado, los datos de la operación y las cotizaciones que ya tengas. Lo que no conozcas puede quedar pendiente."
+      resultado="Un presupuesto separado por responsable, con cada cifra marcada según su nivel de certeza."
+    />
+
+    <section class="panel" aria-label="Avance del presupuesto">
+      <div class="mb-2 flex items-center justify-between gap-3 text-xs"><strong id="step-label" class="text-[#1B4332]">Paso 1 de 3 · Datos de la operación</strong><span id="step-caption" class="text-gray-500">Inicia con el valor y los datos básicos</span></div>
+      <div class="h-2 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-label="Avance por pasos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="33"><div id="step-bar" class="h-full w-1/3 rounded-full bg-[#52B788] transition-[width] duration-300"></div></div>
+      <ol class="mt-3 grid grid-cols-3 gap-2 text-center" aria-label="Pasos">
+        {['Operación','Gastos','Resultado'].map((label,index)=><li><button data-wizard-step={index+1} class={`wizard-step ${index===0?'is-active':''}`} ${index>0?'disabled':''}><span>0{index+1}</span><strong>{label}</strong></button></li>)}
+      </ol>
+    </section>
+
+    <section id="step-1" class="panel wizard-panel" aria-labelledby="operation-heading">
+      <div class="mb-5"><p class="eyebrow">Paso 1 · Datos de la operación</p><h2 id="operation-heading" class="title">¿Qué compraventa quieres estimar?</h2><p class="copy">Usaremos estos datos para preparar una lista de gastos. Puedes volver y editarlos antes de confirmar.</p></div>
+      <div class="mb-5 rounded-xl border border-[#dfe5dc] bg-[#f5f7f1] p-4"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="eyebrow">Predio de referencia</p><h3 class="mt-1 font-bold text-[#1B4332]">{propiedad ? propiedad.titulo : 'Presupuesto sin predio vinculado'}</h3><p class="copy">{propiedad ? [propiedad.ubicacion_municipio, propiedad.ubicacion_departamento].filter(Boolean).join(', ') : 'Los valores del predio serán los que ingreses.'}</p></div>{vapPublicable && <span class="badge">VAP vigente · {propiedad?.sello_vap}</span>}</div></div>
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <label class="field">Valor acordado o a analizar (COP)<input id="valor" inputmode="numeric" autocomplete="off"><span id="valor-source" class="hint"></span></label>
+        <label class="field">Fecha aproximada del cierre<input id="fecha" type="date"></label>
+        <label class="field">Tipo de trámite<select id="acto"><option value="compraventa">Compraventa</option><option value="permuta">Permuta</option><option value="otros">Otro acto</option></select></label>
+        <div class="grid grid-cols-2 gap-3"><label class="field">Tipo de comprador<select id="comprador"><option value="no_se">No sé aún</option><option value="natural">Persona natural</option><option value="juridica">Persona jurídica</option><option value="otra">Otro</option></select></label><label class="field">Tipo de vendedor<select id="vendedor"><option value="no_se">No sé aún</option><option value="natural">Persona natural</option><option value="juridica">Persona jurídica</option><option value="otra">Otro</option></select></label></div>
+      </div>
+      <details class="mt-5 rounded-xl border border-gray-200 p-4"><summary class="cursor-pointer text-sm font-semibold text-[#1B4332]">Tengo avalúo, cuantía oficial o financiación</summary><div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><label class="field">Avalúo catastral (COP)<input id="avaluo" inputmode="numeric"><span class="hint">Ingresa el valor tal como aparece en el documento.</span></label><label class="field">Cuantía oficial informada (COP)<input id="cuantia" inputmode="numeric"></label><label class="flex min-h-11 items-center gap-2 text-sm text-gray-700 sm:col-span-2 xl:col-span-3"><input id="financiacion" type="checkbox" class="h-4 w-4"> La compra se pagará con financiación</label><label id="credito-wrap" class="field hidden">Monto del crédito (COP)<input id="credito" inputmode="numeric"></label></div></details>
+      <p id="error" class="hidden mt-4 text-sm text-red-700" role="alert"></p>
+      <div class="mt-6 flex justify-end"><button id="build" class="min-h-11 rounded-full bg-[#1B4332] px-6 py-3 text-sm font-bold text-white hover:bg-[#2d6a4f]">Preparar lista de gastos →</button></div>
+    </section>
+
+    <section id="step-2" class="panel wizard-panel hidden" aria-labelledby="budget-heading">
+      <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="eyebrow">Paso 2 · Revisión</p><h2 id="budget-heading" class="title">Completa lo que ya sabes</h2><p class="copy">Deja sin valor los conceptos pendientes. Puedes cambiar montos y quién asume cada uno.</p></div><button id="add-item" class="min-h-11 rounded-full border border-[#1B4332] px-4 py-2 text-xs font-bold text-[#1B4332]">+ Añadir concepto</button></div>
+      <p id="rule-summary" class="mt-4 rounded-xl bg-[#f5f7f1] p-4 text-sm leading-relaxed text-gray-700"></p>
+      <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-gray-600"><span><strong>Referencia:</strong> dato de una fuente revisada</span><span><strong>Estimado:</strong> supuesto editable</span><span><strong>Cotizado:</strong> valor recibido</span><span><strong>Confirmado:</strong> cifra final</span></div>
+      <div id="items-main" class="mt-5 space-y-3"></div>
+      <details id="optional-items-wrap" class="mt-5 rounded-xl border border-gray-200 p-4"><summary class="cursor-pointer text-sm font-semibold text-[#1B4332]">Otros gastos que pueden aplicar</summary><div id="items-extra" class="mt-4 space-y-3"></div></details>
+    </section>
+
+    <section id="step-3" class="panel wizard-panel hidden" aria-labelledby="results-heading">
+      <p class="eyebrow">Paso 3 · Resultado</p><h2 id="results-heading" class="title">Así se distribuye el presupuesto</h2><p class="copy">Son cifras de preparación; las entidades y las partes confirman el valor final.</p>
+      <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><article class="metric"><span>Capital estimado del comprador</span><strong id="capital">—</strong></article><article class="metric"><span>Neto estimado del vendedor</span><strong id="neto">—</strong></article><article class="metric"><span>Gastos identificados</span><strong id="total">—</strong></article><article class="metric"><span>Certeza de las cifras</span><strong id="certainty">—</strong></article></div>
+      <div id="coverage" class="mt-5 rounded-xl bg-[#f5f7f1] p-4 text-sm leading-relaxed text-gray-700"></div>
+      <details class="mt-4 rounded-xl border border-gray-200 p-4"><summary class="cursor-pointer text-sm font-semibold text-[#1B4332]">Ver qué cifras vienen de reglas o fuentes</summary><p class="mt-2 text-xs leading-relaxed text-gray-600">Cada concepto conserva su procedencia, vigencia y versión cuando estos datos están registrados. Si no existe una regla aprobada para la operación, el monto queda pendiente para que lo completes con una cotización o confirmación.</p></details>
+      <div class="mt-6 flex flex-wrap gap-3"><button id="save-local" class="min-h-11 rounded-full bg-[#1B4332] px-5 py-2.5 text-sm font-bold text-white">Guardar en este navegador</button><button id="print" class="min-h-11 rounded-full border border-[#1B4332] px-5 py-2.5 text-sm font-bold text-[#1B4332]">Imprimir</button><a id="explorer-link" href="/tierras/herramientas/explorador-escenarios" class="inline-flex min-h-11 items-center rounded-full bg-[#52B788] px-5 py-2.5 text-sm font-bold text-[#0F120E]">Llevar al Explorador</a></div><p id="saved" class="hidden mt-3 text-sm text-emerald-800" role="status">Presupuesto guardado localmente en este navegador.</p>
+    </section>
+
+    <div class="flex items-center justify-between border-t border-gray-200 pt-4"><button id="wizard-back" class="invisible min-h-11 rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-700">← Volver</button><button id="wizard-next" class="hidden min-h-11 rounded-xl bg-[#1B4332] px-5 py-2.5 text-sm font-bold text-white">Ver resultado →</button></div>
+    <p class="text-center text-xs leading-relaxed text-gray-500">La estimación sirve para prepararte y conversar con las partes. No es una liquidación oficial ni asesoría jurídica o tributaria.</p>
+  </div></main>
+
+  <script define:vars={{ contexto }}>window.__IWAGE_CIERRE__ = contexto;</script>
+  <script>
+    import { calcularTotalesGastosCierre, itemDesdeRegla, seleccionarReglasGastosCierre, type ItemGastoCierre, type DatosOperacionCierre, type ReglaGastoCierre } from '@/lib/tierras-gastos-cierre';
+
+    type C = {
+      propiedad: { slug: string; titulo: string; precio: number | null; municipio: string | null; departamento: string | null; codigoDivipola: string | null; operacion: string } | null;
+      vap: { sello: string | null; codigo: string | null; costoSaneamiento: number; fechaVencimiento: string | null } | null;
+      supuestoUrl: number | null;
+      reglas: ReglaGastoCierre[];
+    };
+
+    const ctx = (window as any).__IWAGE_CIERRE__ as C;
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
+    const moneyIds = ['valor', 'avaluo', 'cuantia', 'credito'];
+    const parseMoney = (value: string) => {
+      const amount = Number(value.replace(/\D/g, ''));
+      return Number.isFinite(amount) ? amount : 0;
+    };
+    const formatMoney = (amount: number) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
+    const formatInput = (input: HTMLInputElement) => {
+      const digits = input.value.replace(/\D/g, '');
+      input.value = digits ? Number(digits).toLocaleString('es-CO') : '';
+    };
+    const localDate = () => {
+      const date = new Date();
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    };
+    const estadoLabels: Record<string, string> = {
+      sin_dato: 'Sin valor', referencia: 'Referencia', estimado: 'Estimado', cotizado: 'Cotizado', confirmado: 'Confirmado', no_aplica: 'No aplica',
+    };
+    const explicaciones: Record<string, string> = {
+      derechos_notariales: 'Elaboración y formalización de la escritura.',
+      iva_notarial: 'Impuesto asociado al servicio notarial, si corresponde.',
+      papel_copias: 'Copias y documentos que solicita la notaría.',
+      derechos_registrales: 'Inscripción de la escritura en la oficina de registro.',
+      impuesto_registro: 'Tributo asociado al registro del acto, según el caso.',
+      retencion_fuente: 'Retención que puede aplicar según las partes y la operación.',
+      certificados: 'Certificados y paz y salvos requeridos para el cierre.',
+      estudio_titulos: 'Revisión jurídica de antecedentes y documentos.',
+      avaluo: 'Valoración comercial solicitada para la operación o el crédito.',
+      credito: 'Costos del préstamo y del trámite financiero.',
+      constitucion_hipoteca: 'Registro de la garantía cuando la compra se financia.',
+      cancelacion_gravamen: 'Trámite para cancelar una obligación registrada, si aplica.',
+      comision_intermediacion: 'Honorarios acordados por intermediación.',
+    };
+    const conceptosFrecuentes = new Set(['derechos_notariales', 'iva_notarial', 'papel_copias', 'derechos_registrales', 'impuesto_registro', 'retencion_fuente', 'certificados']);
+    const manualDefs = [
+      ['derechos_notariales', 'Derechos notariales', 50], ['iva_notarial', 'Impuesto asociado a la notaría', 50],
+      ['papel_copias', 'Copias y documentos', 50], ['derechos_registrales', 'Inscripción en registro', 100],
+      ['impuesto_registro', 'Impuesto de registro', 100], ['retencion_fuente', 'Retención en la fuente', 0],
+      ['certificados', 'Certificados y paz y salvos', 50], ['estudio_titulos', 'Estudio de títulos', 100],
+      ['avaluo', 'Avalúo comercial', 100], ['credito', 'Costos del crédito', 100],
+      ['constitucion_hipoteca', 'Registro de hipoteca', 100], ['cancelacion_gravamen', 'Cancelación de gravamen', 0],
+      ['comision_intermediacion', 'Comisión de intermediación', 0],
+    ] as const;
+
+    let items: ItemGastoCierre[] = [];
+    let datos: DatosOperacionCierre | null = null;
+    let activeStep = 1;
+
+    moneyIds.forEach((id) => $(id).addEventListener('input', () => formatInput($(id))));
+    ($('fecha') as HTMLInputElement).value = localDate();
+    $('financiacion').addEventListener('change', () => $('credito-wrap').classList.toggle('hidden', !($('financiacion') as HTMLInputElement).checked));
+
+    const initialAmount = ctx.propiedad?.precio || ctx.supuestoUrl || 0;
+    if (initialAmount) ($('valor') as HTMLInputElement).value = initialAmount.toLocaleString('es-CO');
+    $('valor-source').textContent = ctx.propiedad?.precio
+      ? 'Precio publicado como punto de partida · puedes editarlo'
+      : ctx.supuestoUrl ? 'Valor recibido del escenario · editable' : 'Escribe el valor acordado o el que quieres analizar';
+
+    function itemManual(definition: readonly [string, string, number]): ItemGastoCierre {
+      return {
+        uuid: crypto.randomUUID(), concepto: definition[0], nombre: definition[1], valor: null, valor_referencia: null,
+        moneda: 'COP', estado_monto: 'sin_dato', origen: 'usuario',
+        responsable: definition[2] === 100 ? 'comprador' : definition[2] === 0 ? 'vendedor' : 'compartido',
+        porcentaje_comprador: definition[2],
+      };
+    }
+
+    function setStep(step: number, scroll = true) {
+      activeStep = Math.max(1, Math.min(3, step));
+      const labels = ['Datos de la operación', 'Revisar gastos', 'Resultado'];
+      const captions = ['Inicia con el valor y los datos básicos', 'Completa los montos que ya conoces', 'Revisa el presupuesto y continúa'];
+      $('step-label').textContent = `Paso ${activeStep} de 3 · ${labels[activeStep - 1]}`;
+      $('step-caption').textContent = captions[activeStep - 1];
+      const progress = Math.round(activeStep / 3 * 100);
+      $('step-bar').style.width = `${progress}%`;
+      $('step-bar').parentElement?.setAttribute('aria-valuenow', String(progress));
+      document.querySelectorAll<HTMLElement>('.wizard-panel').forEach((panel) => panel.classList.toggle('hidden', panel.id !== `step-${activeStep}`));
+      document.querySelectorAll<HTMLButtonElement>('[data-wizard-step]').forEach((button) => {
+        const stepNumber = Number(button.dataset.wizardStep);
+        button.disabled = stepNumber > activeStep;
+        button.classList.toggle('is-active', stepNumber === activeStep);
+        button.classList.toggle('is-done', stepNumber < activeStep);
+        button.setAttribute('aria-current', stepNumber === activeStep ? 'step' : 'false');
+      });
+      $('wizard-back').classList.toggle('invisible', activeStep === 1);
+      $('wizard-next').classList.toggle('hidden', activeStep !== 2);
+      $('build').classList.toggle('hidden', activeStep !== 1);
+      if (scroll) document.querySelector<HTMLElement>(`#step-${activeStep}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function buildBudget(): boolean {
+      const value = parseMoney(($('valor') as HTMLInputElement).value);
+      const error = $('error');
+      if (value <= 0) {
+        error.textContent = 'Escribe un valor mayor que cero para continuar.';
+        error.classList.remove('hidden');
+        return false;
+      }
+      error.classList.add('hidden');
+      datos = {
+        valor_negociacion: value,
+        avaluo_catastral: parseMoney(($('avaluo') as HTMLInputElement).value) || null,
+        cuantia_oficial: parseMoney(($('cuantia') as HTMLInputElement).value) || null,
+        monto_credito: parseMoney(($('credito') as HTMLInputElement).value) || null,
+        tipo_acto: ($('acto') as HTMLSelectElement).value,
+        fecha_cierre: ($('fecha') as HTMLInputElement).value || localDate(),
+        codigo_divipola: ctx.propiedad?.codigoDivipola,
+        tipo_comprador: ($('comprador') as HTMLSelectElement).value as any,
+        tipo_vendedor: ($('vendedor') as HTMLSelectElement).value as any,
+        usa_financiacion: ($('financiacion') as HTMLInputElement).checked,
+      };
+
+      const { seleccionadas, conflictos } = seleccionarReglasGastosCierre(ctx.reglas, datos);
+      const itemsRegla = seleccionadas.map((rule) => itemDesdeRegla(rule, datos!));
+      const conceptosCubiertos = new Set(itemsRegla.map((item) => item.concepto));
+      items = [...itemsRegla, ...manualDefs.filter((definition) => !conceptosCubiertos.has(definition[0])).map(itemManual)];
+      if (ctx.vap?.costoSaneamiento) {
+        items.push({
+          uuid: crypto.randomUUID(), concepto: 'saneamiento', nombre: 'Saneamiento identificado en VAP',
+          valor: ctx.vap.costoSaneamiento, valor_referencia: ctx.vap.costoSaneamiento, moneda: 'COP',
+          estado_monto: 'estimado', origen: 'vap', responsable: 'vendedor', porcentaje_comprador: 0,
+          nota: `Expediente ${ctx.vap.codigo || 'VAP'}`,
+        });
+      }
+      conflictos.forEach((concept) => items.push({ ...itemManual([concept, `Revisión requerida: ${concept}`, 50]), requiere_revision: true }));
+      $('rule-summary').textContent = seleccionadas.length
+        ? `${seleccionadas.length} conceptos tienen una referencia aprobada para esta operación. Los demás pueden completarse con una cotización.`
+        : 'Los montos están pendientes. Ingresa cotizaciones o valores confirmados; no hay una regla revisada que aplique automáticamente a esta operación.';
+      renderItems();
+      calculate();
+      setStep(2);
+      return true;
+    }
+
+    function renderItem(item: ItemGastoCierre, index: number) {
+      const fuente = item.fuente_titulo || item.fuente_codigo || 'No hay una fuente aprobada asociada';
+      const regla = item.regla_codigo ? `${item.regla_codigo} · versión ${item.regla_version || '—'}` : 'Sin regla normativa aplicada';
+      const enlaceFuente = item.fuente_url?.startsWith('https://')
+        ? `<a class="font-semibold text-[#1B4332] underline" href="${esc(item.fuente_url)}" target="_blank" rel="noopener noreferrer">Abrir fuente</a>`
+        : '';
+      return `<article class="rounded-xl border ${item.requiere_revision ? 'border-red-200 bg-red-50' : 'border-[#dfe5dc] bg-white'} p-4">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(140px,.8fr)_minmax(140px,.8fr)_minmax(140px,.7fr)_auto] xl:items-end">
+          <label class="field">Concepto<input data-name="${index}" value="${esc(item.nombre)}"></label>
+          <label class="field">Monto (COP)<input data-value="${index}" inputmode="numeric" value="${item.valor == null ? '' : Math.round(item.valor).toLocaleString('es-CO')}" placeholder="Pendiente"></label>
+          <label class="field">Estado de la cifra<select data-state="${index}">${Object.entries(estadoLabels).map(([key, label]) => `<option value="${key}" ${key === item.estado_monto ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+          <label class="field">Parte que asume comprador (%)<input data-share="${index}" type="number" min="0" max="100" value="${item.porcentaje_comprador}"></label>
+          <button data-remove="${index}" class="min-h-11 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">Quitar</button>
+        </div>
+        <p class="mt-2 text-xs leading-relaxed text-gray-600">${esc(explicaciones[item.concepto] || 'Incluye este concepto si corresponde a tu operación.')}</p>
+        <details class="mt-3 border-t border-gray-100 pt-2"><summary class="cursor-pointer text-xs font-semibold text-[#1B4332]">Ver origen y vigencia</summary><div class="mt-2 space-y-1 text-xs text-gray-600">
+          <p>${item.origen === 'usuario' ? 'Monto agregado o editado por ti.' : `Origen del dato: ${esc(item.origen)}.`}</p><p>${esc(regla)}</p>
+          <p>${esc(fuente)}${item.vigente_hasta ? ` · Vigente hasta ${esc(item.vigente_hasta)}` : ''}</p>${item.nota ? `<p>${esc(item.nota)}</p>` : ''}${enlaceFuente}
+        </div></details>
+      </article>`;
+    }
+
+    function renderItems() {
+      const main = items.map((item, index) => conceptosFrecuentes.has(item.concepto) ? renderItem(item, index) : '').join('');
+      const extras = items.map((item, index) => conceptosFrecuentes.has(item.concepto) ? '' : renderItem(item, index)).join('');
+      $('items-main').innerHTML = main || '<p class="text-sm text-gray-600">No hay conceptos frecuentes para este caso; revisa los otros gastos que pueden aplicar.</p>';
+      $('items-extra').innerHTML = extras || '<p class="text-sm text-gray-600">No hay otros gastos agregados.</p>';
+      $('optional-items-wrap').classList.toggle('hidden', !items.some((item) => !conceptosFrecuentes.has(item.concepto)));
+
+      document.querySelectorAll<HTMLInputElement>('[data-value]').forEach((input) => input.addEventListener('input', () => {
+        formatInput(input);
+        const index = Number(input.dataset.value);
+        items[index].valor = input.value ? parseMoney(input.value) : null;
+        if (items[index].estado_monto === 'sin_dato' && input.value) {
+          items[index].estado_monto = 'estimado';
+          const select = document.querySelector<HTMLSelectElement>(`[data-state="${index}"]`);
+          if (select) select.value = 'estimado';
+        }
+        calculate();
+      }));
+      document.querySelectorAll<HTMLInputElement>('[data-name]').forEach((input) => input.addEventListener('input', () => { items[Number(input.dataset.name)].nombre = input.value; }));
+      document.querySelectorAll<HTMLSelectElement>('[data-state]').forEach((select) => select.addEventListener('change', () => { items[Number(select.dataset.state)].estado_monto = select.value as any; calculate(); }));
+      document.querySelectorAll<HTMLInputElement>('[data-share]').forEach((input) => input.addEventListener('input', () => {
+        items[Number(input.dataset.share)].porcentaje_comprador = Math.min(100, Math.max(0, Number(input.value) || 0));
+        calculate();
+      }));
+      document.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach((button) => button.addEventListener('click', () => {
+        items.splice(Number(button.dataset.remove), 1);
+        renderItems();
+        calculate();
+      }));
+    }
+
+    function calculate() {
+      if (!datos) return;
+      const totals = calcularTotalesGastosCierre(datos.valor_negociacion, items);
+      $('capital').textContent = formatMoney(totals.capital_comprador);
+      $('neto').textContent = formatMoney(totals.neto_vendedor);
+      $('total').textContent = formatMoney(totals.gastos_operacion);
+      $('certainty').textContent = totals.nivel_certeza;
+      $('coverage').innerHTML = `<strong>${totals.con_valor} de ${totals.aplicables}</strong> conceptos tienen un monto y <strong>${totals.confirmados}</strong> están confirmados. Gastos del comprador: <strong>${formatMoney(totals.gastos_comprador)}</strong>. Gastos del vendedor: <strong>${formatMoney(totals.gastos_vendedor)}</strong>${totals.obligaciones_pagadas_en_cierre ? ` Obligaciones pagadas en el cierre: <strong>${formatMoney(totals.obligaciones_pagadas_en_cierre)}</strong>.` : ''}`;
+      const params = new URLSearchParams({ gastosCierre: String(Math.round(totals.gastos_comprador)), capitalAdquisicion: String(Math.round(totals.capital_comprador)), origenCierre: 'presupuesto' });
+      if (ctx.propiedad?.slug) params.set('slug', ctx.propiedad.slug);
+      ($('explorer-link') as HTMLAnchorElement).href = `/tierras/herramientas/explorador-escenarios?${params}`;
+    }
+
+    $('build').addEventListener('click', buildBudget);
+    $('wizard-back').addEventListener('click', () => setStep(activeStep - 1));
+    $('wizard-next').addEventListener('click', () => { if (activeStep === 2) { calculate(); setStep(3); } });
+    document.querySelectorAll<HTMLButtonElement>('[data-wizard-step]').forEach((button) => button.addEventListener('click', () => {
+      const target = Number(button.dataset.wizardStep);
+      if (target < activeStep) setStep(target);
+    }));
+    $('add-item').addEventListener('click', () => {
+      items.push(itemManual(['otros', 'Otro concepto', 50]));
+      renderItems();
+      calculate();
+      $('optional-items-wrap').open = true;
+    });
+    $('print').addEventListener('click', () => window.print());
+    $('save-local').addEventListener('click', () => {
+      if (!datos) return;
+      try {
+        localStorage.setItem(`iwage-cierre:${ctx.propiedad?.slug || 'libre'}`, JSON.stringify({ version: 1, datos, items, guardadoEn: new Date().toISOString() }));
+        $('saved').textContent = 'Presupuesto guardado localmente en este navegador.';
+      } catch {
+        $('saved').textContent = 'No se pudo guardar en este navegador. Puedes imprimir el presupuesto.';
+      }
+      $('saved').classList.remove('hidden');
+    });
+    setStep(1, false);
+  </script>
+
+  <style>
+    .panel{border:1px solid #dfe5dc;border-radius:1rem;background:#fff;padding:1.25rem}
+    .eyebrow{font-size:.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#6b755f}
+    .title{margin-top:.25rem;font-size:1.25rem;font-weight:700;color:#1B4332}
+    .copy{margin-top:.4rem;font-size:.875rem;line-height:1.55;color:#5f665e}
+    .badge{border-radius:9999px;background:#edf6ef;padding:.4rem .8rem;font-size:.75rem;font-weight:700;color:#1B4332}
+    .field{display:block;font-size:.8rem;font-weight:700;color:#1B4332}
+    .field input,.field select{margin-top:.3rem;min-height:2.75rem;width:100%;border:1px solid #dfe5dc;border-radius:.75rem;padding:.65rem .8rem;background:#fff;font-size:.9rem;font-weight:400;color:#1f2937}
+    .field input:focus,.field select:focus{outline:3px solid rgb(82 183 136 / .25);border-color:#2d6a4f}
+    .hint{display:block;margin-top:.25rem;font-size:.7rem;font-weight:400;color:#5f665e}
+    .metric{border:1px solid #dfe5dc;border-radius:1rem;background:#fff;padding:1rem}
+    .metric span{display:block;font-size:.75rem;line-height:1.4;color:#59645b}
+    .metric strong{display:block;margin-top:.35rem;font-size:1.1rem;color:#1B4332}
+    .wizard-step{display:flex;min-height:2.75rem;width:100%;align-items:center;justify-content:center;gap:.4rem;border-radius:.75rem;border:1px solid #dfe5dc;background:#fff;padding:.4rem;font-size:.75rem;color:#526052}
+    .wizard-step span{font-size:.65rem;font-weight:700;color:#697469}
+    .wizard-step.is-active{border-color:#1B4332;background:#1B4332;color:#fff}
+    .wizard-step.is-active span{color:#d5e9dc}
+    .wizard-step.is-done{border-color:#78b58e;color:#1B4332}
+    .wizard-step:disabled{cursor:default;opacity:.65}
+    @media print{header,nav,footer,button,.eyebrow{display:none!important}main{background:#fff!important;padding:0!important}.wizard-panel.hidden{display:none!important}.panel{box-shadow:none!important}}
+  </style>
+</BrandLayout>

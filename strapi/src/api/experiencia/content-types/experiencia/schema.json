@@ -97,7 +97,37 @@
     },
     "publicado": {
       "type": "boolean",
-      "default": true
+      "default": false
+    },
+    "estado_revision": {
+      "type": "enumeration",
+      "enum": [
+        "borrador",
+        "pendiente_aprobacion",
+        "ajustes_solicitados",
+        "aprobado",
+        "pausado",
+        "rechazado"
+      ],
+      "default": "borrador"
+    },
+    "verificada_por": {
+      "type": "string",
+      "private": true
+    },
+    "verificada_en": {
+      "type": "datetime"
+    },
+    "notas_revision": {
+      "type": "text",
+      "private": true
+    },
+    "solicitudes_ajuste": {
+      "type": "json"
+    },
+    "trazabilidad_campos": {
+      "type": "json",
+      "private": true
     },
     "imagen_hero": {
       "type": "media",

@@ -1,5 +1,6 @@
 import { SIMULADOR_URL, INTRANET_URL } from './tools';
 import { meliponas } from './brands/meliponas';
+import { urlMarca } from '../lib/brand-domains';
 export const SITE = {
   name: 'Iwagé',
   tagline: 'Meliponario & Biotecnología Nativa',
@@ -23,19 +24,19 @@ export type NavItem = { label: string; href?: string; children?: NavChild[] };
 // se salía. El hub genérico sigue siendo la puerta del ecosistema completo — desde /legal/ y desde
 // el cierre «Guía de uso» de cada ayuda de marca, que son los dos sitios donde tiene sentido.
 export const NAV_LINKS: NavItem[] = [
-  { label: 'Tienda', href: '/meliponas/tienda' },
-  { label: 'Polinización', href: '/meliponas/polinizacion' },
-  { label: 'Proyectos', href: '/meliponas/proyectos' },
-  { label: 'I+D', href: '/meliponas/investigacion' },
+  { label: 'Tienda', href: urlMarca('meliponas', '/meliponas/tienda') },
+  { label: 'Polinización', href: urlMarca('meliponas', '/meliponas/polinizacion') },
+  { label: 'Proyectos', href: urlMarca('meliponas', '/meliponas/proyectos') },
+  { label: 'I+D', href: urlMarca('meliponas', '/meliponas/investigacion') },
   {
     label: 'Recursos',
-    href: '/meliponas/bitacora',
+    href: urlMarca('meliponas', '/meliponas/bitacora'),
     children: [
-      { label: 'Bitácora', href: '/meliponas/bitacora' },
-      { label: 'Quiénes Somos', href: '/meliponas/nosotros' },
-      { label: 'Ayuda', href: '/meliponas/ayuda' },
+      { label: 'Bitácora', href: urlMarca('meliponas', '/meliponas/bitacora') },
+      { label: 'Quiénes Somos', href: urlMarca('meliponas', '/meliponas/nosotros') },
+      { label: 'Ayuda', href: urlMarca('meliponas', '/meliponas/ayuda') },
       { label: 'Legal y Políticas', href: '/legal/' },
-      { label: 'Contacto', href: '/meliponas/contacto' },
+      { label: 'Contacto', href: urlMarca('meliponas', '/meliponas/contacto') },
       { label: 'Modelador Técnico Financiero ↗', href: SIMULADOR_URL, external: true },
       { label: 'Intranet de Planeación ↗', href: INTRANET_URL, external: true },
     ],
@@ -60,17 +61,17 @@ export const SEO = {
   tienda: {
     title: 'Tienda Iwagé · Miel Angelita · Cajas INPA y AF · Kits meliponicultura',
     description:
-      'Compra miel de Angelita con trazabilidad por colmena y cosecha. Cajas INPA y AF en Nogal Cafetero. Kits y asistencia técnica. Envío a Colombia.',
+      'Consulta el catálogo de Iwagé Meliponario, las presentaciones, los precios y la disponibilidad por producto. Confirma entrega y condiciones de pago antes de finalizar tu pedido.',
   },
   polinizacion: {
-    title: 'Polinización gestionada de cultivos · Corredor Ambalá · Iwagé',
+    title: 'Polinización asistida con meliponas por cultivo · Iwagé',
     description:
-      'Servicio de polinización con Apis mellifera y meliponas para aguacate, café, mora y cítricos en el Tolima. Diagnóstico gratuito de predio.',
+      'Diseño e implementación de polinización asistida personalizada según cultivo, variedad, floración, colonias disponibles y manejo del predio.',
   },
   proyectos: {
-    title: 'Diseño e Instalación de Meliponarios · Iwagé',
+    title: 'Implementación de proyectos con meliponas · Iwagé Meliponario',
     description:
-      'Diseño, instalación y acompañamiento de meliponarios a la medida para colegios (PRAE), fincas, centros turísticos y paisajismo en el Tolima.',
+      'Diseñamos e implementamos meliponarios educativos, sistemas para fincas productivas, experiencias de naturaleza y espacios residenciales.',
   },
   investigacion: {
     title: 'Investigación y Desarrollo en Meliponicultura · Iwagé',
@@ -78,19 +79,19 @@ export const SEO = {
       'Proyecto de investigación aplicada del Meliponario Iwagé. Sus líneas conectan biología, manejo, producción, viabilidad, transferencia y estándares con experimentos y evidencia documentada.',
   },
   trazabilidadMiel: {
-    title: 'Estándar de Miel · Trazabilidad por lote y análisis · Iwagé',
+    title: 'Información de miel por lote · Iwagé Meliponario',
     description:
-      'Miel de Tetragonisca angustula con trazabilidad por lote, cadena de frío, análisis de laboratorio y QR de origen. Para consumidores, chefs y compradores B2B.',
+      'La información de origen, manejo, análisis y conservación se publicará por lote cuando esté respaldada por registros verificables.',
   },
   trazabilidadCajas: {
-    title: 'Estándar de Cajas · Identidad digital y monitoreo IoT · Iwagé',
+    title: 'Información de cajas para meliponicultura · Iwagé',
     description:
-      'Cajas INPA y AF en Nogal Cafetero con ID único, sensores IoT de temperatura y humedad, bitácora de colonia e historial transferible. Para meliponicultores.',
+      'La ficha de cada caja y cualquier dato de monitoreo o historial requieren registros verificables antes de su publicación.',
   },
   trazabilidadPolinizacion: {
-    title: 'Estándar de Polinización · Servicio con resultados medibles · Iwagé',
+    title: 'Protocolo interno de polinización · Iwagé Meliponario',
     description:
-      'Polinización gestionada con diagnóstico de predio, contrato, colonias certificadas, monitoreo en campo e informe de resultados. Para productores agrícolas.',
+      'Diagnóstico del predio, revisión de colonias y seguimiento con variables y método acordados por escrito antes de iniciar el servicio.',
   },
   nosotros: {
     title: 'Nosotros · Historia y territorio · Iwagé Meliponario',

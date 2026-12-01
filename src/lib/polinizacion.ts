@@ -7,6 +7,7 @@
 import { strapiFetch, CACHE_TTL } from './strapi.ts';
 import { type MediaItem } from './media.ts';
 import { normalizarParaPlantilla } from './normalizar-medio.ts';
+import { esContenidoDemo } from '../config/demo-mode.ts';
 
 // ── Types ──────────────────────────────────────────────
 // El único tipo de galería del sitio es `MediaItem` (./media.ts). Se re-exporta desde
@@ -85,6 +86,21 @@ export const MESES_LABELS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'A
 
 export const ICONO_DEFAULT = 'flower-2';
 
+/**
+ * Permite abrir fichas DEMO solo cuando el servicio apunta al Strapi aislado de
+ * staging (o su puerto local) y el proceso lo habilita de forma explícita.
+ */
+export function puedeMostrarPolinizacionDemoQa(strapiUrl: string, habilitado: boolean): boolean {
+  if (!habilitado) return false;
+  try {
+    const cms = new URL(strapiUrl);
+    return (cms.hostname === 'iwage_strapi_stage' && cms.port === '1337')
+      || ((cms.hostname === '127.0.0.1' || cms.hostname === 'localhost') && cms.port === '1331');
+  } catch {
+    return false;
+  }
+}
+
 // ── Mapper ─────────────────────────────────────────────
 export function normalizeCultivo(raw: any): CultivoPolinizacion {
   const { imagen, galeria } = normalizarParaPlantilla(raw);
@@ -150,7 +166,7 @@ export async function getCultivos(opts?: { destacado?: boolean }): Promise<Culti
       sort: ['nombre:asc'],
       pagination: { pageSize: 50 },
     });
-    return (res.data ?? []).map(normalizeCultivo);
+    return (res.data ?? []).filter((cultivo: any) => !esContenidoDemo(cultivo)).map(normalizeCultivo);
   } catch {
     // Con Strapi caído no hay fichas que mostrar: []. El `catch` no es un seed de
     // reserva — inventar cultivos, tarifas y métricas de amarre sería peor que un
@@ -159,7 +175,10 @@ export async function getCultivos(opts?: { destacado?: boolean }): Promise<Culti
   }
 }
 
-export async function getCultivoBySlug(slug: string): Promise<CultivoPolinizacion | null> {
+export async function getCultivoBySlug(
+  slug: string,
+  options?: { incluirDemoQa?: boolean },
+): Promise<CultivoPolinizacion | null> {
   try {
     const res = await strapiFetch<any>('cultivo-polinizaciones', {
       ttl: CACHE_TTL.single,
@@ -168,7 +187,14 @@ export async function getCultivoBySlug(slug: string): Promise<CultivoPolinizacio
       populate: ['imagen', 'galeria'],
     });
     const item = res.data?.[0];
-    return item ? normalizeCultivo(item) : null;
+    const demoQaSolicitada = options?.incluirDemoQa === true
+      && /^demo-/i.test(slug)
+      && puedeMostrarPolinizacionDemoQa(
+        process.env.STRAPI_URL || '',
+        process.env.IWAGE_ALLOW_POLINIZACION_DEMO_QA === 'true',
+      )
+      && esContenidoDemo(item);
+    return item && (!esContenidoDemo(item) || demoQaSolicitada) ? normalizeCultivo(item) : null;
   } catch {
     // Strapi caído o sin esa ficha: null → la ruta responde con Astro.redirect al índice,
     // nunca una ficha inventada (tarifas, métricas de amarre, casos de éxito del seed).

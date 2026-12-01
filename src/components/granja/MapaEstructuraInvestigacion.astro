@@ -1,7 +1,8 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
 import type { Experimento } from '@/lib/granja-experimentos';
-import { rutaExperimento } from '@/lib/granja-experimentos';
+import { urlPublicaExperimento } from '@/lib/granja-experimentos';
+import { urlMarca } from '@/lib/brand-domains';
 import type { ProyectoExperimental } from '@/lib/granja-proyectos';
 import { estadosProyecto } from '@/lib/granja-proyectos';
 import type { Subsistema } from '@/lib/granja-sistema';
@@ -151,8 +152,8 @@ const pasos = [
                                 {ensayosDeLinea.length > 0 ? (
                                   <ul class="mt-2 space-y-1.5">
                                     {ensayosDeLinea.map((experimento) => {
-                                      const href = rutaExperimento(experimento);
-                                      return <li class="border-t border-border pt-1.5 first:border-0 first:pt-0"><a href={href || '/granja/experimentos'} class="group flex items-start justify-between gap-2 text-xs text-brand hover:underline" aria-label={`Experimento ${experimento.titulo}${experimento.estado ? `, ${experimentosEstado[experimento.estado] || experimento.estado}` : ''}`}><span>{experimento.titulo}</span><span class="shrink-0 text-[10px] text-text-muted">{experimentosEstado[experimento.estado || ''] || experimento.estado || 'Estado por definir'}</span></a></li>;
+                                      const href = urlPublicaExperimento(experimento);
+                                      return <li class="border-t border-border pt-1.5 first:border-0 first:pt-0"><a href={href || urlMarca('granja', '/granja/experimentos')} class="group flex items-start justify-between gap-2 text-xs text-brand hover:underline" aria-label={`Experimento ${experimento.titulo}${experimento.estado ? `, ${experimentosEstado[experimento.estado] || experimento.estado}` : ''}`}><span>{experimento.titulo}</span><span class="shrink-0 text-[10px] text-text-muted">{experimentosEstado[experimento.estado || ''] || experimento.estado || 'Estado por definir'}</span></a></li>;
                                     })}
                                   </ul>
                                 ) : <p class="mt-2 text-xs text-text-muted">Aún no hay experimentos publicados en esta línea.</p>}
@@ -162,8 +163,8 @@ const pasos = [
                             {ensayosSinLinea.length > 0 && <section class="rounded-lg border border-dashed border-border bg-surface-raised p-3">
                               <p class="text-[10px] font-bold uppercase tracking-wider text-text-muted">Sin línea asociada</p>
                               <ul class="mt-2 space-y-1.5">{ensayosSinLinea.map((experimento) => {
-                                const href = rutaExperimento(experimento);
-                                return <li><a href={href || '/granja/experimentos'} class="text-xs text-brand hover:underline">{experimento.titulo}</a></li>;
+                                const href = urlPublicaExperimento(experimento);
+                                return <li><a href={href || urlMarca('granja', '/granja/experimentos')} class="text-xs text-brand hover:underline">{experimento.titulo}</a></li>;
                               })}</ul>
                             </section>}
 

@@ -6,8 +6,11 @@ import ChatWidget from '@/components/ChatWidget.astro';
 import SearchOverlay from '@/components/SearchOverlay.astro';
 import UnifiedCart from '@/components/cart/UnifiedCart';
 import NodosComunes from '@/components/brand/NodosComunes.astro';
+import AttributionBridge from '@/components/shared/AttributionBridge.astro';
 import { GOOGLE, FACEBOOK, SWETRIX, ANALYTICS_ENABLED } from '@/config/analytics';
-import { DEMO_MODE } from '@/config/demo-mode';
+import { sitioPuedeIndexar } from '@/config/demo-mode';
+import { marcaDesdeHost } from '@/lib/brand-domains';
+import { ANALYTICS_PUBLIC_HOSTS, analyticsHostIsPublic } from '@/lib/analytics-host';
 
 interface Props {
   title: string;
@@ -15,16 +18,18 @@ interface Props {
 }
 
 const { title, description } = Astro.props;
+const contentGroup = marcaDesdeHost(Astro.url.host) ?? 'matriz';
+const analyticsHostPublico = analyticsHostIsPublic(Astro.url.hostname);
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang="es" data-brand={contentGroup}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {DEMO_MODE && <meta name="robots" content="noindex, follow" />}
+    {!sitioPuedeIndexar('matriz') && <meta name="robots" content="noindex, follow" />}
     <link rel="canonical" href={`https://iwage.co${Astro.url.pathname}`} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
@@ -63,36 +68,48 @@ const { title, description } = Astro.props;
     <!-- Google Site Verification -->
     <meta name="google-site-verification" content={GOOGLE.siteVerification} />
 
+    {ANALYTICS_ENABLED.googleTag && (
+      <script is:inline define:vars={{ publicAnalyticsHosts: ANALYTICS_PUBLIC_HOSTS }}>
+        window.iwageAnalyticsHostAllowed = function () {
+          return publicAnalyticsHosts.indexOf(window.location.hostname.toLowerCase()) !== -1;
+        };
+      </script>
+    )}
+
     <!-- Google Tag (GA4 + Ads) — solo en producción -->
     {ANALYTICS_ENABLED.googleTag && (
-      <script is:inline define:vars={{ gtagId: GOOGLE.tagId }}>
-        (function (w, d, s, l, i) {
-          w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-          var f = d.getElementsByTagName(s)[0], j = d.createElement(s);
-          j.async = true; j.src = 'https://www.googletagmanager.com/gtag/js?id=' + i;
-          f.parentNode.insertBefore(j, f);
-        })(window, document, 'script', 'dataLayer', gtagId);
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-        gtag('config', gtagId, { send_page_view: true });
+      <script is:inline define:vars={{ gtagId: GOOGLE.tagId, contentGroup }}>
+        if (window.iwageAnalyticsHostAllowed?.()) {
+          (function (w, d, s, l, i) {
+            w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+            var f = d.getElementsByTagName(s)[0], j = d.createElement(s);
+            j.async = true; j.src = 'https://www.googletagmanager.com/gtag/js?id=' + i;
+            f.parentNode.insertBefore(j, f);
+          })(window, document, 'script', 'dataLayer', gtagId);
+          window.dataLayer = window.dataLayer || [];
+          function gtag() { dataLayer.push(arguments); }
+          gtag('js', new Date());
+          gtag('config', gtagId, { send_page_view: true, content_group: contentGroup });
+        }
       </script>
     )}
 
     <!-- Meta Pixel — solo en producción -->
     {ANALYTICS_ENABLED.facebookPixel && (
       <script is:inline define:vars={{ fbPixelId: FACEBOOK.pixelId }}>
-        !function (f, b, e, v, n, t, s) {
-          if (f.fbq) return; n = f.fbq = function () {
-            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments)
-          };
-          if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0';
-          n.queue = []; t = b.createElement(e); t.async = !0;
-          t.src = v; s = b.getElementsByTagName(e)[0];
-          s.parentNode.insertBefore(t, s)
-        }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
-        fbq('init', fbPixelId);
-        fbq('track', 'PageView');
+        if (window.iwageAnalyticsHostAllowed?.()) {
+          !function (f, b, e, v, n, t, s) {
+            if (f.fbq) return; n = f.fbq = function () {
+              n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments)
+            };
+            if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0';
+            n.queue = []; t = b.createElement(e); t.async = !0;
+            t.src = v; s = b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t, s)
+          }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+          fbq('init', fbPixelId);
+          fbq('track', 'PageView');
+        }
       </script>
     )}
     <NodosComunes />
@@ -106,6 +123,7 @@ const { title, description } = Astro.props;
     <ChatWidget />
     <SearchOverlay />
     <UnifiedCart client:only="react" />
+    <AttributionBridge />
 
     <script>
       import { addItem } from '@/lib/cart-store';
@@ -149,21 +167,22 @@ const { title, description } = Astro.props;
     <!-- Swetrix Analytics (self-hosted) -->
     {ANALYTICS_ENABLED.swetrix && (
       <>
-        <script src={SWETRIX.scriptSrc} defer></script>
-        <script is:inline define:vars={{ projectId: SWETRIX.projectId, apiURL: SWETRIX.apiURL }}>
-          document.addEventListener('DOMContentLoaded', function() {
-            if (typeof window.swetrix !== 'undefined') {
-              window.swetrix.init(projectId, { apiURL: apiURL })
-              window.swetrix.trackViews()
-            }
-          })
+        <script is:inline define:vars={{ projectId: SWETRIX.projectId, apiURL: SWETRIX.apiURL, scriptSrc: SWETRIX.scriptSrc }}>
+          if (window.iwageAnalyticsHostAllowed?.()) {
+            var swetrixScript = document.createElement('script');
+            swetrixScript.src = scriptSrc;
+            swetrixScript.defer = true;
+            swetrixScript.addEventListener('load', function () {
+              if (typeof window.swetrix !== 'undefined') {
+                window.swetrix.init(projectId, { apiURL: apiURL });
+                window.swetrix.trackViews();
+              }
+            });
+            document.head.appendChild(swetrixScript);
+          }
         </script>
         <noscript>
-          <img
-            src={SWETRIX.noscriptURL}
-            alt=""
-            referrerpolicy="no-referrer-when-downgrade"
-          />
+          {analyticsHostPublico && <img src={SWETRIX.noscriptURL} alt="" referrerpolicy="no-referrer-when-downgrade" />}
         </noscript>
       </>
     )}

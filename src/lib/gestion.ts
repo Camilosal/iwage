@@ -1,5 +1,5 @@
 /**
- * Iwagé Alojamientos — Strapi data access layer
+ * Iwagé Hospeda — Strapi data access layer
  * Handles managed properties with cross-brand relations.
  */
 import { strapiCreate, strapiFetch, CACHE_TTL } from './strapi.ts';
@@ -126,6 +126,7 @@ export interface PropiedadGestion {
   precio_mensual: number | null;
   moneda: string;
   ubicacion_municipio: string | null;
+  codigo_divipola_municipio: string | null;
   ubicacion_latitud: number | null;
   ubicacion_longitud: number | null;
   area_hectareas: number | null;
@@ -305,6 +306,75 @@ export interface GestionFilters {
 
 const POPULATE_FIELDS = ['imagen_principal', 'galeria', 'propiedad_tierras', 'experiencias', 'anfitriones', 'proveedores', 'complementos', 'productos'];
 
+const BUSQUEDA_STOPWORDS = new Set(['a', 'al', 'alojamiento', 'alojamientos', 'alojar', 'alojarme', 'algo', 'algun', 'alguna', 'con', 'cerca', 'como', 'de', 'del', 'desde', 'donde', 'el', 'en', 'es', 'esta', 'este', 'estadia', 'estancias', 'hay', 'hospedaje', 'hospedajes', 'la', 'las', 'lo', 'los', 'lugar', 'lugares', 'me', 'mi', 'necesito', 'para', 'por', 'que', 'quiero', 'quisiera', 'se', 'sin', 'sitio', 'sitios', 'un', 'una', 'unas', 'unos', 'y']);
+const BUSQUEDA_SINONIMOS: Record<string, string[]> = {
+  pareja: ['romantico', 'romantica', 'intimo', 'intimidad', 'escapada'],
+  romantico: ['pareja', 'intimo', 'escapada'],
+  tranquilo: ['tranquila', 'silencio', 'descanso', 'naturaleza', 'rural'],
+  tranquila: ['tranquilo', 'silencio', 'descanso', 'naturaleza', 'rural'],
+  amplio: ['amplia', 'espacioso', 'grupo', 'familiar', 'familia'],
+  amplia: ['amplio', 'espaciosa', 'grupo', 'familiar', 'familia'],
+  descansar: ['tranquilo', 'silencio', 'naturaleza'],
+  bosque: ['naturaleza', 'sendero', 'aves', 'montana', 'rural'],
+  naturaleza: ['bosque', 'montana', 'sendero', 'aves', 'paisaje', 'rural'],
+  montana: ['naturaleza', 'bosque', 'sendero', 'paisaje'],
+  caminar: ['caminata', 'sendero', 'trekking', 'naturaleza'],
+  sendero: ['caminata', 'trekking', 'naturaleza', 'montana'],
+  familia: ['familiar', 'ninos', 'menores', 'grupo'],
+  familiar: ['familia', 'ninos', 'grupo'],
+  ninos: ['familia', 'familiar', 'menores'],
+  trabajar: ['trabajo', 'remoto', 'wifi', 'internet', 'conectividad'],
+  trabajo: ['remoto', 'wifi', 'internet', 'conectividad'],
+  remoto: ['trabajo', 'wifi', 'internet', 'conectividad'],
+  wifi: ['internet', 'trabajo', 'remoto', 'conectividad'],
+  internet: ['wifi', 'trabajo', 'remoto', 'conectividad'],
+  piscina: ['alberca', 'nadar'],
+  mascotas: ['mascota', 'perro', 'gato', 'petfriendly'],
+  mascota: ['mascotas', 'perro', 'gato', 'petfriendly'],
+  finca: ['campo', 'rural', 'cultivo', 'agroturismo'],
+  agroturismo: ['finca', 'campo', 'cultivo', 'agricultura'],
+  glamping: ['domo', 'camping', 'campamento', 'carpa'],
+  domo: ['glamping', 'camping', 'campamento'],
+  celebrar: ['celebracion', 'cumpleanos', 'evento'],
+};
+
+function normalizarTextoBusqueda(value: string): string {
+  return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function puntuarBusquedaAlojamiento(query: string, property: PropiedadGestion): number {
+  const terms = normalizarTextoBusqueda(query).split(/\s+/).filter((term) => term.length > 1 && !BUSQUEDA_STOPWORDS.has(term) && !/^\d+$/.test(term));
+  if (terms.length === 0) return 1;
+  const amenidades = [
+    ...(property.amenidades || []),
+    ...(property.amenidades_agrupadas?.en_unidad || []),
+    ...(property.amenidades_agrupadas?.en_predio || []),
+    ...(property.amenidades_agrupadas?.en_naturaleza || []),
+  ];
+  const searchable = normalizarTextoBusqueda([
+    property.titulo, property.descripcion, property.subtitulo_ficha, property.ubicacion_municipio,
+    property.zona_referencia, property.tipo_alojamiento, tipoAlojamientoInfo(property.tipo_alojamiento).label,
+    property.tipo_gestion, property.highlights?.join(' '), property.detalle_especial_unidad,
+    property.expectativa_privacidad, property.expectativa_comodidad, property.expectativa_ruido,
+    property.expectativa_conexion, property.no_es_para?.join(' '), amenidades.join(' '),
+    property.intenciones_verificadas?.map((item) => item.nombre).join(' '),
+    property.senales_certificadas?.map((item) => item.nombre).join(' '),
+    property.experiencias?.map((item) => `${item.titulo} ${item.categoria || ''}`).join(' '),
+    property.capacidad_huespedes ? `${property.capacidad_huespedes} huespedes personas grupo familiar` : '',
+  ].filter(Boolean).join(' '));
+
+  const matched = terms.filter((term) => {
+    const variants = [term, ...(BUSQUEDA_SINONIMOS[term] || [])];
+    if (term.endsWith('s') && term.length > 3) variants.push(term.slice(0, -1));
+    return variants.some((variant) => searchable.split(' ').includes(variant) || searchable.includes(variant));
+  }).length;
+  const required = Math.max(1, Math.ceil(terms.length * 0.35));
+  if (matched < required) return 0;
+  const title = normalizarTextoBusqueda(property.titulo);
+  const titleHits = terms.filter((term) => title.includes(term)).length;
+  return matched * 10 + titleHits * 4;
+}
+
 /**
  * Fetch published managed properties with optional filters.
  */
@@ -323,7 +393,6 @@ export async function getPropiedadesGestion(filters: GestionFilters = {}): Promi
   if (filters.estado) strapiFilters.estado = { $eq: filters.estado };
   if (filters.municipio) strapiFilters.ubicacion_municipio = { $containsi: filters.municipio };
   if (filters.destacado) strapiFilters.es_destacado = { $eq: true };
-  if (filters.search) strapiFilters.titulo = { $containsi: filters.search };
   if (filters.huespedes) strapiFilters.capacidad_huespedes = { $gte: filters.huespedes };
   if (Number.isFinite(filters.precioMin)) strapiFilters.precio_noche = { ...(strapiFilters.precio_noche || {}), $gte: filters.precioMin };
   if (Number.isFinite(filters.precioMax)) strapiFilters.precio_noche = { ...(strapiFilters.precio_noche || {}), $lte: filters.precioMax };
@@ -355,7 +424,10 @@ export async function getPropiedadesGestion(filters: GestionFilters = {}): Promi
     }
   }
 
-  const cacheKey = `strapi:propiedades-gestion:${JSON.stringify(strapiFilters)}:${filters.page || 1}:${filters.pageSize || 12}`;
+  const page = filters.page || 1;
+  const pageSize = filters.pageSize || 12;
+  const fetchPageSize = filters.search || filters.amenidad?.trim() ? 100 : pageSize;
+  const cacheKey = `strapi:propiedades-gestion:${JSON.stringify(strapiFilters)}:${page}:${fetchPageSize}`;
 
   try {
     const res = await strapiFetch<any>('propiedades-gestion', {
@@ -364,10 +436,10 @@ export async function getPropiedadesGestion(filters: GestionFilters = {}): Promi
       populate: POPULATE_FIELDS,
       filters: strapiFilters,
       sort: filters.sort || 'es_destacado:desc',
-      pagination: { page: filters.page || 1, pageSize: filters.pageSize || 12 },
+      pagination: { page, pageSize: fetchPageSize },
     });
 
-    let data = (res.data || []).map((item: any) => {
+    const registros = (res.data || []).map((item: any) => {
         const property = normalizePropiedadGestion(item);
         const match = matchesByPropertySlug.get(property.slug);
         if (match) {
@@ -377,7 +449,7 @@ export async function getPropiedadesGestion(filters: GestionFilters = {}): Promi
         }
         return property;
       });
-    const total = res.meta?.pagination?.total || 0;
+    let data = registros;
     if (filters.amenidad?.trim()) {
       const query = filters.amenidad.trim().toLocaleLowerCase('es');
       data = data.filter((property: PropiedadGestion) =>
@@ -390,11 +462,24 @@ export async function getPropiedadesGestion(filters: GestionFilters = {}): Promi
       );
     }
 
+    let resultTotal = filters.amenidad?.trim() ? data.length : Math.max(0, res.meta?.pagination?.total || registros.length);
+    if (filters.search?.trim()) {
+      const ranked = data
+        .map((property: PropiedadGestion) => ({ property, score: puntuarBusquedaAlojamiento(filters.search!, property) }))
+        .filter(({ score }: { score: number }) => score > 0)
+        .sort((a: { score: number }, b: { score: number }) => b.score - a.score)
+        .map(({ property }: { property: PropiedadGestion }) => property);
+      resultTotal = ranked.length;
+      data = ranked.slice((page - 1) * pageSize, page * pageSize);
+    } else if (filters.amenidad?.trim()) {
+      data = data.slice((page - 1) * pageSize, page * pageSize);
+    }
+
     return {
       data,
-      total: filters.amenidad?.trim() ? data.length : total,
-      page: res.meta?.pagination?.page || 1,
-      pageSize: res.meta?.pagination?.pageSize || 12,
+      total: resultTotal,
+      page,
+      pageSize,
     };
   } catch {
     // Con Strapi caído el listado va vacío y la card pinta el mosaico Icon: las dos
@@ -653,7 +738,7 @@ const DEFAULTS_CONFIRMADOS_POR_SLUG: Record<string, Partial<PropiedadGestion>> =
     ],
     incluye_tarifa: 'Alojamiento en domo geodésico según capacidad seleccionada.',
     no_incluye_tarifa: 'Adicionales de alimentación, música, transporte y experiencias (opcionales abajo).',
-    seo_descripcion: 'Domo geodésico en bosque de niebla en el Cañón del Combeima, Ibagué. Restaurante local, senderos y experiencias conectadas por Iwagé Gestión.',
+    seo_descripcion: 'Domo geodésico en bosque de niebla en el Cañón del Combeima, Ibagué. Restaurante local, senderos y experiencias conectadas por Iwagé Hospeda.',
   },
 };
 
@@ -788,6 +873,9 @@ export function normalizePropiedadGestion(raw: any): PropiedadGestion {
     precio_mensual: raw.precio_mensual ? Number(raw.precio_mensual) : null,
     moneda: raw.moneda || 'COP',
     ubicacion_municipio: raw.ubicacion_municipio || null,
+    codigo_divipola_municipio: typeof raw.codigo_divipola_municipio === 'string' && /^\d{5}$/.test(raw.codigo_divipola_municipio)
+      ? raw.codigo_divipola_municipio
+      : null,
     ubicacion_latitud: raw.ubicacion_latitud ? Number(raw.ubicacion_latitud) : null,
     ubicacion_longitud: raw.ubicacion_longitud ? Number(raw.ubicacion_longitud) : null,
     area_hectareas: raw.area_hectareas ? Number(raw.area_hectareas) : null,
@@ -870,22 +958,22 @@ export function traducirModeloAlianzaHuesped(modelo?: string): {
 } {
   if (modelo === 'operacion_compartida') {
     return {
-      resumen: 'Reservas, atención y personal: Iwagé Gestión. Operación del predio: propietario aliado.',
-      reservas_y_atencion: 'Iwagé Gestión',
+      resumen: 'Reservas, atención y personal: Iwagé Hospeda. Operación del predio: propietario aliado.',
+      reservas_y_atencion: 'Iwagé Hospeda',
       operacion_predio: 'Propietario aliado',
     };
   }
   if (modelo === 'co_inversion') {
     return {
-      resumen: 'Proyecto en co-inversión operado junto a Iwagé Gestión.',
-      reservas_y_atencion: 'Iwagé Gestión',
+      resumen: 'Proyecto en co-inversión operado junto a Iwagé Hospeda.',
+      reservas_y_atencion: 'Iwagé Hospeda',
       operacion_predio: 'Operación conjunta Iwagé y propietario',
     };
   }
   return {
-    resumen: 'Operación integral, reservas y atención a cargo de Iwagé Gestión.',
-    reservas_y_atencion: 'Iwagé Gestión',
-    operacion_predio: 'Iwagé Gestión',
+    resumen: 'Operación integral, reservas y atención a cargo de Iwagé Hospeda.',
+    reservas_y_atencion: 'Iwagé Hospeda',
+    operacion_predio: 'Iwagé Hospeda',
   };
 }
 
@@ -1106,10 +1194,8 @@ export async function getAlojamientosDisponibles(filters: GestionFilters = {}): 
     }
   }
 
-  const amenitySearch = Boolean(filters.amenidad?.trim());
   return getPropiedadesGestion({
     ...filters,
-    pageSize: amenitySearch ? Math.max(filters.pageSize || 24, 100) : filters.pageSize,
     slugs,
     estado: 'activa',
     sort: 'es_destacado:desc',

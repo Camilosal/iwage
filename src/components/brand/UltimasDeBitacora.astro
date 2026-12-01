@@ -7,8 +7,7 @@ interface Props {
 }
 
 const { marca } = Astro.props;
-// La portada de la granja tiene más contenido de campo para conectar; las demás marcas conservan tres.
-const cantidad = marca === 'granja' ? 4 : 3;
+const cantidad = 4;
 // Las filas ya salen normalizadas de `getResumenBitacora` (`imagen: MediaItem | null`),
 // y `BitacoraCard` resuelve la ruta con `mediaSrc()` y prefiere el `alt` del admin.
 const resumen = await getResumenBitacora({ porMarca: cantidad });
@@ -17,7 +16,7 @@ const ultimas = resumen.porMarca[marca]?.ultimas ?? [];
 
 {ultimas.length > 0 && (
   <section class="bg-surface border-t border-border py-16">
-    <div class="mx-auto max-w-6xl px-6">
+    <div class="mx-auto max-w-7xl px-6">
       <div class="mb-8 flex items-end justify-between gap-4">
         <div>
           <p class="font-mono text-xs uppercase tracking-widest text-accent">Bitácora</p>
@@ -30,7 +29,7 @@ const ultimas = resumen.porMarca[marca]?.ultimas ?? [];
           Ver todo <span aria-hidden="true">→</span>
         </a>
       </div>
-      <div class:list={['grid gap-6 sm:grid-cols-2', cantidad === 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3']}>
+      <div class="iwage-card-grid">
         {ultimas.map((post) => (
           <BitacoraCard
             title={post.titulo}

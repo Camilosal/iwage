@@ -11,23 +11,24 @@ const title = 'Explorar la plataforma';
     <span class="text-text-primary">Explorar la plataforma</span>
   </Fragment>
 
-  <h1 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Explorar la plataforma Iwagé</h1>
+  <h2 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Explorar la plataforma Iwagé</h2>
 
   <div class="prose-wiki space-y-8">
     <section>
       <h2 class="text-xl font-bold text-text-primary mb-3">Estructura del sitio</h2>
       <p class="text-sm text-text-secondary leading-relaxed mb-4">
-        Iwagé es un ecosistema multi-marca construido sobre una sola plataforma Astro. El sitio principal (<code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">iwage.co</code>) actúa como hub y conecta cinco líneas de acción, cada una con su propia sub-sección, navegación temática y contenido especializado.
+        El portal matriz <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">iwage.co</code> conecta seis unidades de negocio independientes. Cada unidad tiene un sitio, identidad, navegación y recorrido propios; los enlaces del ecosistema permiten pasar de una a otra.
       </p>
       <div class="bg-surface-raised border border-border rounded-xl p-5">
         <p class="text-xs font-mono uppercase tracking-widest text-accent mb-3">Rutas principales</p>
         <ul class="space-y-2 text-sm text-text-secondary">
-          <li><code class="text-brand font-mono text-xs">/</code> &mdash; Hub del ecosistema (las 5 marcas)</li>
-          <li><code class="text-brand font-mono text-xs">/meliponas/</code> &mdash; Meliponario: miel, cajas, polinización, proyectos</li>
-          <li><code class="text-brand font-mono text-xs">/cafe/</code> &mdash; Café Iwagé: menú, bitácora, proveedores</li>
-          <li><code class="text-brand font-mono text-xs">/tierras/</code> &mdash; Tierras: propiedades rurales, calculadoras</li>
-          <li><code class="text-brand font-mono text-xs">/naturaleza/</code> &mdash; Turismo regenerativo: experiencias, anfitriones</li>
-          <li><code class="text-brand font-mono text-xs">/gestion/</code> &mdash; Property management: alojamientos, propiedades</li>
+          <li><code class="text-brand font-mono text-xs">iwage.co</code> &mdash; Portal matriz del ecosistema</li>
+          <li><code class="text-brand font-mono text-xs">meliponas.iwage.co</code> &mdash; Meliponario: miel, cajas, polinización y proyectos</li>
+          <li><code class="text-brand font-mono text-xs">cafe.iwage.co</code> &mdash; Café Iwagé: menú, bitácora y proveedores</li>
+          <li><code class="text-brand font-mono text-xs">granja.iwage.co</code> &mdash; Granja: agroecosistema, tienda y visitas</li>
+          <li><code class="text-brand font-mono text-xs">tierras.iwage.co</code> &mdash; Tierras: propiedades rurales y herramientas</li>
+          <li><code class="text-brand font-mono text-xs">naturaleza.iwage.co</code> &mdash; Naturaleza: experiencias y anfitriones</li>
+          <li><code class="text-brand font-mono text-xs">hospeda.iwage.co</code> &mdash; Hospeda: estancias y servicios para propietarios</li>
         </ul>
       </div>
     </section>
@@ -39,7 +40,7 @@ const title = 'Explorar la plataforma';
       </p>
       <ul class="space-y-2 text-sm text-text-secondary list-disc pl-5">
         <li><strong>Barra superior fija:</strong> contiene enlaces de navegación, búsqueda, contacto, selector del ecosistema y toggle de tema.</li>
-        <li><strong>Selector del ecosistema:</strong> el icono de hexágono en la barra te permite saltar entre las 5 marcas sin perder el contexto.</li>
+        <li><strong>Selector del ecosistema:</strong> el icono de hexágono te permite pasar entre los sitios de las seis unidades. Cada sitio conserva su propio carrito.</li>
         <li><strong>Menú móvil:</strong> en pantallas pequeñas, un menú hamburguesa despliega todas las secciones con sub-menús colapsables.</li>
         <li><strong>Footer:</strong> cada marca tiene su pie de página con enlaces rápidos, contacto y navegación al resto del ecosistema.</li>
       </ul>
@@ -63,7 +64,7 @@ const title = 'Explorar la plataforma';
     <section>
       <h2 class="text-xl font-bold text-text-primary mb-3">Modo claro y oscuro</h2>
       <p class="text-sm text-text-secondary leading-relaxed mb-4">
-        El sitio soporta modo claro y oscuro. La preferencia se guarda automáticamente en tu navegador y se respeta en todas las marcas del ecosistema.
+        El sitio soporta modo claro y oscuro. La preferencia se guarda en tu navegador para el sitio que estás usando; cada subdominio mantiene sus propios ajustes.
       </p>
       <ul class="space-y-2 text-sm text-text-secondary list-disc pl-5">
         <li>Haz clic en el icono de sol/luna en la barra superior para alternar.</li>

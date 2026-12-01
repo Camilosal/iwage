@@ -9,7 +9,9 @@ import { mediaSrc, toMediaList, type MediaItem } from './media.ts';
 import { normalizarParaPlantilla } from './normalizar-medio.ts';
 import { filasParaPlantilla } from './bitacora-resumen.ts';
 import { destinoInicialReclasificado } from './granja-experimentos-legado.ts';
-import type { EntradaBitacora } from './bitacora';
+import type { EntradaBitacora } from './bitacora.ts';
+import { esContenidoDemo } from '../config/demo-mode.ts';
+import { urlMarca } from './brand-domains.ts';
 
 export interface ExperimentoMedia {
   id: number;
@@ -236,6 +238,16 @@ export function rutaExperimento(exp: Pick<Experimento, 'slug' | 'ambito' | 'marc
   return null;
 }
 
+/** Public canonical URL for links between the Granja and Meliponas hosts. */
+export function urlPublicaExperimento(exp: Pick<Experimento, 'slug' | 'ambito' | 'marca_canonica'> | {
+  slug: string; ambito?: string | null; marca_canonica?: string | null;
+}): string | null {
+  const ruta = rutaExperimento(exp);
+  if (!ruta) return null;
+  const marca = exp.marca_canonica === 'meliponas' ? 'meliponas' : 'granja';
+  return urlMarca(marca, ruta);
+}
+
 /** Fetch all published experiments, with optional filters */
 export async function getExperimentos(
   opts: {
@@ -277,9 +289,11 @@ export async function getExperimentos(
         ...(opts.incluirProductosRelacionados ? ['productos_relacionados'] : []),
       ],
     });
+    const registros = res.data ?? [];
+    const elegibles = registros.filter((experimento: any) => !esContenidoDemo(experimento));
     return {
-      data: (res.data ?? []).map(normalizeExperimento),
-      total: res.meta?.pagination?.total || 0,
+      data: elegibles.map(normalizeExperimento),
+      total: Math.max(0, (res.meta?.pagination?.total || registros.length) - (registros.length - elegibles.length)),
       fallo: false,
     };
   } catch (error) {
@@ -294,7 +308,9 @@ export async function getExperimentos(
           status: 'published',
           populate: ['imagen', 'bitacoras', 'documentos'],
         });
-        return { data: (res.data ?? []).map(normalizeExperimento), total: res.meta?.pagination?.total || 0, fallo: false, esquemaPendiente: true };
+        const registros = res.data ?? [];
+        const elegibles = registros.filter((experimento: any) => !esContenidoDemo(experimento));
+        return { data: elegibles.map(normalizeExperimento), total: Math.max(0, (res.meta?.pagination?.total || registros.length) - (registros.length - elegibles.length)), fallo: false, esquemaPendiente: true };
       } catch {
         return { data: [], total: 0, fallo: true };
       }
@@ -325,7 +341,7 @@ export async function getExperimentoResultBySlug(
         'proyecto_experimental', 'proyecto_experimental.lineas_investigacion',
       ],
     });
-    const [fila] = (res.data ?? []).map(normalizeExperimento);
+    const [fila] = (res.data ?? []).filter((experimento: any) => !esContenidoDemo(experimento)).map(normalizeExperimento);
     return { data: fila ?? null, fallo: false };
   } catch (error) {
     if (esEsquemaAntiguo(error)) {
@@ -338,7 +354,7 @@ export async function getExperimentoResultBySlug(
           status: 'published',
           populate: ['imagen', 'bitacoras', 'bitacoras.imagen', 'documentos'],
         });
-        const [fila] = (res.data ?? []).map(normalizeExperimento);
+        const [fila] = (res.data ?? []).filter((experimento: any) => !esContenidoDemo(experimento)).map(normalizeExperimento);
         return { data: fila ?? null, fallo: false, esquemaPendiente: true };
       } catch {
         return { data: null, fallo: true };
@@ -382,7 +398,7 @@ export async function getAllExperimentoSlugs(opts: { ambito?: AmbitoExperimento 
       sort: ['fecha:desc'],
       status: 'published',
     });
-    return (res.data || []).filter((e) => !destinoInicialReclasificado(e.slug)).map((e) => e.slug);
+    return (res.data || []).filter((e) => !esContenidoDemo(e) && !destinoInicialReclasificado(e.slug)).map((e) => e.slug);
   } catch (error) {
     if (ambito !== 'granja' || !esEsquemaAntiguo(error)) return [];
     try {
@@ -392,7 +408,7 @@ export async function getAllExperimentoSlugs(opts: { ambito?: AmbitoExperimento 
         sort: ['fecha:desc'],
         status: 'published',
       });
-      return (res.data || []).filter((e) => !destinoInicialReclasificado(e.slug)).map((e) => e.slug);
+      return (res.data || []).filter((e) => !esContenidoDemo(e) && !destinoInicialReclasificado(e.slug)).map((e) => e.slug);
     } catch {
       return [];
     }

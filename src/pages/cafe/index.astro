@@ -5,7 +5,7 @@ import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getCafeConfig, getProveedores, CATEGORIAS_MENU, getMenuItems, itemImage, proveedorFoto, proveedorIcono, proveedorSlug, getHistoriasVisitantes, historiaImagen, historiaSlug, type HistoriaVisitante } from '@/lib/cafe';
+import { getCafeConfig, HORARIO_CAFE, getProveedores, CATEGORIAS_MENU, getMenuItems, itemImage, proveedorFoto, proveedorIcono, proveedorSlug, getHistoriasVisitantes, historiaImagen, historiaSlug, type HistoriaVisitante } from '@/lib/cafe';
 import { cardPhotoStyle } from '@/lib/media';
 import { getHeroBySlug } from '@/lib/heroes';
 import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
@@ -88,27 +88,17 @@ const whatsapp = config?.whatsapp ?? '573026693366';
 
 <BrandLayout brand="cafe">
   <!-- Hero -->
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Café Iwagé"
-    />
-  ) : (
-    <section class="relative bg-dark-bg text-dark-text">
-      <img src="/images/hero-cafe.webp" alt="" class="absolute inset-0 h-full w-full object-cover opacity-50" loading="eager" />
-      <div class="absolute inset-0 bg-gradient-to-b from-dark-bg/60 via-dark-bg/50 to-dark-bg"></div>
-      <div class="relative max-w-6xl mx-auto px-6 py-16 md:py-24 text-center">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Café Iwagé</p>
-        <h1 class="text-4xl md:text-5xl font-bold tracking-tight leading-tight mb-6 font-display">{config?.titulo ?? 'El territorio en cada taza'}</h1>
-      </div>
-    </section>
-  )}
+  <Hero
+    titulo={hero?.titulo || config?.titulo || 'El territorio en cada taza'}
+    subtitulo={hero?.subtitulo}
+    imagen={hero?.imagen || '/images/hero-cafe.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    label="Café Iwagé"
+    tituloEsHtml={false}
+  />
 
   <!-- Categorías del menú (Fila Única) -->
   <Section>
@@ -119,29 +109,29 @@ const whatsapp = config?.whatsapp ?? '573026693366';
         subtitle="Café de origen, bebidas y alimentos del territorio. Consulta precios y disponibilidad antes de pedir."
       />
     </ScrollReveal>
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+    <div class="iwage-card-grid cafe-home-category-grid">
       {fallbackCategorias.map((cat, i) => (
         <ScrollReveal delay={i * 60} class="h-full">
           <a
             href={`/cafe/menu#${cat.slug}`}
             style={cardPhotoStyle(cat.image ?? undefined)}
-            class={`group relative block bg-surface-raised rounded-2xl border border-border p-4 text-center transition-all hover:border-brand/40 hover:shadow-md hover:scale-[1.02] h-full flex flex-col items-center justify-between${cat.image ? ' card-photo' : ''}`}
+            class={`group relative block bg-surface-raised rounded-2xl border border-border p-2 sm:p-3 text-center transition-all hover:border-brand/40 hover:shadow-md hover:scale-[1.02] h-full flex flex-col items-center justify-between${cat.image ? ' card-photo' : ''}`}
           >
             <div>
-              <div class="w-12 h-12 rounded-2xl bg-brand-muted flex items-center justify-center mx-auto mb-3 transition-colors group-hover:bg-brand/15">
-                <Icon name={cat.icon} class="w-6 h-6 text-brand" />
+              <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-brand-muted flex items-center justify-center mx-auto mb-2 transition-colors group-hover:bg-brand/15">
+                <Icon name={cat.icon} class="w-5 h-5 text-brand" />
               </div>
-              <h3 class="text-sm font-semibold text-text-primary group-hover:text-brand transition-colors mb-0.5">
+              <h3 class="text-[11px] sm:text-sm font-semibold leading-tight text-text-primary group-hover:text-brand transition-colors mb-0.5">
                 {cat.label}
               </h3>
-              <p class="text-[11px] text-text-muted">
+              <p class="text-[9px] sm:text-[11px] text-text-muted">
                 {cat.disponibles === cat.total
                   ? `${cat.total} productos`
                   : `${cat.disponibles} de ${cat.total}`
                 }
               </p>
             </div>
-            <span class="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-brand">
+            <span class="mt-1 sm:mt-2 inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-medium text-brand">
               Ver <Icon name="arrow-right" class="w-3 h-3" />
             </span>
           </a>
@@ -219,7 +209,7 @@ const whatsapp = config?.whatsapp ?? '573026693366';
         subtitle="Conoce a quienes producen y proveen algunos de los ingredientes del menú."
       />
     </ScrollReveal>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <div class="iwage-card-grid">
       {fallbackProveedores.map((p, i) => {
         const foto = proveedorFoto(p);
         const icono = proveedorIcono(p);
@@ -277,7 +267,7 @@ const whatsapp = config?.whatsapp ?? '573026693366';
         <h2 class="text-xl font-bold text-text-primary">¿Te interesa producir en el territorio?</h2>
         <p class="mt-2 text-sm text-text-secondary">Explora predios publicados para usos productivos y revisa qué información está disponible. La ficha no confirma aptitud: cada actividad requiere verificaciones propias.</p>
       </div>
-      <a href="/tierras/perfiles/productivo?origen=cafe" data-iwage-event="cafe_tierras_profile_click" data-iwage-front="cafe" data-iwage-location="home_origen_productores" class="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-light">
+      <a href="https://tierras.iwage.co/tierras/perfiles/productivo?origen=cafe" data-iwage-event="cafe_tierras_profile_click" data-iwage-front="cafe" data-iwage-location="home_origen_productores" class="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-light">
         Explorar tierra productiva <Icon name="arrow-right" class="w-4 h-4" />
       </a>
     </div>
@@ -292,7 +282,7 @@ const whatsapp = config?.whatsapp ?? '573026693366';
         subtitle="Fauna, flora y personas que forman parte del entorno del Café."
       />
     </ScrollReveal>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <div class="iwage-card-grid">
       {historiasHome.map((h, i) => {
         const img = historiaImagen(h);
         const catLabel = h.categoria === 'fauna' ? 'Fauna' : h.categoria === 'flora' ? 'Flora' : 'Personas';
@@ -339,7 +329,7 @@ const whatsapp = config?.whatsapp ?? '573026693366';
 
   <!-- Dónde estamos -->
   <Section bg="sunken" class="!py-12">
-    <div class="max-w-4xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <div class="text-center mb-8">
         <p class="font-mono text-xs uppercase tracking-widest text-accent mb-3">Dónde estamos</p>
         <h2 class="text-2xl font-bold text-text-primary mb-3 font-display">Ven a conocernos</h2>
@@ -350,12 +340,10 @@ const whatsapp = config?.whatsapp ?? '573026693366';
       <div class="grid md:grid-cols-3 gap-6 items-start mb-8">
         <div class="md:col-span-1">
           <div class="space-y-3 text-sm text-text-secondary">
-            {config?.horario && (
-              <div class="flex items-start gap-2">
-                <Icon name="clock" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                <span>{config.horario}</span>
-              </div>
-            )}
+            <div class="flex items-start gap-2">
+              <Icon name="clock" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
+              <span>{HORARIO_CAFE}</span>
+            </div>
             {config?.telefono && (
               <a href={`tel:${config.telefono.replace(/\s/g, '')}`} class="flex items-center gap-2 hover:text-brand transition-colors">
                 <Icon name="phone" class="w-4 h-4 text-brand shrink-0" />
@@ -383,38 +371,24 @@ const whatsapp = config?.whatsapp ?? '573026693366';
             </a>
           </div>
         </div>
-        <div class="md:col-span-2 space-y-3">
-          <div class="flex items-center gap-2 text-xs text-text-muted bg-surface-raised rounded-lg px-3 py-2 border border-border">
-            <Icon name="info" class="w-3.5 h-3.5 text-brand shrink-0" />
-            <span>Mapa interactivo — haz clic para explorar</span>
+        <div class="md:col-span-2 relative overflow-hidden rounded-2xl border border-border bg-surface-raised aspect-[4/3] sm:aspect-[16/9]">
+          <iframe
+            src="https://www.openstreetmap.org/export/embed.html?bbox=-75.2189%2C4.4481%2C-75.1889%2C4.4721&layer=mapnik&marker=4.4601%2C-75.2039"
+            class="absolute inset-0 h-full w-full border-0"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            title="Ubicación Café Iwagé — Corredor Ambalá, Ibagué"
+            allowfullscreen
+          ></iframe>
+          <div class="absolute bottom-2 left-2 right-2 rounded-lg bg-white/95 p-3 shadow-lg backdrop-blur-sm dark:bg-dark-bg/95 sm:bottom-4 sm:left-4 sm:right-4 sm:rounded-xl sm:p-4">
+            <h3 class="text-sm font-semibold text-text-primary sm:text-base">Café Iwagé</h3>
+            <p class="mt-1 text-xs text-text-secondary sm:text-sm">Corredor Ambalá, Vereda El Carmen, Ibagué, Tolima</p>
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+              <span>📍 4.4601, -75.2039</span>
+              <a href="https://www.openstreetmap.org/?mlat=4.4601&mlon=-75.2039#map=15/4.4601/-75.2039" target="_blank" rel="noopener" class="text-brand hover:underline">Ver en OpenStreetMap →</a>
+              <a href="https://www.google.com/maps/search/?api=1&query=4.4601,-75.2039" target="_blank" rel="noopener" class="text-brand hover:underline">Google Maps →</a>
+            </div>
           </div>
-        </div>
-      </div>
-    </div>
-  </Section>
-
-  <!-- Mapa de ubicación a ancho completo (OpenStreetMap, mismo formato que /meliponas/) -->
-  <Section width="7xl" compact>
-    <div class="relative rounded-2xl overflow-hidden bg-surface-sunken border border-border aspect-[4/3] sm:aspect-[16/9]">
-      <iframe
-        src="https://www.openstreetmap.org/export/embed.html?bbox=-75.2189%2C4.4481%2C-75.1889%2C4.4721&layer=mapnik&marker=4.4601%2C-75.2039"
-        class="absolute inset-0 w-full h-full border-0"
-        loading="lazy"
-        referrerpolicy="no-referrer-when-downgrade"
-        title="Ubicación Café Iwagé — Corredor Ambalá, Ibagué"
-        allowfullscreen
-      ></iframe>
-      <div class="absolute bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4 bg-white/95 dark:bg-dark-bg/95 backdrop-blur-sm rounded-lg sm:rounded-xl p-3 sm:p-4 shadow-lg">
-        <h3 class="font-semibold text-text-primary text-sm sm:text-base">Café Iwagé</h3>
-        <p class="text-xs sm:text-sm text-text-secondary mt-1">Corredor Ambalá, Vereda El Carmen, Ibagué, Tolima</p>
-        <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
-          <span>📍 4.4601, -75.2039</span>
-          <a href="https://www.openstreetmap.org/?mlat=4.4601&mlon=-75.2039#map=15/4.4601/-75.2039" target="_blank" rel="noopener" class="text-brand hover:underline">
-            Ver en OpenStreetMap →
-          </a>
-          <a href="https://www.google.com/maps/search/?api=1&query=4.4601,-75.2039" target="_blank" rel="noopener" class="text-brand hover:underline">
-            Google Maps →
-          </a>
         </div>
       </div>
     </div>
@@ -431,15 +405,15 @@ const whatsapp = config?.whatsapp ?? '573026693366';
         </p>
       </div>
       <div class="grid sm:grid-cols-3 gap-4">
-        <a href="/meliponas/" class="group flex items-start gap-3 rounded-2xl border border-border bg-surface-raised p-5 hover:border-accent/50 hover:shadow-sm transition-all">
+        <a href="https://meliponas.iwage.co/meliponas/" class="group flex items-start gap-3 rounded-2xl border border-border bg-surface-raised p-5 hover:border-accent/50 hover:shadow-sm transition-all">
           <Icon name="hexagon" class="w-5 h-5 text-accent shrink-0 mt-0.5" />
           <span><strong class="block text-sm text-text-primary group-hover:text-accent">Meliponario</strong><span class="mt-1 block text-xs text-text-secondary">Abejas nativas y miel de Angelita, presente en algunas preparaciones.</span></span>
         </a>
-        <a href="/granja/" class="group flex items-start gap-3 rounded-2xl border border-border bg-surface-raised p-5 hover:border-accent/50 hover:shadow-sm transition-all">
+        <a href="https://granja.iwage.co/granja/" class="group flex items-start gap-3 rounded-2xl border border-border bg-surface-raised p-5 hover:border-accent/50 hover:shadow-sm transition-all">
           <Icon name="sprout" class="w-5 h-5 text-accent shrink-0 mt-0.5" />
           <span><strong class="block text-sm text-text-primary group-hover:text-accent">Granja</strong><span class="mt-1 block text-xs text-text-secondary">Conoce el laboratorio vivo y sus proyectos productivos.</span></span>
         </a>
-        <a href="/naturaleza/" class="group flex items-start gap-3 rounded-2xl border border-border bg-surface-raised p-5 hover:border-accent/50 hover:shadow-sm transition-all">
+        <a href="https://naturaleza.iwage.co/naturaleza/" class="group flex items-start gap-3 rounded-2xl border border-border bg-surface-raised p-5 hover:border-accent/50 hover:shadow-sm transition-all">
           <Icon name="mountain" class="w-5 h-5 text-accent shrink-0 mt-0.5" />
           <span><strong class="block text-sm text-text-primary group-hover:text-accent">Naturaleza</strong><span class="mt-1 block text-xs text-text-secondary">Explora las visitas y experiencias disponibles en el territorio.</span></span>
         </a>
@@ -469,3 +443,15 @@ const whatsapp = config?.whatsapp ?? '573026693366';
 
   <UltimasDeBitacora marca="cafe" />
 </BrandLayout>
+
+<style>
+  .cafe-home-category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: 64rem) {
+    .cafe-home-category-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+</style>

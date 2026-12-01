@@ -1184,7 +1184,7 @@ test('I2 `DIRS_CON_SERIE` es la regla: un `-N` fuera de `galeria` no desaparece,
 // tabla no se enteró). Este teste es el candado: cruzar la tabla con los
 // `schema.json` es lo único que convierte esa deriva en un `npm test` rojo.
 //
-// Lee los 22 `strapi/src/api/<ct>/content-types/<ct>/schema.json` desde disco. No
+// Lee todos los `strapi/src/api/<ct>/content-types/<ct>/schema.json` desde disco. No
 // escribe ni un esquema: el dueño de esa fuente de verdad es el tren de Task 11.
 // ===========================================================================
 
@@ -1216,7 +1216,10 @@ test('I4 el barrido del esquema no está vacío ni apunta al lado equivocado', (
   // Sin esta, un `join` roto daría un barrido de cero archivos y los testes de
   // abajo pasarían por vacíos: el candado se quedaría mirando a otro lado.
   assert.ok(ESQUEMAS.hojas.length >= 20, `se esperaban al menos 20 content-types de src/api y el barrido trajo ${ESQUEMAS.hojas.length}`);
-  assert.equal(ESQUEMAS.hojas.length, 38, 'Incluye proyecto experimental, evidencia, los doce tipos de Alojamientos y sus registros de pólizas.');
+  assert.equal(ESQUEMAS.hojas.length, 45, 'Incluye proyecto experimental, evidencia, evaluación VAP, los doce tipos de Alojamientos, registros de pólizas, los tres tipos del catálogo de datos externos y los tres tipos de gastos de cierre.');
+  for (const plural of ['datos-externos', 'integraciones-externas', 'ejecuciones-sincronizacion-externas']) {
+    assert.ok(ESQUEMAS.porPlural.has(plural), `falta el content-type ${plural} del catálogo de datos externos`);
+  }
   const faltantes = Object.keys(ENDPOINTS_CON_MEDIO).filter((e) => !ESQUEMAS.porPlural.has(e));
   assert.deepEqual(faltantes, [], `endpoints de la tabla que ningún content-type declara como pluralName: ${faltantes.join(', ')}`);
 });

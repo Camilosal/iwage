@@ -5,13 +5,16 @@ import BrandFooter from '@/components/brand/BrandFooter.astro';
 import ChatWidget from '@/components/ChatWidget.astro';
 import SearchOverlay from '@/components/SearchOverlay.astro';
 import UnifiedCart from '@/components/cart/UnifiedCart';
+import AttributionBridge from '@/components/shared/AttributionBridge.astro';
 import { getBrandFromPath, defaultBrand } from '@/config/brands';
 import type { BrandConfig } from '@/config/brands/types';
 import { GOOGLE, FACEBOOK, SWETRIX, ANALYTICS_ENABLED } from '@/config/analytics';
 import { articuloSchema, blogDeBitacora, founderPersona, organizacionMadre, referenciaMadre, webSiteSchema, type FilaDeBlog, type MetaArticulo } from '@/lib/schema-bitacora';
 import { mediaSrc, absUrl } from '@/lib/media';
 import { ogImageDe } from '@/lib/og-image';
-import { DEMO_MODE } from '@/config/demo-mode';
+import { sitioPuedeIndexar } from '@/config/demo-mode';
+import { origenMarca } from '@/lib/brand-domains';
+import { ANALYTICS_PUBLIC_HOSTS, analyticsHostIsPublic } from '@/lib/analytics-host';
 
 interface Props {
   title?: string;
@@ -34,28 +37,39 @@ const brandConfig: BrandConfig = brandSlug
 
 const title = props.title ?? brandConfig.seo.defaultTitle;
 const description = props.description ?? brandConfig.seo.defaultDescription;
-const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://iwage.co');
+const brandOrigin = origenMarca(brandConfig.slug);
+const analyticsHostPublico = analyticsHostIsPublic(Astro.url.hostname);
+const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const isBrandRoot = pathname === `/${brandConfig.slug}`;
+const canonicalPath = brandOrigin && isBrandRoot ? '/' : pathname;
+const canonicalURL = new URL(canonicalPath, brandOrigin ?? Astro.site ?? 'https://iwage.co');
 const ogType = props.ogType ?? 'website';
 // El borde de las 7 rutas de bitácora/experimentos: `props.ogImage` llega tal cual lo
 // guardó Strapi (ruta relativa, o absoluta con el host interno de Docker). Se absolutea
 // aquí una vez, no página por página, para que ninguna ruta pelada salga a los metadatos.
 const ogImage = ogImageDe({ brand: brandConfig.slug, imagen: props.ogImage ?? null });
-const robots = props.noindex || DEMO_MODE ? 'noindex, follow' : 'index, follow';
+const robots = props.noindex || !sitioPuedeIndexar(brandConfig.slug) ? 'noindex, follow' : 'index, follow';
 
 // Structured data: Organization with founder + parentOrganization
 const orgJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
-  "@id": `https://iwage.co/${brandConfig.slug}/#organization`,
-  "name": brandConfig.name,
-  "url": `https://iwage.co/${brandConfig.slug}/`,
+  "@id": `${brandOrigin ?? 'https://iwage.co/' + brandConfig.slug}/#organization`,
+  "name": `Iwagé ${brandConfig.name}`,
+  "url": `${brandOrigin ?? 'https://iwage.co/' + brandConfig.slug}/`,
   "description": brandConfig.seo.defaultDescription,
   "founder": { "@id": "https://iwage.co/#founder" },
   "parentOrganization": referenciaMadre(),
-  "sameAs": [
-    "https://espaciosplus.com",
-    "https://camilosaldarriaga.com",
-  ],
+  "sameAs": brandConfig.geo.sameAs,
+  "areaServed": brandConfig.geo.areaServed.map((name) => ({ "@type": "Place", name })),
+  "knowsAbout": brandConfig.geo.topics.map((name) => ({ "@type": "DefinedTerm", name })),
+  "subjectOf": brandConfig.geo.sourcePages.map((source) => ({
+    "@type": "WebPage",
+    "@id": `${brandOrigin}${source.path}#webpage`,
+    "url": `${brandOrigin}${source.path}`,
+    "name": source.title,
+    "isPartOf": { "@id": `${brandOrigin}/#website` },
+  })),
   "address": {
     "@type": "PostalAddress",
     "addressLocality": "Ibagué",
@@ -67,7 +81,7 @@ const orgJsonLd = {
 // ── BreadcrumbList (auto-generated from URL path) ──
 const BRAND_LABELS: Record<string, string> = {
   meliponas: 'Meliponario', cafe: 'Café', tierras: 'Tierras',
-  naturaleza: 'Naturaleza', gestion: 'Alojamientos', granja: 'Granja',
+  naturaleza: 'Naturaleza', hospeda: 'Hospeda', granja: 'Granja',
 };
 const SECTION_LABELS: Record<string, string> = {
   tienda: 'Tienda', nosotros: 'Nosotros', bitacora: 'Bitácora',
@@ -84,14 +98,15 @@ function buildBreadcrumb(pathname: string): Array<{ name: string; url: string }>
   const segments = pathname.replace(/\/$/, '').split('/').filter(Boolean);
   if (segments.length === 0) return [];
   const crumbs: Array<{ name: string; url: string }> = [
-    { name: 'Inicio', url: 'https://iwage.co/' },
+    { name: 'Inicio', url: brandOrigin ?? 'https://iwage.co/' },
   ];
   let path = '';
   for (let i = 0; i < segments.length; i++) {
     path += `/${segments[i]}`;
     const seg = segments[i];
     const label = BRAND_LABELS[seg] || SECTION_LABELS[seg] || seg.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-    crumbs.push({ name: label, url: `https://iwage.co${path}` });
+    const crumbPath = brandOrigin && seg === brandConfig.slug && i === 0 ? '/' : path;
+    crumbs.push({ name: label, url: `${brandOrigin ?? 'https://iwage.co'}${crumbPath}` });
   }
   return crumbs;
 }
@@ -109,7 +124,15 @@ const breadcrumbJsonLd = breadcrumbItems.length > 1 ? {
 } : null;
 
 // Combined JSON-LD graph (Organization + Person + Breadcrumb + optional Article)
-const jsonLdGraph: Record<string, any>[] = [webSiteSchema(), organizacionMadre(), orgJsonLd, founderPersona()];
+const jsonLdGraph: Record<string, any>[] = [
+  webSiteSchema(brandConfig.slug, {
+    name: `Iwagé ${brandConfig.name}`,
+    description: brandConfig.seo.defaultDescription,
+  }),
+  organizacionMadre(),
+  orgJsonLd,
+  founderPersona(),
+];
 if (breadcrumbJsonLd) jsonLdGraph.push(breadcrumbJsonLd);
 
 // Blog de la marca: solo cuando el índice tiene artículos
@@ -156,7 +179,7 @@ if (props.article) {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL.href} />
-    <meta property="og:site_name" content="Iwagé" />
+    <meta property="og:site_name" content={`Iwagé ${brandConfig.name}`} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:locale" content="es_CO" />
     {props.article && (
@@ -201,36 +224,48 @@ if (props.article) {
     <!-- Google Site Verification -->
     <meta name="google-site-verification" content={GOOGLE.siteVerification} />
 
+    {ANALYTICS_ENABLED.googleTag && (
+      <script is:inline define:vars={{ publicAnalyticsHosts: ANALYTICS_PUBLIC_HOSTS }}>
+        window.iwageAnalyticsHostAllowed = function () {
+          return publicAnalyticsHosts.indexOf(window.location.hostname.toLowerCase()) !== -1;
+        };
+      </script>
+    )}
+
     <!-- Google Tag (GA4 + Ads) — solo en producción -->
     {ANALYTICS_ENABLED.googleTag && (
-      <script is:inline define:vars={{ gtagId: GOOGLE.tagId }}>
-        (function (w, d, s, l, i) {
-          w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-          var f = d.getElementsByTagName(s)[0], j = d.createElement(s);
-          j.async = true; j.src = 'https://www.googletagmanager.com/gtag/js?id=' + i;
-          f.parentNode.insertBefore(j, f);
-        })(window, document, 'script', 'dataLayer', gtagId);
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-        gtag('config', gtagId, { send_page_view: true });
+      <script is:inline define:vars={{ gtagId: GOOGLE.tagId, brandGroup: brandConfig.slug }}>
+        if (window.iwageAnalyticsHostAllowed?.()) {
+          (function (w, d, s, l, i) {
+            w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+            var f = d.getElementsByTagName(s)[0], j = d.createElement(s);
+            j.async = true; j.src = 'https://www.googletagmanager.com/gtag/js?id=' + i;
+            f.parentNode.insertBefore(j, f);
+          })(window, document, 'script', 'dataLayer', gtagId);
+          window.dataLayer = window.dataLayer || [];
+          function gtag() { dataLayer.push(arguments); }
+          gtag('js', new Date());
+          gtag('config', gtagId, { send_page_view: true, content_group: brandGroup });
+        }
       </script>
     )}
 
     <!-- Meta Pixel — solo en producción -->
     {ANALYTICS_ENABLED.facebookPixel && (
       <script is:inline define:vars={{ fbPixelId: FACEBOOK.pixelId }}>
-        !function (f, b, e, v, n, t, s) {
-          if (f.fbq) return; n = f.fbq = function () {
-            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments)
-          };
-          if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0';
-          n.queue = []; t = b.createElement(e); t.async = !0;
-          t.src = v; s = b.getElementsByTagName(e)[0];
-          s.parentNode.insertBefore(t, s)
-        }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
-        fbq('init', fbPixelId);
-        fbq('track', 'PageView');
+        if (window.iwageAnalyticsHostAllowed?.()) {
+          !function (f, b, e, v, n, t, s) {
+            if (f.fbq) return; n = f.fbq = function () {
+              n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments)
+            };
+            if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0';
+            n.queue = []; t = b.createElement(e); t.async = !0;
+            t.src = v; s = b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t, s)
+          }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+          fbq('init', fbPixelId);
+          fbq('track', 'PageView');
+        }
       </script>
     )}
   </head>
@@ -249,67 +284,7 @@ if (props.article) {
     <ChatWidget />
     <SearchOverlay />
     <UnifiedCart client:only="react" />
-
-    <!-- Conserva atribución de primera y última entrada entre páginas del ecosistema. -->
-    <script is:inline>
-      (function () {
-        try {
-          var storageKey = 'iwage:attribution';
-          var attribution = {};
-          try { attribution = JSON.parse(sessionStorage.getItem(storageKey) || '{}'); } catch (_) {}
-          var params = new URLSearchParams(window.location.search);
-          var clean = function (value) { return value ? value.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 120) : ''; };
-          if (!attribution.marca_entrada) attribution.marca_entrada = document.documentElement.getAttribute('data-brand') || '';
-          if (!attribution.pagina_entrada) attribution.pagina_entrada = clean(window.location.pathname);
-          var origenActual = clean(params.get('origen') || '');
-          if (origenActual) {
-            if (!attribution.origen) attribution.origen = origenActual;
-            attribution.ultimo_origen = origenActual;
-          }
-          ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid'].forEach(function (key) {
-            var value = clean(params.get(key) || '');
-            if (value && !attribution[key]) attribution[key] = value;
-          });
-          if (!attribution.origen && (attribution.utm_source || params.has('gclid') || params.has('fbclid'))) {
-            attribution.origen = 'publicidad';
-            attribution.ultimo_origen = 'publicidad';
-          }
-          if (!attribution.dominio_referente && document.referrer) {
-            try {
-              var referrer = new URL(document.referrer);
-              if (referrer.hostname && referrer.hostname !== window.location.hostname) {
-                attribution.dominio_referente = clean(referrer.hostname);
-                if (!attribution.origen) attribution.origen = 'externo';
-                if (!attribution.ultimo_origen) attribution.ultimo_origen = 'externo';
-              }
-            } catch (_) {}
-          }
-          sessionStorage.setItem(storageKey, JSON.stringify(attribution));
-
-          // Copia la atribución de sesión a cualquier formulario HTML antes de que
-          // los formularios por marca construyan FormData para /api/contacto.
-          var attributionFields = [
-            'origen', 'ultimo_origen', 'marca_entrada', 'pagina_entrada',
-            'dominio_referente', 'utm_source', 'utm_medium', 'utm_campaign',
-            'utm_content', 'utm_term', 'gclid', 'fbclid'
-          ];
-          document.addEventListener('submit', function (event) {
-            var form = event.target;
-            if (!(form instanceof HTMLFormElement)) return;
-            var values = {};
-            try { values = JSON.parse(sessionStorage.getItem(storageKey) || '{}'); } catch (_) {}
-            attributionFields.forEach(function (name) {
-              if (form.elements.namedItem(name) || !values[name]) return;
-              var input = document.createElement('input');
-              input.type = 'hidden';
-              input.name = name;
-              input.value = String(values[name]).slice(0, 120);
-              form.appendChild(input);
-            });
-          }, true);
-        } catch (_) {}
-      })();
-    </script>
+    <AttributionBridge />
 
     <script>
       import { addItem } from '@/lib/cart-store';
@@ -352,21 +327,22 @@ if (props.article) {
     <!-- Swetrix Analytics (self-hosted) -->
     {ANALYTICS_ENABLED.swetrix && (
       <>
-        <script src={SWETRIX.scriptSrc} defer></script>
-        <script is:inline define:vars={{ projectId: SWETRIX.projectId, apiURL: SWETRIX.apiURL }}>
-          document.addEventListener('DOMContentLoaded', function() {
-            if (typeof window.swetrix !== 'undefined') {
-              window.swetrix.init(projectId, { apiURL: apiURL })
-              window.swetrix.trackViews()
-            }
-          })
+        <script is:inline define:vars={{ projectId: SWETRIX.projectId, apiURL: SWETRIX.apiURL, scriptSrc: SWETRIX.scriptSrc }}>
+          if (window.iwageAnalyticsHostAllowed?.()) {
+            var swetrixScript = document.createElement('script');
+            swetrixScript.src = scriptSrc;
+            swetrixScript.defer = true;
+            swetrixScript.addEventListener('load', function () {
+              if (typeof window.swetrix !== 'undefined') {
+                window.swetrix.init(projectId, { apiURL: apiURL });
+                window.swetrix.trackViews();
+              }
+            });
+            document.head.appendChild(swetrixScript);
+          }
         </script>
         <noscript>
-          <img
-            src={SWETRIX.noscriptURL}
-            alt=""
-            referrerpolicy="no-referrer-when-downgrade"
-          />
+          {analyticsHostPublico && <img src={SWETRIX.noscriptURL} alt="" referrerpolicy="no-referrer-when-downgrade" />}
         </noscript>
       </>
     )}

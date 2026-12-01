@@ -1,16 +1,17 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
+import Hero from '@/components/Hero.astro';
 
 const title = 'Centro de Ayuda';
 const description = 'Guía completa de la plataforma Iwagé: cómo usar el sitio, hacer reservas, comprar productos, administrar contenido y atender huéspedes.';
 
 const usuarioArticles = [
   { label: 'Explorar la plataforma', href: '/ayuda/usuarios/explorar-plataforma', desc: 'Navegación, búsqueda y personalización del sitio', icon: 'globe' },
-  { label: 'Nuestras marcas', href: '/ayuda/usuarios/marcas', desc: 'Las 5 líneas de acción del ecosistema Iwagé', icon: 'hexagon' },
+  { label: 'Nuestras marcas', href: '/ayuda/usuarios/marcas', desc: 'Seis unidades de negocio conectadas por el ecosistema Iwagé', icon: 'hexagon' },
   { label: 'Tienda y productos', href: '/ayuda/usuarios/tienda', desc: 'Catálogo, categorías y flujo de compra', icon: 'shopping-bag' },
   { label: 'Reservas y experiencias', href: '/ayuda/usuarios/reservas', desc: 'Cómo reservar experiencias y estadías', icon: 'calendar' },
-  { label: 'Carrito de compras', href: '/ayuda/usuarios/carrito', desc: 'Carrito unificado multi-marca y checkout', icon: 'shopping-cart' },
+  { label: 'Carrito de compras', href: '/ayuda/usuarios/carrito', desc: 'Carrito independiente por sitio y checkout de cada unidad', icon: 'shopping-cart' },
   { label: 'Mi Cuenta', href: '/ayuda/usuarios/mi-cuenta', desc: 'Portal de usuario: reservas, pedidos y perfil', icon: 'user' },
   { label: 'Pedidos y pagos', href: '/ayuda/usuarios/pedidos', desc: 'Seguimiento de pedidos y métodos de pago', icon: 'receipt' },
   { label: 'Herramientas', href: '/ayuda/usuarios/herramientas', desc: 'Calculadoras, chat IA y búsqueda avanzada', icon: 'calculator' },
@@ -23,16 +24,16 @@ const equipoArticles = [
   { label: 'Ciclo de vida de reservas', href: '/ayuda/equipo/gestion-reservas', desc: 'Estados, confirmación, cancelación y reembolsos', icon: 'refresh-cw' },
   { label: 'Portal de aliados', href: '/ayuda/equipo/portal-aliados', desc: 'Gestión de recursos propios y liquidaciones', icon: 'users' },
   { label: 'Sincronización de recursos', href: '/ayuda/equipo/sincronizacion', desc: 'Sync entre Strapi, app_reservas y marca_personal', icon: 'sync' },
-  { label: 'Pasarela de pagos', href: '/ayuda/equipo/pagos', desc: 'Integración Bold, webhooks y estados de pago', icon: 'credit-card' },
+  { label: 'Pasarela de pagos', href: '/ayuda/equipo/pagos', desc: 'Integración Wompi, webhooks firmados y estados de pago', icon: 'credit-card' },
   { label: 'Órdenes y pedidos', href: '/ayuda/equipo/ordenes', desc: 'Flujo de órdenes por carrito y WhatsApp', icon: 'package' },
   { label: 'Configuración del sitio', href: '/ayuda/equipo/configuracion', desc: 'Variables de entorno y ajustes del sistema', icon: 'sliders' },
 ];
 
 const anfitrionArticles = [
-  { label: 'Subir fotos profesionales', href: '/ayuda/anfitriones/fotos-profesionales', desc: 'Formatos, alt text y cómo llegan las fotos al sitio', icon: 'camera' },
-  { label: 'Cómo conseguir 5 estrellas', href: '/ayuda/anfitriones/conseguir-5-estrellas', desc: 'Escalafón, expectativas y el pedido de reseña', icon: 'star' },
-  { label: 'Manejar reseñas negativas', href: '/ayuda/anfitriones/manejar-resenas-negativas', desc: 'Protocolo de 48 horas y cuándo no se publica', icon: 'message-square' },
-  { label: 'Tips de hospitalidad', href: '/ayuda/anfitriones/tips-de-hospitalidad', desc: 'La víspera, los primeros diez minutos y el cierre', icon: 'heart-handshake' },
+  { label: 'Subir fotos profesionales', href: 'https://naturaleza.iwage.co/naturaleza/ayuda?tema=fotos-profesionales', desc: 'Formatos, alt text y cómo llegan las fotos al sitio', icon: 'camera' },
+  { label: 'Cómo conseguir 5 estrellas', href: 'https://naturaleza.iwage.co/naturaleza/ayuda?tema=calificaciones-resenas', desc: 'Escalafón, expectativas y el pedido de reseña', icon: 'star' },
+  { label: 'Manejar reseñas negativas', href: 'https://naturaleza.iwage.co/naturaleza/ayuda?tema=calificaciones-resenas', desc: 'Protocolo de 48 horas y cuándo no se publica', icon: 'message-square' },
+  { label: 'Tips de hospitalidad', href: 'https://naturaleza.iwage.co/naturaleza/ayuda?tema=calidad-seguridad-hospitalidad', desc: 'La víspera, los primeros diez minutos y el cierre', icon: 'heart-handshake' },
 ];
 
 const jsonLd = {
@@ -42,12 +43,12 @@ const jsonLd = {
     {
       "@type": "Question",
       "name": "Cómo reservar una experiencia en Iwagé?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Navega a la sección de la marca (Naturaleza, Gestión, etc.), selecciona la experiencia o propiedad, elige fecha y hora en el widget de disponibilidad, y confirma tu reserva." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Navega a la sección de la marca (Naturaleza, Hospeda, etc.), selecciona la experiencia o propiedad, elige fecha y hora en el widget de disponibilidad, y confirma tu reserva." }
     },
     {
       "@type": "Question",
       "name": "Cómo funciona el carrito de compras de Iwagé?",
-      "acceptedAnswer": { "@type": "Answer", "text": "El carrito unificado permite agregar productos, experiencias y reservas de todas las marcas del ecosistema. Al hacer checkout se genera una orden centralizada con pago en línea o coordinación por WhatsApp." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Cada sitio de marca mantiene su propio carrito. Agrega productos o servicios desde el sitio que los ofrece y confirma la orden allí. Al cambiar de sitio, el carrito y los datos de contacto no se trasladan." }
     }
   ]
 };
@@ -56,25 +57,17 @@ const jsonLd = {
 <BaseLayout title={title} description={description}>
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-  <!-- Hero -->
-  <section class="relative overflow-hidden border-b border-border bg-surface-raised">
-    <div class="absolute inset-0 bg-gradient-to-br from-brand-muted/30 via-transparent to-accent-muted/20"></div>
-    <div class="relative max-w-4xl mx-auto px-6 py-16 md:py-24 text-center">
-      <p class="font-mono text-xs uppercase tracking-[0.3em] text-accent mb-4">Centro de Ayuda</p>
-      <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight text-text-primary leading-tight">
-        Guía de la plataforma <span class="text-brand">Iwagé</span>
-      </h1>
-      <p class="mt-5 text-base md:text-lg text-text-secondary leading-relaxed max-w-2xl mx-auto">
-        Todo lo que necesitas saber sobre el ecosistema: cómo explorar, reservar, comprar, administrar contenido y atender huéspedes.
-      </p>
-
-      <!-- Search hint -->
-      <div class="mt-8 flex items-center justify-center gap-2 text-sm text-text-muted">
-        <Icon name="search" class="w-4 h-4" />
-        <span>Usa <kbd class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">Ctrl+K</kbd> para buscar en todo el sitio</span>
-      </div>
+  <Hero
+    titulo={'Guía de la plataforma <span class="text-[#52B788]">Iwagé</span>'}
+    subtitulo="Todo lo que necesitas saber sobre el ecosistema: cómo explorar, reservar, comprar, administrar contenido y atender huéspedes."
+    imagen="/images/hero-ecosistema.webp"
+    label="Centro de ayuda"
+  >
+    <div slot="extra" class="mt-6 flex items-center justify-center gap-2 text-sm text-white/85">
+      <Icon name="search" class="h-4 w-4" />
+      <span>Usa <kbd class="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 text-xs font-mono">Ctrl+K</kbd> para buscar en todo el sitio</span>
     </div>
-  </section>
+  </Hero>
 
   <!-- Three audience cards -->
   <section class="max-w-5xl mx-auto px-6 py-12">
@@ -100,7 +93,7 @@ const jsonLd = {
       </a>
 
       <!-- Anfitriones -->
-      <a href="/ayuda/anfitriones/" class="group relative overflow-hidden rounded-2xl border border-border bg-surface-raised p-6 transition-all hover:border-brand/40 hover:shadow-xl hover:shadow-brand/5">
+      <a href="https://naturaleza.iwage.co/naturaleza/ayuda?rol=propietario" class="group relative overflow-hidden rounded-2xl border border-border bg-surface-raised p-6 transition-all hover:border-brand/40 hover:shadow-xl hover:shadow-brand/5">
         <div class="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-brand to-brand-light opacity-0 group-hover:opacity-100 transition-opacity"></div>
         <div class="flex items-center gap-3 mb-4">
           <div class="w-12 h-12 rounded-xl bg-brand-muted flex items-center justify-center shrink-0">
@@ -140,19 +133,19 @@ const jsonLd = {
       </a>
     </div>
 
-    <!-- Hubs especializados de Alojamientos -->
+    <!-- Hubs especializados de Hospeda -->
     <div class="mb-12 rounded-2xl border border-border bg-surface-raised p-6 grid sm:grid-cols-2 gap-4">
-      <a href="/gestion/ayuda?rol=huesped" class="group flex items-start justify-between gap-3 rounded-xl border border-border bg-surface p-4 hover:border-brand/50 transition-all">
+      <a href="https://hospeda.iwage.co/hospeda/ayuda?rol=huesped" class="group flex items-start justify-between gap-3 rounded-xl border border-border bg-surface p-4 hover:border-brand/50 transition-all">
         <div>
-          <p class="text-xs font-mono uppercase tracking-wider text-accent">Alojamientos · Usuarios</p>
+          <p class="text-xs font-mono uppercase tracking-wider text-accent">Hospeda · Huéspedes</p>
           <h3 class="text-base font-bold text-text-primary group-hover:text-brand mt-1">Hub de Recursos para Usuarios</h3>
           <p class="text-xs text-text-secondary mt-1">Clasificaciones, intenciones, señales medidas, reglas de casa, carrito y cancelaciones.</p>
         </div>
         <Icon name="arrow-right" class="w-4 h-4 text-text-muted group-hover:text-brand shrink-0 mt-1" />
       </a>
-      <a href="/gestion/ayuda?rol=propietario" class="group flex items-start justify-between gap-3 rounded-xl border border-border bg-surface p-4 hover:border-brand/50 transition-all">
+      <a href="https://hospeda.iwage.co/hospeda/ayuda?rol=propietario" class="group flex items-start justify-between gap-3 rounded-xl border border-border bg-surface p-4 hover:border-brand/50 transition-all">
         <div>
-          <p class="text-xs font-mono uppercase tracking-wider text-brand">Alojamientos · Propietarios</p>
+          <p class="text-xs font-mono uppercase tracking-wider text-brand">Hospeda · Propietarios</p>
           <h3 class="text-base font-bold text-text-primary group-hover:text-brand mt-1">Hub de Recursos para Propietarios</h3>
           <p class="text-xs text-text-secondary mt-1">Líneas de gestión, modelos de alianza, portal Mi Cuenta, bloqueos y manual de hospitalidad.</p>
         </div>

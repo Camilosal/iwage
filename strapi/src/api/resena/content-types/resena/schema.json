@@ -30,8 +30,15 @@
     "propiedad_gestion": {
       "type": "relation",
       "relation": "manyToOne",
-      "target": "api::propiedad-gestion.propiedad-gestion",
-      "required": true
+      "target": "api::propiedad-gestion.propiedad-gestion"
+    },
+    "experiencia": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::experiencia.experiencia"
+    },
+    "comentario": {
+      "type": "text"
     }
   }
 }

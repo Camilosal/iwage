@@ -1,19 +1,22 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getExperienciaBySlug, getExperiencias, experienciaImagen, experienciaGaleria, anfitrionFoto, formatPrecioCOP, dificultadInfo, nivelInfo } from '@/lib/naturaleza';
+import { getExperienciaBySlug, getExperiencias, getPaquetes, experienciaImagen, experienciaGaleria, anfitrionFoto, formatPrecioCOP, dificultadInfo, nivelInfo } from '@/lib/naturaleza';
+import { parseCupoMaximo } from '@/lib/naturaleza-disponibilidad';
 import { absUrl } from '@/lib/media';
-import { tipoAlojamientoInfo } from '@/lib/gestion';
+import { tipoAlojamientoInfo } from '@/lib/hospeda';
 import { getBrand } from '@/config/brands';
 import BookingWidget from '@/components/reservas/BookingWidget';
 import ComplementosSection from '@/components/shared/ComplementosSection.astro';
 import ExperienciasMap from '@/components/naturaleza/ExperienciasMap.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
-import GaleriaRecorrido from '@/components/gestion/GaleriaRecorrido';
+import GaleriaRecorrido from '@/components/hospeda/GaleriaRecorrido';
 import GaleriaHeroVacio from '@/components/shared/GaleriaHeroVacio.astro';
 import { construirGaleriaCategorizada, extraerMediosNoImagen } from '@/lib/gestion-galeria';
 import { proveedorSlug } from '@/lib/cafe';
+import { urlMarca } from '@/lib/brand-domains';
 import { paquetesUpsellPublicables } from '@/lib/paquetes-publicables.mjs';
+import { resumenFondoNaturaleza } from '@/lib/politica-naturaleza.mjs';
 
 const { slug } = Astro.params;
 const exp = await getExperienciaBySlug(slug!);
@@ -24,6 +27,9 @@ if (!exp) {
 
 const diff = dificultadInfo(exp.nivel_dificultad);
 const paquetesUpsell = paquetesUpsellPublicables(exp.paquetes_upsell);
+const programasRelacionados = (await getPaquetes()).filter((pkg) =>
+  pkg.experiencias_data?.some((item) => item.slug === exp.slug),
+);
 const heroImg = experienciaImagen(exp);
 const galeriaItems = experienciaGaleria(exp);
 const galeriaCategorizada = construirGaleriaCategorizada({
@@ -33,7 +39,7 @@ const galeriaCategorizada = construirGaleriaCategorizada({
   galeria: galeriaItems,
 });
 const mediosAudiovisuales = extraerMediosNoImagen(galeriaItems);
-const safety = exp.safety_content || { title: 'Tranquilidad total en la montaña', description: 'Guías locales certificados, póliza de asistencia y rutas exploradas previamente.', features: ['Seguro contra accidentes', 'Guías certificados', 'Rutas exploradas previamente'] };
+const safety = exp.safety_content || { title: 'Condiciones de la experiencia', description: 'Consulta con el anfitrión las condiciones de acceso, el nivel de dificultad y las medidas de seguridad disponibles para esta fecha.', features: [] };
 
 // Primary host (first linked anfitrion)
 const primaryHost = exp.anfitriones?.[0] || null;
@@ -58,8 +64,18 @@ const precioDeAnfitrion = (slug: string) =>
 const anfitrionesOrdenados = [...(exp.anfitriones || [])].sort(
   (a, b) => (precioDeAnfitrion(a.slug) || Infinity) - (precioDeAnfitrion(b.slug) || Infinity)
 );
+const anfitrionParam = Astro.url.searchParams.get('anfitrion') || '';
+const rawFechaParam = Astro.url.searchParams.get('fecha') || '';
+const fechaParam = /^\d{4}-\d{2}-\d{2}$/.test(rawFechaParam) ? rawFechaParam : '';
+const rawPersonasParam = Number(Astro.url.searchParams.get('personas') || '');
+const personasParam = Number.isFinite(rawPersonasParam) && rawPersonasParam >= 1 ? Math.min(30, Math.floor(rawPersonasParam)) : undefined;
+const capacidadMaxExp = parseCupoMaximo(exp.cupo_maximo_desc, 8);
+const initialHost = anfitrionesOrdenados.find((h) => h.slug === anfitrionParam) || anfitrionesOrdenados[0] || null;
+const initialHostSlug = initialHost?.slug || '';
+const initialPrecio = (initialHost ? precioDeAnfitrion(initialHost.slug) : null) || exp.precio_desde;
+const initialPrecioNota = initialHost ? `por persona · con ${initialHost.nombre.split(' ')[0]}` : 'por persona';
 
-// Alojamientos reservables por noche (Gestión: renta corta u operación turística) vs otras propiedades gestionadas
+// Estancias reservables por noche (Hospeda: renta corta u operación turística) vs otras propiedades atendidas
 const alojamientosRecomendados = (exp.propiedades_gestion || []).filter(
   (pg) => pg.precio_noche || pg.tipo_gestion === 'renta_corta' || pg.tipo_gestion === 'operacion_turistica'
 );
@@ -81,6 +97,15 @@ const addonTexto = (a: { nombre?: string; precio?: number; title?: string; desc?
   precio: typeof a.precio === 'number' ? `+${formatPrecioCOP(a.precio)}` : a.price || null,
 });
 const totalAdicionales = (exp.complementos?.length || 0) + (!exp.complementos?.length ? exp.optional_addons?.length || 0 : 0);
+
+const quickAnchors: Array<{ href: string; label: string }> = [];
+if (exp.anfitriones?.length) quickAnchors.push({ href: '#anfitriones', label: 'Anfitriones' });
+if (exp.itinerario_sensorial?.length) quickAnchors.push({ href: '#itinerario', label: 'Itinerario' });
+if (exp.includes?.length || exp.excludes?.length) quickAnchors.push({ href: '#incluye', label: 'Qué incluye' });
+if (exp.tiempo_desde_ciudad || exp.estado_via || exp.ofrece_transporte || (exp.ubicacion_latitud && exp.ubicacion_longitud)) {
+  quickAnchors.push({ href: '#como-llegar', label: 'Cómo llegar' });
+}
+if (exp.faqs?.length) quickAnchors.push({ href: '#preguntas', label: 'Preguntas' });
 
 // WhatsApp from brand config
 const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
@@ -164,7 +189,7 @@ const jsonLd = {
         </span>
         {exp.tipo_propiedad === 'iwage-managed' && (
           <span class="inline-flex items-center rounded-full bg-[#d4920a] px-3 py-1 text-xs font-bold text-white">
-            Iwagé Gestionada
+            Operada por Iwagé
           </span>
         )}
         {exp.es_destacado && (
@@ -208,12 +233,32 @@ const jsonLd = {
     </div>
   </section>
 
+  {quickAnchors.length >= 2 && (
+    <nav data-exp-quick-nav aria-label="Secciones de la experiencia" class="sticky top-16 z-30 border-b border-gray-200 bg-white/95 backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-4 flex items-center gap-2 overflow-x-auto py-2.5 text-xs">
+        {quickAnchors.map((a) => (
+          <a href={a.href} class="shrink-0 rounded-full border border-gray-200 bg-[#f8faf5] px-3.5 py-1.5 font-semibold text-[#1a3009] hover:border-[#4a7c23] hover:text-[#4a7c23] transition-colors">
+            {a.label}
+          </a>
+        ))}
+        <a href="#booking-widget" data-scroll-booking class="ml-auto shrink-0 rounded-full bg-[#2d5016] px-4 py-1.5 font-bold text-white hover:bg-[#4a7c23] transition-colors">
+          Reservar
+        </a>
+      </div>
+    </nav>
+  )}
+
   <div class="max-w-6xl mx-auto px-4 py-12 grid lg:grid-cols-[1fr_340px] gap-12">
     <!-- Main Content -->
     <div class="space-y-12">
       <!-- Difficulty -->
       <section class="p-6 rounded-2xl bg-[#f8faf5] border border-[#4a7c23]/10">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-[#2d5016] mb-3">Nivel de dificultad</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-[#2d5016]">Nivel de dificultad</h2>
+          <a href="/naturaleza/ayuda?tema=clasificaciones-dificultad" class="text-xs font-semibold text-[#4a7c23] hover:underline">
+            Ver guía de 7 niveles →
+          </a>
+        </div>
         <div class="flex items-center gap-4">
           <div class="flex gap-1">
             {Array.from({ length: 7 }, (_, i) => (
@@ -227,9 +272,164 @@ const jsonLd = {
         </div>
       </section>
 
+      <!-- Elige tu anfitrión -->
+      {exp.anfitriones && exp.anfitriones.length > 0 && (
+        <section id="anfitriones" class="scroll-mt-28">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-6 h-[1px] bg-[#d4920a]"></span>
+            <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#d4920a]">La misma tierra, miradas distintas</span>
+          </div>
+          <h2 class="text-2xl lg:text-3xl font-light text-[#1a3009] mb-2">Elige tu anfitrión</h2>
+          <p class="text-sm text-gray-600 max-w-2xl mb-8">
+            Esta ruta puede vivirse de muchas formas: cada anfitrión le aporta su propia perspectiva, su enfoque y sus secretos del territorio. Elige con quién quieres caminar y el precio se ajusta a su tarifa.
+          </p>
+
+          <!-- Tabs: un anfitrión por pestaña; al seleccionar se actualiza el precio en toda la página -->
+          <div class="flex flex-wrap gap-3 mb-6" role="tablist" aria-label="Anfitriones de esta ruta">
+            {anfitrionesOrdenados.map((host) => {
+              const isInitial = host.slug === initialHostSlug;
+              const precioHost = precioDeAnfitrion(host.slug);
+              // La foto ya viene `MediaItem` de `naturaleza.ts`: un solo pedido por anfitrión.
+              const fotoHost = anfitrionFoto(host);
+              return (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isInitial ? 'true' : 'false'}
+                  data-host-tab={host.slug}
+                  data-precio={String(precioHost || '')}
+                  data-nombre={host.nombre}
+                  data-recurso={exp.slug}
+                  class:list={[
+                    'host-tab flex items-center gap-3 px-4 py-2.5 rounded-2xl border transition-all cursor-pointer',
+                    isInitial
+                      ? 'bg-[#1a3009] border-[#1a3009] text-white shadow-md'
+                      : 'bg-white border-gray-200 text-[#1a3009] hover:border-[#4a7c23]/40',
+                  ]}
+                >
+                  {fotoHost ? (
+                    <img src={fotoHost.url} alt={fotoHost.alt || host.nombre} class="w-9 h-9 rounded-full object-cover border-2 border-white/40 shrink-0" loading="lazy" />
+                  ) : (
+                    <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0" role="img" aria-label={`Sin foto de ${host.nombre}`}>
+                      <Icon name="user" class="w-4 h-4 opacity-70" />
+                    </div>
+                  )}
+                  <span class="text-left">
+                    <span class="block text-sm font-semibold leading-tight">{host.nombre.split(' ')[0]}</span>
+                    <span class:list={['host-tab-precio block text-[10px] font-bold', isInitial ? 'text-[#d4920a]' : 'text-[#4a7c23]']}>
+                      {precioHost ? `${formatPrecioCOP(precioHost)} / pers.` : 'Precio a consultar'}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div>
+            {anfitrionesOrdenados.map((host) => {
+              const isInitial = host.slug === initialHostSlug;
+              const j = exp.anfitriones_data?.find((d) => d.anfitrion_id === host.slug);
+              const nivel = nivelInfo(host.nivel_escalafon);
+              const precioHost = j?.precio_personalizado || null;
+              const fotoPanel = anfitrionFoto(host);
+              return (
+                <div data-host-panel={host.slug} role="tabpanel" class:list={['p-6 lg:p-8 rounded-2xl bg-white border border-gray-100 shadow-sm', !isInitial && 'hidden']}>
+                  <div class="flex flex-col lg:flex-row gap-8">
+                    <!-- Host identity -->
+                    <div class="w-full lg:w-1/4 flex flex-col items-center text-center">
+                      <div class="relative w-28 h-28 mb-4">
+                        {fotoPanel ? (
+                          <img src={fotoPanel.url} alt={fotoPanel.alt || host.nombre} class="w-full h-full object-cover rounded-full border-4 border-white shadow-xl" loading="lazy" />
+                        ) : (
+                          <div class="w-full h-full rounded-full bg-[#4a7c23]/10 flex items-center justify-center" role="img" aria-label={`Sin foto de ${host.nombre}`}>
+                            <Icon name="user" class="w-10 h-10 text-[#4a7c23]/50" />
+                          </div>
+                        )}
+                        <div class="absolute -bottom-1 right-1 w-8 h-8 rounded-full bg-[#4a7c23] border-2 border-white shadow flex items-center justify-center">
+                          <Icon name={nivel.icono} class="w-4 h-4 text-white" />
+                        </div>
+                      </div>
+                      <h3 class="text-lg font-semibold text-[#1a3009]">{host.nombre}</h3>
+                      <div class="flex items-center gap-2 mt-1 px-3 py-1 rounded-full bg-[#f8faf5] border border-[#4a7c23]/10">
+                        <span class="text-[10px] font-bold uppercase text-[#1a3009]">{nivel.nombre}</span>
+                        <span class="w-1 h-1 rounded-full bg-[#d4920a]"></span>
+                        <span class="text-[10px] font-bold text-[#d4920a]">Nivel {host.nivel_escalafon}</span>
+                      </div>
+                      {host.especialidad && <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#d4920a] mt-3">{host.especialidad}</p>}
+
+                      {/* Price (personalized vs base) */}
+                      <div class="w-full mt-4 bg-[#f8faf5] rounded-xl p-4 border border-[#4a7c23]/10">
+                        {precioHost ? (
+                          <div>
+                            <p class="text-lg font-bold text-[#1a3009]">{formatPrecioCOP(precioHost)}</p>
+                            <p class="text-[10px] text-gray-500">por persona · con {host.nombre.split(' ')[0]}</p>
+                            {exp.precio_desde && precioHost !== exp.precio_desde && (
+                              <p class="text-[10px] text-gray-400 mt-1">base: {formatPrecioCOP(exp.precio_desde)}</p>
+                            )}
+                          </div>
+                        ) : exp.precio_desde ? (
+                          <div>
+                            <p class="text-lg font-bold text-[#1a3009]">{formatPrecioCOP(exp.precio_desde)}</p>
+                            <p class="text-[10px] text-gray-500">por persona</p>
+                          </div>
+                        ) : (
+                          <p class="text-xs text-gray-500">Precio a consultar</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Host perspective */}
+                    <div class="w-full lg:w-3/4 flex flex-col justify-center lg:border-l lg:border-gray-100 lg:pl-8">
+                      {j?.enfoque_de_ruta && (
+                        <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#d4920a] mb-2">{j.enfoque_de_ruta}</p>
+                      )}
+                      {host.insignia_titulo && (
+                        <h4 class="text-lg font-semibold text-[#1a3009] mb-2">{host.insignia_titulo}</h4>
+                      )}
+                      {host.historia_personal && (
+                        <p class="text-sm text-gray-600 leading-relaxed mb-4">{host.historia_personal}</p>
+                      )}
+
+                      <div class="grid md:grid-cols-2 gap-4 my-4">
+                        {(j?.superpoder_en_esta_ruta || host.especialidad) && (
+                          <div class="p-4 rounded-xl bg-[#f8faf5] border border-[#4a7c23]/10">
+                            <h5 class="text-[10px] font-bold uppercase tracking-wider text-[#1a3009] mb-1 inline-flex items-center gap-1"><Icon name="star" class="w-3 h-3 text-[#d4920a]" /> Su enfoque en esta ruta</h5>
+                            <p class="text-xs text-gray-600 leading-relaxed">{j?.superpoder_en_esta_ruta || host.especialidad}</p>
+                          </div>
+                        )}
+                        {(j?.momento_favorito_ruta || host.momento_favorito) && (
+                          <div class="p-4 rounded-xl bg-[#0e1a08] text-white">
+                            <h5 class="text-[10px] font-bold uppercase tracking-wider text-[#d4920a] mb-1 inline-flex items-center gap-1"><Icon name="heart" class="w-3 h-3" /> Momento favorito</h5>
+                            <p class="text-xs text-white/90 leading-relaxed italic">“{j?.momento_favorito_ruta || host.momento_favorito}”</p>
+                          </div>
+                        )}
+                      </div>
+
+                      <div class="flex flex-wrap items-center gap-3 mt-2">
+                        <button
+                          type="button"
+                          data-preselect-anfitrion={host.slug}
+                          data-recurso={exp.slug}
+                          class="px-6 py-3 rounded-xl bg-[#d4920a] text-white text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1a3009] transition-colors"
+                        >
+                          Reservar con {host.nombre.split(' ')[0]}
+                        </button>
+                        <a href={`/naturaleza/anfitriones/${host.slug}`} class="px-6 py-3 rounded-xl border border-[#4a7c23]/20 text-[#2d5016] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#f8faf5] transition-colors">
+                          Ver perfil completo →
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <!-- Sensory Itinerary -->
       {exp.itinerario_sensorial && exp.itinerario_sensorial.length > 0 && (
-        <section>
+        <section id="itinerario" class="scroll-mt-28">
           <h2 class="text-2xl font-light text-[#1a3009] mb-6">Itinerario sensorial</h2>
           <div class="space-y-4">
             {exp.itinerario_sensorial.map((item, i) => (
@@ -282,7 +482,7 @@ const jsonLd = {
 
       <!-- Includes / Excludes -->
       {(exp.includes || exp.excludes) && (
-        <section class="grid sm:grid-cols-2 gap-6">
+        <section id="incluye" class="grid sm:grid-cols-2 gap-6 scroll-mt-28">
           {exp.includes && exp.includes.length > 0 && (
             <div class="p-5 rounded-xl bg-[#f8faf5]">
               <h3 class="text-sm font-bold text-[#2d5016] mb-3">✓ Incluye</h3>
@@ -304,7 +504,7 @@ const jsonLd = {
 
       <!-- How to Get There & Location Map -->
       {(exp.tiempo_desde_ciudad || exp.estado_via || exp.ofrece_transporte || (exp.ubicacion_latitud && exp.ubicacion_longitud)) && (
-        <section class="p-6 rounded-2xl bg-white border border-gray-100 space-y-4">
+        <section id="como-llegar" class="p-6 rounded-2xl bg-white border border-gray-100 space-y-4 scroll-mt-28">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <Icon name="car" class="w-5 h-5 text-[#2d5016]" />
@@ -464,7 +664,7 @@ const jsonLd = {
 
       <!-- FAQs -->
       {exp.faqs && exp.faqs.length > 0 && (
-        <section>
+        <section id="preguntas" class="scroll-mt-28">
           <h2 class="text-2xl font-light text-[#1a3009] mb-6">Preguntas frecuentes</h2>
           <div class="space-y-3">
             {exp.faqs.map((faq) => {
@@ -501,159 +701,6 @@ const jsonLd = {
         </section>
       )}
 
-      <!-- Elige tu anfitrión -->
-      {exp.anfitriones && exp.anfitriones.length > 0 && (
-        <section>
-          <div class="flex items-center gap-2 mb-2">
-            <span class="w-6 h-[1px] bg-[#d4920a]"></span>
-            <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#d4920a]">La misma tierra, miradas distintas</span>
-          </div>
-          <h2 class="text-2xl lg:text-3xl font-light text-[#1a3009] mb-2">Elige tu anfitrión</h2>
-          <p class="text-sm text-gray-600 max-w-2xl mb-8">
-            Esta ruta puede vivirse de muchas formas: cada anfitrión le aporta su propia perspectiva, su enfoque y sus secretos del territorio. Elige con quién quieres caminar y el precio se ajusta a su tarifa.
-          </p>
-
-          <!-- Tabs: un anfitrión por pestaña; al seleccionar se actualiza el precio en toda la página -->
-          <div class="flex flex-wrap gap-3 mb-6" role="tablist" aria-label="Anfitriones de esta ruta">
-            {anfitrionesOrdenados.map((host, idx) => {
-              const precioHost = precioDeAnfitrion(host.slug);
-              // La foto ya viene `MediaItem` de `naturaleza.ts`: un solo pedido por anfitrión.
-              const fotoHost = anfitrionFoto(host);
-              return (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={idx === 0 ? 'true' : 'false'}
-                  data-host-tab={host.slug}
-                  data-precio={String(precioHost || '')}
-                  data-nombre={host.nombre}
-                  data-recurso={exp.slug}
-                  class:list={[
-                    'host-tab flex items-center gap-3 px-4 py-2.5 rounded-2xl border transition-all cursor-pointer',
-                    idx === 0
-                      ? 'bg-[#1a3009] border-[#1a3009] text-white shadow-md'
-                      : 'bg-white border-gray-200 text-[#1a3009] hover:border-[#4a7c23]/40',
-                  ]}
-                >
-                  {fotoHost ? (
-                    <img src={fotoHost.url} alt={fotoHost.alt || host.nombre} class="w-9 h-9 rounded-full object-cover border-2 border-white/40 shrink-0" loading="lazy" />
-                  ) : (
-                    <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0" role="img" aria-label={`Sin foto de ${host.nombre}`}>
-                      <Icon name="user" class="w-4 h-4 opacity-70" />
-                    </div>
-                  )}
-                  <span class="text-left">
-                    <span class="block text-sm font-semibold leading-tight">{host.nombre.split(' ')[0]}</span>
-                    <span class:list={['host-tab-precio block text-[10px] font-bold', idx === 0 ? 'text-[#d4920a]' : 'text-[#4a7c23]']}>
-                      {precioHost ? `${formatPrecioCOP(precioHost)} / pers.` : 'Precio a consultar'}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div>
-            {anfitrionesOrdenados.map((host, idx) => {
-              const j = exp.anfitriones_data?.find((d) => d.anfitrion_id === host.slug);
-              const nivel = nivelInfo(host.nivel_escalafon);
-              const precioHost = j?.precio_personalizado || null;
-              const fotoPanel = anfitrionFoto(host);
-              return (
-                <div data-host-panel={host.slug} role="tabpanel" class:list={['p-6 lg:p-8 rounded-2xl bg-white border border-gray-100 shadow-sm', idx > 0 && 'hidden']}>
-                  <div class="flex flex-col lg:flex-row gap-8">
-                    <!-- Host identity -->
-                    <div class="w-full lg:w-1/4 flex flex-col items-center text-center">
-                      <div class="relative w-28 h-28 mb-4">
-                        {fotoPanel ? (
-                          <img src={fotoPanel.url} alt={fotoPanel.alt || host.nombre} class="w-full h-full object-cover rounded-full border-4 border-white shadow-xl" loading="lazy" />
-                        ) : (
-                          <div class="w-full h-full rounded-full bg-[#4a7c23]/10 flex items-center justify-center" role="img" aria-label={`Sin foto de ${host.nombre}`}>
-                            <Icon name="user" class="w-10 h-10 text-[#4a7c23]/50" />
-                          </div>
-                        )}
-                        <div class="absolute -bottom-1 right-1 w-8 h-8 rounded-full bg-[#4a7c23] border-2 border-white shadow flex items-center justify-center">
-                          <Icon name={nivel.icono} class="w-4 h-4 text-white" />
-                        </div>
-                      </div>
-                      <h3 class="text-lg font-semibold text-[#1a3009]">{host.nombre}</h3>
-                      <div class="flex items-center gap-2 mt-1 px-3 py-1 rounded-full bg-[#f8faf5] border border-[#4a7c23]/10">
-                        <span class="text-[10px] font-bold uppercase text-[#1a3009]">{nivel.nombre}</span>
-                        <span class="w-1 h-1 rounded-full bg-[#d4920a]"></span>
-                        <span class="text-[10px] font-bold text-[#d4920a]">Nivel {host.nivel_escalafon}</span>
-                      </div>
-                      {host.especialidad && <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#d4920a] mt-3">{host.especialidad}</p>}
-
-                      {/* Price (personalized vs base) */}
-                      <div class="w-full mt-4 bg-[#f8faf5] rounded-xl p-4 border border-[#4a7c23]/10">
-                        {precioHost ? (
-                          <div>
-                            <p class="text-lg font-bold text-[#1a3009]">{formatPrecioCOP(precioHost)}</p>
-                            <p class="text-[10px] text-gray-500">por persona · con {host.nombre.split(' ')[0]}</p>
-                            {exp.precio_desde && precioHost !== exp.precio_desde && (
-                              <p class="text-[10px] text-gray-400 mt-1">base: {formatPrecioCOP(exp.precio_desde)}</p>
-                            )}
-                          </div>
-                        ) : exp.precio_desde ? (
-                          <div>
-                            <p class="text-lg font-bold text-[#1a3009]">{formatPrecioCOP(exp.precio_desde)}</p>
-                            <p class="text-[10px] text-gray-500">por persona</p>
-                          </div>
-                        ) : (
-                          <p class="text-xs text-gray-500">Precio a consultar</p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Host perspective */}
-                    <div class="w-full lg:w-3/4 flex flex-col justify-center lg:border-l lg:border-gray-100 lg:pl-8">
-                      {j?.enfoque_de_ruta && (
-                        <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#d4920a] mb-2">{j.enfoque_de_ruta}</p>
-                      )}
-                      {host.insignia_titulo && (
-                        <h4 class="text-lg font-semibold text-[#1a3009] mb-2">{host.insignia_titulo}</h4>
-                      )}
-                      {host.historia_personal && (
-                        <p class="text-sm text-gray-600 leading-relaxed mb-4">{host.historia_personal}</p>
-                      )}
-
-                      <div class="grid md:grid-cols-2 gap-4 my-4">
-                        {(j?.superpoder_en_esta_ruta || host.especialidad) && (
-                          <div class="p-4 rounded-xl bg-[#f8faf5] border border-[#4a7c23]/10">
-                            <h5 class="text-[10px] font-bold uppercase tracking-wider text-[#1a3009] mb-1 inline-flex items-center gap-1"><Icon name="star" class="w-3 h-3 text-[#d4920a]" /> Su enfoque en esta ruta</h5>
-                            <p class="text-xs text-gray-600 leading-relaxed">{j?.superpoder_en_esta_ruta || host.especialidad}</p>
-                          </div>
-                        )}
-                        {(j?.momento_favorito_ruta || host.momento_favorito) && (
-                          <div class="p-4 rounded-xl bg-[#0e1a08] text-white">
-                            <h5 class="text-[10px] font-bold uppercase tracking-wider text-[#d4920a] mb-1 inline-flex items-center gap-1"><Icon name="heart" class="w-3 h-3" /> Momento favorito</h5>
-                            <p class="text-xs text-white/90 leading-relaxed italic">“{j?.momento_favorito_ruta || host.momento_favorito}”</p>
-                          </div>
-                        )}
-                      </div>
-
-                      <div class="flex flex-wrap items-center gap-3 mt-2">
-                        <button
-                          type="button"
-                          data-preselect-anfitrion={host.slug}
-                          data-recurso={exp.slug}
-                          class="px-6 py-3 rounded-xl bg-[#d4920a] text-white text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#1a3009] transition-colors"
-                        >
-                          Reservar con {host.nombre.split(' ')[0]}
-                        </button>
-                        <a href={`/naturaleza/anfitriones/${host.slug}`} class="px-6 py-3 rounded-xl border border-[#4a7c23]/20 text-[#2d5016] text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-[#f8faf5] transition-colors">
-                          Ver perfil completo →
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
       <!-- Cross-brand Ecosystem Links — acordeón cerrado con CTA hacia alojamientos -->
       {(exp.propiedades?.length || exp.propiedades_gestion?.length || exp.proveedores?.length) ? (
         <details class="group/eco rounded-2xl bg-[#f8faf5] border border-[#4a7c23]/10 overflow-hidden">
@@ -678,7 +725,7 @@ const jsonLd = {
           </summary>
           <div class="px-6 lg:px-8 pb-6 lg:pb-8 border-t border-[#4a7c23]/10 pt-6">
             <p class="text-sm text-gray-600 max-w-2xl mb-6">
-              Tu anfitrión puede orientarte hacia alojamientos para prolongar tu estadía, predios publicados por Iwagé Tierras y servicios de Iwagé Alojamientos. Si una opción inmobiliaria despierta tu interés, revisa su ficha y verifica sus condiciones por separado.
+              Tu anfitrión puede orientarte hacia alojamientos para prolongar tu estadía, predios publicados por Iwagé Tierras y servicios de Iwagé Hospeda. Si una opción inmobiliaria despierta tu interés, revisa su ficha y verifica sus condiciones por separado.
             </p>
 
             {/* Alojamientos recomendados: quédate a dormir cerca de la ruta */}
@@ -692,7 +739,7 @@ const jsonLd = {
                   {alojamientosRecomendados.map((pg) => {
                     const tipo = pg.tipo_alojamiento ? tipoAlojamientoInfo(pg.tipo_alojamiento) : null;
                     return (
-                      <a href={`/gestion/alojamientos/${pg.slug}`} class="aloja-card block p-5 rounded-xl bg-white border border-gray-100 hover:border-[#4a7c23]/40 hover:shadow-md transition-all">
+                      <a href={urlMarca('hospeda', `/hospeda/alojamientos/${pg.slug}`)} class="aloja-card block p-5 rounded-xl bg-white border border-gray-100 hover:border-[#4a7c23]/40 hover:shadow-md transition-all">
                         <div class="flex items-center gap-2 mb-3">
                           <span class="w-9 h-9 rounded-lg bg-[#4a7c23]/10 flex items-center justify-center shrink-0">
                             <Icon name={tipo?.icon || 'bed-double'} class="w-4 h-4 text-[#4a7c23]" />
@@ -721,17 +768,17 @@ const jsonLd = {
 
             {/* CTA claro hacia el catálogo completo de alojamientos */}
             <a
-              href="/gestion/alojamientos"
+              href={urlMarca('hospeda', '/hospeda/alojamientos')}
               class="flex items-center justify-center gap-2 w-full sm:w-auto sm:inline-flex px-8 py-3.5 mb-8 rounded-xl bg-[#2d5016] text-white text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-[#4a7c23] transition-colors"
             >
               <Icon name="bed-double" class="w-4 h-4" /> Explorar todos los alojamientos
               <Icon name="arrow-right" class="w-4 h-4" />
             </a>
 
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="iwage-card-grid">
               {/* Properties for sale (Tierras) */}
               {exp.propiedades?.map((prop) => (
-                <a href={`/tierras/propiedades/${prop.slug}?origen=naturaleza`} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#1B4332]/30 hover:shadow-md transition-all">
+                <a href={urlMarca('tierras', `/tierras/propiedades/${prop.slug}?origen=naturaleza`)} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#1B4332]/30 hover:shadow-md transition-all">
                   <div class="flex items-center gap-2 mb-2">
                     <span class="text-lg"><Icon name="home" class="w-5 h-5 text-[#1B4332]" /></span>
                     <span class="text-[9px] font-bold uppercase tracking-wider text-[#1B4332] bg-[#1B4332]/5 px-2 py-0.5 rounded-full">En venta · Tierras</span>
@@ -742,12 +789,12 @@ const jsonLd = {
                   <span class="inline-block mt-2 text-[10px] font-bold text-[#4a7c23]">Ver propiedad →</span>
                 </a>
               ))}
-              {/* Managed properties (Gestión) que no son alojamientos reservables */}
+              {/* Managed properties de Hospeda que no son alojamientos reservables */}
               {otrasGestion.map((pg) => (
-                <a href={`/gestion/alojamientos/${pg.slug}`} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#2d5a8f]/30 hover:shadow-md transition-all">
+                <a href={urlMarca('hospeda', `/hospeda/alojamientos/${pg.slug}`)} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#2d5a8f]/30 hover:shadow-md transition-all">
                   <div class="flex items-center gap-2 mb-2">
                     <span class="text-lg"><Icon name="key-round" class="w-5 h-5 text-[#2d5a8f]" /></span>
-                    <span class="text-[9px] font-bold uppercase tracking-wider text-[#2d5a8f] bg-[#2d5a8f]/5 px-2 py-0.5 rounded-full">Gestionada por Iwagé Alojamientos</span>
+                    <span class="text-[9px] font-bold uppercase tracking-wider text-[#2d5a8f] bg-[#2d5a8f]/5 px-2 py-0.5 rounded-full">Gestionada por Iwagé Hospeda</span>
                   </div>
                   <h3 class="text-sm font-semibold text-[#1a3009] line-clamp-2">{pg.titulo}</h3>
                   {pg.ubicacion_municipio && <p class="text-[10px] text-gray-500 mt-1 inline-flex items-center gap-1"><Icon name="map-pin" class="w-3 h-3" /> {pg.ubicacion_municipio}</p>}
@@ -757,7 +804,7 @@ const jsonLd = {
               ))}
               {/* Café suppliers */}
               {exp.proveedores?.map((prov) => (
-                <a href={`/cafe/proveedores#${proveedorSlug(prov)}`} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#6F4E37]/30 hover:shadow-md transition-all">
+                <a href={urlMarca('cafe', `/cafe/proveedores#${proveedorSlug(prov)}`)} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#6F4E37]/30 hover:shadow-md transition-all">
                   <div class="flex items-center gap-2 mb-2">
                     <span class="text-lg"><Icon name="coffee" class="w-5 h-5 text-[#6F4E37]" /></span>
                     <span class="text-[9px] font-bold uppercase tracking-wider text-[#6F4E37] bg-[#6F4E37]/5 px-2 py-0.5 rounded-full">Proveedor · Café</span>
@@ -781,16 +828,22 @@ const jsonLd = {
         </p>
         <div class="flex flex-col sm:flex-row gap-3 justify-center">
           <a
-            href={waReservar}
-            target="_blank" rel="noopener"
-            class="px-8 py-3 rounded-xl bg-[#d4920a] text-[#0e1a08] text-sm font-bold hover:bg-[#e5a50b] transition-colors"
+            href="#booking-widget"
+            data-scroll-booking
+            class="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-[#d4920a] text-[#0e1a08] text-sm font-bold hover:bg-[#e5a50b] transition-colors"
           >
-            <Icon name="message-circle" class="w-4 h-4" /> Reservar ahora
+            Reservar en línea
           </a>
           <a href="/naturaleza/experiencias" class="px-8 py-3 rounded-xl border border-white/20 text-sm font-medium hover:bg-white/10 transition-colors">
             Ver más experiencias
           </a>
         </div>
+        <p class="mt-4 text-xs text-white/50">
+          ¿Tienes dudas antes de reservar?{' '}
+          <a href={waReservar} target="_blank" rel="noopener" class="text-[#d4920a] underline hover:text-[#f3cb6a]">
+            Escríbenos por WhatsApp
+          </a>
+        </p>
       </section>
     </div>
 
@@ -799,8 +852,8 @@ const jsonLd = {
       <!-- Booking Card -->
       <div class="sticky top-24 p-6 rounded-2xl bg-white shadow-lg border border-gray-100">
         <div class="text-center mb-4">
-          <span class="text-3xl font-bold text-[#2d5016]" data-precio-dinamico>{formatPrecioCOP(exp.precio_desde)}</span>
-          <p class="text-xs text-gray-500 mt-1" data-precio-nota>por persona</p>
+          <span class="text-3xl font-bold text-[#2d5016]" data-precio-dinamico>{formatPrecioCOP(initialPrecio)}</span>
+          <p class="text-xs text-gray-500 mt-1" data-precio-nota>{initialPrecioNota}</p>
         </div>
         <div class="space-y-2 text-xs text-gray-600 mb-6">
           <div class="flex justify-between"><span>Duración</span><span class="font-medium">{exp.duracion || '4-5 horas'}</span></div>
@@ -816,10 +869,18 @@ const jsonLd = {
             recursoSlug={exp.slug}
             recursoNombre={exp.titulo}
             precioBase={exp.precio_desde || 0}
-            capacidadMaxima={parseInt(exp.cupo_maximo_desc) || 8}
+            capacidadMaxima={capacidadMaxExp}
             requierePago={true}
             origen="iwage_naturaleza"
             anfitriones={widgetAnfitriones}
+            anfitrionInicial={initialHostSlug || undefined}
+            fechaInicial={fechaParam || undefined}
+            personasInicial={personasParam}
+            whatsappUrl={waReservar}
+            primaryLabel="Agregar a mi viaje"
+            addedLabel="✓ Agregado a tu viaje"
+            cartButtonLabel="Ver mi viaje y pagar →"
+            directLabel="Reservar solo esta experiencia"
           />
         </div>
 
@@ -835,56 +896,37 @@ const jsonLd = {
           </a>
         </div>
         {exp.porcentaje_fondo_impacto && (
-          <p class="text-[10px] text-gray-400 text-center mt-3">
-            <Icon name="sprout" class="w-4 h-4 inline align-[-2px] mr-1 text-[#4a7c23]" /> El {exp.porcentaje_fondo_impacto}% va al fondo de restauración
+          <p class="text-xs leading-relaxed text-gray-500 text-center mt-3">
+            <Icon name="sprout" class="w-4 h-4 inline align-[-2px] mr-1 text-[#4a7c23]" /> {resumenFondoNaturaleza}
           </p>
         )}
       </div>
-
-      <!-- Hosts on this experience -->
-      {exp.anfitriones && exp.anfitriones.length > 0 && (
-        <div class="p-6 rounded-2xl bg-[#f8faf5] border border-gray-100">
-          <h3 class="text-sm font-bold text-[#2d5016] mb-4">Anfitriones en esta ruta</h3>
-          <div class="space-y-3">
-            {exp.anfitriones.map((host) => {
-              const nivel = nivelInfo(host.nivel_escalafon);
-              const fotoHost = anfitrionFoto(host);
-              return (
-                <a href={`/naturaleza/anfitriones/${host.slug}`} class="flex items-center gap-3 group">
-                  {fotoHost ? (
-                    <img src={fotoHost.url} alt={fotoHost.alt || host.nombre} class="w-10 h-10 rounded-full object-cover" loading="lazy" />
-                  ) : (
-                    <div class="w-10 h-10 rounded-full bg-[#4a7c23]/10 flex items-center justify-center shrink-0" role="img" aria-label={`Sin foto de ${host.nombre}`}>
-                      <Icon name="user" class="w-4 h-4 text-[#4a7c23]/50" />
-                    </div>
-                  )}
-                  <div>
-                    <span class="text-sm font-medium text-[#1a3009] group-hover:text-[#4a7c23]">{host.nombre}</span>
-                    <span class="block text-[10px] text-gray-500"><Icon name={nivel.icono} class="w-3 h-3 inline" /> {nivel.nombre}</span>
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <!-- Media Links -->
-      {(exp.video_url || exp.tour_360_url || exp.link_drone) && (
-        <div class="p-6 rounded-2xl bg-white border border-gray-100">
-          <h3 class="text-sm font-bold text-[#2d5016] mb-3">Explora en línea</h3>
-          <div class="space-y-2">
-            {exp.video_url && <a href={exp.video_url} target="_blank" rel="noopener" class="block text-xs text-[#4a7c23] hover:underline inline-flex items-center gap-1"><Icon name="video" class="w-3.5 h-3.5" /> Ver video</a>}
-            {exp.tour_360_url && <a href={exp.tour_360_url} target="_blank" rel="noopener" class="block text-xs text-[#4a7c23] hover:underline inline-flex items-center gap-1"><Icon name="refresh-ccw" class="w-3.5 h-3.5" /> Tour 360°</a>}
-            {exp.link_drone && <a href={exp.link_drone} target="_blank" rel="noopener" class="block text-xs text-[#4a7c23] hover:underline inline-flex items-center gap-1"><Icon name="helicopter" class="w-3.5 h-3.5" /> Vista de dron</a>}
-          </div>
-        </div>
-      )}
     </aside>
   </div>
 
   <!-- Bundle Upsell -->
-  {paquetesUpsell.length > 0 && (
+  {programasRelacionados.length > 0 && (
+    <section class="max-w-6xl mx-auto px-4 pb-12" aria-labelledby="programas-relacionados">
+      <div class="rounded-2xl border border-[#4a7c23]/15 bg-[#f8faf5] p-6 sm:p-8">
+        <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#d4920a]">Esta experiencia también forma parte de</p>
+        <h2 id="programas-relacionados" class="mt-2 text-2xl font-light text-[#1a3009]">Un programa de varios días</h2>
+        <div class="mt-5 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
+          {programasRelacionados.map((pkg) => (
+            <div>
+              <h3 class="font-semibold text-[#1a3009]">{pkg.titulo}</h3>
+              {pkg.tagline && <p class="mt-1 text-sm text-gray-600">{pkg.tagline}</p>}
+              <p class="mt-2 text-sm font-semibold text-[#2d5016]">{formatPrecioCOP(pkg.precio_base)} COP por persona · {pkg.duracion_texto}</p>
+            </div>
+          ))}
+          <a href={`/naturaleza/programas/${programasRelacionados[0].slug}`} class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2d5016] px-5 py-3 text-sm font-bold text-white hover:bg-[#4a7c23]">
+            Ver itinerario y reservar →
+          </a>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {programasRelacionados.length === 0 && paquetesUpsell.length > 0 && (
     <section class="max-w-6xl mx-auto px-4 pb-12">
       <div class="flex items-center gap-2 mb-6">
         <span class="w-6 h-[1px] bg-[#d4920a]"></span>
@@ -932,7 +974,7 @@ const jsonLd = {
 
   <!-- Related Experiences -->
   {related.length > 0 && (
-    <section class="max-w-6xl mx-auto px-4 pb-16">
+    <section class="max-w-7xl mx-auto px-4 pb-24 lg:pb-16">
       <div class="flex items-center justify-between mb-6">
         <div>
           <div class="flex items-center gap-2 mb-2">
@@ -945,7 +987,7 @@ const jsonLd = {
           Ver todas →
         </a>
       </div>
-      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="iwage-card-grid">
         {related.map((rel) => {
           const portadaRel = experienciaImagen(rel);
           return (
@@ -982,12 +1024,12 @@ const jsonLd = {
   <div class="fixed bottom-0 left-0 right-0 z-50 p-3 bg-white/95 backdrop-blur-md border-t border-gray-200 lg:hidden">
     <div class="flex items-center justify-between max-w-lg mx-auto">
       <div>
-        <span class="text-lg font-bold text-[#2d5016]" data-precio-dinamico>{formatPrecioCOP(exp.precio_desde)}</span>
+        <span class="text-lg font-bold text-[#2d5016]" data-precio-dinamico>{formatPrecioCOP(initialPrecio)}</span>
         <span class="text-xs text-gray-400 ml-1">/ persona</span>
       </div>
       <a
-        href={waReservar}
-        target="_blank" rel="noopener"
+        href="#booking-widget"
+        data-scroll-booking
         class="px-6 py-2.5 rounded-xl bg-[#2d5016] text-white text-sm font-bold hover:bg-[#4a7c23] transition-colors"
       >
         Reservar
@@ -1005,6 +1047,13 @@ const jsonLd = {
       // Retry once in case the React island has not hydrated yet.
       setTimeout(dispatch, 700);
     };
+
+    document.querySelectorAll('[data-scroll-booking]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.getElementById('booking-widget')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
 
     document.querySelectorAll('[data-preselect-anfitrion]').forEach((btn) => {
       btn.addEventListener('click', () => {

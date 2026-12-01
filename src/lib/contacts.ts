@@ -25,10 +25,12 @@ export interface ContactoIwage {
   momento_decision?: string;
   escenario_uso?: string;
   referencia_slug?: string;
+  folio_vap?: string;
   atribucion?: {
     canal_inicial?: string;
     canal_reciente?: string;
     marca_entrada?: string;
+    marca_referente?: string;
     pagina_entrada?: string;
     dominio_referente?: string;
     utm_source?: string;
@@ -49,7 +51,11 @@ export interface ContactoIwage {
  * consultas que prefieren iniciar la conversación por teléfono.
  */
 export async function persistirContacto(contacto: ContactoIwage): Promise<boolean> {
-  const aceptaSoloWhatsApp = contacto.marca === 'tierras' || contacto.marca === 'gestion';
+  const aceptaSoloWhatsApp =
+    contacto.marca === 'tierras' ||
+    contacto.marca === 'hospeda' ||
+    contacto.marca === 'gestion' ||
+    (contacto.marca === 'naturaleza' && (contacto.tipo_proyecto === 'ser_anfitrion' || contacto.tipo_proyecto === 'presentar_espacio'));
   if (!contacto.email && (!contacto.telefono || !aceptaSoloWhatsApp)) {
     console.log('[contacts] Lead sin correo ni teléfono, no se persiste en form-handler:', contacto.nombre);
     return false;
@@ -73,6 +79,7 @@ export async function persistirContacto(contacto: ContactoIwage): Promise<boolea
       decisionMoment: contacto.momento_decision || '',
       useScenario: contacto.escenario_uso || '',
       propertySlug: contacto.referencia_slug || '',
+      folioVap: contacto.folio_vap || '',
       attribution: contacto.atribucion || {},
       allowPhoneOnly: aceptaSoloWhatsApp,
     };

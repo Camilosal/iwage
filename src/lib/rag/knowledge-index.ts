@@ -3,7 +3,7 @@
  * Defines the structure for searchable knowledge chunks across all brands.
  */
 
-export type Brand = 'meliponas' | 'cafe' | 'tierras' | 'naturaleza' | 'gestion' | 'granja' | 'general';
+export type Brand = 'meliponas' | 'cafe' | 'tierras' | 'naturaleza' | 'hospeda' | 'granja' | 'general';
 
 export type ContentType =
   | 'propiedad'
@@ -74,4 +74,4 @@ export interface ChatResponse {
 
 export const RAG_INDEX_TTL = parseInt(process.env.RAG_INDEX_TTL || '600', 10); // seconds
 export const RAG_MAX_CHUNKS = parseInt(process.env.RAG_MAX_CHUNKS || '5', 10);
-export const RAG_CACHE_KEY = 'rag:index';
+export const RAG_CACHE_KEY = 'rag:index:v2-demo-filter';

@@ -23,10 +23,10 @@ const PAGES = join(RAIZ, 'src', 'pages');
 const nginx = readFileSync(join(RAIZ, 'nginx.conf'), 'utf8');
 const middleware = sinComentarios(readFileSync(join(RAIZ, 'src/middleware.ts'), 'utf8'));
 
-/** `location = /x { return 301 /y; }` — la forma que usa este archivo, una regla por línea. */
+/** `location = /x { return 301 /y; }` o una URL HTTPS de Hospeda, una regla por línea. */
 function reglasDeNginx(texto) {
   const out = [];
-  const re = /location\s*=\s*(\/[^\s{]+)\s*\{\s*return\s+301\s+(\/[^;]+);/g;
+  const re = /location\s*=\s*(\/[^\s{]+)\s*\{\s*return\s+301\s+(https?:\/\/[^;]+|\/[^;]+);/g;
   let m;
   while ((m = re.exec(texto)) !== null) out.push({ desde: m[1], hacia: m[2].trim() });
   return out;
@@ -45,6 +45,16 @@ function reglasDeMiddleware(codigo) {
     out.push({ desde: rutaDesdeRegex(m[1]), hacia: (m[2] ?? m[3]).replace(/\$\{[^}]+\}/g, '*') });
   }
   return out;
+}
+
+/** Convierte el destino a su ruta local para comprobar que existe una hoja en el repo. */
+function rutaLocal(destino) {
+  if (destino.startsWith('https://')) {
+    const url = new URL(destino);
+    const path = url.pathname.replace(/\$is_args\$args$/, '') || '/';
+    return `${path}${url.hash}`;
+  }
+  return destino;
 }
 
 /** `^\/gestion\/operacion-turistica\/?$` → `/gestion/operacion-turistica`. La captura incluye las
@@ -66,7 +76,7 @@ function rutaDesdeRegex(src) {
  *  en este `src/pages`. La última comprobación es sobre el **padre**, porque `/meliponas/tienda/
  *  <slug>` lo sirve `meliponas/tienda/[slug].astro`, no una hoja dentro de la carpeta del slug. */
 function paginaExiste(path) {
-  const sinAncla = path.split('#')[0];
+  const sinAncla = rutaLocal(path).split(/[?#]/)[0];
   const estatico = sinAncla.split('*')[0].replace(/\/+$/, '');
   if (estatico === '') return true; // la raíz la sirve `pages/index.astro`
   const candidatos = [
@@ -90,12 +100,16 @@ const porOrigen = new Map(reglas.map((r) => [`${r.origen} ${r.desde}`, r]));
 /** Desanda la cadena nginx → middleware y devuelve el destino final con sus saltos. */
 function cadenaFinal(desde, hacia) {
   const saltos = [{ desde, hacia }];
-  let actual = hacia;
+  let actual = rutaLocal(hacia);
   for (let i = 0; i < 5; i += 1) {
-    const siguiente = porOrigen.get(`nginx.conf ${actual}`) ?? porOrigen.get(`src/middleware.ts ${actual}`);
+    const normalizada = actual.replace(/\/+$/, '') || '/';
+    const siguiente = porOrigen.get(`nginx.conf ${actual}`)
+      ?? porOrigen.get(`nginx.conf ${normalizada}`)
+      ?? porOrigen.get(`src/middleware.ts ${actual}`)
+      ?? porOrigen.get(`src/middleware.ts ${normalizada}`);
     if (!siguiente || siguiente.hacia === actual) break;
     saltos.push({ desde: actual, hacia: siguiente.hacia });
-    actual = siguiente.hacia;
+    actual = rutaLocal(siguiente.hacia);
   }
   return { final: actual, saltos: saltos.length };
 }
@@ -121,14 +135,13 @@ test('toda redirección termina en una hoja que existe', () => {
   assert.deepEqual(rotas, [], 'puertas 301 que caen en 404');
 });
 
-test('las tres puertas que se arreglaron el 2026-10-05 siguen en su destino', () => {
+test('las tres puertas prioritarias siguen en su destino', () => {
   // `/meliponas/blog` se movió de nginx a middleware para cubrir `/meliponas/blog/` con la misma
-  // línea; `/estandar` y `/operacion-turistica` siguen en nginx, que es donde viven las rutas de
-  // raíz según la regla declarada en el propio middleware.
+  // línea; `/operacion-turistica` y `/gestion` usan el host canónico de Hospeda.
   const casos = [
     ['/meliponas/blog', '/meliponas/bitacora'],
     ['/estandar', '/meliponas/investigacion'],
-    ['/operacion-turistica', '/gestion/propietarios/operacion-turistica'],
+    ['/operacion-turistica', '/hospeda/propietarios/operacion-turistica'],
   ];
   for (const [desde, esperado] of casos) {
     const regla = reglas.find((r) => r.desde === desde);
@@ -167,22 +180,26 @@ test('las tres puertas de la miel Angelita llevan al slug con envase, no al pela
 
 // ── La forma del `Location`, que no es solo el destino ───────────────
 //
-// Medido el 2026-10-05 sobre el dominio público: `curl -sI https://iwage.co/tienda`
-// respondía `location: http://iwage.co/meliponas/tienda`. Nginx arma el `Location`
-// absoluto con SU esquema —escucha el :80 detrás del túnel de Cloudflare—, así que las
-// trece puertas legacy bajaban al visitante de HTTPS antes de entregarlo, y ahí se
-// quedaba porque el sitio también responde 200 por http. Las redirecciones del middleware
-// de Astro nunca hicieron eso: salen relativas (`location: /meliponas/investigacion`,
-// medido en la misma pasada). `absolute_redirect off` pone las de nginx en esa forma.
-test('las 301 de nginx salen relativas y no reescriben el esquema a http', () => {
+// Nginx escucha detrás del túnel. Sus rutas locales permanecen relativas; los alias
+// de Gestión/Hospeda usan HTTPS explícito para llegar al subdominio canónico.
+test('las 301 no degradan HTTPS y las rutas antiguas van directo a Hospeda', () => {
   assert.match(nginx, /^\s*absolute_redirect\s+off\s*;/m,
     'falta `absolute_redirect off`: las puertas de nginx entregan `http://` y bajan de TLS');
 
-  // Ningún destino escrito puede venir absoluto: sería la misma fuga por otra puerta.
+  const esDestinoSeguro = (destino) => destino.startsWith('/') || destino.startsWith('https://hospeda.iwage.co/');
   for (const r of reglasDeNginx(nginx)) {
-    assert.match(r.hacia, /^\//, `nginx: ${r.desde} apunta a un destino absoluto (${r.hacia})`);
+    assert.ok(esDestinoSeguro(r.hacia), `nginx: ${r.desde} usa un destino no canónico (${r.hacia})`);
+    assert.ok(!r.hacia.startsWith('http://'), `nginx: ${r.desde} degrada a HTTP (${r.hacia})`);
   }
   for (const r of reglasDeMiddleware(middleware)) {
-    assert.match(r.hacia, /^\//, `middleware: ${r.desde} apunta a un destino absoluto (${r.hacia})`);
+    assert.ok(esDestinoSeguro(r.hacia), `middleware: ${r.desde} usa un destino no canónico (${r.hacia})`);
+    assert.ok(!r.hacia.startsWith('http://'), `middleware: ${r.desde} degrada a HTTP (${r.hacia})`);
+  }
+
+  for (const path of ['/gestion', '/gestion/', '/operacion-turistica', '/operacion-turistica/']) {
+    const rule = reglasDeNginx(nginx).find((r) => r.desde === path);
+    assert.ok(rule, `nginx debe conservar el alias ${path}`);
+    assert.ok(rule.hacia.startsWith('https://hospeda.iwage.co/'), `${path} debe llegar directo a Hospeda`);
+    assert.ok(rule.hacia.includes('$is_args$args'), `${path} debe conservar los parámetros de campaña`);
   }
 });

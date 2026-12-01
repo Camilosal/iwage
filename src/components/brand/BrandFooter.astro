@@ -2,7 +2,8 @@
 import type { BrandConfig, BrandNavItem } from '@/config/brands/types';
 import { brandList } from '@/config/brands';
 import Icon from '@/components/shared/Icon.astro';
-import { getResumenBitacora, conteoDe } from '@/lib/bitacora';
+import { urlMarca } from '@/lib/brand-domains';
+import { urlFormacionMarca } from '@/lib/formacion-hub';
 
 interface Props {
   brand: BrandConfig;
@@ -11,7 +12,6 @@ interface Props {
 const { brand } = Astro.props;
 const otherBrands = brandList.filter((b) => b.slug !== brand.slug);
 const year = new Date().getFullYear();
-const resumen = await getResumenBitacora();
 
 // Separate nav into: primary links (top-level non-submenu) and submenu groups
 const primaryLinks = brand.nav.filter((item) => !item.children && !item.groups);
@@ -115,23 +115,25 @@ const footerEntries = (group: BrandNavItem): FooterNavEntry[] => group.groups
           {otherBrands.map((b) => (
             <li>
               <a
-                href={`/${b.slug}/`}
+                href={urlMarca(b.slug)}
                 class="inline-flex items-center gap-2 text-sm text-dark-text/60 hover:text-accent transition-colors"
               >
                 <Icon name={b.icon} class="w-4 h-4" /> {b.name}
               </a>
-              {conteoDe(resumen, b.slug) > 0 && (
-                <a
-                  href={`/${b.slug}/bitacora`}
-                  class="mt-1 block w-fit text-xs text-dark-text/40 hover:text-accent transition-colors"
-                >
-                  Bitácora · {conteoDe(resumen, b.slug)}
-                </a>
-              )}
             </li>
           ))}
           <li>
-            <a href="/" class="inline-flex items-center gap-2 text-sm text-dark-text/60 hover:text-accent transition-colors">
+            <a
+              href={urlFormacionMarca(brand.slug)}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 text-sm text-dark-text/60 hover:text-accent transition-colors"
+            >
+              <Icon name="book-open" class="w-3.5 h-3.5" /> Formación y talleres ↗
+            </a>
+          </li>
+          <li>
+            <a href="https://iwage.co/" class="inline-flex items-center gap-2 text-sm text-dark-text/60 hover:text-accent transition-colors">
               <Icon name="globe" class="w-3.5 h-3.5" /> Ver todo el ecosistema
             </a>
           </li>

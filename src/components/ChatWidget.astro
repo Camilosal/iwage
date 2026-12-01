@@ -1,6 +1,7 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
 import { icons } from 'lucide';
+import { BRAND_SLUGS, urlMarca } from '@/lib/brand-domains';
 
 // SVGs de marca pre-renderizados en build para inyección en el cliente (sin runtime Lucide)
 function lucideSvg(name: string, className: string): string {
@@ -16,11 +17,13 @@ const BRAND_SVGS: Record<string, string> = {
   cafe: lucideSvg('coffee', 'w-4 h-4 text-white'),
   tierras: lucideSvg('mountain', 'w-4 h-4 text-white'),
   naturaleza: lucideSvg('leaf', 'w-4 h-4 text-white'),
-  gestion: lucideSvg('building-2', 'w-4 h-4 text-white'),
+  hospeda: lucideSvg('building-2', 'w-4 h-4 text-white'),
+  granja: lucideSvg('sprout', 'w-4 h-4 text-white'),
   general: lucideSvg('sprout', 'w-4 h-4 text-white'),
 };
 
 const BRAND_HEADER_SVG = lucideSvg('sprout', 'w-5 h-5 text-white');
+const BRAND_ORIGINS = Object.fromEntries(BRAND_SLUGS.map((slug) => [slug, urlMarca(slug)]));
 ---
 
 <div id="chat-widget" class="fixed bottom-6 right-6 z-50">
@@ -74,23 +77,31 @@ const BRAND_HEADER_SVG = lucideSvg('sprout', 'w-5 h-5 text-white');
 </div>
 
 <!-- Mapa de SVGs de marca serializado en build para el script del cliente -->
-<script type="application/json" id="chat-brand-svgs" set:html={JSON.stringify(BRAND_SVGS)}></script>
+<script type="application/json" id="chat-brand-svgs" set:html={JSON.stringify({ icons: BRAND_SVGS, origins: BRAND_ORIGINS, hub: 'https://iwage.co' })}></script>
 
 <script>
   // ── Brand detection from URL ──────────────────────────────
   // SVGs de marca pre-renderizados en build (inyectados como constante)
-  const BRAND_SVGS = JSON.parse(document.getElementById('chat-brand-svgs')?.textContent || '{}') as Record<string, string>;
+  const CHAT_CONFIG = JSON.parse(document.getElementById('chat-brand-svgs')?.textContent || '{"icons":{},"origins":{},"hub":"https://iwage.co"}') as {
+    icons: Record<string, string>;
+    origins: Record<string, string>;
+    hub: string;
+  };
+  const BRAND_SVGS = CHAT_CONFIG.icons;
 
   const BRAND_CONFIG: Record<string, { icon: string; welcome: string; placeholder: string }> = {
     meliponas: { icon: 'hexagon', welcome: '¡Hola! Soy el asistente de Iwagé Meliponas. Pregúntame sobre miel, cajas, polinización o proyectos.', placeholder: 'Pregunta sobre miel, cajas, polinización...' },
     cafe: { icon: 'coffee', welcome: '¡Hola! Soy el asistente del Café Iwagé. Pregúntame sobre el menú, proveedores o nuestra historia.', placeholder: 'Pregunta sobre el menú, café, proveedores...' },
     tierras: { icon: 'mountain', welcome: '¡Hola! Soy el asistente de Iwagé Tierras. Puedo ayudarte a encontrar propiedades rurales verificadas.', placeholder: 'Busca fincas, lotes, casas campestres...' },
     naturaleza: { icon: 'leaf', welcome: '¡Hola! Soy el asistente de Iwagé Naturaleza. Descubre experiencias de turismo regenerativo.', placeholder: 'Pregunta sobre experiencias, tours, anfitriones...' },
-    gestion: { icon: 'building-2', welcome: '¡Hola! Soy el asistente de Iwagé Alojamientos. Te ayudo con administración de propiedades.', placeholder: 'Pregunta sobre gestión, renta, administración...' },
-    general: { icon: 'sprout', welcome: '¡Hola! Soy el asistente de Iwagé. Puedo ayudarte con nuestras 5 marcas: Meliponas, Café, Tierras, Naturaleza y Gestión.', placeholder: 'Pregunta sobre propiedades, experiencias, miel...' },
+    hospeda: { icon: 'building-2', welcome: '¡Hola! Soy el asistente de Iwagé Hospeda. Te ayudo con estancias rurales y servicios para propietarios.', placeholder: 'Pregunta sobre estancias, reservas o propietarios...' },
+    granja: { icon: 'sprout', welcome: '¡Hola! Soy el asistente de Iwagé Granja. Puedo orientarte sobre los cultivos, experimentos y visitas del agroecosistema.', placeholder: 'Pregunta sobre cultivos, experimentos o visitas...' },
+    general: { icon: 'sprout', welcome: '¡Hola! Soy el asistente de Iwagé. Puedo ayudarte con nuestras seis marcas: Granja, Meliponas, Café, Tierras, Naturaleza y Hospeda.', placeholder: 'Pregunta sobre el ecosistema Iwagé...' },
   };
 
   function detectBrandFromUrl(): string {
+    const hostBrand = window.location.hostname.split('.')[0];
+    if (BRAND_CONFIG[hostBrand]) return hostBrand;
     const path = window.location.pathname;
     const segments = path.split('/').filter(Boolean);
     if (segments.length > 0 && BRAND_CONFIG[segments[0]]) return segments[0];
@@ -133,6 +144,23 @@ const BRAND_HEADER_SVG = lucideSvg('sprout', 'w-5 h-5 text-white');
     return div.innerHTML;
   }
 
+  function resolveKnowledgeUrl(rawUrl: string): string {
+    try {
+      const destination = new URL(rawUrl || '/', CHAT_CONFIG.hub);
+      if (destination.protocol !== 'http:' && destination.protocol !== 'https:') {
+        return `${CHAT_CONFIG.hub}/`;
+      }
+      const match = destination.pathname.match(/^\/(cafe|granja|meliponas|tierras|naturaleza|hospeda)(?=\/|$)/);
+      const origin = match ? CHAT_CONFIG.origins[match[1]] : undefined;
+      if (origin && (destination.hostname === 'iwage.co' || destination.hostname.endsWith('.iwage.co'))) {
+        return new URL(`${destination.pathname}${destination.search}${destination.hash}`, origin).toString();
+      }
+      return destination.href;
+    } catch {
+      return `${CHAT_CONFIG.hub}/`;
+    }
+  }
+
   function renderMarkdown(text: string): string {
     return escapeHtml(text)
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
@@ -153,9 +181,11 @@ const BRAND_HEADER_SVG = lucideSvg('sprout', 'w-5 h-5 text-white');
 
     let linksHtml = '';
     if (links && links.length > 0) {
-      linksHtml = `<div class="flex flex-wrap gap-1.5 mt-2">${links.map((l: any) =>
-        `<a href="${l.url}" class="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-full bg-brand/10 text-brand hover:bg-brand/20 transition-colors border border-brand/20">${l.label}</a>`
-      ).join('')}</div>`;
+      linksHtml = `<div class="flex flex-wrap gap-1.5 mt-2">${links.map((l: any) => {
+        const href = escapeHtml(resolveKnowledgeUrl(String(l.url || '/')));
+        const label = escapeHtml(String(l.label || 'Abrir recurso'));
+        return `<a href="${href}" class="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-full bg-brand/10 text-brand hover:bg-brand/20 transition-colors border border-brand/20">${label}</a>`;
+      }).join('')}</div>`;
     }
 
     let suggestionsHtml = '';

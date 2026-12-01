@@ -11,7 +11,7 @@ const title = 'Órdenes y pedidos';
     <span class="text-text-primary">Órdenes y pedidos</span>
   </Fragment>
 
-  <h1 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Órdenes y pedidos</h1>
+  <h2 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Órdenes y pedidos</h2>
 
   <div class="prose-wiki space-y-8">
     <section>
@@ -47,7 +47,7 @@ const title = 'Órdenes y pedidos';
           <strong>reservas:</strong> array de reservas generadas (si aplica)<br/>
           <strong>precio_total:</strong> suma de todos los items<br/>
           <strong>moneda:</strong> COP<br/>
-          <strong>checkout_url:</strong> URL de pago Bold (si aplica)<br/>
+          <strong>checkout_url:</strong> URL de Web Checkout Wompi (si aplica)<br/>
           <strong>metadata.items:</strong> items de pedido (para órdenes de catálogo)
         </p>
       </div>
@@ -56,13 +56,13 @@ const title = 'Órdenes y pedidos';
     <section>
       <h2 class="text-xl font-bold text-text-primary mb-3">Flujo de orden desde el carrito</h2>
       <ol class="space-y-2 text-sm text-text-secondary list-decimal pl-5">
-        <li>El cliente hace checkout desde el carrito unificado.</li>
+        <li>El cliente hace checkout desde el carrito de la marca que ofrece los items.</li>
         <li>El endpoint <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">POST /api/ordenes</code> recibe los items del carrito y datos del cliente.</li>
         <li>Se busca o crea el cliente en Strapi (por email o teléfono).</li>
         <li>Para cada item reservable, se crea una reserva individual (ocupando slot o rango).</li>
         <li>Para cada item de pedido (catálogo), se guarda en <code class="text-xs font-mono">metadata.items</code>.</li>
         <li>Se calcula el precio total.</li>
-        <li>Si hay items que requieren pago online, se genera un payment intent en Bold.</li>
+        <li>Si hay items que requieren pago online, se genera una URL firmada de Web Checkout en Wompi.</li>
         <li>Se retorna el código de orden, estado, total y checkout_url.</li>
       </ol>
     </section>

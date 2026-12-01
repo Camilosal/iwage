@@ -189,7 +189,7 @@ describe('construirGaleriaCategorizada', () => {
 
 describe('Integración de GaleriaRecorrido en las cinco fichas del ecosistema', () => {
   it('monta GaleriaRecorrido client:load con encabezado editorial en alojamientos, tierras, experiencias, programas y anfitriones', () => {
-    const comp = lee('src/components/gestion/GaleriaRecorrido.tsx');
+    const comp = lee('src/components/hospeda/GaleriaRecorrido.tsx');
     const mod = lee('src/lib/gestion-galeria.ts');
     assert.equal(comp.includes('★'), false);
     assert.equal(mod.includes('★'), false);
@@ -198,7 +198,7 @@ describe('Integración de GaleriaRecorrido en las cinco fichas del ecosistema', 
     assert.ok(comp.includes('Vista drone'));
 
     const fichas = [
-      'src/pages/gestion/alojamientos/[slug].astro',
+      'src/pages/hospeda/alojamientos/[slug].astro',
       'src/pages/tierras/propiedades/[slug].astro',
       'src/pages/naturaleza/experiencias/[slug].astro',
       'src/pages/naturaleza/programas/[slug].astro',

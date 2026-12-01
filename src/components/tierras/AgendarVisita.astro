@@ -44,18 +44,23 @@ for (let i = startOffset; i < 14; i++) {
 
 <section
   id="agendar-visita"
-  class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
+  class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
   data-recurso={RECURSO_SLUG}
   data-reservas-url={RESERVAS_URL}
   data-titulo={propiedadTitulo}
   data-wa={whatsapp}
 >
-  <div class="flex flex-col items-start gap-3">
-    <h3 class="font-bold text-[#1B4332]"><Icon name="calendar" class="mr-1 inline h-5 w-5" /> Agenda una visita</h3>
-    <button type="button" data-open-agenda aria-haspopup="dialog" aria-expanded="false" aria-controls="agenda-visita-dialog" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#52B788] px-5 py-2.5 text-sm font-bold text-[#0F120E] transition hover:bg-[#52B788]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] sm:w-fit">
-      <Icon name="calendar-days" class="h-4 w-4" /> <span data-open-agenda-label>Elegir día y hora</span>
+  <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+    <div class="min-w-0">
+      <h3 class="flex items-center gap-2 font-bold text-[#1B4332]">
+        <Icon name="calendar" class="h-4 w-4 shrink-0 text-[#2d8159]" />
+        <span>Agenda una visita</span>
+      </h3>
+      <p class="mt-1 text-xs leading-relaxed text-gray-500">¿Aún estás explorando la zona? <a href="https://naturaleza.iwage.co/naturaleza/experiencias?origen=tierras" class="font-semibold text-[#1B4332] underline underline-offset-2">Conoce las experiencias guiadas</a>.</p>
+    </div>
+    <button type="button" data-open-agenda aria-haspopup="dialog" aria-expanded="false" aria-controls="agenda-visita-dialog" class="inline-flex min-h-10 w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#52B788] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F120E] transition hover:bg-[#52B788]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B4332] shrink-0 whitespace-nowrap">
+      <Icon name="calendar-days" class="h-4 w-4 shrink-0" /> <span data-open-agenda-label>Elegir día y hora</span>
     </button>
-    <p class="text-xs text-gray-500">¿Aún estás explorando la zona? <a href="/naturaleza/experiencias?origen=tierras" class="font-semibold text-[#1B4332] underline underline-offset-2">Conoce las experiencias guiadas</a>.</p>
   </div>
 
   <dialog id="agenda-visita-dialog" aria-labelledby="agenda-visita-title" aria-describedby="agenda-visita-description" class="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-y-auto rounded-2xl border border-gray-200 bg-white p-0 text-[#122640] shadow-2xl backdrop:bg-slate-950/55">
@@ -147,7 +152,7 @@ for (let i = startOffset; i < 14; i++) {
 </section>
 
 <script>
-  import { registrarEventoIwage } from '@/lib/attribution';
+  import { registrarEventoIwage, urlConAtribucion } from '@/lib/attribution';
   import {
     CONTACT_EVENT,
     getGuestContact,
@@ -379,13 +384,6 @@ for (let i = startOffset; i < 14; i++) {
       btn.textContent = 'Agendando...';
 
       try {
-        const origenUrl = new URL(window.location.href);
-        try {
-          const atribucion = JSON.parse(sessionStorage.getItem('iwage:attribution') || '{}') as Record<string, string>;
-          ['origen', 'ultimo_origen', 'marca_entrada', 'pagina_entrada', 'dominio_referente', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid'].forEach((key) => {
-            if (atribucion[key]) origenUrl.searchParams.set(key, atribucion[key]);
-          });
-        } catch {}
         const res = await fetch(`${reservasUrl}/api/reservas`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -398,13 +396,15 @@ for (let i = startOffset; i < 14; i++) {
               `Visita a: ${titulo}`,
               'La persona aceptó el tratamiento de datos para gestionar esta visita mediante el formulario web.',
             ].join('\n'),
-            origen_url: origenUrl.toString(),
+            origen_url: urlConAtribucion(),
           }),
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'No se pudo agendar');
 
-        registrarEventoIwage('tierras_property_visit_created', 'tierras', 'ficha_predio');
+        registrarEventoIwage('tierras_property_visit_created', 'tierras', 'ficha_predio', {
+          transaction_id: String(json.data?.codigo || ''),
+        });
 
         (root.querySelector('[data-codigo]') as HTMLElement).textContent = json.data?.codigo || 'CONFIRMADA';
         showStep('ok');

@@ -5,25 +5,50 @@
  */
 import type { APIRoute } from 'astro';
 import plantilla from '@/data/llms-plantilla.txt?raw';
-import { aplicarConteos, seccionBitacora, type PublicacionLlms } from '@/lib/llms';
+import { aplicarConteos, llmsDeMarca, marcaPublica, seccionBitacora, type PublicacionLlms } from '@/lib/llms';
 import { MARCAS_BITACORA } from '@/lib/sitemap-bitacora';
+import { BRAND_SLUGS, marcaDesdeHost } from '@/lib/brand-domains';
 import { strapiFetch, CACHE_TTL } from '@/lib/strapi';
 import { collectSitemapUrls } from '@/lib/sitemap';
+import { esContenidoDemo } from '@/config/demo-mode';
+import { getBrand } from '@/config/brands';
 
 const PAGINA = 100;
 
-export const GET: APIRoute = async () => {
-  const [bitacora, tierras, gestion, urls] = await Promise.all([
+export const GET: APIRoute = async ({ url }) => {
+  const brand = marcaDesdeHost(url.host);
+  const [bitacora, sitemap] = await Promise.all([
     filasDeBitacora(),
-    total('propiedades', { publicado: { $eq: true } }),
-    total('propiedades-gestion', { publicado: { $eq: true } }),
-    collectSitemapUrls().then((r) => r.urls.length),
+    collectSitemapUrls().then((r) => r.urls),
   ]);
+  const publicaciones = brand
+    ? bitacora.entradas.filter((entry) => marcaPublica(entry.marca) === brand).length
+    : bitacora.total;
+  const propiedades = sitemap.filter((entry) => brand === 'hospeda'
+    ? entry.loc.startsWith('/hospeda/alojamientos/')
+    : brand === 'tierras'
+      ? entry.loc.startsWith('/tierras/propiedades/')
+      : !brand && (entry.loc.startsWith('/tierras/propiedades/') || entry.loc.startsWith('/hospeda/alojamientos/'))).length;
+  const urls = brand
+    ? sitemap.filter((entry) => entry.loc === `/${brand}/` || entry.loc.startsWith(`/${brand}/`)).length
+    : sitemap.filter((entry) => {
+        const firstSegment = entry.loc.split('/').filter(Boolean)[0];
+        return !firstSegment || !BRAND_SLUGS.includes(firstSegment as (typeof BRAND_SLUGS)[number]);
+      }).length;
+  const perfilMarca = brand ? getBrand(brand) : undefined;
+  const documento = brand && perfilMarca
+    ? llmsDeMarca(plantilla, brand, bitacora.entradas, {
+        description: perfilMarca.seo.defaultDescription,
+        searchThemes: perfilMarca.seo.searchThemes,
+        topics: perfilMarca.geo.topics,
+        sourcePages: perfilMarca.geo.sourcePages,
+      })
+    : plantilla;
 
   return new Response(
-    aplicarConteos(plantilla, {
-      publicaciones: bitacora.total,
-      propiedades: tierras + gestion, // la línea habla de "portafolio (Tierras + Gestión)"
+    aplicarConteos(documento, {
+      publicaciones,
+      propiedades,
       urls,
       bitacora: seccionBitacora(bitacora.entradas),
     }),
@@ -37,21 +62,6 @@ export const GET: APIRoute = async () => {
   );
 };
 
-/** Total de una colección; 0 si Strapi no responde (mejor un número bajo que un 500). */
-async function total(endpoint: string, filters: Record<string, unknown>): Promise<number> {
-  try {
-    const res = await strapiFetch<any>(endpoint, {
-      ttl: CACHE_TTL.list,
-      cacheKey: `llms:total:${endpoint}`,
-      filters,
-      pagination: { page: 1, pageSize: 1 },
-    });
-    return res.meta?.pagination?.total ?? 0;
-  } catch {
-    return 0;
-  }
-}
-
 /**
  * Título y slug de cada bitácora publicada, paginando de a 100 igual que el sitemap.
  * Solo marcas con ruta de bitácora real: una URL que no resuelve en llms.txt es peor
@@ -59,7 +69,7 @@ async function total(endpoint: string, filters: Record<string, unknown>): Promis
  */
 async function filasDeBitacora(): Promise<{ total: number; entradas: PublicacionLlms[] }> {
   const entradas: PublicacionLlms[] = [];
-  let total = 0;
+  let totalEnCms = 0;
   try {
     let page = 1;
     for (;;) {
@@ -72,16 +82,16 @@ async function filasDeBitacora(): Promise<{ total: number; entradas: Publicacion
       });
       const items = res.data || [];
       for (const item of items) {
-        if (item?.slug && MARCAS_BITACORA.has(item.marca)) {
+        if (item?.slug && MARCAS_BITACORA.has(item.marca) && !esContenidoDemo(item)) {
           entradas.push({ marca: item.marca, slug: item.slug, titulo: item.titulo });
         }
       }
-      total = res.meta?.pagination?.total ?? items.length;
-      if (items.length === 0 || page * PAGINA >= total) break;
+      totalEnCms = res.meta?.pagination?.total ?? items.length;
+      if (items.length === 0 || page * PAGINA >= totalEnCms) break;
       page += 1;
     }
   } catch {
     // Strapi no responde: se conserva lo ya recorrido y la cifra se queda donde está.
   }
-  return { total, entradas };
+  return { total: entradas.length, entradas: entradas.map((entry) => ({ ...entry, marca: marcaPublica(entry.marca) })) };
 }

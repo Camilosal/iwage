@@ -3,12 +3,63 @@ export const prerender = true;
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import AyudaCuentaYPagos from '@/components/shared/AyudaCuentaYPagos.astro';
+import AyudaGuiasTransversales from '@/components/shared/AyudaGuiasTransversales.astro';
 import AyudaGuiaShell, { type AyudaNavGroup } from '@/components/shared/AyudaGuiaShell.astro';
 import AyudaPoliticasMarca from '@/components/shared/AyudaPoliticasMarca.astro';
+import {
+  GUIAS_TRANSVERSALES_ACCESOS,
+  guiasTransversalesNavGroup,
+} from '@/data/guias-transversales';
 
 const CATEGORIES = [{"id": "todos", "label": "Todos", "icon": "clipboard-list"}, {"id": "productos", "label": "Productos", "icon": "hexagon"}, {"id": "tecnico", "label": "Técnico", "icon": "wrench"}, {"id": "polinizacion", "label": "Polinización", "icon": "flower-2"}, {"id": "pedidos", "label": "Pedidos", "icon": "package"}];
 
-const FAQS = [{"pregunta": "¿Qué es la miel de Angelita?", "respuesta": "Es la miel producida por Tetragonisca angustula, una abeja sin aguijón nativa. Tiene mayor humedad (22-25%), menor viscosidad y un perfil de sabor más complejo que la miel convencional, con notas cítricas y florales.", "categoria": "productos"}, {"pregunta": "¿Cómo conservo la miel de Angelita?", "respuesta": "Refrigeración constante (4-8°C) para preservar sus propiedades enzimáticas. A diferencia de la miel de Apis, la miel de Angelita puede fermentar a temperatura ambiente por su mayor contenido de humedad.", "categoria": "productos"}, {"pregunta": "¿Qué diferencia hay entre cajas INPA y AF?", "respuesta": "INPA: diseño modular con pisos separados, ideal para producción de miel, más fácil de cosechar. AF: diseño compacto de un solo cuerpo, ideal para observación y educación, más fácil de transportar.", "categoria": "tecnico"}, {"pregunta": "¿Cuántas colmenas necesito para empezar?", "respuesta": "Recomendamos iniciar con 3-5 colonias para aprender el manejo sin riesgo. Una colonia establecida produce entre 1-2 litros de miel al año en condiciones del piedemonte tolimense.", "categoria": "tecnico"}, {"pregunta": "¿Hacen asistencia técnica a domicilio?", "respuesta": "Sí. Ofrecemos visitas técnicas en Ibagué y municipios cercanos del corredor Ambalá. Para zonas más alejadas, coordinamos jornadas grupales. La primera visita de diagnóstico es gratuita.", "categoria": "tecnico"}, {"pregunta": "¿Qué es la polinización gestionada?", "respuesta": "Es el servicio de ubicar colmenas de abejas nativas en cultivos para mejorar rendimiento y calidad de frutos. A diferencia de Apis, las meliponas no dañan flores delicadas y son más eficientes en cultivos de invernadero.", "categoria": "polinizacion"}, {"pregunta": "¿Qué cultivos se benefician de polinización con meliponas?", "respuesta": "Tomate, pimentón, fresa, uchuva, café, aguacate y frutales en general. En invernadero, la mejora de rendimiento puede ser del 20-40% vs polinización manual.", "categoria": "polinizacion"}, {"pregunta": "¿Hacen envíos a todo Colombia?", "respuesta": "Sí. Envíos refrigerados a todo el país con transportadoras especializadas. El costo varía según destino. Pedidos superiores a $150.000 tienen envío gratis dentro del Tolima.", "categoria": "pedidos"}, {"pregunta": "¿Cuánto tarda un pedido?", "respuesta": "Preparamos tu pedido en 1-2 días hábiles. El envío toma 2-4 días adicionales dependiendo del destino. Recibirás número de rastreo por WhatsApp.", "categoria": "pedidos"}];
+const FAQS = [
+  {
+    pregunta: '¿Qué información tiene la ficha de miel?',
+    respuesta: 'La información publicada depende del lote y de los documentos disponibles para ese producto. Consulta la ficha vigente antes de comprar; no generalizamos cifras de composición, conservación o producción entre lotes.',
+    categoria: 'productos',
+  },
+  {
+    pregunta: '¿Cómo conservo la miel?',
+    respuesta: 'La política de manejo de Iwagé recomienda refrigeración constante entre 4 y 8 °C. Sigue también las indicaciones del envase para el lote específico y consulta al equipo si hay alguna diferencia.',
+    categoria: 'productos',
+  },
+  {
+    pregunta: '¿Qué diferencia hay entre las cajas INPA y AF?',
+    respuesta: 'La caja INPA tiene diseño modular con pisos separados y facilita la cosecha; la AF es compacta, de un solo cuerpo, y facilita la observación, la educación y el transporte. Confirma el modelo disponible y sus requisitos de manejo antes de elegir.',
+    categoria: 'tecnico',
+  },
+  {
+    pregunta: '¿Cuántas colonias necesito para empezar?',
+    respuesta: 'Como recomendación operativa de inicio usamos 3–5 colonias, con manejo y aprendizaje graduales. Para prefactibilidad se puede usar 1–2 litros anuales por colonia establecida en condiciones del piedemonte tolimense como rango estimativo, no como producción garantizada; la cifra real depende del sitio, la especie, la floración y el manejo.',
+    categoria: 'tecnico',
+  },
+  {
+    pregunta: '¿En qué lugares ofrecen asistencia técnica?',
+    respuesta: 'Ofrecemos visitas técnicas en Ibagué y municipios cercanos del corredor Ambalá; para zonas más alejadas coordinamos jornadas grupales. La primera visita de diagnóstico no tiene costo. La fecha y la modalidad se confirman antes de agendar.',
+    categoria: 'tecnico',
+  },
+  {
+    pregunta: '¿Qué es la polinización gestionada?',
+    respuesta: 'Es el servicio de ubicar colonias de abejas nativas en un cultivo y acompañar el manejo. El modelo de prefactibilidad de Iwagé contempla escenarios de mejora del 20%–40% frente a polinización manual en algunos cultivos bajo invernadero; es un rango de cálculo, no un resultado general ni una garantía. El cultivo, la especie, el predio, la línea base y las prácticas de manejo se revisan antes de proponerlo.',
+    categoria: 'polinizacion',
+  },
+  {
+    pregunta: '¿Qué cultivos se pueden evaluar?',
+    respuesta: 'Como lista inicial para evaluación consideramos tomate, pimentón, fresa, uchuva, café, aguacate y otros frutales. La compatibilidad y cualquier cálculo de resultado se revisan para la especie, el cultivo y las condiciones de cada predio.',
+    categoria: 'polinizacion',
+  },
+  {
+    pregunta: '¿Hacen envíos a todo Colombia?',
+    respuesta: 'Ofrecemos envíos nacionales con empaque refrigerado cuando el destino y la transportadora lo permiten. El costo depende del destino; los pedidos superiores a $150.000 tienen envío gratuito dentro del Tolima. La cobertura y el costo final se confirman antes del pago.',
+    categoria: 'pedidos',
+  },
+  {
+    pregunta: '¿Cuánto tarda un pedido?',
+    respuesta: 'La preparación toma entre 1 y 2 días hábiles. El transporte suele tomar entre 2 y 4 días adicionales según el destino. Enviamos el número de rastreo por WhatsApp cuando la transportadora lo genera; confirma la fecha estimada antes de pagar.',
+    categoria: 'pedidos',
+  },
+];
 
 // FAQPage schema for rich snippets
 const faqJsonLd = {
@@ -28,6 +79,7 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
       { id: 'guia-operativa', label: 'Explorar, reservas, carrito y Mi Cuenta', icon: 'shopping-cart' },
     ],
   },
+  guiasTransversalesNavGroup(false),
   {
     title: 'Políticas y Marco Legal',
     items: [
@@ -74,7 +126,7 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
           <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
             <Icon name="shopping-cart" class="w-4 h-4 text-brand" /> Guía operativa y Mi Cuenta
           </div>
-          <p class="text-xs text-text-secondary leading-relaxed">Cómo explorar, reservar o comprar en el carrito unificado, pagar con Bold y gestionar tu cuenta.</p>
+          <p class="text-xs text-text-secondary leading-relaxed">Cómo explorar, reservar o comprar en el sitio de Meliponas, revisar los medios de pago y gestionar tu cuenta.</p>
         </button>
         <button type="button" data-topic-link="politica-cancelaciones" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
           <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
@@ -94,6 +146,21 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
           </div>
           <p class="text-xs text-text-secondary leading-relaxed">¿Necesitas ayuda puntual? Escribe al equipo de Iwagé Meliponario.</p>
         </a>
+      </div>
+
+      <div class="space-y-3">
+        <p class="text-xs font-bold uppercase tracking-widest text-brand">Guías de plataforma: reservas, carrito, Mi Cuenta y pagos</p>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {GUIAS_TRANSVERSALES_ACCESOS.map((item) => (
+            <button type="button" data-topic-link={item.id} class="text-left rounded-xl bg-surface-raised border border-border p-4 hover:border-brand transition-all">
+              <div class="flex items-center gap-2 font-bold text-xs text-text-primary mb-1">
+                <Icon name={item.icon} class="w-3.5 h-3.5 text-brand shrink-0" />
+                <span>{item.titulo}</span>
+              </div>
+              <p class="text-[11px] text-text-secondary leading-relaxed">{item.desc}</p>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div class="space-y-3">
@@ -131,6 +198,8 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
       </div>
       <AyudaCuentaYPagos brand="meliponas" roleMode="cliente" compact={true} />
     </section>
+
+    <AyudaGuiasTransversales brand="meliponas" />
 
     <AyudaPoliticasMarca brand="meliponas" />
 

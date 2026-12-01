@@ -2,13 +2,14 @@
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
+import { urlMarca } from '@/lib/brand-domains';
 
 const PUERTAS = [
-  { titulo: 'Café y productores', descripcion: 'Una conversación sobre origen, oficio y oportunidades rurales.', href: '/cafe/', icono: 'coffee' },
-  { titulo: 'Experiencias y visitas', descripcion: 'Recorridos con precio, disponibilidad y condiciones visibles antes de reservar.', href: '/naturaleza/experiencias?origen=tierras', icono: 'map-pinned' },
-  { titulo: 'Alojamientos y estancias', descripcion: 'Tiempo para conocer el lugar y sus dinámicas cotidianas.', href: '/gestion/alojamientos?origen=tierras', icono: 'bed-double' },
+  { titulo: 'Café y productores', descripcion: 'Una conversación sobre origen, oficio y oportunidades rurales.', href: urlMarca('cafe', '/cafe/'), icono: 'coffee' },
+  { titulo: 'Experiencias y visitas', descripcion: 'Recorridos con precio, disponibilidad y condiciones visibles antes de reservar.', href: urlMarca('naturaleza', '/naturaleza/experiencias?origen=tierras'), icono: 'map-pinned' },
+  { titulo: 'Alojamientos y estancias', descripcion: 'Tiempo para conocer el lugar y sus dinámicas cotidianas.', href: urlMarca('hospeda', '/hospeda/alojamientos?origen=tierras'), icono: 'bed-double' },
   { titulo: 'Historias y guías', descripcion: 'Contexto para entender el territorio antes de tomar una decisión.', href: '/tierras/bitacora?origen=tierras', icono: 'book-open' },
-  { titulo: 'Red de aliados', descripcion: 'Productores y personas que trabajan en la zona.', href: '/cafe/proveedores?origen=tierras', icono: 'users-round' },
+  { titulo: 'Red de aliados', descripcion: 'Productores y personas que trabajan en la zona.', href: urlMarca('cafe', '/cafe/proveedores?origen=tierras'), icono: 'users-round' },
 ];
 
 const FLUJO = [
@@ -31,7 +32,7 @@ const FLUJO = [
     imagen="/images/hero-tierras.webp"
     label="Territorio · Ibagué, Tolima"
     cta_primario_texto="Ver experiencias y visitas"
-    cta_primario_url="/naturaleza/experiencias?origen=tierras"
+    cta_primario_url={urlMarca('naturaleza', '/naturaleza/experiencias?origen=tierras')}
     cta_secundario_texto="Consultar propiedades"
     cta_secundario_url="/tierras/propiedades"
   />

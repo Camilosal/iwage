@@ -2,6 +2,7 @@
 import '@/styles/global.css';
 import { brandList } from '@/config/brands';
 import Icon from '@/components/shared/Icon.astro';
+import { urlMarca } from '@/lib/brand-domains';
 
 const title = 'Página no encontrada · Iwagé';
 ---
@@ -45,7 +46,7 @@ const title = 'Página no encontrada · Iwagé';
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-10">
         {brandList.map((b) => (
           <a
-            href={`/${b.slug}/`}
+            href={urlMarca(b.slug)}
             class="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm font-medium text-text-secondary hover:border-brand/40 hover:text-brand transition-all"
           >
             <Icon name={b.icon} class="w-4 h-4" /> {b.slug}

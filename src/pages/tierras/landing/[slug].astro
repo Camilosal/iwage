@@ -1,5 +1,6 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { strapiFetch } from '@/lib/strapi';
 
@@ -50,18 +51,13 @@ if (!page) return Astro.redirect('/tierras/propiedades', 302);
 
 <BrandLayout brand="tierras" title={`${page.titulo_h1} · Iwagé Tierras`} description={page.meta_description || page.hero_text || ''}>
 
-  <!-- Hero -->
-  <section class="bg-[#1A1E18] text-white py-20 md:py-28 relative overflow-hidden">
-    <div class="absolute top-0 right-0 w-96 h-96 bg-[#C8933E]/5 rounded-full blur-3xl -mr-48 -mt-48"></div>
-    <div class="max-w-5xl mx-auto px-6 relative z-10">
-      <div class="flex items-center gap-3 mb-6">
-        <span class="w-12 h-[1px] bg-[#C8933E]"></span>
-        <span class="text-[#C8933E] text-xs font-bold uppercase tracking-[0.4em]">Iwagé Tierras</span>
-      </div>
-      <h1 class="text-3xl md:text-5xl lg:text-6xl font-serif leading-tight mb-6">{page.titulo_h1}</h1>
-      {page.hero_text && <p class="text-xl text-white/60 font-light max-w-2xl leading-relaxed">{page.hero_text}</p>}
-    </div>
-  </section>
+  <Hero
+    titulo={page.titulo_h1}
+    subtitulo={page.hero_text}
+    imagen="/images/hero-tierras.webp"
+    label="Iwagé Tierras"
+    tituloEsHtml={false}
+  />
 
   <!-- Property CTA -->
   <section class="py-16 px-6 bg-[#FAF8F5]">
@@ -78,7 +74,7 @@ if (!page) return Astro.redirect('/tierras/propiedades', 302);
   <!-- FAQ Section -->
   {page.faqs && page.faqs.length > 0 && (
     <section class="py-16 px-6 bg-white">
-      <div class="max-w-3xl mx-auto">
+      <div class="max-w-7xl mx-auto">
         <h2 class="font-serif text-2xl text-[#1A1E18] mb-8 text-center">Preguntas Frecuentes</h2>
         <div class="space-y-4">
           {page.faqs.map((faq) => (
@@ -94,7 +90,7 @@ if (!page) return Astro.redirect('/tierras/propiedades', 302);
 
   <!-- Final CTA -->
   <section class="py-16 px-6 bg-[#1A1E18] text-white text-center">
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <h2 class="font-serif text-2xl md:text-3xl mb-4">{page.cta_text || '¿Buscas una propiedad rural en el Tolima?'}</h2>
       <p class="text-white/60 mb-8">Cuéntanos qué buscas para revisar si podemos acompañarte y acordar el alcance del servicio para tu caso.</p>
       <div class="flex flex-col sm:flex-row items-center justify-center gap-4">

@@ -39,8 +39,15 @@
       "required": false,
       "allowedTypes": ["images", "videos"]
     },
-    "stock_disponible": { "type": "boolean", "default": true },
-    "stock_cantidad": { "type": "integer" },
+    "stock_disponible": {
+      "type": "boolean",
+      "default": true,
+      "description": "Para Granja y Meliponas la disponibilidad depende de que el producto siga publicado; esas marcas producen bajo pedido. Despublicar el producto detiene nuevos pedidos."
+    },
+    "stock_cantidad": {
+      "type": "integer",
+      "description": "No aplica a los productos de Granja y Meliponas ofrecidos bajo pedido; no cargar cantidades ficticias."
+    },
     "destacado": { "type": "boolean", "default": false },
     "canal_venta": {
       "type": "enumeration",

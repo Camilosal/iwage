@@ -1,0 +1,23 @@
+---
+interface Props {
+  proposito: string;
+  necesitas: string;
+  resultado: string;
+}
+
+const { proposito, necesitas, resultado } = Astro.props;
+const puntos = [
+  { titulo: 'Para qué sirve', texto: proposito },
+  { titulo: 'Qué necesitas', texto: necesitas },
+  { titulo: 'Qué obtendrás', texto: resultado },
+];
+---
+
+<section class="grid gap-3 rounded-2xl border border-[#dfe5dc] bg-white p-4 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[#e7ebe4] md:p-5" aria-label="Cómo te ayuda esta herramienta">
+  {puntos.map((punto) => (
+    <div class="px-2 py-1 md:px-4 md:first:pl-1 md:last:pr-1">
+      <h2 class="text-xs font-bold uppercase tracking-wide text-[#1B4332]">{punto.titulo}</h2>
+      <p class="mt-1 text-sm leading-relaxed text-gray-600">{punto.texto}</p>
+    </div>
+  ))}
+</section>

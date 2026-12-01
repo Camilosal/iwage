@@ -1,0 +1,250 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+
+interface Props {
+  idPrefix: string;
+  checkin?: string;
+  checkout?: string;
+  compact?: boolean;
+}
+
+const { idPrefix, checkin = '', checkout = '', compact = false } = Astro.props;
+const dialogId = `${idPrefix}-dialog`;
+const formatDate = (value: string) => {
+  if (!value) return '';
+  const parsed = new Date(`${value}T12:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? '' : new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(parsed).replace('.', '');
+};
+const initialSummary = checkin && checkout
+  ? `${formatDate(checkin)} – ${formatDate(checkout)}`
+  : checkin
+    ? `Llegada ${formatDate(checkin)} · elige salida`
+    : checkout
+      ? `Salida ${formatDate(checkout)}`
+      : 'Fechas de estadía';
+---
+
+<div class="min-w-0" data-stay-date-picker data-date-dialog-id={dialogId}>
+  <input type="hidden" name="checkin" value={checkin} data-date-arrival-value />
+  <input type="hidden" name="checkout" value={checkout} data-date-departure-value />
+  <button
+    type="button"
+    aria-haspopup="dialog"
+    aria-expanded="false"
+    aria-controls={dialogId}
+    aria-label={`Seleccionar fechas de estadía. ${initialSummary}`}
+    data-date-open
+    class:list={[
+      'flex w-full min-w-0 items-center gap-3 rounded-xl border border-gray-200 bg-[#f8f9fb] px-3 text-left text-[#122640] transition hover:border-[#52B788] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#52B788]',
+      compact ? 'min-h-10 py-2' : 'min-h-11 py-2.5',
+    ]}
+  >
+    <Icon name="calendar-days" class="h-4 w-4 shrink-0 text-[#2d5a8f]" />
+    <span data-date-summary class="min-w-0 truncate text-sm font-medium">{initialSummary}</span>
+    <Icon name="chevron-down" class="ml-auto h-4 w-4 shrink-0 text-gray-500" />
+  </button>
+
+  <dialog id={dialogId} aria-labelledby={`${dialogId}-title`} class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-gray-200 bg-white p-0 text-[#122640] shadow-2xl backdrop:bg-[#122640]/45">
+    <div class="p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#2d5a8f]">Planea tu visita</p>
+          <h2 id={`${dialogId}-title`} class="mt-1 text-xl font-semibold">Fechas de estadía</h2>
+          <p data-date-instruction aria-live="polite" class="mt-1 text-sm leading-relaxed text-gray-600">Elige la llegada y luego la salida en el calendario.</p>
+        </div>
+        <button type="button" data-date-cancel aria-label="Cerrar selector de fechas" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-[#122640] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#52B788]">×</button>
+      </div>
+
+      <div class="mt-5 rounded-xl border border-gray-200 p-3 sm:p-4">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <button type="button" data-date-previous aria-label="Mes anterior" class="grid h-9 w-9 place-items-center rounded-full text-[#122640] hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#52B788]">‹</button>
+          <h3 data-date-month class="text-sm font-semibold capitalize text-[#122640]" aria-live="polite"></h3>
+          <button type="button" data-date-next aria-label="Mes siguiente" class="grid h-9 w-9 place-items-center rounded-full text-[#122640] hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#52B788]">›</button>
+        </div>
+        <div class="mb-1 grid grid-cols-7 text-center text-[11px] font-semibold text-gray-500" aria-hidden="true">
+          {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((day) => <span class="py-2">{day}</span>)}
+        </div>
+        <div data-date-calendar class="grid grid-cols-7 gap-y-1" role="group" aria-label="Calendario para elegir llegada y salida"></div>
+        <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-500">
+          <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1e3a5f] align-[-1px]"></span>Llegada</span>
+          <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#dcefe5] align-[-1px]"></span>Rango de estadía</span>
+          <span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#52B788] align-[-1px]"></span>Salida</span>
+        </p>
+      </div>
+
+      <p data-date-error role="alert" class="mt-3 hidden rounded-lg bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-800">Selecciona llegada y salida; la salida debe ser posterior a la llegada.</p>
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-4">
+        <button type="button" data-date-clear class="min-h-10 rounded-lg px-3 text-sm font-semibold text-gray-600 hover:bg-gray-100 hover:text-[#122640]">Quitar fechas</button>
+        <div class="flex gap-2">
+          <button type="button" data-date-cancel class="min-h-10 rounded-lg border border-gray-200 px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50">Cancelar</button>
+          <button type="button" data-date-apply class="min-h-10 rounded-lg bg-[#52B788] px-4 text-sm font-bold text-[#0c1520] transition hover:bg-[#7fc4a2]">Aplicar</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  const formatStayDate = (value: string) => {
+    if (!value) return '';
+    const parsed = new Date(`${value}T12:00:00Z`);
+    return Number.isNaN(parsed.getTime()) ? '' : new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(parsed).replace('.', '');
+  };
+  const dateToISO = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const isoToLocalDate = (value: string) => {
+    const [year, month, day] = value.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  };
+  const startOfToday = () => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  };
+
+  function initStayDatePickers() {
+    document.querySelectorAll<HTMLElement>('[data-stay-date-picker]').forEach((root) => {
+      if (root.dataset.initialized === 'true') return;
+      const dialog = document.getElementById(root.dataset.dateDialogId || '') as HTMLDialogElement | null;
+      const openButton = root.querySelector<HTMLButtonElement>('[data-date-open]');
+      const arrivalValue = root.querySelector<HTMLInputElement>('[data-date-arrival-value]');
+      const departureValue = root.querySelector<HTMLInputElement>('[data-date-departure-value]');
+      const calendar = dialog?.querySelector<HTMLElement>('[data-date-calendar]');
+      const monthLabel = dialog?.querySelector<HTMLElement>('[data-date-month]');
+      const instruction = dialog?.querySelector<HTMLElement>('[data-date-instruction]');
+      const summary = root.querySelector<HTMLElement>('[data-date-summary]');
+      const error = dialog?.querySelector<HTMLElement>('[data-date-error]');
+      if (!dialog || !openButton || !arrivalValue || !departureValue || !calendar || !monthLabel || !instruction || !summary || !error) return;
+      root.dataset.initialized = 'true';
+
+      let arrival = arrivalValue.value;
+      let departure = departureValue.value;
+      let visibleMonth = arrival ? isoToLocalDate(arrival) : startOfToday();
+      visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
+
+      const updateSummary = () => {
+        const text = arrivalValue.value && departureValue.value
+          ? `${formatStayDate(arrivalValue.value)} – ${formatStayDate(departureValue.value)}`
+          : arrivalValue.value
+            ? `Llegada ${formatStayDate(arrivalValue.value)} · elige salida`
+            : departureValue.value
+              ? `Salida ${formatStayDate(departureValue.value)}`
+              : 'Fechas de estadía';
+        summary.textContent = text;
+        openButton.setAttribute('aria-label', `Seleccionar fechas de estadía. ${text}`);
+      };
+
+      const renderCalendar = () => {
+        monthLabel.textContent = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' }).format(visibleMonth);
+        calendar.replaceChildren();
+        const firstDay = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
+        const mondayOffset = (firstDay.getDay() + 6) % 7;
+        for (let i = 0; i < mondayOffset; i += 1) {
+          const blank = document.createElement('span');
+          blank.className = 'h-10';
+          blank.setAttribute('aria-hidden', 'true');
+          calendar.append(blank);
+        }
+
+        const daysInMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0).getDate();
+        const today = startOfToday();
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const date = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), day);
+          const value = dateToISO(date);
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = String(day);
+          button.dataset.dateValue = value;
+          button.setAttribute('aria-label', new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }).format(date));
+          button.className = 'relative z-10 mx-auto grid h-10 w-10 place-items-center rounded-full text-sm text-[#122640] transition hover:bg-[#eef4f0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#52B788]';
+          if (date < today) {
+            button.disabled = true;
+            button.className += ' cursor-not-allowed text-gray-300 hover:bg-transparent';
+          }
+          const insideRange = Boolean(arrival && departure && value > arrival && value < departure);
+          if (insideRange) button.className += ' rounded-none bg-[#dcefe5] hover:bg-[#dcefe5]';
+          if (value === arrival) {
+            button.className = 'relative z-10 mx-auto grid h-10 w-10 place-items-center rounded-full bg-[#1e3a5f] text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#52B788]';
+            button.setAttribute('aria-pressed', 'true');
+          } else if (value === departure) {
+            button.className = 'relative z-10 mx-auto grid h-10 w-10 place-items-center rounded-full bg-[#52B788] text-sm font-bold text-[#0c1520] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e3a5f]';
+            button.setAttribute('aria-pressed', 'true');
+          }
+          button.addEventListener('click', () => {
+            if (!arrival || departure) {
+              arrival = value;
+              departure = '';
+              instruction.textContent = 'Ahora elige la fecha de salida. El rango se sombreará en el calendario.';
+            } else if (value > arrival) {
+              departure = value;
+              instruction.textContent = `${formatStayDate(arrival)} – ${formatStayDate(departure)}. Puedes aplicar las fechas o elegir otro rango.`;
+            } else {
+              arrival = value;
+              departure = '';
+              instruction.textContent = 'Ahora elige la fecha de salida. El rango se sombreará en el calendario.';
+            }
+            error.classList.add('hidden');
+            renderCalendar();
+          });
+          calendar.append(button);
+        }
+      };
+
+      const moveMonth = (delta: number) => {
+        visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + delta, 1);
+        renderCalendar();
+      };
+      dialog.querySelector<HTMLButtonElement>('[data-date-previous]')?.addEventListener('click', () => moveMonth(-1));
+      dialog.querySelector<HTMLButtonElement>('[data-date-next]')?.addEventListener('click', () => moveMonth(1));
+      dialog.querySelectorAll<HTMLButtonElement>('[data-date-cancel]').forEach((button) => button.addEventListener('click', () => dialog.close()));
+      dialog.addEventListener('close', () => openButton.setAttribute('aria-expanded', 'false'));
+
+      openButton.addEventListener('click', () => {
+        arrival = arrivalValue.value;
+        departure = departureValue.value;
+        const focusDate = arrival ? isoToLocalDate(arrival) : startOfToday();
+        visibleMonth = new Date(focusDate.getFullYear(), focusDate.getMonth(), 1);
+        instruction.textContent = arrival && !departure ? 'Elige ahora la fecha de salida.' : 'Elige la llegada y luego la salida en el calendario.';
+        error.classList.add('hidden');
+        renderCalendar();
+        dialog.showModal();
+        openButton.setAttribute('aria-expanded', 'true');
+        dialog.querySelector<HTMLButtonElement>('[data-date-next]')?.focus();
+      });
+
+      root.closest('form')?.addEventListener('submit', (event) => {
+        const hasArrival = Boolean(arrivalValue.value);
+        const hasDeparture = Boolean(departureValue.value);
+        if (!hasArrival && !hasDeparture) return;
+        if (!hasArrival || !hasDeparture || departureValue.value <= arrivalValue.value) {
+          event.preventDefault();
+          openButton.click();
+          error.classList.remove('hidden');
+        }
+      });
+
+      dialog.querySelector<HTMLButtonElement>('[data-date-clear]')?.addEventListener('click', () => {
+        arrival = '';
+        departure = '';
+        arrivalValue.value = '';
+        departureValue.value = '';
+        updateSummary();
+        dialog.close();
+      });
+      dialog.querySelector<HTMLButtonElement>('[data-date-apply]')?.addEventListener('click', () => {
+        if ((arrival || departure) && (!arrival || !departure || departure <= arrival)) {
+          error.classList.remove('hidden');
+          instruction.textContent = 'Selecciona ahora una fecha de salida posterior a la llegada.';
+          return;
+        }
+        arrivalValue.value = arrival;
+        departureValue.value = departure;
+        updateSummary();
+        dialog.close();
+      });
+      renderCalendar();
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initStayDatePickers);
+  else initStayDatePickers();
+  document.addEventListener('astro:page-load', initStayDatePickers);
+</script>

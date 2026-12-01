@@ -6,6 +6,7 @@ import { getExperienciasDestacadas, getExperiencias, getAnfitriones, getPaquetes
 import { getHeroBySlug } from '@/lib/heroes';
 import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
 import NatureSearchBar from '@/components/naturaleza/NatureSearchBar.astro';
+import { urlMarca } from '@/lib/brand-domains';
 
 const hero = await getHeroBySlug('/naturaleza');
 
@@ -51,15 +52,15 @@ const CICLO_ECOSISTEMA = [
     marca: 'Iwagé Tierras',
     titulo: 'Explora predios del territorio',
     desc: 'Consulta la oferta publicada y la información disponible en cada ficha.',
-    href: '/tierras/propiedades?origen=naturaleza',
+    href: urlMarca('tierras', '/tierras/propiedades?origen=naturaleza'),
     color: '#1B4332',
   },
   {
     icon: 'key-round',
-    marca: 'Iwagé Alojamientos',
+    marca: 'Iwagé Hospeda',
     titulo: 'Protégela y adminístrala',
     desc: 'Renta corta, segunda residencia o finca productiva.',
-    href: '/gestion/',
+    href: urlMarca('hospeda', '/hospeda/'),
     color: '#2d5a8f',
   },
   {
@@ -67,48 +68,31 @@ const CICLO_ECOSISTEMA = [
     marca: 'Iwagé Café & Meliponas',
     titulo: 'Hazla productiva',
     desc: 'Café especial y polinización con meliponas.',
-    href: '/cafe/proveedores',
+    href: urlMarca('cafe', '/cafe/proveedores'),
     color: '#6D4C41',
   },
 ];
 
 const OFERTA_BULLETS = [
-  { icon: 'coins', title: 'Ingresos transparentes', desc: 'Sabes exactamente qué ganas por cada experiencia. Sin sorpresas ni letras pequeñas.' },
-  { icon: 'graduation-cap', title: 'Capacitación gratuita', desc: 'Primeros auxilios, interpretación ambiental y hospitalidad. Te formamos sin costo.' },
-  { icon: 'sparkles', title: 'Visibilidad en la red', desc: 'Tu perfil y tu espacio en el directorio de Iwagé Naturaleza, ante viajeros calificados.' },
+  { icon: 'coins', title: 'Ingresos y condiciones', desc: 'Los pagos, costos y responsabilidades se acuerdan por escrito para cada experiencia.' },
+  { icon: 'graduation-cap', title: 'Formación', desc: 'Si el servicio requiere formación, se acuerdan antes su alcance, calendario y costo.' },
+  { icon: 'sparkles', title: 'Publicación en la red', desc: 'La publicación depende de la evaluación de la propuesta y de un acuerdo con el anfitrión.' },
 ];
 ---
 
 <BrandLayout brand="naturaleza" title="Iwagé Naturaleza · Turismo Regenerativo · Tolima" description="Agencia de turismo rural en el Tolima: experiencias guiadas por anfitriones locales, cada uno con su propia mirada del territorio. Sé anfitrión o presenta tu espacio.">
 
   <!-- Hero -->
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto="Explorar experiencias"
-      cta_primario_url="/naturaleza/experiencias"
-      topRightLabel="Soy anfitrión"
-      topRightHref="/naturaleza/se-anfitrion"
-      label="Agencia de Turismo Rural · Tolima"
-    />
-  ) : (
-    <section class="relative min-h-[85vh] flex items-center justify-center overflow-hidden bg-[#0e1a08]">
-      <img src="/images/hero-naturaleza.webp" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40" loading="eager" />
-      <div class="absolute inset-0 bg-gradient-to-b from-[#0e1a08]/60 via-transparent to-[#0e1a08]"></div>
-      <a href="/naturaleza/se-anfitrion" class="absolute right-4 top-4 z-20 rounded-full border border-white/50 bg-black/20 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white hover:text-[#1a3009]">Soy anfitrión <Icon name="arrow-right" class="ml-1 inline h-4 w-4" /></a>
-      <div class="relative z-10 text-center px-4 max-w-4xl mx-auto py-24">
-        <div class="flex items-center justify-center gap-3 mb-6">
-          <div class="w-2 h-2 rounded-full bg-[#4a7c23] animate-pulse"></div>
-          <span class="text-xs font-bold tracking-[0.4em] text-[#4a7c23] uppercase">Agencia de Turismo Rural · Tolima</span>
-        </div>
-        <h1 class="text-5xl lg:text-7xl font-light text-white leading-tight mb-6">Donde la tierra<br/><span class="font-serif italic text-[#d4920a]">tiene historia</span></h1>
-        <p class="mx-auto mb-7 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">Explora experiencias guiadas por anfitriones locales y conoce el territorio del Tolima desde dentro.</p>
-        <a href="/naturaleza/experiencias" class="inline-flex min-h-11 items-center rounded-full bg-[#4a7c23] px-6 py-3 text-sm font-bold text-white hover:bg-[#5b9230]">Explorar experiencias <Icon name="arrow-right" class="ml-2 h-4 w-4" /></a>
-      </div>
-    </section>
-  )}
+  <Hero
+    titulo={hero?.titulo || 'Donde la tierra<br /><span class="font-serif italic text-[#52B788]">tiene historia</span>'}
+    subtitulo={hero?.subtitulo || 'Explora experiencias guiadas por anfitriones locales y conoce el territorio del Tolima desde dentro.'}
+    imagen={hero?.imagen || '/images/hero-naturaleza.webp'}
+    cta_primario_texto="Explorar experiencias"
+    cta_primario_url="/naturaleza/experiencias"
+    topRightLabel="Soy anfitrión"
+    topRightHref="/naturaleza/se-anfitrion"
+    label="Agencia de Turismo Rural · Tolima"
+  />
 
   <section class="bg-[#f8faf5] px-4 py-7 sm:py-9" aria-label="Buscar una experiencia">
     <div class="mx-auto max-w-6xl">
@@ -118,14 +102,14 @@ const OFERTA_BULLETS = [
 
   <!-- Featured Experiences -->
   <section class="py-14 px-4 bg-white">
-    <div class="max-w-6xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <div class="text-center mb-12">
         <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Experiencias destacadas</span>
         <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3">Caminos que transforman</h2>
       </div>
 
       {destacadas.length > 0 ? (
-        <div class="grid md:grid-cols-3 gap-8">
+        <div class="iwage-card-grid">
           {destacadas.map((exp) => {
             const diff = dificultadInfo(exp.nivel_dificultad);
             const foto = experienciaImagen(exp);
@@ -174,7 +158,7 @@ const OFERTA_BULLETS = [
   <!-- Programs & Packages -->
   {paquetes.length > 0 && (
     <section class="py-14 px-4 bg-[#f8faf5]">
-      <div class="max-w-6xl mx-auto">
+      <div class="max-w-7xl mx-auto">
         <div class="text-center mb-12">
           <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Programas & paquetes</span>
           <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3">Itinerarios <span class="font-serif italic text-[#4a7c23]">todo incluido</span></h2>
@@ -182,7 +166,7 @@ const OFERTA_BULLETS = [
             De 2 a 5 días con hospedaje, alimentación, transporte y anfitrión local. Solo llega y camina.
           </p>
         </div>
-        <div class="grid md:grid-cols-3 gap-8">
+        <div class="iwage-card-grid">
           {paquetes.map((pkg) => {
             const heroImg = pkg.imagen_hero; // MediaItem del borde: null -> mosaico Icon, nunca foto de stock
             return (
@@ -227,7 +211,7 @@ const OFERTA_BULLETS = [
 
   <!-- Same Land, Different Eyes (core differentiator) -->
   <section class="py-16 px-4 bg-[#0e1a08]">
-    <div class="max-w-5xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <div class="text-center mb-12">
         <span class="text-xs font-bold tracking-[0.3em] text-[#d4920a] uppercase">El corazón de Iwagé Naturaleza</span>
         <h2 class="text-3xl lg:text-4xl font-light text-white mt-3">La misma tierra, <span class="font-serif italic text-[#d4920a]">mil miradas</span></h2>
@@ -241,7 +225,7 @@ const OFERTA_BULLETS = [
           <p class="text-center text-xs text-white/40 mb-6">
             En <a href={`/naturaleza/experiencias/${expMultiHost.slug}`} class="text-[#d4920a] font-bold hover:underline">{expMultiHost.titulo}</a>, cada anfitrión te muestra una faceta distinta:
           </p>
-          <div class="grid md:grid-cols-2 gap-6">
+          <div class="iwage-card-grid">
             {miradas.map(({ host, junction }) => {
               const nivel = nivelInfo(host.nivel_escalafon);
               const foto = anfitrionFoto(host);
@@ -272,7 +256,7 @@ const OFERTA_BULLETS = [
           </div>
         </div>
       ) : (
-        <div class="grid md:grid-cols-3 gap-6">
+        <div class="iwage-card-grid">
           {[
             { icon: 'bird', enfoque: 'Mirada contemplativa', desc: 'El anfitrión que conoce cada mirador y detiene el tiempo frente al valle.' },
             { icon: 'wheat', enfoque: 'Mirada ancestral', desc: 'La guardiana que narra la historia de la tierra y sus saberes de siembra.' },
@@ -295,40 +279,16 @@ const OFERTA_BULLETS = [
     </div>
   </section>
 
-  <!-- Ecosystem & Sales Cycle -->
-  <section class="py-16 px-4 bg-[#f8faf5]">
-    <div class="max-w-6xl mx-auto">
-      <div class="text-center mb-12">
-        <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Ecosistema Iwagé</span>
-        <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3">La experiencia es la <span class="font-serif italic text-[#4a7c23]">puerta de entrada</span></h2>
-        <p class="text-gray-600 max-w-2xl mx-auto mt-4 text-sm leading-relaxed">
-          Naturaleza es el primer paso de un ciclo que conecta el territorio con tu próxima inversión.
-        </p>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        {CICLO_ECOSISTEMA.map((etapa, i) => (
-          <a href={etapa.href} class="group relative block bg-white border border-gray-100 rounded-2xl p-6 hover:border-[#4a7c23]/40 hover:shadow-xl transition-all h-full">
-            <span class="absolute top-4 right-4 text-[10px] font-mono text-gray-300">0{i + 1}</span>
-            <span class="block mb-3"><Icon name={etapa.icon} class="w-8 h-8" /></span>
-            <p class="text-[10px] font-bold uppercase tracking-widest mb-1" style={`color: ${etapa.color}`}>{etapa.marca}</p>
-            <h3 class="font-semibold text-[#1a3009] group-hover:text-[#4a7c23] transition-colors mb-2">{etapa.titulo}</h3>
-            <p class="text-xs text-gray-500">{etapa.desc}</p>
-          </a>
-        ))}
-      </div>
-    </div>
-  </section>
-
   <!-- Featured Hosts (hidden when all hosts are already shown in "mil miradas") -->
   {guardianes.length > 0 && (
     <section class="py-14 px-4 bg-[#0e1a08]">
-      <div class="max-w-6xl mx-auto">
+      <div class="max-w-7xl mx-auto">
         <div class="text-center mb-12">
           <span class="text-xs font-bold tracking-[0.3em] text-[#d4920a] uppercase">Guardianes del territorio</span>
           <h2 class="text-3xl lg:text-4xl font-light text-white mt-3">Quienes te guían</h2>
         </div>
 
-        <div class="grid md:grid-cols-3 gap-8">
+        <div class="iwage-card-grid">
           {guardianes.map((host) => {
             const nivel = nivelInfo(host.nivel_escalafon);
             const foto = anfitrionFoto(host);
@@ -370,7 +330,7 @@ const OFERTA_BULLETS = [
           <p class="text-xs font-bold tracking-[0.3em] text-[#d4920a] uppercase mb-3">Para la comunidad local</p>
           <h2 class="text-2xl md:text-3xl font-light text-white mb-4">Convierte tu tierra en <span class="font-serif italic text-[#d4920a]">experiencia</span></h2>
           <p class="text-white/60 text-sm mb-6 leading-relaxed">
-            Si tienes una finca o un saber territorial, la red Iwagé lo convierte en una experiencia con reservas en línea y viajeros calificados.
+            Si tienes una finca o un saber territorial, podemos revisar contigo una propuesta, sus condiciones y la forma de ofrecerla.
           </p>
           <a href="/naturaleza/se-anfitrion" class="inline-block bg-[#d4920a] text-[#0e1a08] px-8 py-4 rounded-full font-bold text-sm hover:bg-[#d4920a]/90 transition-all shadow-lg">
             Sé Anfitrión o Presenta mi Espacio →
@@ -391,36 +351,46 @@ const OFERTA_BULLETS = [
     </div>
   </section>
 
-  <!-- Impact Banner (condensed) -->
+  <!-- Impact information -->
   <section class="py-16 px-4 bg-[#f8faf5]">
     <div class="max-w-4xl mx-auto text-center">
-      <h2 class="text-2xl lg:text-3xl font-light text-[#1a3009] mb-4">Cada experiencia regenera</h2>
-      <p class="text-gray-600 leading-relaxed mb-8">
-        Un porcentaje de cada experiencia va a nuestro fondo de restauración: siembra nativa y protección de fuentes hídricas.
+      <h2 class="text-2xl lg:text-3xl font-light text-[#1a3009] mb-4">Cómo documentamos el impacto</h2>
+      <p class="mx-auto max-w-2xl text-gray-600 leading-relaxed mb-8">
+        Las iniciativas y resultados territoriales se publican con su alcance, periodo, responsable y evidencia disponible.
       </p>
-      <div class="grid grid-cols-3 gap-6 max-w-lg mx-auto">
-        <div>
-          <div class="text-3xl font-bold text-[#2d5016]">3.5%</div>
-          <div class="text-xs text-gray-500 mt-1">Fondo impacto</div>
-        </div>
-        <div>
-          <div class="text-3xl font-bold text-[#2d5016]">5</div>
-          <div class="text-xs text-gray-500 mt-1">Niveles escalafón</div>
-        </div>
-        <div>
-          <div class="text-3xl font-bold text-[#2d5016]">6.8</div>
-          <div class="text-xs text-gray-500 mt-1">Hectáreas protegidas</div>
-        </div>
-      </div>
       <div class="mt-8">
-        <a href="/naturaleza/impacto" class="text-sm font-bold text-[#4a7c23] underline underline-offset-4 hover:text-[#2d5016]">Conocer nuestro impacto →</a>
+        <a href="/naturaleza/impacto" class="text-sm font-bold text-[#4a7c23] underline underline-offset-4 hover:text-[#2d5016]">Ver criterios de documentación →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ecosystem & Sales Cycle -->
+  <section class="py-16 px-4 bg-white">
+    <div class="max-w-7xl mx-auto">
+      <div class="text-center mb-12">
+        <span class="text-xs font-bold tracking-[0.3em] text-[#4a7c23] uppercase">Ecosistema Iwagé</span>
+        <h2 class="text-3xl lg:text-4xl font-light text-[#1a3009] mt-3">Explora el <span class="font-serif italic text-[#4a7c23]">territorio completo</span></h2>
+        <p class="text-gray-600 max-w-2xl mx-auto mt-4 text-sm leading-relaxed">
+          Después de vivir una experiencia en Naturaleza, puedes descubrir alojamientos, café de origen y predios del ecosistema Iwagé.
+        </p>
+      </div>
+      <div class="iwage-card-grid">
+        {CICLO_ECOSISTEMA.map((etapa, i) => (
+          <a href={etapa.href} class="group relative block bg-[#f8faf5] border border-gray-100 rounded-2xl p-6 hover:border-[#4a7c23]/40 hover:shadow-xl transition-all h-full">
+            <span class="absolute top-4 right-4 text-[10px] font-mono text-gray-300">0{i + 1}</span>
+            <span class="block mb-3"><Icon name={etapa.icon} class="w-8 h-8" /></span>
+            <p class="text-[10px] font-bold uppercase tracking-widest mb-1" style={`color: ${etapa.color}`}>{etapa.marca}</p>
+            <h3 class="font-semibold text-[#1a3009] group-hover:text-[#4a7c23] transition-colors mb-2">{etapa.titulo}</h3>
+            <p class="text-xs text-gray-500">{etapa.desc}</p>
+          </a>
+        ))}
       </div>
     </div>
   </section>
 
   <!-- Final Dual CTA -->
   <section class="py-16 px-4 bg-[#0e1a08]">
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <div class="rounded-3xl p-10 md:p-14 text-center border border-white/10" style="background: linear-gradient(135deg, #2d5016 0%, #0e1a08 100%)">
         <Icon name="leaf" class="w-10 h-10 block mx-auto mb-4 text-brand" />
         <h2 class="text-2xl md:text-3xl font-light text-white mb-4">El territorio te está esperando</h2>

@@ -10,28 +10,45 @@ const DYNAMIC_REDIRECTS: Array<[RegExp, (match: RegExpMatchArray) => string]> = 
   [/^\/experiencia\/([^/]+)\/?$/, (m) => `/naturaleza/experiencias/${m[1]}`],
   // /anfitrion/:slug → /naturaleza/anfitriones/:slug
   [/^\/anfitrion\/([^/]+)\/?$/, (m) => `/naturaleza/anfitriones/${m[1]}`],
+  // /naturaleza/anfitriones/hub → unificado en el Centro de Ayuda y Recursos
+  [/^\/naturaleza\/anfitriones\/hub\/?$/, () => '/naturaleza/ayuda?tema=registro-alta-anfitrion'],
+  [/^\/naturaleza\/clasificacion\/?$/, () => '/naturaleza/ayuda?tema=clasificaciones-dificultad'],
+  [/^\/naturaleza\/escalafon\/?$/, () => '/naturaleza/ayuda?tema=escalafon-anfitriones'],
+  [/^\/ayuda\/anfitriones\/?$/, () => '/naturaleza/ayuda?tema=registro-alta-anfitrion'],
+  [/^\/ayuda\/anfitriones\/fotos-profesionales\/?$/, () => '/naturaleza/ayuda?tema=fotos-profesionales'],
+  [/^\/ayuda\/anfitriones\/conseguir-5-estrellas\/?$/, () => '/naturaleza/ayuda?tema=calificaciones-resenas'],
+  [/^\/ayuda\/anfitriones\/manejar-resenas-negativas\/?$/, () => '/naturaleza/ayuda?tema=calificaciones-resenas'],
+  [/^\/ayuda\/anfitriones\/tips-de-hospitalidad\/?$/, () => '/naturaleza/ayuda?tema=calidad-seguridad-hospitalidad'],
   // /propiedades/:id → /tierras/propiedades/:id
   [/^\/propiedades\/([^/]+)\/?$/, (m) => `/tierras/propiedades/${m[1]}`],
-  // /gestion/modelo-alianzas → /gestion/propietarios/modelo-alianzas
-  [/^\/gestion\/modelo-alianzas\/?$/, () => '/gestion/propietarios/modelo-alianzas'],
-  // /gestion/renta-corta → /gestion/propietarios/renta-corta
-  [/^\/gestion\/renta-corta\/?$/, () => '/gestion/propietarios/renta-corta'],
-  // /gestion/finca-productiva → /gestion/propietarios/finca-productiva
-  [/^\/gestion\/finca-productiva\/?$/, () => '/gestion/propietarios/finca-productiva'],
-  // /gestion/segunda-residencia → /gestion/propietarios/segunda-residencia
-  [/^\/gestion\/segunda-residencia\/?$/, () => '/gestion/propietarios/segunda-residencia'],
-  // /gestion/operacion-turistica → /gestion/propietarios/operacion-turistica
-  [/^\/gestion\/operacion-turistica\/?$/, () => '/gestion/propietarios/operacion-turistica'],
-  // /gestion/recursos* → /gestion/ayuda (centro unificado de ayuda y recursos)
-  [/^\/gestion\/recursos\/?$/, () => '/gestion/ayuda'],
-  [/^\/gestion\/recursos\/usuarios\/?$/, () => '/gestion/ayuda#explorar-reservar'],
-  [/^\/gestion\/recursos\/propietarios\/?$/, () => '/gestion/ayuda#modelos-alianzas'],
-  [/^\/gestion\/recursos\/clasificaciones-alojamientos\/?$/, () => '/gestion/ayuda#clasificaciones-senales'],
-  [/^\/gestion\/recursos\/estadia-y-reglas\/?$/, () => '/gestion/ayuda#reglas-paquetes'],
-  [/^\/gestion\/recursos\/guia-propietarios-operacion\/?$/, () => '/gestion/ayuda#portal-aliado'],
-  // /gestion/propiedades → /gestion/alojamientos (las páginas se movieron en la migración)
-  [/^\/gestion\/propiedades\/?$/, () => '/gestion/alojamientos'],
-  [/^\/gestion\/propiedades\/([^/]+)\/?$/, (m) => `/gestion/alojamientos/${m[1]}`],
+  // Rutas históricas de Gestión conservan sus destinos canónicos en Hospeda.
+  [/^\/gestion\/modelo-alianzas\/?$/, () => 'https://hospeda.iwage.co/hospeda/propietarios/modelo-alianzas'],
+  [/^\/gestion\/renta-corta\/?$/, () => 'https://hospeda.iwage.co/hospeda/propietarios/renta-corta'],
+  [/^\/gestion\/finca-productiva\/?$/, () => 'https://hospeda.iwage.co/hospeda/propietarios/finca-productiva'],
+  [/^\/gestion\/segunda-residencia\/?$/, () => 'https://hospeda.iwage.co/hospeda/propietarios/segunda-residencia'],
+  [/^\/gestion\/operacion-turistica\/?$/, () => 'https://hospeda.iwage.co/hospeda/propietarios/operacion-turistica'],
+  [/^\/gestion\/recursos\/?$/, () => 'https://hospeda.iwage.co/hospeda/ayuda'],
+  [/^\/gestion\/recursos\/usuarios\/?$/, () => 'https://hospeda.iwage.co/hospeda/ayuda#explorar-reservar'],
+  [/^\/gestion\/recursos\/propietarios\/?$/, () => 'https://hospeda.iwage.co/hospeda/ayuda#modelos-alianzas'],
+  [/^\/gestion\/recursos\/clasificaciones-alojamientos\/?$/, () => 'https://hospeda.iwage.co/hospeda/ayuda#clasificaciones-senales'],
+  [/^\/gestion\/recursos\/estadia-y-reglas\/?$/, () => 'https://hospeda.iwage.co/hospeda/ayuda#reglas-paquetes'],
+  [/^\/gestion\/recursos\/guia-propietarios-operacion\/?$/, () => 'https://hospeda.iwage.co/hospeda/ayuda#portal-aliado'],
+  [/^\/gestion\/propiedades\/?$/, () => 'https://hospeda.iwage.co/hospeda/alojamientos'],
+  [/^\/gestion\/propiedades\/([^/]+)\/?$/, (m) => `https://hospeda.iwage.co/hospeda/alojamientos/${m[1]}`],
+  // Rutas cortas antiguas, ahora bajo el prefijo público Hospeda.
+  [/^\/hospeda\/modelo-alianzas\/?$/, () => '/hospeda/propietarios/modelo-alianzas'],
+  [/^\/hospeda\/renta-corta\/?$/, () => '/hospeda/propietarios/renta-corta'],
+  [/^\/hospeda\/finca-productiva\/?$/, () => '/hospeda/propietarios/finca-productiva'],
+  [/^\/hospeda\/segunda-residencia\/?$/, () => '/hospeda/propietarios/segunda-residencia'],
+  [/^\/hospeda\/operacion-turistica\/?$/, () => '/hospeda/propietarios/operacion-turistica'],
+  [/^\/hospeda\/recursos\/?$/, () => '/hospeda/ayuda'],
+  [/^\/hospeda\/recursos\/usuarios\/?$/, () => '/hospeda/ayuda#explorar-reservar'],
+  [/^\/hospeda\/recursos\/propietarios\/?$/, () => '/hospeda/ayuda#modelos-alianzas'],
+  [/^\/hospeda\/recursos\/clasificaciones-alojamientos\/?$/, () => '/hospeda/ayuda#clasificaciones-senales'],
+  [/^\/hospeda\/recursos\/estadia-y-reglas\/?$/, () => '/hospeda/ayuda#reglas-paquetes'],
+  [/^\/hospeda\/recursos\/guia-propietarios-operacion\/?$/, () => '/hospeda/ayuda#portal-aliado'],
+  [/^\/hospeda\/propiedades\/?$/, () => '/hospeda/alojamientos'],
+  [/^\/hospeda\/propiedades\/([^/]+)\/?$/, (m) => `/hospeda/alojamientos/${m[1]}`],
   // Las dos hojas que se borraron al disolver el grupo «Herramientas» de la navegación. Van aquí y
   // no en nginx porque `\/?$` cubre las dos formas (/ruta y /ruta/) con una sola línea; nginx
   // necesitaría un bloque exacto por cada una. El ancla final es lo que deja pasar las tres fichas
@@ -76,7 +93,14 @@ const DYNAMIC_REDIRECTS: Array<[RegExp, (match: RegExpMatchArray) => string]> = 
   [/^\/meliponas\/tienda\/miel-angelita-120ml\/?$/, () => '/meliponas/tienda/miel-angelita-25ml-gotero'],
   [/^\/meliponas\/tienda\/miel-angelita-250ml\/?$/, () => '/meliponas/tienda/miel-angelita-60ml-botella'],
   [/^\/meliponas\/tienda\/miel-angelita-500ml\/?$/, () => '/meliponas/tienda/miel-angelita-120ml-frasco'],
-  // /cafe/:anything → /cafe/:anything (subdomain catch-all handled at DNS level)
+  // La antigua portada de Gestión pasa a la raíz canónica de Hospeda.
+  [/^\/gestion\/?$/, () => 'https://hospeda.iwage.co/'],
+  // Hojas estáticas que siguen existiendo en Hospeda.
+  [/^\/gestion\/(nosotros|contacto|ayuda|experiencias|bitacora|alojamientos|propietarios)\/?$/, (m) => `https://hospeda.iwage.co/hospeda/${m[1]}`],
+  // Fichas dinámicas que tenían una ruta pública bajo Gestión.
+  [/^\/gestion\/(alojamientos|bitacora)\/([^/]+)\/?$/, (m) => `https://hospeda.iwage.co/hospeda/${m[1]}/${m[2]}`],
+  // Páginas de propietarios vigentes. Las rutas sin equivalente llegan al 404 normal.
+  [/^\/gestion\/propietarios\/(finca-productiva|modelo-alianzas|operacion-turistica|renta-corta|segunda-residencia|valoracion)\/?$/, (m) => `https://hospeda.iwage.co/hospeda/propietarios/${m[1]}`],
 ];
 
 /**
@@ -92,14 +116,28 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const match = path.match(pattern);
     if (match) {
       const target = resolve(match);
-      return context.redirect(target, 301);
+      const destination = new URL(target, context.url);
+      // Astro recibe HTTP desde el origen detrás de Cloudflare aunque la visita
+      // pública haya llegado por HTTPS. No convertir las redirecciones relativas
+      // de URLs históricas en un salto HTTP intermedio.
+      if (destination.hostname === 'iwage.co' || destination.hostname.endsWith('.iwage.co')) {
+        destination.protocol = 'https:';
+      }
+      for (const [key, value] of context.url.searchParams.entries()) {
+        if (!destination.searchParams.has(key)) {
+          destination.searchParams.set(key, value);
+        }
+      }
+      return context.redirect(destination, 301);
     }
   }
 
-  const response = await next();
+  const response = path === '/.well-known/entity.json'
+    ? await context.rewrite('/api/entity.json')
+    : await next();
 
   // SEO endpoints (robots/sitemap) definen sus propios headers de cache
-  if (path === '/robots.txt' || path === '/sitemap.xml' || path === '/sitemap-index.xml') {
+  if (path === '/robots.txt' || path === '/sitemap.xml' || path === '/sitemap-index.xml' || path === '/.well-known/entity.json') {
     return response;
   }
 
@@ -113,14 +151,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (path.includes('/propiedades') || path.includes('/experiencias')) {
     response.headers.set(
       'Cache-Control',
-      'public, max-age=30, s-maxage=60, stale-while-revalidate=300'
+      'public, max-age=15, s-maxage=15, stale-while-revalidate=60'
     );
     return response;
   }
 
   // Static-ish pages (gestion, protocolo, herramientas): long cache
   if (
-    path.startsWith('/gestion/') ||
+    path.startsWith('/hospeda/') ||
     path.includes('/protocolo') ||
     path.includes('/herramientas/')
   ) {

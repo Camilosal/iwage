@@ -4,7 +4,7 @@ import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getExperimentos, getAntecedentesParaDestino, formatFecha, rutaExperimento } from '@/lib/granja-experimentos';
+import { getExperimentos, getAntecedentesParaDestino, formatFecha, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import type { Experimento } from '@/lib/granja-experimentos';
 import { getSubsistemas } from '@/lib/granja-sistema';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
@@ -34,7 +34,7 @@ const proyectos = todosProyectos.filter(p => p.subsistema_principal?.slug === sl
 const proyectosPrincipales = new Set(proyectos.filter(p => p.subsistema_principal?.slug === slug).map(p => p.slug));
 const resultadoCompletoExperimentos = await getExperimentos({ pageSize: 100 });
 const experiments = resultadoCompletoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental && proyectosPrincipales.has(e.proyecto_experimental.slug));
-const arbol = subsistemas.map(s => ({ nombre: s.nombre, href: s.href, proyectos: todosProyectos.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: resultadoCompletoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
+const arbol = subsistemas.map(s => ({ nombre: s.nombre, href: s.href, proyectos: todosProyectos.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: resultadoCompletoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: urlPublicaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
 const antecedentes = await getAntecedentesParaDestino('/granja/sistema/' + slug);
 
 const linkedArticles = subsystem.bitacoras_relacionadas || [];
@@ -94,7 +94,7 @@ const indiceSubsistema = [
       title={`Proyectos de ${subsystem.nombre.toLowerCase()}`}
       subtitle="Cada proyecto aborda un reto; sus líneas organizan los experimentos y aprendizajes relacionados."
     />
-    {proyectos.length ? <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">{proyectos.map(p => {
+    {proyectos.length ? <div class="iwage-card-grid auto-rows-fr">{proyectos.map(p => {
       const cantidadExperimentos = resultadoCompletoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).length;
       const imagenProyecto = p.imagen?.url || subsystem.imagen?.url || '/images/hero-granja.webp';
       return <article class="granja-investigacion-card group min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50">
@@ -118,16 +118,16 @@ const indiceSubsistema = [
     />
 
     {experiments.length > 0 ? (
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
+      <div class="iwage-card-grid auto-rows-fr">
         {experiments.map((exp, i) => (
           <ScrollReveal delay={i * 80}>
             <article class="granja-investigacion-card group min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised shadow-sm transition-[border-color,box-shadow] hover:border-brand/40 hover:shadow-md">
-              <a class="granja-investigacion-card__imagen" href={rutaExperimento(exp) ?? undefined} aria-label={`Abrir experimento: ${exp.titulo}`}>
+              <a class="granja-investigacion-card__imagen" href={urlPublicaExperimento(exp) ?? undefined} aria-label={`Abrir experimento: ${exp.titulo}`}>
                 <img src={exp.imagen?.url || '/images/hero-granja.webp'} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} width="360" height="480" loading="lazy" />
               </a>
               <div class="granja-investigacion-card__contenido">
                 <p class="text-xs font-semibold uppercase tracking-wide text-brand">{estadosProyecto[exp.estado || ''] || exp.estado || 'Estado sin registrar'}</p>
-                <h3 class="mt-2 text-base font-semibold leading-snug text-text-primary group-hover:text-brand"><a href={rutaExperimento(exp) ?? undefined} class="underline-offset-4 hover:underline">{exp.titulo}</a></h3>
+                <h3 class="mt-2 text-base font-semibold leading-snug text-text-primary group-hover:text-brand"><a href={urlPublicaExperimento(exp) ?? undefined} class="underline-offset-4 hover:underline">{exp.titulo}</a></h3>
                 {exp.proyecto_experimental && <a class="mt-2 inline-flex max-w-full self-start truncate rounded-full bg-brand-muted/60 px-2.5 py-1 text-[10px] font-medium text-brand hover:bg-brand hover:text-white" href={'/granja/proyectos/' + exp.proyecto_experimental.slug}>Proyecto · {exp.proyecto_experimental.titulo}</a>}
                 <p class="mt-3 line-clamp-3 text-sm leading-relaxed text-text-secondary">{exp.extracto || exp.pregunta || 'Resumen pendiente de documentar en la ficha del experimento.'}</p>
                 <div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-4 text-xs text-text-muted">
@@ -188,7 +188,7 @@ const indiceSubsistema = [
   <Section id="otros-subsistemas" bg="sunken" class="!py-12">
     <ScrollReveal>
       <p class="font-mono text-xs uppercase tracking-widest text-accent mb-6 text-center">Otros subsistemas</p>
-      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div class="iwage-card-grid">
         {otherSubsystems.map((s) => (
           <a href={`/granja/sistema/${s.slug}`} class="group flex min-h-20 items-center gap-3 rounded-xl border border-border bg-surface-raised px-4 py-3 text-left shadow-sm transition hover:border-brand/50 hover:shadow-md">
             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-muted text-brand group-hover:bg-brand group-hover:text-white"><Icon name={s.icon} class="h-5 w-5" /></span>

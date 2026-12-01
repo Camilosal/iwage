@@ -1,138 +1,75 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
 import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import StepTimeline from '@/components/StepTimeline.astro';
-import PricingCard from '@/components/PricingCard.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { SEO } from '@/config/site';
-import { getCultivos, MESES_LABELS } from '@/lib/polinizacion';
-import Hero from '@/components/Hero.astro';
-import { getHeroBySlug } from '@/lib/heroes';
-import { getExperimentos } from '@/lib/granja-experimentos';
-import ExperimentoCard from '@/components/meliponas/ExperimentoCard.astro';
+import { getCultivos } from '@/lib/polinizacion';
+import { guiasCultivo } from '@/data/polinizacion-cultivos';
+import { mediaSrc } from '@/lib/media';
 
-const cultivos = await getCultivos();
-const experimentosRelacionados = await getExperimentos({ ambito: 'meliponas', tipoContenido: 'experimento', aplicacion: 'polinizacion', pageSize: 3 });
-const destacados = cultivos.filter((c) => c.destacado);
-const conFicha = cultivos.filter((c) => c.ficha).length;
-
-const hero = await getHeroBySlug('/meliponas/polinizacion');
-
-const fmt = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+const cultivos = (await getCultivos()).filter((cultivo) => cultivo.slug);
 
 const proceso = [
-  { number: 1, title: 'Diagnóstico del predio', description: 'Visita técnica para evaluar flora disponible, área de cultivo y condiciones microclimáticas.' },
-  { number: 2, title: 'Diseño del plan', description: 'Definición de especies de abejas, densidad de colmenas y calendario de instalación.' },
-  { number: 3, title: 'Instalación', description: 'Ubicación estratégica de colmenas según flujo de viento, sol y proximidad al cultivo.' },
-  { number: 4, title: 'Monitoreo y ajuste', description: 'Seguimiento semanal de actividad de forrajeo, ajuste de densidad y reporte de resultados.' },
+  { number: 1, title: 'Diagnóstico del cultivo', description: 'Identificamos especie y variedad, superficie, distribución de lotes, prácticas de manejo, objetivo productivo y condiciones de acceso.' },
+  { number: 2, title: 'Calendario de floración', description: 'Acordamos cuándo observar el lote y registramos la apertura floral, los visitantes presentes y el método de polinización que ya se utiliza.' },
+  { number: 3, title: 'Diseño del servicio', description: 'Definimos si las meliponas disponibles son compatibles con el cultivo, qué especie evaluar, dónde ubicar las colonias y durante qué periodo.' },
+  { number: 4, title: 'Instalación y cuidado', description: 'Si el predio y la especie son compatibles, se acuerdan colonias, logística, protección frente a aplicaciones y responsable del manejo.' },
+  { number: 5, title: 'Seguimiento del caso', description: 'Registramos visitas florales y los indicadores propios del cultivo; al cierre se entrega el resultado observado con sus fechas y límites.' },
 ];
 
 const beneficios = [
-  { icon: 'trending-up', title: 'Mayor rendimiento', desc: 'Incremento medible en cuajado, calibre y uniformidad de frutos.' },
-  { icon: 'leaf', title: 'Sin agroquímicos', desc: 'Polinización 100% natural, compatible con certificación orgánica.' },
-  { icon: 'shield-check', title: 'Abejas sin aguijón', desc: 'Seguras para trabajadores y visitantes. Sin riesgo de picaduras.' },
-  { icon: 'bar-chart-3', title: 'Datos verificables', desc: 'Reportes con métricas antes/después de la intervención.' },
+  { icon: 'flower-2', title: 'Una estrategia para cada flor', desc: 'El aguacate requiere revisar fases y variedades; el tomate, vibración de anteras; la mora y la fresa, cuajado y forma del fruto.' },
+  { icon: 'bug', title: 'Especie y tarea compatibles', desc: 'Elegimos la especie por su comportamiento y por el cultivo. No asumimos que una melipona reemplaza a Apis o Bombus en cualquier sistema.' },
+  { icon: 'shield-check', title: 'Colonias cuidadas durante la floración', desc: 'El diseño incorpora ubicación, alimento floral y coordinación de las aplicaciones que puedan afectar a las abejas.' },
+  { icon: 'bar-chart-3', title: 'Indicadores útiles para el productor', desc: 'El registro conecta las visitas con cuajado, retención, forma, calibre o cosecha, según el cultivo y el acuerdo.' },
 ];
 
 const condicionesGenerales = [
-  { icon: 'calendar-check', titulo: 'Anticipación', desc: 'Solicitar el servicio mínimo 15 días antes de la floración esperada.' },
-  { icon: 'ban', titulo: 'Cero agroquímicos', desc: 'Suspender insecticidas y fungicidas sistémicos 15-20 días antes de la instalación.' },
-  { icon: 'droplets', titulo: 'Agua disponible', desc: 'Garantizar fuente de agua a menos de 200m de las colmenas.' },
-  { icon: 'map-pin', titulo: 'Acceso al predio', desc: 'Permitir ingreso del equipo técnico para instalación y monitoreo.' },
+  { icon: 'flower-2', titulo: 'Cultivo y objetivo', desc: 'Indicar qué cultivo y resultado se busca evaluar, sin asumir que el servicio aplica.' },
+  { icon: 'map-pin', titulo: 'Ubicación y área', desc: 'Compartir municipio, vereda y área aproximada para determinar si se puede revisar el caso.' },
+  { icon: 'clipboard-list', titulo: 'Manejo actual', desc: 'Describir prácticas de manejo y productos utilizados para incluirlos en la revisión técnica.' },
+  { icon: 'calendar-check', titulo: 'Calendario', desc: 'Las fechas y la disponibilidad se confirman según el caso antes de aceptar una propuesta.' },
 ];
 
-const queOfrecemos = [
-  'Diagnóstico técnico gratuito del predio',
-  'Selección de especies de meliponas según cultivo y altitud',
-  'Instalación profesional de colmenas con distribución optimizada',
-  'Monitoreo periódico con datos de actividad de forrajeo',
-  'Reporte de resultados con métricas antes/después',
-  'Ajuste de densidad según respuesta del cultivo',
-  'Asesoría en flora complementaria y corredores biológicos',
-  'Colmenas con trazabilidad QR e identidad digital',
+const datosRevision = [
+  'Especie y variedad cultivada, área y distribución de los lotes',
+  'Municipio, vereda, altura aproximada y acceso al predio',
+  'Calendario observado de floración y método de polinización actual',
+  'Productos fitosanitarios usados, fechas de aplicación y responsable del manejo',
+  'Indicador que más importa: cuajado, retención, forma, calibre, peso o cosecha',
 ];
 
-// Cada plan cierra en el contacto de Meliponas, no en `/contacto`: ese genérico responde 301
-// solo por una regla de nginx, en el dev server es un 404 y le quita la marca al viaje.
-const planes = [
-  {
-    tier: 'Diagnóstico',
-    price: 'Gratis',
-    features: ['Visita técnica al predio', 'Evaluación de flora', 'Recomendación inicial', 'Sin compromiso'],
-    cta: 'Agendar diagnóstico',
-    href: '/meliponas/contacto?tipo=polinizacion',
-  },
-  {
-    tier: 'Polinización Estándar',
-    price: '$350.000',
-    period: '/mes',
-    features: ['4-8 colmenas según área', 'Instalación incluida', 'Monitoreo quincenal', 'Reporte mensual', 'Ajustes de densidad'],
-    cta: 'Solicitar servicio',
-    href: '/meliponas/contacto?tipo=polinizacion',
-    featured: true,
-  },
-  {
-    tier: 'Polinización Premium',
-    price: '$600.000',
-    period: '/mes',
-    features: ['8-20 colmenas', 'Instalación + diseño paisajístico', 'Monitoreo semanal', 'Reporte con datos IoT', 'Asesoría de flora complementaria', 'Prioridad en cosecha de miel'],
-    cta: 'Cotizar proyecto',
-    href: '/meliponas/contacto?tipo=polinizacion',
-  },
-];
+// La consulta inicia en el contacto de Meliponas; no reserva una fecha ni contrata un servicio.
+const consultaHref = '/meliponas/contacto?tipo=polinizacion';
 ---
 
 <BrandLayout title={SEO.polinizacion.title} description={SEO.polinizacion.description}>
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Biotecnología Nativa · Tolima"
-    />
-  ) : (
-    <header class="bg-dark-bg text-dark-text">
-      <div class="max-w-6xl mx-auto px-6 py-16 md:py-24">
-        <div class="max-w-3xl">
-          <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Polinización asistida con meliponas</p>
-          <h1 class="text-4xl md:text-5xl font-bold tracking-tight leading-tight mb-6">
-            Tus cultivos merecen<br />polinizadores nativos
-          </h1>
-          <p class="text-lg text-dark-text/60 leading-relaxed mb-8">
-            Servicio de polinización con abejas sin aguijón (meliponas) para café, aguacate, mora, cítricos y más en el Tolima.
-            Son polinizadores nativos. La pertinencia del servicio se revisa según el cultivo, el predio y las condiciones de cada colonia.
-          </p>
-          <div class="flex flex-wrap gap-4">
-            <a href="#cultivos" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-8 py-4 font-medium hover:bg-accent-light transition-all">
-              Ver cultivos
-              <Icon name="arrow-down" class="w-5 h-5" />
-            </a>
-            <a href="#planes" class="inline-flex items-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-8 py-4 font-medium hover:bg-dark-text/5 transition-all">
-              Ver planes
-            </a>
-          </div>
-        </div>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={'Diseñamos la polinización<br /><span class="text-[#52B788]">desde la flor del cultivo</span>'}
+    subtitulo="Iwagé ofrece polinización asistida personalizada: revisamos especie, variedad, ciclos de floración y producción, colonias disponibles y manejo del predio. La propuesta explica qué especie puede cumplir una función, dónde trabajar y qué resultado observar."
+    imagen="/images/hero-meliponas.webp"
+    label="Meliponario · Polinización de cultivos"
+    cta_primario_texto="Ver fichas por cultivo"
+    cta_primario_url="#cultivos"
+    cta_secundario_texto="Cómo iniciar una consulta"
+    cta_secundario_url="#planes"
+  />
 
   <!-- Qué ofrecemos + Condiciones -->
   <Section>
     <div class="grid md:grid-cols-2 gap-12">
       <ScrollReveal>
         <SectionHeader
-          label="El servicio"
-          title="Lo que ofrecemos"
-          subtitle="Un servicio integral de polinización gestionada, no solo alquiler de colmenas."
+          label="Qué hace el servicio"
+          title="Del calendario floral al seguimiento"
+          subtitle="La propuesta aterriza el trabajo en tu cultivo: variedad, fecha de floración, ubicación de colonias y criterio de cosecha."
         />
         <ul class="space-y-3">
-          {queOfrecemos.map((item) => (
+          {datosRevision.map((item) => (
             <li class="flex items-start gap-3 text-sm text-text-secondary">
               <Icon name="check-circle-2" class="w-5 h-5 text-brand shrink-0 mt-0.5" />
               <span>{item}</span>
@@ -142,9 +79,9 @@ const planes = [
       </ScrollReveal>
       <ScrollReveal delay={150}>
         <SectionHeader
-          label="Requisitos"
-          title="Lo que pedimos al productor"
-          subtitle="Condiciones mínimas para garantizar el éxito de la polinización."
+          label="Diseño del caso"
+          title="Cada especie exige una lectura distinta"
+          subtitle="No llevamos una densidad fija de cajas de una finca a otra. El diseño responde a la flor, el cultivo y el manejo que ya existe."
         />
         <div class="space-y-4">
           {condicionesGenerales.map((c) => (
@@ -163,103 +100,52 @@ const planes = [
     </div>
   </Section>
 
-  <!-- Cultivos -->
-  <Section bg="sunken" id="cultivos">
+  <Section bg="sunken" id="cultivos" width="full">
     <ScrollReveal>
       <SectionHeader
-        label="Cultivos"
-        title="Cultivos que polinizamos"
-        subtitle={cultivos.length === 0
-          ? undefined
-          : conFicha > 0
-            ? 'Cada cultivo tiene condiciones específicas. Ingresa para ver la ficha completa.'
-            : 'Cada cultivo tiene condiciones específicas.'}
+        label="Fichas de polinización"
+        title="Qué cambia de un cultivo a otro"
+        subtitle="Abre la ficha para ver cómo es la flor, qué función se busca, qué puede aportar el servicio y qué datos debe registrar el productor."
       />
     </ScrollReveal>
-    <!-- `group` y los `hover:` van DENTRO del condicional del `class`: un `<a>` sin `href` no
-         es un enlace, y con las clases estáticas la tarjeta se veía clicable (elevación, foto
-         que crece, título al color de marca) para llevar a ninguna parte. Las 12 filas de
-         `cultivo_polinizacions` están hoy en ese caso: `slug` vacío → `ficha` null. -->
     {cultivos.length > 0 ? (
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-      {cultivos.map((c, i) => (
-        <ScrollReveal delay={i * 80}>
-          <a href={c.ficha ?? undefined} aria-disabled={!c.ficha} class={`block bg-surface-raised rounded-2xl border border-border overflow-hidden shadow-sm${c.ficha ? ' group hover:shadow-md hover:-translate-y-1 transition-all duration-300' : ''}`}>
-            {c.imagen ? (
-              <div class="aspect-[16/10] overflow-hidden bg-surface-sunken">
-                <img src={c.imagen.url} alt={c.imagen.alt || c.nombre} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async" width="400" height="250" />
-              </div>
-            ) : (
-              <div class="aspect-[16/10] bg-brand-muted/30 flex items-center justify-center">
-                <div class="w-14 h-14 rounded-2xl bg-brand-muted flex items-center justify-center text-brand">
-                  <Icon name={c.icono || 'flower-2'} class="w-7 h-7" />
-                </div>
-              </div>
-            )}
-            <div class="p-6">
-              <div class="flex items-start justify-between mb-3">
-                <h3 class="text-base font-semibold text-text-primary group-hover:text-brand transition-colors">{c.nombre}</h3>
-                {c.destacado && (
-                  <span class="text-[10px] font-medium uppercase tracking-wide bg-accent-muted text-accent rounded-full px-2 py-0.5 shrink-0">Destacado</span>
+      <ul class="iwage-card-grid">
+        {cultivos.map((cultivo) => {
+          const guia = guiasCultivo[cultivo.slug];
+          const imageSrc = mediaSrc(cultivo.imagen);
+          return (
+          <li>
+            <a
+              href={`/meliponas/polinizacion/${encodeURIComponent(cultivo.slug)}`}
+              class="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface-raised transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              <span class="block aspect-[16/10] overflow-hidden bg-surface-sunken">
+                {imageSrc ? (
+                  <img src={imageSrc} alt={cultivo.imagen?.alt || `Cultivo de ${cultivo.nombre}`} class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+                ) : (
+                  <span class="flex h-full items-center justify-center bg-brand-muted text-brand"><Icon name="flower-2" class="h-10 w-10" /></span>
                 )}
-              </div>
-              {c.nombre_cientifico && (
-                <p class="text-xs italic text-text-muted mb-2">{c.nombre_cientifico}</p>
-              )}
-              {c.rendimiento && (
-                <span class="inline-block bg-accent-muted text-accent text-xs font-medium rounded-full px-3 py-1 mb-2">
-                  {c.rendimiento}
+              </span>
+              <span class="flex flex-1 flex-col p-5">
+                <span class="font-mono text-xs uppercase tracking-wide text-accent">{guia?.nombreCientifico || cultivo.nombre_cientifico}</span>
+                <span class="mt-2 flex items-center justify-between gap-3 text-lg font-semibold text-text-primary">
+                  {cultivo.nombre}<Icon name="arrow-right" class="h-5 w-5 shrink-0 text-brand" />
                 </span>
-              )}
-              {c.descripcion_corta && (
-                <p class="text-xs text-text-secondary mt-2 line-clamp-2">{c.descripcion_corta}</p>
-              )}
-              <!-- Mini datos operativos -->
-              {c.tarifa_por_hectarea && (
-                <div class="mt-3 pt-3 border-t border-border flex items-center justify-between text-xs text-text-muted">
-                  <span>{fmt.format(c.tarifa_por_hectarea)}/ha</span>
-                  <span>{c.densidad_cajas_ha} cajas/ha</span>
-                  <span>{c.dias_en_campo} días</span>
-                </div>
-              )}
-              <!-- Meses floración -->
-              {c.meses_floracion && c.meses_floracion.length > 0 && (
-                <div class="mt-2 flex flex-wrap gap-1">
-                  {c.meses_floracion.map((m) => (
-                    <span class="w-6 h-5 flex items-center justify-center text-[9px] font-medium rounded bg-brand-muted text-brand">
-                      {MESES_LABELS[m - 1]}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {c.ficha ? (
-                <p class="mt-3 text-xs font-medium text-brand opacity-0 group-hover:opacity-100 transition-opacity">
-                  Ver ficha completa →
-                </p>
-              ) : (
-                <p class="mt-3 text-xs font-medium text-text-muted">Aún sin ficha</p>
-              )}
-            </div>
-          </a>
-        </ScrollReveal>
-      ))}
-    </div>
+                <span class="mt-3 flex-1 text-sm font-normal leading-relaxed text-text-secondary">{guia?.resumen || cultivo.descripcion_corta || 'Evaluación del cultivo, la floración y las condiciones del predio.'}</span>
+                <span class="mt-5 text-sm font-semibold text-brand">Ver el servicio para {cultivo.nombre.toLowerCase()}</span>
+              </span>
+            </a>
+          </li>
+          );
+        })}
+      </ul>
     ) : (
-      <div class="rounded-2xl border border-border bg-surface-raised px-6 py-14 text-center">
-        <Icon name="flower-2" class="w-10 h-10 block mx-auto mb-4 text-brand/40" />
-        <h3 class="text-lg font-semibold text-text-primary mb-1">Aún no publicamos cultivos</h3>
-        <p class="text-sm text-text-secondary max-w-md mx-auto">
-          Próximamente mostraremos aquí los cultivos que polinizamos.
-        </p>
-      </div>
+      <p class="text-sm text-text-secondary">
+        Las fichas no están disponibles en este momento.
+        <a href={consultaHref} class="font-semibold text-brand underline underline-offset-2">Cuéntanos qué cultivo quieres revisar.</a>
+      </p>
     )}
   </Section>
-
-  {experimentosRelacionados.data.length > 0 && <Section>
-    <ScrollReveal><SectionHeader label="Aprendizaje aplicado" title="Ensayos y observaciones en campo" subtitle="Fichas con procesos, resultados y aprendizajes que se han documentado en torno a la polinización." /></ScrollReveal>
-    <div class="grid gap-5 md:grid-cols-3">{experimentosRelacionados.data.map((exp) => <ExperimentoCard experimento={exp} compacto />)}</div>
-    <div class="mt-6 text-center"><a href="/meliponas/investigacion/experimentos" class="inline-flex items-center gap-2 text-sm font-semibold text-brand">Ver los experimentos del proyecto Meliponario Iwagé <Icon name="arrow-right" class="h-4 w-4" /></a></div>
-  </Section>}
 
   <!-- Proceso + Beneficios -->
   <Section>
@@ -268,13 +154,13 @@ const planes = [
         <SectionHeader
           label="Proceso"
           title="Cómo trabajamos"
-          subtitle="Del diagnóstico al monitoreo continuo."
+          subtitle="Así se pasa de una consulta a un protocolo que el equipo del predio puede seguir."
         />
         <StepTimeline steps={proceso} />
       </ScrollReveal>
       <ScrollReveal delay={200}>
         <div class="space-y-4">
-          <h3 class="text-lg font-semibold text-text-primary mb-4">¿Por qué meliponas y no apis?</h3>
+          <h3 class="text-lg font-semibold text-text-primary mb-4">Criterios de evaluación</h3>
           {beneficios.map((b) => (
             <div class="flex gap-4 p-4 bg-surface-raised rounded-xl border border-border">
               <div class="w-10 h-10 rounded-xl bg-brand-muted flex items-center justify-center text-brand shrink-0">
@@ -288,8 +174,7 @@ const planes = [
           ))}
           <div class="mt-4 p-4 bg-brand-muted/50 rounded-xl border border-brand/20">
             <p class="text-sm text-text-secondary">
-              <strong class="text-brand">Meliponas ≠ Apis:</strong> Las abejas sin aguijón (Tetragonisca, Scaptotrigona, Melipona) son nativas del trópico americano.
-              No pican, trabajan bajo sombrío, son más eficientes en flores pequeñas y no compiten con polinizadores silvestres.
+              El servicio no consiste en mover cajas sin diagnóstico. La especie, el momento y la ubicación se definen por cultivo; el resultado se mide con indicadores acordados y se informa con el contexto de ese predio.
             </p>
           </div>
         </div>
@@ -297,31 +182,32 @@ const planes = [
     </div>
   </Section>
 
-  <!-- Planes -->
+  <!-- Condiciones comerciales pendientes de aprobación -->
   <Section bg="sunken" id="planes">
     <ScrollReveal>
       <SectionHeader
-        label="Planes"
-        title="Elige tu plan de polinización"
-        subtitle="Todos incluyen diagnóstico inicial gratuito."
+        label="Alcance del trabajo"
+        title="Una propuesta que responde a tu predio"
+        subtitle="La polinización se organiza para una especie, ciclo de cultivo y objetivo de producción concretos."
         align="center"
       />
     </ScrollReveal>
-    <div class="grid md:grid-cols-3 gap-6 items-start">
-      {planes.map((p, i) => (
-        <ScrollReveal delay={i * 100}>
-          <PricingCard {...p} />
-        </ScrollReveal>
-      ))}
+    <div class="max-w-7xl mx-auto rounded-2xl border border-border bg-surface-raised p-6 text-center">
+      <p class="text-sm text-text-secondary leading-relaxed">
+        La propuesta incluye diagnóstico, especie y número de colonias sugeridas, ubicación, periodo, responsabilidades, logística, precio e indicadores de seguimiento. El valor se calcula con el área, acceso, tiempo en campo y recuperación de colonias.
+      </p>
+      <a href={consultaHref} class="mt-5 inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white hover:bg-brand-light transition-colors">
+        Consultar por mi predio <Icon name="arrow-right" class="w-4 h-4" />
+      </a>
     </div>
   </Section>
 
   <!-- CTA Form — conectado al sistema de reservas -->
-  <Section>
+  <Section id="consulta">
     <ScrollReveal>
       <div class="max-w-xl mx-auto text-center">
-        <h2 class="text-2xl font-bold text-text-primary mb-4">Solicita una evaluación de tu predio</h2>
-        <p class="text-text-secondary mb-8">Comparte el cultivo, el área y la ubicación para iniciar la consulta.</p>
+        <h2 class="text-2xl font-bold text-text-primary mb-4">Consulta sobre tu predio</h2>
+        <p class="text-text-secondary mb-8">Comparte cultivo y variedad, ubicación, área, fechas de floración y manejo actual. El equipo usará esos datos para revisar un caso concreto.</p>
 
         <!-- Estado de éxito -->
         <div id="polinizacion-ok" class="hidden rounded-2xl border border-green-200 bg-green-50 p-8 text-center">
@@ -337,13 +223,7 @@ const planes = [
             <input type="text" name="nombre" placeholder="Nombre completo" required class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
             <input type="tel" name="whatsapp" placeholder="WhatsApp" required class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
           </div>
-          <select name="cultivo" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-secondary focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand">
-            <option value="">¿Qué cultivo quieres polinizar?</option>
-            {cultivos.map((c) => (
-              <option value={c.slug || c.nombre}>{c.nombre}</option>
-            ))}
-            <option value="otro">Otro cultivo</option>
-          </select>
+          <input type="text" name="cultivo" placeholder="Cultivo que quieres consultar" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
           <div class="grid md:grid-cols-2 gap-4">
             <input type="number" name="area_ha" placeholder="Área aproximada (hectáreas)" min="0.1" step="0.1" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
             <input type="text" name="municipio" placeholder="Municipio / Vereda" class="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand" />
@@ -352,10 +232,6 @@ const planes = [
           <button type="submit" id="polinizacion-btn" class="w-full bg-brand text-white rounded-full px-6 py-3 font-medium hover:bg-brand-light transition-all">
             Enviar solicitud
           </button>
-          <button type="button" id="polinizacion-itinerario" class="w-full border border-brand text-brand rounded-full px-6 py-2.5 font-medium hover:bg-brand/5 transition-all">
-            + Agregar al itinerario
-          </button>
-          <p id="polinizacion-itinerario-ok" class="hidden text-center text-sm font-semibold text-brand">✓ Agregado a tu itinerario</p>
         </form>
 
         <p class="mt-4 text-xs text-text-muted">
@@ -367,7 +243,7 @@ const planes = [
 </BrandLayout>
 
 <script>
-  import { addItem } from '@/lib/cart-store';
+  import { urlConAtribucion } from '@/lib/attribution';
 
   document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('polinizacion-form') as HTMLFormElement;
@@ -384,36 +260,6 @@ const planes = [
       inicioRegistrado = true;
       analyticsWindow.swetrix?.track?.({ ev: 'meliponario_contacto_inicio', front: 'polinizacion' });
     }, { once: true });
-
-    // Add to unified itinerary (cart) — free item
-    document.getElementById('polinizacion-itinerario')?.addEventListener('click', () => {
-      const fd = new FormData(form);
-      const cultivo = fd.get('cultivo') as string || '';
-      const area = fd.get('area_ha') as string || '';
-      const municipio = fd.get('municipio') as string || '';
-      const notas = [
-        cultivo ? `Cultivo: ${cultivo}` : '',
-        area ? `Área: ${area} ha` : '',
-        municipio ? `Ubicación: ${municipio}` : '',
-      ].filter(Boolean).join(' | ');
-
-      addItem({
-        recurso_slug: 'servicio-polinizacion-meliponas',
-        nombre: 'Diagnóstico de polinización',
-        precio: 0,
-        cantidad: 1,
-        tipo: 'servicio',
-        tipo_disponibilidad: 'bajo_consulta',
-        brand: 'meliponas',
-        origen: 'iwage_meliponas',
-        requiere_pago: false,
-        disponibilidad_label: notas || undefined,
-        url: window.location.href,
-      });
-      const okEl = document.getElementById('polinizacion-itinerario-ok');
-      okEl?.classList.remove('hidden');
-      window.setTimeout(() => okEl?.classList.add('hidden'), 2000);
-    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -442,8 +288,8 @@ const planes = [
             recurso_slug: 'servicio-polinizacion-meliponas',
             cliente: { nombre, telefono, origen: 'iwage' },
             cantidad_personas: 1,
-            notas: notas || 'Solicitud de diagnóstico de polinización',
-            origen_url: window.location.href,
+            notas: notas || 'Consulta sobre polinización',
+            origen_url: urlConAtribucion(),
           }),
         });
         const json = await res.json();

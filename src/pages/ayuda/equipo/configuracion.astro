@@ -11,7 +11,7 @@ const title = 'Configuración del sitio';
     <span class="text-text-primary">Configuración</span>
   </Fragment>
 
-  <h1 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Configuración del sitio</h1>
+  <h2 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Configuración del sitio</h2>
 
   <div class="prose-wiki space-y-8">
     <section>
@@ -54,10 +54,10 @@ const title = 'Configuración del sitio';
             </tr>
           </thead>
           <tbody class="text-text-secondary">
-            <tr class="border-b border-border"><td class="px-4 py-3 font-mono text-xs">BOLD_API_KEY</td><td class="px-4 py-3">Clave de Bold para pagos en producción.</td></tr>
-            <tr class="border-b border-border"><td class="px-4 py-3 font-mono text-xs">BOLD_API_KEY_SANDBOX</td><td class="px-4 py-3">Clave de Bold para sandbox (pruebas).</td></tr>
-            <tr class="border-b border-border"><td class="px-4 py-3 font-mono text-xs">BOLD_WEBHOOK_SECRET</td><td class="px-4 py-3">Secreto para validar webhooks de Bold.</td></tr>
-            <tr class="border-b border-border"><td class="px-4 py-3 font-mono text-xs">BOLD_ENV</td><td class="px-4 py-3">Ambiente de Bold: "sandbox" (default) o "production".</td></tr>
+            <tr class="border-b border-border"><td class="px-4 py-3 font-mono text-xs">WOMPI_PUBLIC_KEY</td><td class="px-4 py-3">Llave pública de Wompi (`pub_test_*` sandbox o `pub_prod_*` producción).</td></tr>
+            <tr class="border-b border-border"><td class="px-4 py-3 font-mono text-xs">WOMPI_PRIVATE_KEY</td><td class="px-4 py-3">Llave privada de Wompi (`prv_test_*` / `prv_prod_*`) para consulta/anulación.</td></tr>
+            <tr class="border-b border-border"><td class="px-4 py-3 font-mono text-xs">WOMPI_INTEGRITY_SECRET</td><td class="px-4 py-3">Secreto de integridad SHA-256 para firmar los enlaces del Web Checkout.</td></tr>
+            <tr class="border-b border-border"><td class="px-4 py-3 font-mono text-xs">WOMPI_EVENTS_SECRET</td><td class="px-4 py-3">Secreto de eventos SHA-256 para verificar el header `X-Event-Checksum` de webhooks.</td></tr>
             <tr class="border-b border-border"><td class="px-4 py-3 font-mono text-xs">STRAPI_RESERVAS_TOKEN</td><td class="px-4 py-3">Token para el Strapi de reservas.</td></tr>
             <tr><td class="px-4 py-3 font-mono text-xs">RESERVAS_SYNC_TOKEN</td><td class="px-4 py-3">Token para el endpoint de sincronización de recursos.</td></tr>
           </tbody>

@@ -6,34 +6,23 @@ import ScrollReveal from '@/components/ScrollReveal.astro';
 import { SELLOS_VAP } from '@/lib/tierras';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
+import FormacionMarcaBanner from '@/components/brand/FormacionMarcaBanner.astro';
 
 
 const hero = await getHeroBySlug('/tierras/protocolo-vap');
 ---
 
 <BrandLayout brand="tierras" title="Marco de revisión VAP · Iwagé Tierras" description="Conoce el marco interno de Iwagé para organizar información de predios rurales y consultar su alcance y límites.">
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Inmobiliaria Rural · Tolima"
-    />
-  ) : (
-    <header class="bg-[#0F120E] text-white py-14 md:py-20">
-      <div class="max-w-4xl mx-auto px-6 text-center">
-        <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#52B788] mb-4">Información del predio</p>
-        <h1 class="text-3xl md:text-5xl font-bold mb-4">Protocolo <span class="text-[#52B788]">VAP</span></h1>
-        <p class="text-white/70 text-lg max-w-2xl mx-auto">
-          <strong class="text-white">VAP = Verificación de Activos Rurales.</strong> Una guía interna para ordenar información y preguntas sobre documentos, características físicas, agua y uso del suelo. No es una certificación oficial ni garantiza ausencia de riesgos.
-        </p>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={hero?.titulo ?? 'Protocolo <span class="text-[#52B788]">VAP</span>'}
+    subtitulo={hero?.subtitulo ?? 'VAP = Verificación de Activos Rurales. Una guía interna para ordenar información y preguntas sobre documentos, características físicas, agua y uso del suelo. No es una certificación oficial ni garantiza ausencia de riesgos.'}
+    imagen={hero?.imagen || '/images/hero-tierras.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    label="Información del predio · Inmobiliaria rural"
+  />
 
   <!-- 4 Ejes -->
   <Section class="bg-white">
@@ -93,11 +82,14 @@ const hero = await getHeroBySlug('/tierras/protocolo-vap');
 
   <!-- Interactive Evaluator CTA -->
   <section class="py-14 bg-[#1B4332]">
-    <div class="max-w-3xl mx-auto px-6 text-center">
+    <div class="max-w-7xl mx-auto px-6 text-center">
       <span class="block mb-4"><Icon name="pencil" class="w-10 h-10 mx-auto text-[#52B788]" /></span>
       <h2 class="text-2xl font-bold text-white mb-3">Autoevaluación orientativa</h2>
-      <p class="text-white/60 mb-6 max-w-lg mx-auto text-sm">Usa la autoevaluación como una lista de preguntas iniciales. Se procesa en el navegador, no certifica el predio ni reemplaza la revisión de documentos por especialistas.</p>
-      <a href="/tierras/herramientas/evaluacion-vap" class="inline-block bg-[#52B788] text-[#0F120E] px-8 py-3.5 rounded-full font-bold text-sm hover:bg-white transition-all shadow-lg">Abrir autoevaluación <Icon name="arrow-right" class="w-3.5 h-3.5 inline" /></a>
+      <p class="text-white/60 mb-6 max-w-lg mx-auto text-sm">Usa la autoevaluación para iniciar en 3 pasos simples (registro inicial, ficha y documentos, y aprobación final). Se procesa sin costo inicial y puedes seguir todos tus predios desde Mi Cuenta.</p>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <a href="/tierras/herramientas/evaluacion-vap" class="inline-flex items-center gap-2 bg-[#52B788] text-[#0F120E] px-7 py-3.5 rounded-full font-bold text-sm hover:bg-white transition-all shadow-lg">Abrir autoevaluación <Icon name="arrow-right" class="w-3.5 h-3.5 shrink-0" /></a>
+        <a href="https://reservas.iwage.co/mi-cuenta/predios?volver=https://tierras.iwage.co/tierras/protocolo-vap" class="inline-flex items-center gap-2 border border-white/40 text-white px-7 py-3.5 rounded-full font-bold text-sm hover:bg-white/10 transition-all">Gestionar mis predios en Mi Cuenta</a>
+      </div>
     </div>
   </section>
 
@@ -109,4 +101,6 @@ const hero = await getHeroBySlug('/tierras/protocolo-vap');
       <a href="/tierras/propiedades" class="inline-block bg-[#52B788] text-[#0F120E] px-10 py-4 rounded-full font-bold text-sm hover:bg-[#52B788]/90 transition-all shadow-lg">Ver propiedades publicadas <Icon name="arrow-right" class="w-3.5 h-3.5 inline" /></a>
     </div>
   </section>
+
+  <FormacionMarcaBanner brandSlug="tierras" />
 </BrandLayout>

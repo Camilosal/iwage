@@ -1,7 +1,6 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Section from '@/components/Section.astro';
-import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import ProductCard from '@/components/ProductCard.astro';
 import Icon from '@/components/shared/Icon.astro';
@@ -27,31 +26,19 @@ const pills = CATEGORIAS_GRANJA.filter((c) => agrupados.some((g) => g.producto.c
   title="Tienda de la Granja · Iwagé Granja Autosustentable"
   description="Productos frescos de la granja autosustentable Iwagé: huevos de gallina feliz, hortalizas de temporada, plántulas nativas, compost y visitas guiadas. Corredor Ambalá, Ibagué."
 >
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Granja Autosustentable · Tolima"
-    />
-  ) : (
-    <header class="bg-surface pt-12 pb-8">
-      <div class="max-w-6xl mx-auto px-6">
-        <SectionHeader
-          label="Tienda"
-          title="Productos de la granja"
-          subtitle="Cosecha de temporada, huevos, plántulas y abonos del sistema autosustentable. Todo lo que sale de la granja se documenta en la bitácora."
-        />
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={hero?.titulo || 'Productos de la granja'}
+    subtitulo={hero?.subtitulo || 'Cosecha de temporada, huevos, plántulas y abonos del sistema autosustentable. Todo lo que sale de la granja se documenta en la bitácora.'}
+    imagen={hero?.imagen || '/images/hero-granja.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    label="Tienda · Granja Autosustentable"
+  />
 
   <!-- Shipping info -->
-  <div class="max-w-6xl mx-auto px-6 mb-8">
+  <div class="max-w-6xl mx-auto mt-6 px-6 mb-8 md:mt-8">
     <div class="bg-accent-muted rounded-xl px-5 py-3 flex items-center gap-3">
       <Icon name="sprout" class="w-5 h-5 text-accent shrink-0" />
       <p class="text-sm text-text-secondary">
@@ -67,7 +54,7 @@ const pills = CATEGORIAS_GRANJA.filter((c) => agrupados.some((g) => g.producto.c
         <Icon name="sprout" class="w-12 h-12 text-text-muted mx-auto mb-4" />
         <p class="text-text-secondary mb-2">La tienda de la granja está en preparación.</p>
         <p class="text-sm text-text-muted">
-          Mientras tanto, visita la <a href="/meliponas/tienda" class="text-brand underline">tienda del meliponario</a> o
+          Mientras tanto, visita la <a href="https://meliponas.iwage.co/meliponas/tienda" class="text-brand underline">tienda del meliponario</a> o
           escríbenos por <a href="/granja/contacto" class="text-brand underline">contacto</a>.
         </p>
       </div>
@@ -95,7 +82,7 @@ const pills = CATEGORIAS_GRANJA.filter((c) => agrupados.some((g) => g.producto.c
           ))}
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6" id="grid-productos">
+        <div class="iwage-card-grid" id="grid-productos">
           {agrupados.map((g, i) => {
             const p = g.producto;
             const rec = resolveRecurso(catalogo, p.slug, p.nombre);
@@ -114,12 +101,14 @@ const pills = CATEGORIAS_GRANJA.filter((c) => agrupados.some((g) => g.producto.c
                   precioComparativo={g.numVariaciones > 1 ? undefined : p.precio_comparativo}
                   envioGratis={p.envio_gratis}
                   stockDisponible={p.stock_disponible}
+                  stockCantidad={p.stock_cantidad}
                   recursoSlug={rec?.slug ?? `granja-${p.slug}`}
                   tipo={rec?.tipo ?? 'producto'}
                   tipoDisponibilidad={rec?.tipo_disponibilidad ?? 'inmediato'}
                   requierePago={rec?.requiere_pago ?? true}
                   origen={rec?.origen ?? 'iwage_granja'}
                   brand="granja"
+                  categoria={p.categoria}
                   categoriaLabel={categoriaLabel.get(p.categoria)}
                   variaciones={g.numVariaciones}
                   ejeVariacion={g.eje}

@@ -1,0 +1,27 @@
+{
+  "kind": "collectionType",
+  "collectionName": "fuentes_normativas_cierre",
+  "info": { "singularName": "fuente-normativa-cierre", "pluralName": "fuentes-normativas-cierre", "displayName": "Fuente normativa de cierre", "description": "Documento oficial revisado que sustenta reglas de gastos de cierre." },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "codigo": { "type": "string", "required": true, "unique": true, "maxLength": 100 },
+    "titulo": { "type": "string", "required": true, "maxLength": 300 },
+    "institucion": { "type": "string", "required": true, "maxLength": 180 },
+    "tipo": { "type": "enumeration", "enum": ["resolucion", "ley", "decreto", "ordenanza", "concepto", "tarifario", "guia"], "required": true },
+    "numero": { "type": "string", "maxLength": 100 },
+    "fecha_expedicion": { "type": "date", "required": true },
+    "vigente_desde": { "type": "date", "required": true },
+    "vigente_hasta": { "type": "date" },
+    "jurisdiccion_nivel": { "type": "enumeration", "enum": ["nacional", "departamental", "municipal"], "required": true },
+    "codigo_divipola": { "type": "string", "maxLength": 10 },
+    "url_oficial": { "type": "string", "required": true, "maxLength": 1000 },
+    "archivo": { "type": "media", "multiple": false, "allowedTypes": ["files"] },
+    "hash_documento": { "type": "string", "maxLength": 100 },
+    "estado_revision": { "type": "enumeration", "enum": ["detectada", "en_revision", "aprobada", "reemplazada", "descartada"], "default": "detectada", "required": true },
+    "revisado_por": { "type": "string", "maxLength": 180 },
+    "revisado_en": { "type": "datetime" },
+    "nota_interpretacion": { "type": "richtext" },
+    "fuente_externa": { "type": "relation", "relation": "manyToOne", "target": "api::integracion-externa.integracion-externa" },
+    "reglas": { "type": "relation", "relation": "oneToMany", "target": "api::regla-gasto-cierre.regla-gasto-cierre", "mappedBy": "fuente_normativa" }
+  }
+}

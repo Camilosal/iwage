@@ -173,6 +173,17 @@ test('los alojamientos no publicados quedan fuera de la API pública y la refere
   assert.equal(schema.attributes.aliado_reservas_document_id.private, true);
 });
 
+test('las reglas públicas de gastos de cierre solo exponen reglas activas y campos aprobados', () => {
+  const controller = fuente(join(DIR_API, 'regla-gasto-cierre', 'controllers', 'regla-gasto-cierre.ts'));
+  const helper = fuente(join(RAIZ, 'strapi', 'src', 'utils', 'public-published.ts'));
+  assert.match(controller, /forcePublicReglaGastoCierreForAnonymous\(ctx\)/);
+  assert.equal((controller.match(/forcePublicReglaGastoCierreForAnonymous\(ctx\)/g) || []).length, 2);
+  assert.match(helper, /estado:\s*\{\s*\$eq:\s*'activa'\s*\}/);
+  assert.match(helper, /query\.fields\s*=\s*\[/);
+  assert.match(helper, /fuente_normativa:\s*\{/);
+  assert.doesNotMatch(helper, /'pruebas_caso'/);
+});
+
 // ── 3. Los endpoints que el sitio nombra, extraídos de src/ ──────────────────
 /**
  * Excepciones DECLARADAS: endpoint nombrado en `src/` que no resuelve a ningún content-type. No

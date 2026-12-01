@@ -1,0 +1,45 @@
+---
+import Hero from '@/components/Hero.astro';
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  label: string;
+  image?: string | null;
+  primaryLabel?: string;
+  primaryHref?: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+  topRightLabel?: string;
+  topRightHref?: string;
+  align?: 'center' | 'left';
+}
+
+const {
+  title,
+  subtitle,
+  label,
+  image,
+  primaryLabel,
+  primaryHref,
+  secondaryLabel,
+  secondaryHref,
+  topRightLabel,
+  topRightHref,
+  align = 'left',
+} = Astro.props;
+---
+
+<Hero
+  titulo={title}
+  subtitulo={subtitle}
+  imagen={image || '/images/hero-hospeda.webp'}
+  cta_primario_texto={primaryLabel}
+  cta_primario_url={primaryHref}
+  cta_secundario_texto={secondaryLabel}
+  cta_secundario_url={secondaryHref}
+  topRightLabel={topRightLabel}
+  topRightHref={topRightHref}
+  label={label}
+  align={align}
+/>

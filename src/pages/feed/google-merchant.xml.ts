@@ -11,8 +11,9 @@ import { getProductos, type Producto } from '@/lib/tienda';
 import { cacheGet, cacheSet } from '@/lib/redis';
 import { absUrl } from '@/lib/media';
 import { SITE } from '@/config/site';
+import { urlMarca } from '@/lib/brand-domains';
 
-const CACHE_KEY = 'feed:google-merchant';
+const CACHE_KEY = 'feed:google-merchant:v2';
 const CACHE_TTL_SECONDS = 3600;
 
 /** Strip HTML tags and collapse whitespace for plain-text descriptions. */
@@ -35,13 +36,18 @@ function escXml(s: string): string {
 
 /** Google Merchant Center availability value. */
 function gmcAvailability(p: Producto): string {
+  // Granja y Meliponas mantienen publicado = disponible para ordenar; la fabricación es
+  // bajo pedido, así que un conteo de inventario físico no determina disponibilidad comercial.
+  if (p.marca === 'granja' || p.marca === 'meliponas') {
+    return 'in_stock';
+  }
   if (p.stock_disponible && (p.stock_cantidad === null || p.stock_cantidad > 0)) {
-    return 'in stock';
+    return 'in_stock';
   }
   if (p.stock_cantidad !== null && p.stock_cantidad <= 0 && !p.stock_disponible) {
-    return 'out of stock';
+    return 'out_of_stock';
   }
-  return 'out of stock';
+  return 'out_of_stock';
 }
 
 /** Map product category to Google product type hierarchy. */
@@ -53,8 +59,8 @@ function gmcProductType(p: Producto): string {
 
 /** Build the product canonical URL on the site. */
 function productLink(p: Producto): string {
-  const base = SITE.url.replace(/\/+$/, '');
-  return `${base}/meliponas/tienda/${p.slug}`;
+  const marca = p.marca === 'granja' ? 'granja' : 'meliponas';
+  return urlMarca(marca, `/${marca}/tienda/${p.slug}`);
 }
 
 /** Format price as Google expects: "amount currency" (e.g. "45000 COP"). */
@@ -109,8 +115,11 @@ export const GET: APIRoute = async () => {
   let xml = await cacheGet<string>(CACHE_KEY);
 
   if (!xml) {
-    // Fetch all products (online + local, both brands)
-    const productos = await getProductos();
+    // Merchant requiere que la ficha ofrezca compra online y envío: artículos solo-local
+    // no deben entrar al feed. La visita guiada de Granja se reserva por franja y se excluye.
+    const productos = (await getProductos()).filter(
+      (producto) => producto.categoria !== 'experiencia' && producto.canal_venta !== 'local'
+    );
 
     const items = productos.map(renderProduct).join('\n');
 

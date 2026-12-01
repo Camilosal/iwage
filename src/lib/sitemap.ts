@@ -14,8 +14,12 @@ import { getCultivos } from './polinizacion';
 import { filtroPaquetePublicable } from './paquetes-publicables.mjs';
 import { getProveedores, proveedorSlug } from './cafe';
 import { rutaExperimento } from './granja-experimentos';
+import { destinoInicialReclasificado } from './granja-experimentos-legado';
 import { getProyectos } from './granja-proyectos';
 import { destinoDocumental } from './granja-rutas-documentales.mjs';
+import { PROYECTOS_CONFIRMADOS } from './proyectos-confirmados';
+import { esContenidoDemo } from '../config/demo-mode';
+import { BRAND_SLUGS, type BrandSlug } from './brand-domains';
 import {
   indicesDeBitacora,
   MARCAS_BITACORA,
@@ -48,10 +52,11 @@ async function fetchAllSlugs(
       });
       const items = res.data || [];
       for (const item of items) {
-        if (item?.slug) {
+        if (item?.slug && !esContenidoDemo(item)) {
           out.push({
             slug: item.slug,
             marca: item.marca,
+            categoria: item.categoria,
             ambito: item.ambito ?? null,
             marca_canonica: item.marca_canonica ?? null,
             tipo_contenido: item.tipo_contenido ?? null,
@@ -100,8 +105,8 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
     bitacoras,
     experimentos,
     proyectosExperimentales,
+    proyectosMeliponarios,
     productos,
-    proyectos,
     cultivos,
     propiedades,
     propiedadesGestion,
@@ -112,15 +117,15 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
     fetchAllSlugs('bitacoras', { publicado: { $eq: true } }, failed),
     fetchAllSlugs('experimentos', void 0, failed),
     fetchAllSlugs('proyectos-experimentales', void 0, failed),
-    fetchAllSlugs('productos', void 0, failed),
     fetchAllSlugs('proyecto-meliponarios', void 0, failed),
+    fetchAllSlugs('productos', void 0, failed),
     // Cultivos: lo que devuelva Strapi (F1 ya no tiene datos semilla); sin `slug` no nace URL.
     // OJO: `getCultivos` se traga su propio error y devuelve [] (el `catch` de `getCultivos` en
     // `polinizacion.ts`), así que
     // este `.catch` hoy no corre y una caída de Strapi NO entra en `failed` por este carril — el
     // índice sale sin fichas de cultivo y con el TTL completo de cache. Se deja como contención
     // para el día que la capa de datos propague, que es cuando el `Promise.all` de arriba
-    // convertiría un fallo de 11 colecciones en un sitemap de cero.
+    // convertiría un fallo de las colecciones en un sitemap incompleto.
     getCultivos()
       .then((cs) => cs.filter((c) => c.slug).map((c) => ({ slug: c.slug }) as SlugEntry))
       .catch(() => {
@@ -155,22 +160,33 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
     if (s) urls.push({ loc: `/cafe/proveedores/${s}`, priority: 0.6, changefreq: 'monthly' });
   }
 
-  // Contenido dinámico de Strapi
+  // Contenido dinámico de Strapi. Los proyectos Meliponario se publican únicamente
+  // cuando están dentro de la lista editorial confirmada.
   urls.push(
     // Productos: la tienda depende de la marca (default meliponas)
-    ...toUrls(productos, (e) => (e.marca === 'granja' ? '/granja/tienda' : '/meliponas/tienda'), 0.8),
-    ...toUrls(proyectos, '/meliponas/proyectos', 0.7),
+    ...toUrls(productos, (e) => {
+      if (e.marca !== 'granja') return '/meliponas/tienda';
+      // Las experiencias de Granja redirigen a /granja/visitas, incluida como página estática.
+      return e.categoria === 'experiencia' ? null : '/granja/tienda';
+    }, 0.8),
+    ...toUrls(
+      proyectosMeliponarios.filter((entry) => PROYECTOS_CONFIRMADOS.has(entry.slug)),
+      '/meliponas/proyectos',
+      0.7,
+    ),
     ...toUrls(proyectosExperimentales, '/granja/proyectos', 0.7),
     ...toUrls(cultivos, '/meliponas/polinizacion', 0.7),
     ...toUrls(propiedades, '/tierras/propiedades', 0.8),
-    ...toUrls(propiedadesGestion, '/gestion/alojamientos', 0.7),
+    ...toUrls(propiedadesGestion, '/hospeda/alojamientos', 0.7),
     ...toUrls(experiencias, '/naturaleza/experiencias', 0.8),
     ...toUrls(anfitriones, '/naturaleza/anfitriones', 0.7),
     ...toUrls(paquetes, '/naturaleza/programas', 0.7),
     // Bitácoras: la URL depende de la marca de cada entrada (granja usa experimentos)
     ...toUrls(
       bitacoras,
-      (e) => (e.marca && MARCAS_BITACORA.has(e.marca) ? `/${e.marca}/bitacora` : null),
+      (e) => (e.marca && MARCAS_BITACORA.has(e.marca)
+        ? `/${e.marca === 'gestion' ? 'hospeda' : e.marca}/bitacora`
+        : null),
       0.6,
     ),
     // El índice de cada marca con contenido, con el updatedAt más nuevo de esa marca
@@ -179,6 +195,7 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
     ...indicesDeBitacora(bitacoras),
     // Experimentos: el mismo resolver que usan las tarjetas mantiene una sola URL canónica.
     ...experimentos.flatMap((entry) => {
+      if (destinoInicialReclasificado(entry.slug)) return [];
       const proyectoPublicado = proyectosCompletos.data.some(p => entry.ruta_canonica === `/granja/proyectos/${p.slug}` && p.experimentos?.some(e => e.slug === entry.slug && e.tipo_contenido !== 'experimento'));
       if (destinoDocumental(entry, null) || (entry.tipo_contenido && entry.tipo_contenido !== 'experimento' && proyectoPublicado)) {
         return [{ loc: `/granja/documentacion/${encodeURIComponent(entry.slug)}`, lastmod: entry.updatedAt?.slice(0, 10), changefreq: 'monthly' as const, priority: 0.6 }];
@@ -202,6 +219,19 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
     urls: urls.filter((u) => (seen.has(u.loc) ? false : (seen.add(u.loc), true))),
     failed,
   };
+}
+
+export function urlsSitemapDelSitio(urls: SitemapUrl[], brand?: BrandSlug): SitemapUrl[] {
+  if (!brand) {
+    return urls.filter(({ loc }) =>
+      !BRAND_SLUGS.some((slug) => loc === `/${slug}` || loc.startsWith(`/${slug}/`)),
+    );
+  }
+
+  const portada = `/${brand}/`;
+  return urls
+    .filter(({ loc }) => loc.startsWith(portada))
+    .map((entry) => entry.loc === portada ? { ...entry, loc: '/' } : entry);
 }
 
 function escapeXml(value: string): string {

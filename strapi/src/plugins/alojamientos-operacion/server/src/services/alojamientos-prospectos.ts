@@ -37,6 +37,7 @@ export async function guardarProspectoValoracion(strapi: any, input: any) {
     ubicacion_municipio: prospect.municipio,
     area_hectareas: prospect.area_hectareas,
     aliado_reservas_document_id: null,
+    ...(prospect.cuenta_propietario_hash ? { cuenta_propietario_hash: prospect.cuenta_propietario_hash } : {}),
     prospecto_referencia: prospect.folio,
     prospecto_detalle: {
       interes_capa_secundaria: prospect.interes_capa_secundaria,

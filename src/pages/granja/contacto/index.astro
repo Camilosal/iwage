@@ -4,28 +4,23 @@ import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
+import Hero from '@/components/Hero.astro';
 import { SITE } from '@/config/site';
 
 const opciones = [
-  { icon: 'message-circle', title: 'WhatsApp directo', desc: 'Respuesta en menos de 2 horas en horario laboral.', href: `https://wa.me/${SITE.whatsapp.replace(/\+/g, '')}`, cta: 'Escribir ahora' },
+  { icon: 'message-circle', title: 'WhatsApp directo', desc: 'Canal para consultas sobre visitas, pedidos y colaboración.', href: `https://wa.me/${SITE.whatsapp.replace(/\+/g, '')}`, cta: 'Escribir ahora' },
   { icon: 'map-pin', title: 'Visita guiada', desc: 'Reserva en línea tu recorrido por el sistema autosustentable.', href: '/granja/visitas', cta: 'Reservar visita' },
   { icon: 'clipboard-check', title: 'Replicar el modelo', desc: 'Acompañamiento para llevar el sistema a tu predio.', href: '#formulario', cta: 'Contar tu proyecto' },
 ];
 ---
 
 <BrandLayout brand="granja" title="Contacto · Iwagé Granja Autosustentable" description="Escríbenos: visitas guiadas, pedidos de productos de la granja o acompañamiento para replicar el sistema autosustentable. Ibagué, Tolima.">
-  <!-- Hero -->
-  <section class="bg-surface">
-    <div class="max-w-4xl mx-auto px-6 py-16 md:py-24 text-center">
-      <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Contacto</p>
-      <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-text-primary leading-tight mb-6">
-        Hablemos de la granja
-      </h1>
-      <p class="text-lg text-text-secondary leading-relaxed max-w-2xl mx-auto">
-        Visitas, pedidos o replicar el modelo en tu predio. Respondemos en menos de 24 horas por WhatsApp o en 48 horas por formulario.
-      </p>
-    </div>
-  </section>
+  <Hero
+    titulo="Hablemos de la granja"
+    subtitulo="Para visitas, pedidos o consultas sobre cómo replicar el modelo en tu predio, escríbenos por WhatsApp o desde el formulario."
+    imagen="/images/hero-granja.webp"
+    label="Contacto · Iwagé Granja"
+  />
 
   <!-- Contact options -->
   <Section class="!pt-0">
@@ -61,8 +56,8 @@ const opciones = [
           <div class="flex items-start gap-3">
             <Icon name="clock" class="w-5 h-5 text-brand mt-0.5 shrink-0" />
             <div>
-              <p class="text-sm font-medium text-text-primary">Tiempo de respuesta</p>
-              <p class="text-sm text-text-secondary">WhatsApp: &lt; 2h · Formulario: &lt; 48h</p>
+              <p class="text-sm font-medium text-text-primary">Canales de consulta</p>
+              <p class="text-sm text-text-secondary">Puedes escribir por WhatsApp o usar el formulario de esta página.</p>
             </div>
           </div>
           <div class="flex items-start gap-3">

@@ -1,0 +1,140 @@
+---
+import { consultarIndicadoresExternosWeb } from '@/lib/datos-externos-client';
+
+interface Props {
+  aplicacion: 'tierras' | 'naturaleza' | 'hospeda';
+  indicadores: string[];
+  titulo?: string;
+}
+
+const { aplicacion, indicadores, titulo = 'Datos externos disponibles para esta consulta' } = Astro.props;
+---
+
+<section class="mx-auto w-full max-w-6xl px-4 sm:px-6" aria-label={titulo}>
+  <details class="group rounded-2xl border border-stone-200 bg-white shadow-sm" data-indicadores-externos={aplicacion} data-indicadores-codigos={indicadores.join(',')}>
+    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 text-sm font-semibold text-stone-800 marker:hidden hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+      <span>
+        <span class="block">{titulo}</span>
+        <span class="mt-1 block text-xs font-normal text-stone-500">Solo se muestran series sincronizadas con periodo, ubicación y fuente; no se aplican automáticamente a los cálculos.</span>
+      </span>
+      <span class="shrink-0 text-xl text-stone-500 transition-transform group-open:rotate-180" aria-hidden="true">⌄</span>
+    </summary>
+    <div class="border-t border-stone-100 px-5 py-4">
+      <div data-indicadores-externos-lista class="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-live="polite">
+        <p class="text-xs text-stone-500">Los indicadores se consultan al abrir esta sección.</p>
+      </div>
+    </div>
+  </details>
+</section>
+
+<script>
+  import { consultarIndicadoresExternosWeb } from '@/lib/datos-externos-client';
+
+  function node(tag: string, className?: string, content?: string) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (content) element.textContent = content;
+    return element;
+  }
+
+  function renderObservation(item: Awaited<ReturnType<typeof consultarIndicadoresExternosWeb>>[number]) {
+    const article = node('article', 'rounded-xl border border-stone-200 bg-stone-50 p-4');
+    const top = node('div', 'flex items-start justify-between gap-3');
+    top.append(node('h3', 'text-sm font-semibold text-stone-900', item.nombre_indicador || item.codigo_indicador));
+    top.append(node('span', item.vigente ? 'rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-800' : 'rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-800', item.vigente ? 'Vigente' : 'Fuera de vigencia'));
+    article.append(top);
+
+    const value = item.valor_numerico !== null
+      ? `${item.valor_numerico.toLocaleString('es-CO', { maximumFractionDigits: 3 })}${item.unidad ? ` ${item.unidad}` : ''}${item.moneda ? ` ${item.moneda}` : ''}`
+      : item.valor_texto || 'Sin valor publicado';
+    article.append(node('p', 'mt-3 text-xl font-semibold text-stone-900', value));
+    const sourceValue = item.valor_original !== null
+      ? `${item.valor_original.toLocaleString('es-CO', { maximumFractionDigits: 3 })}${item.unidad_original ? ` ${item.unidad_original}` : ''}${item.moneda_original ? ` ${item.moneda_original}` : ''}`
+      : null;
+    const normalizedFromSource = item.comparable && sourceValue && (
+      item.valor_original !== item.valor_numerico
+      || item.unidad_original !== item.unidad
+      || item.moneda_original !== item.moneda
+    );
+    if (normalizedFromSource) article.append(node('p', 'mt-1 text-[11px] text-stone-500', `Origen: ${sourceValue}`));
+    const periodoTipo = item.periodo_tipo === 'normal_climatologica_mensual'
+      ? 'normal climatológica mensual'
+      : item.periodo_tipo === 'normal_climatologica_anual'
+        ? 'normal climatológica anual'
+        : item.periodo_tipo;
+    const context = [item.detalle_geografico, item.geografia, item.nivel_geografico, item.cultivo, item.mercado, periodoTipo, item.periodo_referencia].filter(Boolean).join(' · ');
+    if (context) article.append(node('p', 'mt-1 text-xs leading-relaxed text-stone-600', context));
+    if (item.comparable) {
+      const unitNote = item.unidad_original && item.unidad_original !== item.unidad
+        ? `Unidad estandarizada de ${item.unidad_original} a ${item.unidad}.`
+        : `Unidad estandarizada: ${item.unidad || 'sin unidad'}.`;
+      article.append(node('p', 'mt-2 text-[11px] leading-relaxed text-emerald-800', `${unitNote} Compara solo el mismo indicador, periodo, escala geográfica y producto.`));
+    } else if (item.unidad_original) {
+      article.append(node('p', 'mt-2 text-[11px] leading-relaxed text-amber-800', `Se conserva la unidad de origen (${item.unidad_original}); falta definir una equivalencia segura para comparar.`));
+    }
+    if (item.metodo) article.append(node('p', 'mt-2 text-[11px] leading-relaxed text-stone-500', item.metodo));
+    if (item.fuente) {
+      const attribution = node('div', 'mt-3 border-t border-stone-200 pt-2');
+      attribution.append(node('p', 'text-xs font-semibold text-stone-700', item.fuente.nombre));
+      if (item.fuente.institucion) attribution.append(node('p', 'mt-0.5 text-[11px] text-stone-500', item.fuente.institucion));
+      if (item.fuente.licencia) attribution.append(node('p', 'mt-1 text-[11px] leading-relaxed text-stone-500', `Licencia y uso: ${item.fuente.licencia}`));
+      if (item.fuente.documentacion_url) {
+        const link = node('a', 'mt-2 inline-block text-[11px] font-semibold text-emerald-800 underline underline-offset-2', 'Abrir fuente') as HTMLAnchorElement;
+        link.href = item.fuente.documentacion_url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        attribution.append(link);
+      }
+      if (item.fuente.terminos_url) {
+        const terms = node('a', 'ml-3 mt-2 inline-block text-[11px] font-semibold text-emerald-800 underline underline-offset-2', 'Ver términos') as HTMLAnchorElement;
+        terms.href = item.fuente.terminos_url;
+        terms.target = '_blank';
+        terms.rel = 'noopener noreferrer';
+        attribution.append(terms);
+      }
+      article.append(attribution);
+    }
+    return article;
+  }
+
+  document.querySelectorAll<HTMLDetailsElement>('[data-indicadores-externos]').forEach((details) => {
+    if (details.dataset.initialized === 'true') return;
+    details.dataset.initialized = 'true';
+    details.addEventListener('toggle', async () => {
+      if (!details.open || details.dataset.loaded === 'true') return;
+      details.dataset.loaded = 'true';
+      const list = details.querySelector<HTMLElement>('[data-indicadores-externos-lista]');
+      if (!list) return;
+      const codes = (details.dataset.indicadoresCodigos || '').split(',').map((code) => code.trim()).filter(Boolean);
+      const params = new URLSearchParams(window.location.search);
+      const codigoGeografico = params.get('codigo_geografico') || '';
+      const codigoDivipola = params.get('codigo_divipola') || '';
+      const municipio = params.get('municipio') || '';
+      const cultivo = params.get('cultivo') || '';
+      const filtrosBase = {
+        ...(codigoGeografico ? { codigo_geografico: codigoGeografico } : {}),
+        ...(codigoDivipola ? { codigo_divipola: codigoDivipola } : {}),
+        ...(!codigoGeografico && municipio ? { geografia: municipio } : {}),
+        ...(cultivo ? { cultivo } : {}),
+      };
+
+      try {
+        const pages = await Promise.allSettled(codes.map((codigo_indicador) =>
+          consultarIndicadoresExternosWeb({ ...filtrosBase, codigo_indicador }, 12, 1),
+        ));
+        const items = pages.flatMap((page) => page.status === 'fulfilled' ? page.value : []);
+        const unique = new Map(items.map((item) => [`${item.codigo_indicador}:${item.periodo_referencia}:${item.codigo_geografico || item.geografia || ''}`, item]));
+        const observations = Array.from(unique.values()).sort((a, b) => b.periodo_referencia.localeCompare(a.periodo_referencia));
+        list.replaceChildren();
+        if (!observations.length) {
+          list.append(node('p', 'text-xs leading-relaxed text-stone-600', 'No hay observaciones sincronizadas que coincidan con esta ubicación y producto. Los campos del escenario siguen disponibles para ingresar datos de la ficha o supuestos propios.'));
+          return;
+        }
+        observations.forEach((item) => list.append(renderObservation(item)));
+      } catch {
+        details.dataset.loaded = 'false';
+        list.replaceChildren(node('p', 'text-xs text-stone-600', 'No fue posible consultar las observaciones. Intenta de nuevo en un momento.'));
+      }
+    });
+  });
+</script>

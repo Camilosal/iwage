@@ -1,6 +1,7 @@
 ---
 import { brandList } from '@/config/brands';
 import Icon from '@/components/shared/Icon.astro';
+import { urlMarca } from '@/lib/brand-domains';
 
 interface Props {
   /** Current brand slug to highlight active */
@@ -44,11 +45,11 @@ const triggerClasses = variant === 'icon'
     <div class="rounded-xl border border-border bg-surface-raised shadow-xl shadow-black/10 overflow-hidden">
       <!-- Hub link -->
       <a
-        href="/"
+        href="https://iwage.co/"
         data-iwage-event="navegacion_click"
         data-iwage-front={activeBrand}
         data-iwage-location={`menu_ecosistema_${variant}`}
-        data-iwage-destination="/"
+        data-iwage-destination="https://iwage.co/"
         data-iwage-label="Hub Iwagé"
         class="flex items-center gap-3 px-4 py-3 border-b border-border/50 hover:bg-brand-muted/30 transition-colors"
       >
@@ -63,11 +64,11 @@ const triggerClasses = variant === 'icon'
       <div class="py-1">
         {brandList.map((brand) => (
           <a
-            href={`/${brand.slug}/`}
+            href={urlMarca(brand.slug)}
             data-iwage-event="navegacion_click"
             data-iwage-front={activeBrand}
             data-iwage-location={`menu_ecosistema_${variant}`}
-            data-iwage-destination={`/${brand.slug}/`}
+            data-iwage-destination={urlMarca(brand.slug)}
             data-iwage-label={brand.name}
             class:list={[
               'flex items-center gap-3 px-4 py-2.5 transition-colors group',

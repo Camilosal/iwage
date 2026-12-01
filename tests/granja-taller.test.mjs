@@ -27,10 +27,10 @@ describe('taller de meliponicultura', () => {
     assert.equal(TALLER.cupo, 15);
     assert.equal(TALLER.inicioISO, '2026-11-21');
     assert.equal(TALLER.finISO, '2026-11-22');
-    assert.equal(TALLER.url, '/granja/servicios/taller-meliponicultura-basica');
-    assert.equal(TALLER.contacto, '/granja/contacto?tipo=taller');
-    assert.equal(TALLER.modulo1, '/meliponas/bitacora/modulo-1-que-son-las-abejas-meliponas');
-    assert.equal(TALLER.modulo2, '/meliponas/bitacora/modulo-2-c2-b7-especies-de-meliponas-en-colombia-region-central');
+    assert.equal(TALLER.url, 'https://granja.iwage.co/granja/servicios/taller-meliponicultura-basica');
+    assert.equal(TALLER.contacto, 'https://granja.iwage.co/granja/contacto?tipo=taller');
+    assert.equal(TALLER.modulo1, 'https://meliponas.iwage.co/meliponas/bitacora/modulo-1-que-son-las-abejas-meliponas');
+    assert.equal(TALLER.modulo2, 'https://meliponas.iwage.co/meliponas/bitacora/modulo-2-c2-b7-especies-de-meliponas-en-colombia-region-central');
   });
 
   it('vigencia: activo antes y durante, muerto después', () => {
@@ -54,6 +54,8 @@ describe('taller de meliponicultura', () => {
     assert.ok(pag.includes('TALLER.modulo1'), 'el programa no cita el Módulo 1');
     assert.ok(pag.includes('TALLER.modulo2'), 'el programa no cita el Módulo 2');
     assert.ok(pag.includes('Event'), 'falta el JSON-LD de evento');
+    assert.ok(pag.includes('url: TALLER.url'), 'el JSON-LD debe usar la URL canónica de Granja');
+    assert.ok(!pag.includes('https://iwage.co${TALLER.url}'), 'el JSON-LD concatena la URL absoluta a la matriz');
   });
 
   it('servicios ofrece el taller como disponible', () => {

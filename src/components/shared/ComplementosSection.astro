@@ -9,7 +9,8 @@
  * conectadas al cierre de la sección.
  */
 import Icon from './Icon.astro';
-import { etiquetaMomentoComplemento, type Complemento } from '@/lib/gestion';
+import { etiquetaMomentoComplemento, type Complemento } from '@/lib/hospeda';
+import { urlMarca } from '@/lib/brand-domains';
 
 export interface ExperienciaConectada {
   id: number;
@@ -24,7 +25,7 @@ export interface Props {
   /** Identificador de origen para la analítica y el checkout (iwage_complementos) */
   origen?: string;
   /** Marca del alojamiento o experiencia padre (para agrupar en el carrito) */
-  brand?: 'gestion' | 'naturaleza';
+  brand?: 'hospeda' | 'naturaleza';
   /** Nombre del alojamiento o experiencia para contextualizar cada adicional */
   parentNombre?: string;
   titulo?: string;
@@ -40,7 +41,7 @@ export interface Props {
 const {
   complementos = [],
   origen = 'iwage_complementos',
-  brand = 'gestion',
+  brand = 'hospeda',
   parentNombre = 'tu reserva',
   titulo = 'Complementa tu visita',
   subtitulo,
@@ -110,7 +111,7 @@ const gruposDeTarjetas = adicionalesExtra.length > 0 ? [iniciales, adicionalesEx
 
     {gruposDeTarjetas.map((lote, loteIdx) => {
       const grid = (
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="iwage-card-grid">
           {lote.map((comp) => {
             const icono = comp.icono || ICONOS_CATEGORIA[comp.categoria] || 'sparkles';
             const labelGrupo = etiquetaMomentoComplemento(comp);
@@ -249,7 +250,7 @@ const gruposDeTarjetas = adicionalesExtra.length > 0 ? [iniciales, adicionalesEx
         <div class="flex flex-wrap gap-2.5">
           {experienciasConectadas.map((exp) => (
             <a
-              href={`/naturaleza/experiencias/${exp.slug}`}
+              href={urlMarca('naturaleza', `/naturaleza/experiencias/${exp.slug}?origen=${brand}`)}
               class="inline-flex items-center gap-2 rounded-full border border-[#2E7D32]/20 bg-[#2E7D32]/5 px-3.5 py-1.5 text-xs font-medium text-[#2E7D32] hover:bg-[#2E7D32]/10 transition-colors"
             >
               <span>{exp.titulo}</span>
@@ -411,7 +412,7 @@ const gruposDeTarjetas = adicionalesExtra.length > 0 ? [iniciales, adicionalesEx
         cantidad: localQty.get(key) || 1,
         tipo: 'complemento',
         tipo_disponibilidad: 'inmediato',
-        brand: holder.dataset.brand || 'gestion',
+        brand: holder.dataset.brand || 'hospeda',
         origen: holder.dataset.origen || 'iwage_complementos',
         requiere_pago: holder.dataset.requierePago !== 'false',
       });

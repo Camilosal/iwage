@@ -1,7 +1,7 @@
 ---
 import WikiLayout from '../layout.astro';
 
-const title = 'Pasarela de pagos (Bold)';
+const title = 'Pasarela de pagos (Wompi)';
 ---
 
 <WikiLayout title={title} activePath="/ayuda/equipo/pagos">
@@ -11,98 +11,89 @@ const title = 'Pasarela de pagos (Bold)';
     <span class="text-text-primary">Pasarela de pagos</span>
   </Fragment>
 
-  <h1 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Pasarela de pagos (Bold)</h1>
+  <h2 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Pasarela de pagos (Wompi)</h2>
 
   <div class="prose-wiki space-y-8">
     <section>
-      <h2 class="text-xl font-bold text-text-primary mb-3">Integración con Bold</h2>
+      <h2 class="text-xl font-bold text-text-primary mb-3">Integración con Wompi Colombia</h2>
       <p class="text-sm text-text-secondary leading-relaxed">
-        La plataforma usa Bold como pasarela de pago para transacciones en línea. Bold procesa tarjetas de crédito y débito. La integración se realiza mediante la API de Bold, con el módulo <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">src/lib/bold.ts</code> en app_reservas.
+        La plataforma usa <strong>Wompi</strong> como pasarela de pago para transacciones en línea (tarjetas, PSE, Nequi, Bancolombia y Daviplata). La integración vive en <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">src/lib/wompi.ts</code> dentro de <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">app_reservas</code> y utiliza Web Checkout firmado con integridad SHA-256 y webhooks de eventos verificados.
       </p>
     </section>
 
     <section>
-      <h2 class="text-xl font-bold text-text-primary mb-3">Ambientes</h2>
+      <h2 class="text-xl font-bold text-text-primary mb-3">Variables de entorno y autodetección</h2>
       <div class="bg-surface-raised border border-border rounded-xl overflow-hidden">
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border bg-surface-sunken">
-              <th class="text-left px-4 py-3 font-semibold text-text-primary">Ambiente</th>
               <th class="text-left px-4 py-3 font-semibold text-text-primary">Variable</th>
               <th class="text-left px-4 py-3 font-semibold text-text-primary">Uso</th>
             </tr>
           </thead>
           <tbody class="text-text-secondary">
             <tr class="border-b border-border">
-              <td class="px-4 py-3 font-semibold">Sandbox</td>
-              <td class="px-4 py-3 font-mono text-xs">BOLD_API_KEY_SANDBOX</td>
-              <td class="px-4 py-3">Pruebas. No procesa pagos reales.</td>
+              <td class="px-4 py-3 font-mono text-xs">WOMPI_PUBLIC_KEY</td>
+              <td class="px-4 py-3">Llave pública (`pub_test_...` para Sandbox o `pub_prod_...` para Producción).</td>
+            </tr>
+            <tr class="border-b border-border">
+              <td class="px-4 py-3 font-mono text-xs">WOMPI_PRIVATE_KEY</td>
+              <td class="px-4 py-3">Llave privada (`prv_test_...` / `prv_prod_...`) para consultar transacciones y ejecutar anulaciones (`POST /transactions/:id/void`).</td>
+            </tr>
+            <tr class="border-b border-border">
+              <td class="px-4 py-3 font-mono text-xs">WOMPI_INTEGRITY_SECRET</td>
+              <td class="px-4 py-3">Secreto para firmar la integridad del monto, moneda y referencia en el Web Checkout.</td>
             </tr>
             <tr>
-              <td class="px-4 py-3 font-semibold">Producción</td>
-              <td class="px-4 py-3 font-mono text-xs">BOLD_API_KEY</td>
-              <td class="px-4 py-3">Pagos reales. Controlado por <code class="font-mono text-xs">BOLD_ENV</code>.</td>
+              <td class="px-4 py-3 font-mono text-xs">WOMPI_EVENTS_SECRET</td>
+              <td class="px-4 py-3">Secreto para validar de forma fail-closed la firma SHA-256 (`X-Event-Checksum`) de los webhooks de Wompi.</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p class="text-sm text-text-secondary leading-relaxed mt-4">
-        La variable <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">BOLD_ENV</code> (default: "sandbox") controla qué clave se usa.
+        El ambiente se autodetecta por el prefijo de <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">WOMPI_PUBLIC_KEY</code> / <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">WOMPI_PRIVATE_KEY</code>: las llaves <code class="font-mono text-xs">_test_</code> apuntan a <code class="font-mono text-xs">sandbox.wompi.co/v1</code> y las <code class="font-mono text-xs">_prod_</code> a <code class="font-mono text-xs">production.wompi.co/v1</code>.
       </p>
     </section>
 
     <section>
       <h2 class="text-xl font-bold text-text-primary mb-3">Flujo de pago</h2>
       <ol class="space-y-2 text-sm text-text-secondary list-decimal pl-5">
-        <li>Al crear una reserva con método "online", el sistema genera un <strong>payment intent</strong> en Bold.</li>
-        <li>El payment intent retorna un <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">checkout_url</code> donde el cliente ingresa sus datos de tarjeta.</li>
-        <li>Si el pago es exitoso, Bold dispara un <strong>webhook</strong> hacia <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">/api/pagos/webhook</code>.</li>
-        <li>El webhook valida la firma (<code class="text-xs font-mono">BOLD_WEBHOOK_SECRET</code>), actualiza el estado del pago y confirma la reserva.</li>
-        <li>Si la pasarela no responde en el timeout (8s), se genera un mensaje de fallback y la reserva queda pendiente de pago.</li>
+        <li>Al crear una reserva (<code class="font-mono text-xs">RSV-...</code>) o una orden (<code class="font-mono text-xs">ORD-...</code>) con método <code class="font-mono text-xs">online</code>, el servidor genera una URL firmada de Web Checkout en <code class="font-mono text-xs">checkout.wompi.co/p/</code> con monto en centavos, expiración y firma <code class="font-mono text-xs">signature:integrity</code>.</li>
+        <li>Tras pagar, Wompi redirige al cliente a <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">/api/pagos/callback?id=&lt;tx_id&gt;</code>, que consulta la referencia y lo lleva a la vista informativa <code class="font-mono text-xs">/confirmacion/[codigo]</code>.</li>
+        <li>La confirmación definitiva solo ocurre cuando Wompi envía el evento firmado <code class="font-mono text-xs">transaction.updated</code> a <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">POST /api/pagos/webhook</code>.</li>
+        <li>El webhook valida el checksum SHA-256 (<code class="text-xs font-mono">WOMPI_EVENTS_SECRET</code>), verifica coincidencia de monto/moneda y actualiza el pago, la orden y las reservas en Strapi. Si la transacción es rechazada o expira, libera tanto cupos puntuales como rangos de fechas de estadías.</li>
+        <li>Si faltan credenciales o ocurre un error generando el checkout, la reserva u orden igual queda registrada y ofrece coordinación por WhatsApp.</li>
       </ol>
     </section>
 
     <section>
-      <h2 class="text-xl font-bold text-text-primary mb-3">Webhook de pagos</h2>
+      <h2 class="text-xl font-bold text-text-primary mb-3">Webhook de pagos y comercio compartido</h2>
       <p class="text-sm text-text-secondary leading-relaxed mb-4">
-        El endpoint <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">POST /api/pagos/webhook</code> en app_reservas:
+        El endpoint <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">POST https://reservas.iwage.co/api/pagos/webhook</code> en <code class="font-mono text-xs">app_reservas</code>:
       </p>
       <ul class="space-y-2 text-sm text-text-secondary list-disc pl-5">
-        <li>Recibe notificaciones de Bold sobre cambios de estado de pago.</li>
-        <li>Valida la firma del webhook para prevenir requests falsos.</li>
-        <li>Actualiza el registro del pago en Strapi.</li>
-        <li>Cambia el estado de la reserva a "confirmada" si el pago fue exitoso.</li>
+        <li>Rechaza con HTTP <code class="font-mono text-xs">401</code> cualquier solicitud sin firma válida o cuando falta <code class="font-mono text-xs">WOMPI_EVENTS_SECRET</code> (fail-closed).</li>
+        <li>Si el comercio Wompi es compartido con el módulo avícola (<code class="font-mono text-xs">gallinero.iwage.co</code>, referencias <code class="font-mono text-xs">IWG-...</code>), devuelve HTTP <code class="font-mono text-xs">200 (ignored)</code> para referencias ajenas a <code class="font-mono text-xs">ORD-</code> / <code class="font-mono text-xs">RSV-</code> sin generar errores 404.</li>
+        <li>Es idempotente en reintentos de Wompi: no vuelve a emitir Códigos Amigo ni duplica notificaciones ni liberaciones de inventario.</li>
       </ul>
     </section>
 
     <section>
       <h2 class="text-xl font-bold text-text-primary mb-3">Estados de pago</h2>
       <ul class="space-y-2 text-sm text-text-secondary list-disc pl-5">
-        <li><strong>Pendiente:</strong> payment intent creado, esperando que el cliente pague.</li>
-        <li><strong>Completado:</strong> pago exitoso confirmado por webhook.</li>
-        <li><strong>Fallido:</strong> el pago fue rechazado o expiró.</li>
-        <li><strong>Reembolsado:</strong> se procesó un reembolso total o parcial.</li>
+        <li><strong>Pendiente:</strong> enlace de checkout generado, esperando notificación del webhook.</li>
+        <li><strong>Aprobado:</strong> evento <code class="font-mono text-xs">APPROVED</code> verificado con monto/moneda válidos; confirma orden y reservas asociadas.</li>
+        <li><strong>Rechazado / Error / Anulado:</strong> eventos <code class="font-mono text-xs">DECLINED</code>, <code class="font-mono text-xs">ERROR</code> o <code class="font-mono text-xs">VOIDED</code> previos a aprobación; libera la disponibilidad y expira la reserva/orden.</li>
+        <li><strong>Reembolsado:</strong> anulación ejecutada vía <code class="font-mono text-xs">POST /v1/transactions/:id/void</code> desde Admin o evento <code class="font-mono text-xs">VOIDED</code> sobre pago ya aprobado.</li>
       </ul>
     </section>
 
     <section>
       <h2 class="text-xl font-bold text-text-primary mb-3">Consulta de estado</h2>
       <p class="text-sm text-text-secondary leading-relaxed">
-        El estado de un pago se puede consultar vía API: <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">GET /api/pagos/{'{reference_id}'}/estado</code>. Esto es útil para verificar el estado actualizado de un pago desde el frontend o desde el panel administrativo.
+        El estado de un pago se consulta vía API: <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">GET /api/pagos/{'{reference_id}'}/estado</code>.
       </p>
-    </section>
-
-    <section>
-      <h2 class="text-xl font-bold text-text-primary mb-3">Manejo de errores</h2>
-      <p class="text-sm text-text-secondary leading-relaxed">
-        Si la pasarela de pago no responde (timeout de 8 segundos), el sistema:
-      </p>
-      <ul class="space-y-2 text-sm text-text-secondary list-disc pl-5 mt-3">
-        <li>La reserva se crea normalmente (no se pierde).</li>
-        <li>Se registra un campo <code class="text-xs font-mono">pago_error</code> con el mensaje de fallback.</li>
-        <li>El <code class="text-xs font-mono">checkout_url</code> queda en null.</li>
-        <li>Se ofrece al cliente la opción de coordinar el pago por WhatsApp.</li>
-      </ul>
     </section>
   </div>
 </WikiLayout>

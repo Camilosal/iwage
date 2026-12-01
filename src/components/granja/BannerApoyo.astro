@@ -1,6 +1,7 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
 import { TALLER, precioFormateado, tallerVigente, enlaceWhatsApp } from '@/lib/taller-meliponicultura';
+import { urlMarca } from '@/lib/brand-domains';
 
 // La franja combinada solo ofrece el taller mientras está vigente.
 const hayTaller = tallerVigente();
@@ -30,7 +31,7 @@ const costoTxt = typeof costo === 'number' ? `$${costo.toLocaleString('es-CO')}/
         </span>
       </p>
       <a
-        href="/granja/experimentos"
+        href={urlMarca('granja', '/granja/experimentos')}
         class="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-brand hover:opacity-90 transition-opacity"
       >
         Ver experimentos
@@ -44,7 +45,7 @@ const costoTxt = typeof costo === 'number' ? `$${costo.toLocaleString('es-CO')}/
     <div class="mx-auto max-w-4xl px-6 py-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-sm">
       <Icon name="heart-handshake" class="w-4 h-4 text-brand shrink-0" />
       <span class="text-text-secondary">El laboratorio vivo se financia pregunta a pregunta.</span>
-      <a href="/granja/experimentos" class="font-semibold text-brand hover:underline">Apoyar un experimento</a>
+      <a href={urlMarca('granja', '/granja/experimentos')} class="font-semibold text-brand hover:underline">Apoyar un experimento</a>
     </div>
   </div>
 )}
@@ -99,7 +100,7 @@ const costoTxt = typeof costo === 'number' ? `$${costo.toLocaleString('es-CO')}/
             <span class="opacity-80"> · se financia la pregunta, nunca el resultado</span>
           </span>
         </span>
-        <a href="/granja/experimentos" class="underline underline-offset-2 hover:opacity-80">Ver experimentos</a>
+        <a href={urlMarca('granja', '/granja/experimentos')} class="underline underline-offset-2 hover:opacity-80">Ver experimentos</a>
       </p>
     </div>
   </div>

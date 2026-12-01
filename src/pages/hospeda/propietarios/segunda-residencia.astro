@@ -1,0 +1,94 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import ViajePropietarioPasos from '@/components/hospeda/ViajePropietarioPasos.astro';
+import CapaSecundariaPropietario from '@/components/hospeda/CapaSecundariaPropietario.astro';
+import Icon from '@/components/shared/Icon.astro';
+import HospedaPageHero from '@/components/hospeda/HospedaPageHero.astro';
+import { getHeroBySlug } from '@/lib/heroes';
+
+const hero = await getHeroBySlug('/hospeda/propietarios/segunda-residencia');
+---
+
+<BrandLayout brand="hospeda" title="Segunda Residencia · Iwagé Hospeda" description="Administración de segunda residencia campestre en el Tolima. Mantenimiento preventivo, supervisión de personal, informes fotográficos mensuales. Tu refugio siempre impecable.">
+
+  <!-- Banner -->
+  <div class="bg-[#52B788]/10 border-b border-[#52B788]/20 px-4 py-3 text-center">
+    <p class="text-sm text-[#122640]">Conoce las residencias que supervisamos → <a href="/hospeda/alojamientos?tipo=segunda_residencia" class="font-bold text-[#2d5a8f] underline hover:text-[#52B788]">Ver portafolio</a></p>
+  </div>
+
+  <HospedaPageHero
+    title={hero?.titulo || 'Tu casa lista, <span class="font-serif italic text-[#52B788]">siempre cuidada.</span>'}
+    subtitle={hero?.subtitulo || 'Llega a descansar sin preocuparte por el mantenimiento, el aseo o el personal. Nosotros la cuidamos todo el año como si fuera nuestra.'}
+    image={hero?.imagen}
+    primaryLabel={hero?.cta_primario_texto || undefined}
+    primaryHref={hero?.cta_primario_url || undefined}
+    secondaryLabel={hero?.cta_secundario_texto || undefined}
+    secondaryHref={hero?.cta_secundario_url || undefined}
+    label="Segunda Residencia"
+    align="left"
+  />
+
+  <ViajePropietarioPasos activeStep={1} />
+
+  <div class="bg-white border-b border-gray-100 px-4 py-3">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <a href="/hospeda/propietarios#objetivos" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1e3a5f] hover:text-[#52B788] transition-colors">
+        <Icon name="arrow-left" class="w-3.5 h-3.5" />
+        Volver al listado de opciones
+      </a>
+      <a href="/hospeda/propietarios/modelo-alianzas" class="text-xs font-semibold text-gray-500 hover:text-[#1e3a5f] transition-colors">
+        Siguiente: ver modelos de alianza →
+      </a>
+    </div>
+  </div>
+
+  <section class="py-16 px-4 bg-[#f8f9fb]">
+    <div class="max-w-5xl mx-auto">
+      <h2 class="text-3xl font-light text-[#122640] text-center mb-12">Cuidamos cada detalle</h2>
+      <div class="grid sm:grid-cols-2 gap-6">
+        {[
+          { icon: 'waves', title: 'Áreas Sociales & Piscinas', desc: 'Mantenimiento preventivo de piscinas, zonas BBQ, jardines y áreas recreativas.' },
+          { icon: 'user', title: 'Personal Doméstico', desc: 'Supervisión de mayordomía, jardinería y servicio. Coordinación de horarios y tareas.' },
+          { icon: 'zap', title: 'Servicios & Impuestos', desc: 'Gestión técnica de servicios públicos, pago de impuestos prediales y obligaciones.' },
+          { icon: 'camera', title: 'Informes Fotográficos', desc: 'Reporte mensual con registro visual del estado general de la propiedad.' },
+          { icon: 'bug', title: 'Control de Plagas', desc: 'Fumigación programada, control de roedores y prevención de plagas tropicales.' },
+          { icon: 'wrench', title: 'Mantenimiento Correctivo', desc: 'Atención de emergencias: daños locativos, fallas eléctricas, plomería y estructura.' },
+        ].map((item) => (
+          <div class="p-6 rounded-2xl bg-white border border-gray-100 hover:shadow-lg transition-all">
+            <div class="mb-3"><Icon name={item.icon} class="w-8 h-8 mx-auto text-[#2d5a8f]" /></div>
+            <h3 class="font-semibold text-[#122640] mb-2">{item.title}</h3>
+            <p class="text-sm text-gray-600">{item.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="py-16 px-4 bg-white">
+    <div class="max-w-4xl mx-auto text-center">
+      <h2 class="text-2xl font-light text-[#122640] mb-8">Planes de supervisión</h2>
+      <div class="grid sm:grid-cols-3 gap-6">
+        {[
+          { plan: 'Básico', freq: '2 visitas/mes', items: 'Inspección general, reporte fotográfico, coordinación de servicios' },
+          { plan: 'Estándar', freq: '4 visitas/mes', items: 'Todo lo básico + supervisión de personal, mantenimiento preventivo, control de plagas' },
+          { plan: 'Premium', freq: 'Semana + disponibilidad', items: 'Todo lo estándar + mayordomía dedicada, atención 24/7, gestión de mejoras' },
+        ].map((p) => (
+          <div class="p-6 rounded-2xl bg-[#f8f9fb] border border-gray-100">
+            <h3 class="font-bold text-[#122640]">{p.plan}</h3>
+            <p class="text-sm text-[#2d5a8f] font-medium mt-1">{p.freq}</p>
+            <p class="text-xs text-gray-600 mt-3">{p.items}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <div class="bg-[#f8f9fb] border-t border-gray-100 px-4 py-5 text-center">
+    <a href="/hospeda/propietarios#objetivos" class="inline-flex items-center gap-2 rounded-full border border-gray-300 bg-white px-5 py-2.5 text-xs font-bold text-[#122640] hover:border-[#52B788] hover:text-[#1e3a5f] transition-colors">
+      <Icon name="arrow-left" class="w-3.5 h-3.5" />
+      Volver al listado de opciones para propietarios
+    </a>
+  </div>
+
+  <CapaSecundariaPropietario objetivo="segunda_residencia" />
+</BrandLayout>

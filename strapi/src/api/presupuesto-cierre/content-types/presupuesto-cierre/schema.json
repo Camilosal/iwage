@@ -1,0 +1,22 @@
+{
+  "kind": "collectionType",
+  "collectionName": "presupuestos_cierre",
+  "info": { "singularName": "presupuesto-cierre", "pluralName": "presupuestos-cierre", "displayName": "Presupuesto de cierre", "description": "Expediente privado de gastos estimados, cotizados y confirmados." },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "uuid": { "type": "uid", "required": true, "unique": true },
+    "propiedad": { "type": "relation", "relation": "manyToOne", "target": "api::propiedad.propiedad" },
+    "evaluacion_vap": { "type": "relation", "relation": "manyToOne", "target": "api::evaluacion-vap.evaluacion-vap" },
+    "estado": { "type": "enumeration", "enum": ["borrador", "cotizando", "preparado", "cerrado", "archivado"], "default": "borrador", "required": true },
+    "tipo_acto": { "type": "string", "required": true, "maxLength": 60 },
+    "jurisdiccion": { "type": "json", "required": true },
+    "datos_operacion": { "type": "json", "required": true },
+    "partes": { "type": "json", "private": true },
+    "items": { "type": "json", "required": true },
+    "snapshot_reglas": { "type": "json", "private": true },
+    "totales": { "type": "json", "required": true },
+    "nivel_certeza": { "type": "enumeration", "enum": ["inicial", "orientativo", "preparado", "documentado"], "required": true },
+    "consentimiento_guardado": { "type": "boolean", "required": true, "default": false },
+    "propietario_usuario": { "type": "relation", "relation": "manyToOne", "target": "plugin::users-permissions.user" }
+  }
+}

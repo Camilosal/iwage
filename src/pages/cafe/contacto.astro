@@ -3,7 +3,8 @@ import BrandLayout from '@/layouts/BrandLayout.astro';
 import Section from '@/components/Section.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getCafeConfig } from '@/lib/cafe';
+import Hero from '@/components/Hero.astro';
+import { getCafeConfig, HORARIO_CAFE } from '@/lib/cafe';
 
 const config = await getCafeConfig();
 const whatsapp = (config?.whatsapp ?? '573026693366').replace(/\+/g, '');
@@ -19,16 +20,12 @@ const INTERESES = [
 ---
 
 <BrandLayout brand="cafe" title="Contacto · Café Iwagé" description="Escríbenos para visitas, suministro B2B o cualquier pregunta. Café Iwagé, corredor Ambalá, Ibagué, Tolima.">
-  <!-- Header -->
-  <section class="bg-dark-bg text-dark-text">
-    <div class="max-w-6xl mx-auto px-6 py-12 md:py-16 text-center">
-      <p class="font-mono text-xs uppercase tracking-widest text-accent mb-3">Café Iwagé</p>
-      <h1 class="text-3xl md:text-4xl font-bold tracking-tight font-display">Contacto</h1>
-      <p class="mt-4 text-dark-text/60 max-w-xl mx-auto">
-        ¿Visita, suministro o simplemente quieres saber más? Escríbenos.
-      </p>
-    </div>
-  </section>
+  <Hero
+    titulo="Contacto"
+    subtitulo="¿Visita, suministro o simplemente quieres saber más? Escríbenos."
+    imagen="/images/hero-cafe.webp"
+    label="Hablemos · Café Iwagé"
+  />
 
   <Section>
     <div class="max-w-4xl mx-auto grid md:grid-cols-2 gap-10">
@@ -47,18 +44,10 @@ const INTERESES = [
                   )}
                 </span>
               </li>
-              {config?.horario && (
-                <li class="flex items-start gap-3">
-                  <span class="text-accent shrink-0 mt-0.5"><Icon name="clock" class="w-4 h-4" /></span>
-                  <span class="whitespace-pre-line">{config.horario}</span>
-                </li>
-              )}
-              {!config?.horario && (
-                <li class="flex items-start gap-3">
-                  <span class="text-accent shrink-0 mt-0.5"><Icon name="clock" class="w-4 h-4" /></span>
-                  <span>Lunes a Sábado · 7:00 am – 5:00 pm</span>
-                </li>
-              )}
+              <li class="flex items-start gap-3">
+                <span class="text-accent shrink-0 mt-0.5"><Icon name="clock" class="w-4 h-4" /></span>
+                <span>{HORARIO_CAFE}</span>
+              </li>
               {config?.telefono && (
                 <li class="flex items-start gap-3">
                   <span class="text-accent shrink-0 mt-0.5"><Icon name="phone" class="w-4 h-4" /></span>

@@ -14,6 +14,7 @@ export interface SitemapUrl {
 export interface SlugEntry {
   slug: string;
   marca?: string;
+  categoria?: string;
   ambito?: 'granja' | 'meliponas' | 'compartido' | null;
   marca_canonica?: 'granja' | 'meliponas' | null;
   tipo_contenido?: string | null;
@@ -21,7 +22,8 @@ export interface SlugEntry {
   updatedAt?: string;
 }
 
-export const MARCAS_BITACORA = new Set(['tierras', 'naturaleza', 'meliponas', 'cafe', 'gestion', 'granja']);
+// Strapi aún puede devolver `gestion` en filas históricas; la URL pública ya es Hospeda.
+export const MARCAS_BITACORA = new Set(['tierras', 'naturaleza', 'meliponas', 'cafe', 'hospeda', 'gestion', 'granja']);
 
 // ── Páginas estáticas (rutas de src/pages sin parámetros) ──
 // Los índices de bitácora NO están acá: los deriva `indicesDeBitacora()` desde
@@ -64,12 +66,14 @@ export const STATIC_PAGES: Array<[path: string, priority: number, changefreq: Si
   ['/tierras/propiedades', 0.9, 'daily'],
   ['/tierras/comprar', 0.7, 'monthly'],
   ['/tierras/vender', 0.7, 'monthly'],
+  ['/tierras/vender/recursos', 0.7, 'monthly'],
+  ['/tierras/territorio', 0.7, 'monthly'],
   ['/tierras/protocolo-vap', 0.7, 'monthly'],
   ['/tierras/lab', 0.6, 'monthly'],
   ['/tierras/perfiles', 0.7, 'monthly'],
-  ['/tierras/herramientas/calculadora-notarial', 0.6, 'monthly'],
+  ['/tierras/herramientas/gastos-de-cierre', 0.6, 'monthly'],
   ['/tierras/herramientas/evaluacion-vap', 0.6, 'monthly'],
-  ['/tierras/herramientas/roi-calculator', 0.6, 'monthly'],
+  ['/tierras/herramientas/explorador-escenarios', 0.6, 'monthly'],
   ['/tierras/nosotros', 0.6, 'monthly'],
   ['/tierras/ayuda', 0.5, 'monthly'],
   ['/tierras/contacto', 0.6, 'monthly'],
@@ -78,30 +82,27 @@ export const STATIC_PAGES: Array<[path: string, priority: number, changefreq: Si
   ['/naturaleza/', 0.9, 'daily'],
   ['/naturaleza/experiencias', 0.9, 'daily'],
   ['/naturaleza/anfitriones', 0.8, 'weekly'],
-  ['/naturaleza/anfitriones/hub', 0.6, 'monthly'],
   ['/naturaleza/programas', 0.8, 'weekly'],
-  ['/naturaleza/clasificacion', 0.6, 'monthly'],
-  ['/naturaleza/escalafon', 0.6, 'monthly'],
   ['/naturaleza/se-anfitrion', 0.7, 'monthly'],
   ['/naturaleza/impacto', 0.6, 'monthly'],
   ['/naturaleza/nosotros', 0.6, 'monthly'],
   ['/naturaleza/ayuda', 0.5, 'monthly'],
   ['/naturaleza/contacto', 0.6, 'monthly'],
 
-  // Gestión
-  ['/gestion/', 0.9, 'daily'],
-  ['/gestion/alojamientos', 0.8, 'weekly'],
-  ['/gestion/experiencias', 0.7, 'weekly'],
-  ['/gestion/propietarios', 0.7, 'monthly'],
-  ['/gestion/propietarios/valoracion', 0.7, 'monthly'],
-  ['/gestion/propietarios/modelo-alianzas', 0.6, 'monthly'],
-  ['/gestion/propietarios/renta-corta', 0.6, 'monthly'],
-  ['/gestion/propietarios/finca-productiva', 0.6, 'monthly'],
-  ['/gestion/propietarios/segunda-residencia', 0.6, 'monthly'],
-  ['/gestion/propietarios/operacion-turistica', 0.6, 'monthly'],
-  ['/gestion/nosotros', 0.6, 'monthly'],
-  ['/gestion/ayuda', 0.5, 'monthly'],
-  ['/gestion/contacto', 0.6, 'monthly'],
+  // Hospeda
+  ['/hospeda/', 0.9, 'daily'],
+  ['/hospeda/alojamientos', 0.8, 'weekly'],
+  ['/hospeda/experiencias', 0.7, 'weekly'],
+  ['/hospeda/propietarios', 0.7, 'monthly'],
+  ['/hospeda/propietarios/valoracion', 0.7, 'monthly'],
+  ['/hospeda/propietarios/modelo-alianzas', 0.6, 'monthly'],
+  ['/hospeda/propietarios/renta-corta', 0.6, 'monthly'],
+  ['/hospeda/propietarios/finca-productiva', 0.6, 'monthly'],
+  ['/hospeda/propietarios/segunda-residencia', 0.6, 'monthly'],
+  ['/hospeda/propietarios/operacion-turistica', 0.6, 'monthly'],
+  ['/hospeda/nosotros', 0.6, 'monthly'],
+  ['/hospeda/ayuda', 0.5, 'monthly'],
+  ['/hospeda/contacto', 0.6, 'monthly'],
 
   // Granja
   ['/granja/', 0.9, 'daily'],
@@ -143,11 +144,6 @@ export const STATIC_PAGES: Array<[path: string, priority: number, changefreq: Si
   ['/ayuda/equipo/reservas-admin', 0.3, 'monthly'],
   ['/ayuda/equipo/sincronizacion', 0.3, 'monthly'],
   ['/ayuda/equipo/strapi-cms', 0.3, 'monthly'],
-  ['/ayuda/anfitriones/', 0.4, 'monthly'],
-  ['/ayuda/anfitriones/fotos-profesionales', 0.4, 'monthly'],
-  ['/ayuda/anfitriones/conseguir-5-estrellas', 0.4, 'monthly'],
-  ['/ayuda/anfitriones/manejar-resenas-negativas', 0.4, 'monthly'],
-  ['/ayuda/anfitriones/tips-de-hospitalidad', 0.4, 'monthly'],
 
   // Legal: solo el índice, porque `legal/_layout.astro:54` sirve las 5 hojas con
   // `noindex, follow`; declararlas sería pedirle a Google que las rastree para
@@ -166,10 +162,11 @@ export function indicesDeBitacora(entries: SlugEntry[]): SitemapUrl[] {
 
   for (const e of entries) {
     if (!e.marca || !MARCAS_BITACORA.has(e.marca)) continue;
-    marcas.add(e.marca);
+    const marcaPublica = e.marca === 'gestion' ? 'hospeda' : e.marca;
+    marcas.add(marcaPublica);
     if (!e.updatedAt) continue;
-    const actual = ultima.get(e.marca);
-    if (!actual || e.updatedAt > actual) ultima.set(e.marca, e.updatedAt);
+    const actual = ultima.get(marcaPublica);
+    if (!actual || e.updatedAt > actual) ultima.set(marcaPublica, e.updatedAt);
   }
 
   return [...marcas].map((marca) => ({
@@ -190,7 +187,7 @@ export function indicesDeBitacora(entries: SlugEntry[]): SitemapUrl[] {
  * proceso nuevo escribe en una clave que todavía nadie pobló. La v1 (sin sufijo) quedó
  * envenenada en producción y no se vuelve a leer.
  */
-export const VERSION_SITEMAP = 7;
+export const VERSION_SITEMAP = 15;
 
 export function claveSitemap(): string {
   return `sitemap:xml:v${VERSION_SITEMAP}`;

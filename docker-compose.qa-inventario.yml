@@ -1,0 +1,150 @@
+services:
+  qa_inventario_db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: reservas_inventario_qa
+      POSTGRES_USER: reservas_inventario_qa
+      POSTGRES_PASSWORD: ${QA_DB_PASSWORD:?Define QA_DB_PASSWORD en el env-file local}
+    ports:
+      - "127.0.0.1:55443:5432"
+    volumes:
+      - qa_inventario_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reservas_inventario_qa -d reservas_inventario_qa"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  qa_inventario_redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - qa_inventario_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  qa_inventario_strapi:
+    image: iwage-alojamientos-staging-reservas_strapi_stage:latest
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 1337
+      STRAPI_URL: http://127.0.0.1:1337
+      DATABASE_HOST: qa_inventario_db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: reservas_inventario_qa
+      DATABASE_USERNAME: reservas_inventario_qa
+      DATABASE_PASSWORD: ${QA_DB_PASSWORD:?Define QA_DB_PASSWORD en el env-file local}
+      APP_KEYS: ${QA_STRAPI_APP_KEYS:?Define QA_STRAPI_APP_KEYS en el env-file local}
+      API_TOKEN_SALT: ${QA_STRAPI_API_TOKEN_SALT:?Define QA_STRAPI_API_TOKEN_SALT en el env-file local}
+      ADMIN_JWT_SECRET: ${QA_STRAPI_ADMIN_JWT_SECRET:?Define QA_STRAPI_ADMIN_JWT_SECRET en el env-file local}
+      JWT_SECRET: ${QA_STRAPI_JWT_SECRET:?Define QA_STRAPI_JWT_SECRET en el env-file local}
+      TRANSFER_TOKEN_SALT: ${QA_STRAPI_TRANSFER_TOKEN_SALT:?Define QA_STRAPI_TRANSFER_TOKEN_SALT en el env-file local}
+      ENCRYPTION_KEY: ${QA_STRAPI_ENCRYPTION_KEY:?Define QA_STRAPI_ENCRYPTION_KEY en el env-file local}
+    volumes:
+      - qa_inventario_uploads:/app/public/uploads
+      - ../app_reservas/strapi/dist:/app/dist:ro
+    ports:
+      - "127.0.0.1:4335:1337"
+    depends_on:
+      qa_inventario_db:
+        condition: service_healthy
+
+  qa_iwage_db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: iwage_publicacion_qa
+      POSTGRES_USER: iwage_publicacion_qa
+      POSTGRES_PASSWORD: ${QA_IWAGE_DB_PASSWORD:?Define QA_IWAGE_DB_PASSWORD en el env-file local}
+    volumes:
+      - qa_iwage_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iwage_publicacion_qa -d iwage_publicacion_qa"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Runs the source Iwagé CMS as an isolated one-shot Strapi process against
+  # its own database and syncs only to the QA Reservas app on this Compose network.
+  qa_iwage_cms_cycle:
+    image: node:22-bookworm-slim
+    profiles: ["qa-publicacion"]
+    working_dir: /app
+    command: ["node", "scripts/qa-publicacion-ciclo.mjs"]
+    volumes:
+      - ./strapi:/app
+      - ./strapi/dist:/app/dist
+      - qa_iwage_cache:/app/.cache
+      - qa_iwage_tmp:/app/.tmp
+      - qa_iwage_uploads:/app/public/uploads
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 1337
+      STRAPI_URL: http://qa-iwage-cms.invalid
+      DATABASE_HOST: qa_iwage_db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: iwage_publicacion_qa
+      DATABASE_USERNAME: iwage_publicacion_qa
+      DATABASE_PASSWORD: ${QA_IWAGE_DB_PASSWORD:?Define QA_IWAGE_DB_PASSWORD en el env-file local}
+      APP_KEYS: ${QA_IWAGE_STRAPI_APP_KEYS:?Define QA_IWAGE_STRAPI_APP_KEYS en el env-file local}
+      API_TOKEN_SALT: ${QA_IWAGE_STRAPI_API_TOKEN_SALT:?Define QA_IWAGE_STRAPI_API_TOKEN_SALT en el env-file local}
+      ADMIN_JWT_SECRET: ${QA_IWAGE_STRAPI_ADMIN_JWT_SECRET:?Define QA_IWAGE_STRAPI_ADMIN_JWT_SECRET en el env-file local}
+      JWT_SECRET: ${QA_IWAGE_STRAPI_JWT_SECRET:?Define QA_IWAGE_STRAPI_JWT_SECRET en el env-file local}
+      TRANSFER_TOKEN_SALT: ${QA_IWAGE_STRAPI_TRANSFER_TOKEN_SALT:?Define QA_IWAGE_STRAPI_TRANSFER_TOKEN_SALT en el env-file local}
+      ENCRYPTION_KEY: ${QA_IWAGE_STRAPI_ENCRYPTION_KEY:?Define QA_IWAGE_STRAPI_ENCRYPTION_KEY en el env-file local}
+      CRON_ENABLED: "false"
+      RESERVAS_API_URL: http://qa_inventario_app:4326
+      RESERVAS_SYNC_TOKEN: ${QA_RESERVAS_SYNC_TOKEN:?Define QA_RESERVAS_SYNC_TOKEN en el env-file local}
+      QA_RESERVAS_STRAPI_URL: http://qa_inventario_strapi:1337
+      QA_RESERVAS_STRAPI_TOKEN: ${QA_STRAPI_TOKEN:?Create QA_STRAPI_TOKEN in the local env-file before starting the CMS cycle}
+      QA_PUBLICATION_CYCLE: "1"
+    depends_on:
+      qa_iwage_db:
+        condition: service_healthy
+      qa_inventario_app:
+        condition: service_started
+
+  qa_inventario_app:
+    build:
+      context: ../app_reservas
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4326
+      APP_URL: http://127.0.0.1:4339
+      STRAPI_URL: http://qa_inventario_strapi:1337
+      STRAPI_TOKEN: ${QA_STRAPI_TOKEN:?Create QA_STRAPI_TOKEN in the local env-file before starting the app}
+      RESERVAS_SYNC_TOKEN: ${QA_RESERVAS_SYNC_TOKEN:?Create QA_RESERVAS_SYNC_TOKEN in the local env-file before starting the app}
+      REDIS_URL: redis://qa_inventario_redis:6379
+      BOLD_ENV: sandbox
+      BOLD_API_KEY_SANDBOX: ""
+      BOLD_WEBHOOK_SECRET: ""
+      N8N_RESERVA_WEBHOOK_URL: ""
+      N8N_AUTH_WEBHOOK_URL: ""
+      SMTP_HOST: ""
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      FORM_HANDLER_URL: ""
+      FORM_HANDLER_API_SECRET: ""
+      ADMIN_PASS_HASH: ""
+    ports:
+      - "127.0.0.1:4339:4326"
+    depends_on:
+      qa_inventario_strapi:
+        condition: service_started
+      qa_inventario_redis:
+        condition: service_healthy
+
+volumes:
+  qa_inventario_db_data:
+  qa_inventario_redis_data:
+  qa_inventario_uploads:
+  qa_iwage_db_data:
+  qa_iwage_cache:
+  qa_iwage_tmp:
+  qa_iwage_uploads:

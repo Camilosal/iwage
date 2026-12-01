@@ -1,0 +1,3184 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import { icons } from 'lucide';
+export const prerender = true;
+
+function lucideSvg(name: string, className: string): string {
+  const pascal = name.replace(/(^|-)(\w)/g, (_, _s, c: string) => c.toUpperCase());
+  const node = (icons as Record<string, [string, Record<string, string | number>][] | undefined>)[pascal];
+  if (!node) return '';
+  const inner = node.map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${className}" aria-hidden="true">${inner}</svg>`;
+}
+---
+
+<BrandLayout
+  brand="tierras"
+  title="Ficha completa VAP guiada · Iwagé Tierras"
+  description="Diligencia paso a paso la ficha de tu predio, adjunta soportes individuales, guarda tus avances para retomar cuando quieras y obtén tu Bono Amigo."
+>
+  <!-- Encabezado compacto alineado al ancho completo del sitio -->
+  <section class="bg-[#0F120E] text-white py-5 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="space-y-1">
+        <nav aria-label="Migas de pan" class="flex flex-wrap items-center gap-1.5 text-xs text-white/60">
+          <a href="/tierras" class="hover:text-[#52B788] no-underline transition-colors">Tierras</a>
+          <span>/</span>
+          <a href="/tierras/vender" class="hover:text-[#52B788] no-underline transition-colors">Vender predio</a>
+          <span>/</span>
+          <span class="text-[#52B788] font-semibold">Ficha guiada VAP</span>
+        </nav>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">
+          Expediente VAP <span id="hdr-predio-titulo" class="text-[#52B788]">· Carga guiada paso a paso</span>
+        </h1>
+        <p id="hdr-predio-sub" class="text-xs text-white/70">
+          Guarda tus avances en cualquier momento, adjunta cada soporte en su apartado y recibe tu Bono Amigo al finalizar.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="hdr-save-pill" class="hidden inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white/90">
+          <span class="w-2 h-2 rounded-full bg-[#52B788]"></span>
+          <span id="hdr-save-text">Guardado automático activo</span>
+        </span>
+        <button
+          type="button"
+          id="btn-toggle-lookup"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
+        >
+          <span set:html={lucideSvg('search', 'w-3.5 h-3.5')} />
+          <span>Consultar otro folio</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <main class="vap-expediente-scope bg-[#F3F6F1] min-h-screen py-6 sm:py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
+      <!-- Buscador colapsable cuando ya hay folio cargado -->
+      <section id="lookup-section" class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+        <form id="form-buscar-expediente" class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+          <div class="flex-1">
+            <label for="inp-ref-vap" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+              Folio privado VAP o Código VAP
+            </label>
+            <input
+              id="inp-ref-vap"
+              name="ref"
+              type="text"
+              required
+              placeholder="Folio privado recibido al radicar (o código VAP-XXXX con clave de operador)"
+              class="vap-input"
+            />
+          </div>
+          <div class="sm:w-56">
+            <label for="inp-op-key-top" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+              Clave operador (opcional)
+            </label>
+            <input
+              id="inp-op-key-top"
+              type="password"
+              placeholder="Solo equipo técnico VAP"
+              class="vap-input"
+            />
+          </div>
+          <button
+            type="submit"
+            id="btn-buscar-vap"
+            class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#1B4332] hover:bg-[#52B788] transition-colors shrink-0 inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span set:html={lucideSvg('search', 'w-4 h-4')} /> Cargar expediente
+          </button>
+        </form>
+        <p id="busqueda-hint" class="mt-2 text-xs text-gray-500">
+          Si iniciaste el Paso 1 desde este navegador, podemos prellenar tu folio automáticamente.
+        </p>
+      </section>
+
+      <div id="expediente-alert" class="hidden rounded-xl p-3.5 text-xs"></div>
+
+      <!-- Contenedor dinámico principal (Onboarding acordeón + Wizard + Consola técnica) -->
+      <div id="expediente-panel" class="space-y-5"></div>
+
+      <section class="bg-white rounded-2xl p-4 border border-gray-200 text-xs text-gray-500 flex flex-wrap items-center justify-between gap-3">
+        <span>¿Necesitas ayuda o quieres gestionar todos tus predios desde un solo lugar?</span>
+        <div class="flex flex-wrap gap-4">
+          <a href="https://reservas.iwage.co/mi-cuenta/predios" class="font-bold text-[#1B4332] hover:text-[#52B788] underline">Ir a Mi Cuenta · Mis predios</a>
+          <a href="/tierras/vender" class="font-bold text-[#1B4332] hover:text-[#52B788] underline">Radicar otro predio</a>
+          <a href="/tierras/protocolo-vap" class="font-bold text-[#1B4332] hover:text-[#52B788] underline">Protocolo VAP</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    import { CHECKLIST_ESTANDAR_VAP } from '@/lib/tierras-vap-sistema';
+    import {
+      WIZARD_PASOS_VAP,
+      TOOLTIPS_CAMPOS_VAP,
+      resolverBulletEstadoAspecto,
+    } from '@/lib/tierras-vap-wizard';
+
+    type Expediente = Record<string, any>;
+
+    const params = new URLSearchParams(window.location.search);
+    const lookupSection = document.getElementById('lookup-section');
+    const btnToggleLookup = document.getElementById('btn-toggle-lookup');
+    const inpRef = document.getElementById('inp-ref-vap') as HTMLInputElement | null;
+    const inpOpKeyTop = document.getElementById('inp-op-key-top') as HTMLInputElement | null;
+    const formBuscar = document.getElementById('form-buscar-expediente') as HTMLFormElement | null;
+    const alertBox = document.getElementById('expediente-alert') as HTMLElement | null;
+    const panel = document.getElementById('expediente-panel') as HTMLElement | null;
+    const hdrTitulo = document.getElementById('hdr-predio-titulo');
+    const hdrSub = document.getElementById('hdr-predio-sub');
+    const hdrSavePill = document.getElementById('hdr-save-pill');
+    const hdrSaveText = document.getElementById('hdr-save-text');
+
+    let currentExpediente: Expediente | null = null;
+    let currentRef = '';
+    let activeStep = 1;
+    let onboardingOpen = false;
+    let autosaveTimer: number | null = null;
+    const assistantToken = (params.get('vtok') || '').trim();
+    let asistenciaVerificador: { activo: boolean; actor: string } | null = null;
+    let lastBonoSyncReservas: boolean | null = null;
+    let draftState: {
+      responsable: string;
+      owner_email: string;
+      sin_construcciones: boolean;
+      b1: Record<string, any>;
+      b2: Array<Record<string, any>>;
+      b3Cob: Record<string, any>;
+      b3Rentas: Record<string, any>;
+      b3Cultivos: Array<Record<string, any>>;
+      b4: Record<string, any>;
+      b5: Record<string, any>;
+      dp: Record<string, any>;
+      dpTen: Record<string, any>;
+      dpRentas: Record<string, any>;
+      notas_soporte: Record<string, any>;
+    } | null = null;
+
+    function esc(value: unknown): string {
+      const str = value === null || value === undefined ? '' : String(value);
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function stepIconSvg(name: string): string {
+      const iconsMap: Record<string, string> = {
+        'file-text': '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/>',
+        'building-2': '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
+        sprout: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>',
+        droplets: '<path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/>',
+        scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+        'clipboard-check': '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+      };
+      const inner = iconsMap[name] || iconsMap['file-text'];
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true">${inner}</svg>`;
+    }
+
+    function originBadge(traceKey: string): string {
+      const entry = currentExpediente?.trazabilidad_campos?.[traceKey];
+      if (!entry) return '';
+      if (entry.origen === 'cuenta_verificador') {
+        return `<span class="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900">Verificador · ${esc(entry.actor)}</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-900">Usuario · ${esc(entry.actor)}</span>`;
+    }
+
+    function fmtCop(val: unknown): string {
+      const num = Number(val);
+      if (!Number.isFinite(num) || num <= 0) return 'Por definir';
+      return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(num);
+    }
+
+    function tipIcon(key: string): string {
+      const text = TOOLTIPS_CAMPOS_VAP[key];
+      if (!text) return '';
+      return `<span class="vap-tip-wrap"><button type="button" class="vap-tip-btn" aria-label="Ver ayuda del campo" aria-expanded="false">?</button><span role="tooltip" class="vap-tip-box">${esc(text)}</span></span>`;
+    }
+
+    function fieldLabel(
+      text: string,
+      tipKey: string,
+      opts: { required?: boolean; privacy?: 'public' | 'private'; forId?: string } = {},
+    ): string {
+      const privacyBadge =
+        opts.privacy === 'private'
+          ? '<span class="vap-pill-private">Privado</span>'
+          : opts.privacy === 'public'
+            ? '<span class="vap-pill-public">Público</span>'
+            : '';
+      const labelTag = opts.forId
+        ? `<label for="${esc(opts.forId)}" class="vap-field-title">${esc(text)}${opts.required ? ' <span class="text-rose-600">*</span>' : ''}</label>`
+        : `<span class="vap-field-title">${esc(text)}${opts.required ? ' <span class="text-rose-600">*</span>' : ''}</span>`;
+      return `<div class="vap-field-head"><div class="vap-field-title-group">${labelTag}${tipIcon(tipKey)}</div>${privacyBadge}</div>`;
+    }
+
+    function setSaveStatus(text: string, isSaving = false) {
+      if (!hdrSavePill || !hdrSaveText) return;
+      hdrSavePill.classList.remove('hidden');
+      hdrSaveText.textContent = text;
+      const dot = hdrSavePill.querySelector('span');
+      if (dot) {
+        dot.className = isSaving
+          ? 'w-2 h-2 rounded-full bg-amber-400 animate-pulse'
+          : 'w-2 h-2 rounded-full bg-[#52B788]';
+      }
+    }
+
+    function showAlert(kind: 'info' | 'ok' | 'err', message: string) {
+      if (!alertBox) return;
+      const styles = {
+        info: 'rounded-xl p-3.5 text-xs bg-slate-50 border border-slate-200 text-slate-700',
+        ok: 'rounded-xl p-3.5 text-xs bg-emerald-50 border border-emerald-200 text-emerald-900 font-medium',
+        err: 'rounded-xl p-3.5 text-xs bg-red-50 border border-red-200 text-red-800 font-medium',
+      };
+      alertBox.className = styles[kind];
+      alertBox.textContent = message;
+    }
+
+    function readLocalMeta(folio: string): { nombre?: string; email?: string } {
+      try {
+        const raw = localStorage.getItem(`iwage-vap-meta:${folio}`);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveDraftLocal() {
+      if (!currentRef || !draftState) return;
+      try {
+        localStorage.setItem(
+          `iwage-vap-wizard-draft:${currentRef}`,
+          JSON.stringify({
+            updatedAt: Date.now(),
+            step: activeStep,
+            draft: draftState,
+          }),
+        );
+        setSaveStatus('Borrador guardado en tu dispositivo');
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+
+    function loadDraftLocal(folio: string): { updatedAt: number; step: number; draft: any } | null {
+      try {
+        const raw = localStorage.getItem(`iwage-vap-wizard-draft:${folio}`);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function buildDraftFromExpediente(exp: Expediente) {
+      const prop = exp.propiedad || {};
+      const fb = prop.ficha_bloques || {};
+      const b1 = fb.identificacion_y_cabida || {};
+      const b2List = Array.isArray(fb.construcciones_anexos) ? fb.construcciones_anexos : [];
+      const b3 = fb.uso_actual_y_productivo || {};
+      const b3Cob = b3.coberturas_ha || {};
+      const b3CultivosRaw = Array.isArray(b3.cultivos)
+        ? b3.cultivos
+        : Array.isArray(prop.cultivos)
+          ? prop.cultivos
+          : [];
+      const dp = prop.datos_privados_propietario || {};
+      const dpFinanzas = new Map<string, any>(
+        (Array.isArray(dp.finanzas_cultivos) ? dp.finanzas_cultivos : [])
+          .filter((f: any) => f?.nombre)
+          .map((f: any) => [String(f.nombre).trim().toLowerCase(), f]),
+      );
+      const mergedCultivos = (b3CultivosRaw.length ? b3CultivosRaw : [{}]).map((c: any) => {
+        const fin = dpFinanzas.get(String(c.nombre || '').trim().toLowerCase()) || {};
+        return {
+          ...c,
+          precio_venta_cop_kg: fin.precio_venta_cop_kg ?? c.precio_venta_cop_kg ?? '',
+          costo_anual_cop: fin.costo_anual_cop ?? c.costo_anual_cop ?? '',
+          costo_establecimiento_ha_cop: fin.costo_establecimiento_ha_cop ?? '',
+        };
+      });
+
+      const meta = readLocalMeta(exp.folio || currentRef);
+      const serverStep = Number(exp.aprobacion_propietario?.ultimo_paso_wizard || 1);
+      const serverDraft = {
+        responsable: exp.actores?.documentacion_cargada_por || meta.nombre || '',
+        owner_email: meta.email || '',
+        sin_construcciones: Boolean(fb.sin_construcciones),
+        b1: {
+          vereda: b1.vereda ?? prop.vereda ?? '',
+          codigo_divipola_municipio: b1.codigo_divipola_municipio ?? prop.codigo_divipola_municipio ?? '',
+          ubicacion_latitud: b1.ubicacion_latitud ?? prop.ubicacion_latitud ?? '',
+          ubicacion_longitud: b1.ubicacion_longitud ?? prop.ubicacion_longitud ?? '',
+          area_escritura_ha: b1.area_escritura_ha ?? '',
+          area_catastral_ha: b1.area_catastral_ha ?? '',
+          area_medicion_ha: b1.area_medicion_ha ?? '',
+        },
+        b2: b2List.length ? b2List : [{}],
+        b3Cob: {
+          agricola_ha: b3Cob.agricola_ha ?? '',
+          pastos_forrajes_ha: b3Cob.pastos_forrajes_ha ?? '',
+          bosque_conservacion_ha: b3Cob.bosque_conservacion_ha ?? '',
+          infraestructura_ha: b3Cob.infraestructura_ha ?? '',
+        },
+        b3Rentas: {
+          arriendo_vigente: Boolean(b3.rentas_activas?.arriendo_vigente),
+          psa_vigente: Boolean(b3.rentas_activas?.psa_vigente),
+        },
+        b3Cultivos: mergedCultivos,
+        b4: { ...(fb.acceso_predio || {}) },
+        b5: { ...(fb.agua_servicios || {}) },
+        dp: {
+          fmi: dp.fmi ?? '',
+          numero_predial: dp.numero_predial ?? '',
+        },
+        dpTen: { ...(dp.tenencia_cargas || {}) },
+        dpRentas: { ...(dp.rentas_privadas || {}) },
+        notas_soporte: {},
+      };
+
+      const localSaved = loadDraftLocal(exp.folio || currentRef);
+      const expUpdatedMs = exp.updatedAt ? Date.parse(exp.updatedAt) : 0;
+      if (localSaved?.draft && !exp.publicado && localSaved.updatedAt > expUpdatedMs) {
+        if (localSaved.step >= 1 && localSaved.step <= 6) {
+          activeStep = localSaved.step;
+        }
+        return {
+          ...serverDraft,
+          ...localSaved.draft,
+          b1: { ...serverDraft.b1, ...(localSaved.draft.b1 || {}) },
+          b3Cob: { ...serverDraft.b3Cob, ...(localSaved.draft.b3Cob || {}) },
+          b3Rentas: { ...serverDraft.b3Rentas, ...(localSaved.draft.b3Rentas || {}) },
+          b4: { ...serverDraft.b4, ...(localSaved.draft.b4 || {}) },
+          b5: { ...serverDraft.b5, ...(localSaved.draft.b5 || {}) },
+          dp: { ...serverDraft.dp, ...(localSaved.draft.dp || {}) },
+          dpTen: { ...serverDraft.dpTen, ...(localSaved.draft.dpTen || {}) },
+          dpRentas: { ...serverDraft.dpRentas, ...(localSaved.draft.dpRentas || {}) },
+        };
+      }
+
+      if (serverStep >= 1 && serverStep <= 6) activeStep = serverStep;
+      return serverDraft;
+    }
+
+    function syncDomToDraftState() {
+      if (!draftState) return;
+      const val = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null)?.value?.trim();
+      const chk = (id: string) => {
+        const el = document.getElementById(id) as HTMLInputElement | null;
+        return el ? Boolean(el.checked) : undefined;
+      };
+
+      const setIfPresent = (obj: Record<string, any>, prop: string, id: string) => {
+        const v = val(id);
+        if (v !== undefined) obj[prop] = v;
+      };
+
+      const resp = val('prop-responsable-carga');
+      if (resp !== undefined) draftState.responsable = resp;
+      const respFinal = val('wiz-final-responsable');
+      if (respFinal !== undefined) draftState.responsable = respFinal;
+      const ownerEm = val('wiz-owner-email');
+      if (ownerEm !== undefined) draftState.owner_email = ownerEm;
+
+      if (activeStep === 1) {
+        setIfPresent(draftState.b1, 'vereda', 'b1-vereda');
+        setIfPresent(draftState.b1, 'codigo_divipola_municipio', 'b1-divipola');
+        setIfPresent(draftState.b1, 'ubicacion_latitud', 'b1-lat');
+        setIfPresent(draftState.b1, 'ubicacion_longitud', 'b1-lng');
+        setIfPresent(draftState.b1, 'area_escritura_ha', 'b1-area-esc');
+        setIfPresent(draftState.b1, 'area_catastral_ha', 'b1-area-cat');
+        setIfPresent(draftState.b1, 'area_medicion_ha', 'b1-area-med');
+        setIfPresent(draftState.dp, 'fmi', 'b1-fmi');
+        setIfPresent(draftState.dp, 'numero_predial', 'b1-predial');
+      }
+
+      if (activeStep === 2) {
+        const sinConst = chk('b2-sin-construcciones');
+        if (sinConst !== undefined) draftState.sin_construcciones = sinConst;
+        const rows = document.querySelectorAll<HTMLElement>('[data-b2-row]');
+        if (rows.length > 0) {
+          draftState.b2 = Array.from(rows).map((row) => {
+            const get = (field: string) =>
+              (row.querySelector(`[data-b2="${field}"]`) as HTMLInputElement | HTMLSelectElement | null)?.value?.trim() || '';
+            return {
+              nombre: get('nombre'),
+              tipo_mejora: get('tipo_mejora') || 'vivienda_principal',
+              cantidad_siu: get('cantidad_siu'),
+              unidad_siu: get('unidad_siu') || 'm2',
+              sistema_estructural: get('sistema_estructural') || 'concreto_acero_100a',
+              nivel_acabados: get('nivel_acabados') || 'medio',
+              estado_fitto: get('estado_fitto') || '2',
+              situacion_licencia: get('situacion_licencia') || 'licenciada',
+              anno_construccion: get('anno_construccion'),
+              anno_remodelacion: get('anno_remodelacion'),
+              habitaciones: get('habitaciones'),
+              banos: get('banos'),
+            };
+          });
+        }
+      }
+
+      if (activeStep === 3) {
+        setIfPresent(draftState.b3Cob, 'agricola_ha', 'b3-agr');
+        setIfPresent(draftState.b3Cob, 'pastos_forrajes_ha', 'b3-pas');
+        setIfPresent(draftState.b3Cob, 'bosque_conservacion_ha', 'b3-bos');
+        setIfPresent(draftState.b3Cob, 'infraestructura_ha', 'b3-inf');
+        const arrVig = chk('b3-arr-vig');
+        if (arrVig !== undefined) draftState.b3Rentas.arriendo_vigente = arrVig;
+        const psaVig = chk('b3-psa-vig');
+        if (psaVig !== undefined) draftState.b3Rentas.psa_vigente = psaVig;
+        setIfPresent(draftState.dpRentas, 'canon_arriendo_cop_mes', 'b3-canon');
+        setIfPresent(draftState.dpRentas, 'ingreso_psa_anual_cop', 'b3-psa-ing');
+        const cultRows = document.querySelectorAll<HTMLElement>('[data-b3-cultivo]');
+        if (cultRows.length > 0) {
+          draftState.b3Cultivos = Array.from(cultRows).map((row) => {
+            const get = (field: string) =>
+              (row.querySelector(`[data-b3="${field}"]`) as HTMLInputElement | HTMLSelectElement | null)?.value?.trim() || '';
+            return {
+              nombre: get('nombre'),
+              tipo_actividad: get('tipo_actividad') || 'cultivo_permanente',
+              variedad: get('variedad'),
+              area_hectareas: get('area_hectareas'),
+              estado_fitosanitario: get('estado_fitosanitario'),
+              etapa: get('etapa'),
+              edad_anios: get('edad_anios'),
+              vida_util_remanente_anios: get('vida_util_remanente_anios'),
+              produccion_anual_kg: get('produccion_anual_kg'),
+              capacidad_carga_ugg_ha: get('capacidad_carga_ugg_ha'),
+              precio_venta_cop_kg: get('precio_venta_cop_kg'),
+              costo_anual_cop: get('costo_anual_cop'),
+              costo_establecimiento_ha_cop: get('costo_establecimiento_ha_cop'),
+            };
+          });
+        }
+      }
+
+      if (activeStep === 4) {
+        setIfPresent(draftState.b4, 'distancia_via_principal_m', 'b4-dist-via');
+        setIfPresent(draftState.b4, 'distancia_casco_urbano_km', 'b4-dist-km');
+        setIfPresent(draftState.b4, 'tiempo_casco_urbano_min', 'b4-min');
+        setIfPresent(draftState.b4, 'rodadura_ultimo_tramo', 'b4-rodadura');
+        setIfPresent(draftState.b4, 'estado_ultimo_tramo', 'b4-estado');
+        setIfPresent(draftState.b4, 'transporte_minimo', 'b4-transporte');
+        setIfPresent(draftState.b4, 'derecho_de_paso', 'b4-paso');
+        const cbFuentes = document.querySelectorAll<HTMLInputElement>('[data-b5-fuente]');
+        if (cbFuentes.length > 0) {
+          draftState.b5.fuentes_agua = Array.from(cbFuentes)
+            .filter((cb) => cb.checked && cb.dataset.b5Fuente)
+            .map((cb) => cb.dataset.b5Fuente as string);
+        }
+        setIfPresent(draftState.b5, 'permanencia_agua', 'b5-perm');
+        const matAc = chk('b5-mat-acued');
+        if (matAc !== undefined) draftState.b5.tiene_matricula_acueducto = matAc;
+        const conCar = chk('b5-car');
+        if (conCar !== undefined) draftState.b5.tiene_concesion_car = conCar;
+        setIfPresent(draftState.b5, 'caudal_concesion_ls', 'b5-caudal');
+        setIfPresent(draftState.b5, 'entidad_car', 'b5-entidad-car');
+        setIfPresent(draftState.b5, 'energia_tipo', 'b5-energia');
+        setIfPresent(draftState.b5, 'saneamiento_tipo', 'b5-saneamiento');
+        setIfPresent(draftState.b5, 'conectividad_tipo', 'b5-conectividad');
+        setIfPresent(draftState.b5, 'operadores_moviles', 'b5-operadores');
+        setIfPresent(draftState.b5, 'velocidad_internet_mbps', 'b5-mbps');
+      }
+
+      if (activeStep === 5) {
+        setIfPresent(draftState.dpTen, 'tipo_derecho_declarado', 'b5-derecho');
+        const acTit = chk('b5-acuerdo-tit');
+        if (acTit !== undefined) draftState.dpTen.acuerdo_todos_titulares = acTit;
+        const grav = chk('b5-gravamen');
+        if (grav !== undefined) draftState.dpTen.gravamen_hipoteca_embargo = grav;
+        const prDia = chk('b5-predial-dia');
+        if (prDia !== undefined) draftState.dpTen.predial_al_dia = prDia;
+        setIfPresent(draftState.dpTen, 'saldo_predial_cop', 'b5-saldo-predial');
+        setIfPresent(draftState.dpTen, 'cuota_administracion_cop', 'b5-cuota-admin');
+        setIfPresent(draftState.dpTen, 'costo_saneamiento_estimado_cop', 'b5-costo-saneamiento');
+      }
+    }
+
+    function buildPayloadFromDraft(modoGuardado: 'borrador' | 'envio_final') {
+      const ds = draftState!;
+      const numOrNull = (v: unknown) => {
+        if (v === null || v === undefined || v === '') return null;
+        const n = Number(String(v).replace(',', '.'));
+        return Number.isFinite(n) ? n : null;
+      };
+      const strOrNull = (v: unknown) => {
+        if (typeof v !== 'string') return null;
+        const t = v.trim();
+        return t ? t : null;
+      };
+
+      const construcciones_anexos = (ds.sin_construcciones ? [] : ds.b2)
+        .filter((item) => strOrNull(item.nombre) || numOrNull(item.cantidad_siu) !== null)
+        .map((item, idx) => ({
+          id: `mejora-${idx + 1}`,
+          nombre: strOrNull(item.nombre) || `Mejora ${idx + 1}`,
+          tipo_mejora: item.tipo_mejora || 'vivienda_principal',
+          unidad_siu: item.unidad_siu || 'm2',
+          cantidad_siu: numOrNull(item.cantidad_siu) ?? 0,
+          sistema_estructural: item.sistema_estructural || 'concreto_acero_100a',
+          nivel_acabados: item.nivel_acabados || 'medio',
+          estado_fitto: Number(item.estado_fitto || 2),
+          situacion_licencia: item.situacion_licencia || 'licenciada',
+          anno_construccion: numOrNull(item.anno_construccion),
+          anno_remodelacion: numOrNull(item.anno_remodelacion),
+          habitaciones: numOrNull(item.habitaciones),
+          banos: numOrNull(item.banos),
+        }));
+
+      const cultivos: Array<Record<string, any>> = [];
+      const finanzas_cultivos: Array<Record<string, any>> = [];
+      for (const item of ds.b3Cultivos) {
+        const nombre = strOrNull(item.nombre);
+        if (!nombre) continue;
+        cultivos.push({
+          nombre,
+          tipo_actividad: item.tipo_actividad || 'cultivo_permanente',
+          variedad: strOrNull(item.variedad),
+          area_hectareas: numOrNull(item.area_hectareas),
+          etapa: strOrNull(item.etapa),
+          edad_anios: numOrNull(item.edad_anios),
+          vida_util_remanente_anios: numOrNull(item.vida_util_remanente_anios),
+          estado_fitosanitario: strOrNull(item.estado_fitosanitario),
+          produccion_anual_kg: numOrNull(item.produccion_anual_kg),
+          capacidad_carga_ugg_ha: numOrNull(item.capacidad_carga_ugg_ha),
+        });
+        const pv = numOrNull(item.precio_venta_cop_kg);
+        const ca = numOrNull(item.costo_anual_cop);
+        const ce = numOrNull(item.costo_establecimiento_ha_cop);
+        if (pv !== null || ca !== null || ce !== null) {
+          finanzas_cultivos.push({
+            nombre,
+            precio_venta_cop_kg: pv,
+            costo_anual_cop: ca,
+            costo_establecimiento_ha_cop: ce,
+          });
+        }
+      }
+
+      return {
+        accion: 'cargar_soportes_propietario',
+        ref: currentExpediente?.folio || currentRef,
+        responsable_carga: ds.responsable?.trim() || 'Propietario',
+        owner_email: ds.owner_email?.trim() || undefined,
+        modo_guardado: modoGuardado,
+        ultimo_paso_wizard: activeStep,
+        ficha_bloques: {
+          identificacion_y_cabida: {
+            vereda: strOrNull(ds.b1.vereda),
+            codigo_divipola_municipio: strOrNull(ds.b1.codigo_divipola_municipio),
+            ubicacion_latitud: numOrNull(ds.b1.ubicacion_latitud),
+            ubicacion_longitud: numOrNull(ds.b1.ubicacion_longitud),
+            area_escritura_ha: numOrNull(ds.b1.area_escritura_ha),
+            area_catastral_ha: numOrNull(ds.b1.area_catastral_ha),
+            area_medicion_ha: numOrNull(ds.b1.area_medicion_ha),
+          },
+          sin_construcciones: Boolean(ds.sin_construcciones && construcciones_anexos.length === 0),
+          construcciones_anexos,
+          uso_actual_y_productivo: {
+            coberturas_ha: {
+              agricola_ha: numOrNull(ds.b3Cob.agricola_ha) ?? 0,
+              pastos_forrajes_ha: numOrNull(ds.b3Cob.pastos_forrajes_ha) ?? 0,
+              bosque_conservacion_ha: numOrNull(ds.b3Cob.bosque_conservacion_ha) ?? 0,
+              infraestructura_ha: numOrNull(ds.b3Cob.infraestructura_ha) ?? 0,
+            },
+            cultivos,
+            rentas_activas: {
+              arriendo_vigente: Boolean(ds.b3Rentas.arriendo_vigente),
+              psa_vigente: Boolean(ds.b3Rentas.psa_vigente),
+            },
+          },
+          acceso_predio: {
+            distancia_via_principal_m: numOrNull(ds.b4.distancia_via_principal_m),
+            distancia_casco_urbano_km: numOrNull(ds.b4.distancia_casco_urbano_km),
+            tiempo_casco_urbano_min: numOrNull(ds.b4.tiempo_casco_urbano_min),
+            rodadura_ultimo_tramo: strOrNull(ds.b4.rodadura_ultimo_tramo),
+            estado_ultimo_tramo: strOrNull(ds.b4.estado_ultimo_tramo),
+            transporte_minimo: strOrNull(ds.b4.transporte_minimo),
+            derecho_de_paso: strOrNull(ds.b4.derecho_de_paso),
+          },
+          agua_servicios: {
+            fuentes_agua: Array.isArray(ds.b5.fuentes_agua) ? ds.b5.fuentes_agua : [],
+            permanencia_agua: strOrNull(ds.b5.permanencia_agua),
+            tiene_matricula_acueducto: Boolean(ds.b5.tiene_matricula_acueducto),
+            tiene_concesion_car: Boolean(ds.b5.tiene_concesion_car),
+            caudal_concesion_ls: numOrNull(ds.b5.caudal_concesion_ls),
+            entidad_car: strOrNull(ds.b5.entidad_car),
+            energia_tipo: strOrNull(ds.b5.energia_tipo),
+            saneamiento_tipo: strOrNull(ds.b5.saneamiento_tipo),
+            conectividad_tipo: strOrNull(ds.b5.conectividad_tipo),
+            operadores_moviles: strOrNull(ds.b5.operadores_moviles),
+            velocidad_internet_mbps: numOrNull(ds.b5.velocidad_internet_mbps),
+          },
+        },
+        datos_privados_propietario: {
+          fmi: strOrNull(ds.dp.fmi),
+          numero_predial: strOrNull(ds.dp.numero_predial),
+          finanzas_cultivos,
+          rentas_privadas: {
+            canon_arriendo_cop_mes: numOrNull(ds.dpRentas.canon_arriendo_cop_mes),
+            ingreso_psa_anual_cop: numOrNull(ds.dpRentas.ingreso_psa_anual_cop),
+          },
+          tenencia_cargas: {
+            tipo_derecho_declarado: strOrNull(ds.dpTen.tipo_derecho_declarado),
+            acuerdo_todos_titulares: Boolean(ds.dpTen.acuerdo_todos_titulares),
+            gravamen_hipoteca_embargo: Boolean(ds.dpTen.gravamen_hipoteca_embargo),
+            predial_al_dia: Boolean(ds.dpTen.predial_al_dia),
+            saldo_predial_cop: numOrNull(ds.dpTen.saldo_predial_cop),
+            cuota_administracion_cop: numOrNull(ds.dpTen.cuota_administracion_cop),
+            costo_saneamiento_estimado_cop: numOrNull(ds.dpTen.costo_saneamiento_estimado_cop),
+          },
+        },
+      };
+    }
+
+    async function guardarAvanceServidor(
+      modoGuardado: 'borrador' | 'envio_final' = 'borrador',
+      opts: { reRender?: boolean; showToast?: boolean } = {},
+    ): Promise<Expediente | null> {
+      if (!currentExpediente || !draftState) return null;
+      syncDomToDraftState();
+      saveDraftLocal();
+      setSaveStatus(modoGuardado === 'envio_final' ? 'Enviando ficha completa...' : 'Guardando avance...', true);
+
+      try {
+        const res = await fetch('/api/tierras/vap-expediente', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...assistantHeaders() },
+          body: JSON.stringify({
+            ...buildPayloadFromDraft(modoGuardado),
+            ref: String(currentExpediente?.folio || currentExpediente?.codigo_vap || currentRef),
+            ...(assistantToken ? { vtok: assistantToken } : {}),
+            ...(asistenciaVerificador?.activo ? { modo_llenado: 'verificador', actor_verificador: asistenciaVerificador.actor } : {}),
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setSaveStatus('Borrador guardado en navegador');
+          if (modoGuardado === 'envio_final' || opts.showToast) {
+            showAlert('err', json?.error || 'Revisa los datos antes de guardar.');
+          }
+          return null;
+        }
+        currentExpediente = json.data;
+        if (typeof json?.bono_sincronizado_reservas === 'boolean') {
+          lastBonoSyncReservas = json.bono_sincronizado_reservas;
+        }
+        if (modoGuardado === 'envio_final') {
+          try { localStorage.removeItem(`iwage-vap-wizard-draft:${currentRef}`); } catch {}
+          draftState = buildDraftFromExpediente(currentExpediente!);
+          setSaveStatus('¡Ficha completa enviada y Bono Amigo generado!');
+          showAlert('ok', '¡Felicitaciones! Tu ficha completa quedó enviada y desbloqueaste tu Bono Amigo.');
+        } else {
+          setSaveStatus('Avance guardado en tu expediente');
+          if (opts.showToast) {
+            showAlert('ok', 'Tu avance quedó guardado. Puedes cerrar y retomar cuando quieras desde este enlace o desde Mi Cuenta.');
+          }
+        }
+        if (opts.reRender) renderExpediente();
+        return currentExpediente;
+      } catch {
+        setSaveStatus('Sin conexión · Guardado localmente');
+        if (modoGuardado === 'envio_final' || opts.showToast) {
+          showAlert('err', 'Error de conexión. Tu borrador sigue protegido en este navegador.');
+        }
+        return null;
+      }
+    }
+
+    type StepStatus = 'pendiente' | 'en_proceso' | 'completado';
+    type StepEval = { status: StepStatus; label: string; missing: string[] };
+
+    const PASO1_SOPORTES_REQUERIDOS = [
+      'doc_titulo_propiedad',
+      'doc_certificado_libertad',
+      'doc_predial',
+      'doc_cedula_catastral',
+    ] as const;
+
+    function isSupportResolved(byKey: Map<string, Record<string, any>>, itemKey: string): boolean {
+      const item = byKey.get(itemKey);
+      if (!item) return false;
+      const soportes = Array.isArray(item.soportes) ? item.soportes : [];
+      if (soportes.length > 0) return true;
+      return item.estado_verificacion === 'no_aplica' || item.estado_verificacion === 'contrastado';
+    }
+
+    function computeStepProgress(): Record<number, StepEval> {
+      const ds = draftState;
+      const byKey = aspectMap(currentExpediente || {});
+      const empty: StepEval = { status: 'pendiente', label: 'Pendiente', missing: [] };
+      if (!ds) return { 1: empty, 2: empty, 3: empty, 4: empty, 5: empty, 6: empty };
+
+      // Paso 1: Datos de ubicación/áreas + 4 documentos legales base (subidos o declarados)
+      const p1RespOk = String(ds.responsable || '').trim().length >= 3;
+      const p1VeredaOk = Boolean(String(ds.b1.vereda || '').trim());
+      const p1AreaOk =
+        Number(ds.b1.area_escritura_ha || 0) > 0 ||
+        Number(ds.b1.area_catastral_ha || 0) > 0 ||
+        Number(ds.b1.area_medicion_ha || 0) > 0;
+      const p1DocsResolved = PASO1_SOPORTES_REQUERIDOS.filter((k) => isSupportResolved(byKey, k));
+      const p1Missing: string[] = [];
+      if (!p1RespOk) p1Missing.push('Nombre de quien diligencia');
+      if (!p1VeredaOk) p1Missing.push('Vereda o sector');
+      if (!p1AreaOk) p1Missing.push('Al menos un área (escritura, catastro o medición)');
+      if (p1DocsResolved.length < PASO1_SOPORTES_REQUERIDOS.length) {
+        const rest = PASO1_SOPORTES_REQUERIDOS.length - p1DocsResolved.length;
+        p1Missing.push(`${rest} soporte(s) legal(es) sin adjuntar o reportar`);
+      }
+      const p1Touched =
+        p1VeredaOk ||
+        p1AreaOk ||
+        Boolean(ds.b1.ubicacion_latitud) ||
+        Boolean(ds.dp.fmi) ||
+        Boolean(ds.dp.numero_predial) ||
+        p1DocsResolved.length > 0 ||
+        isSupportResolved(byKey, 'campo_gps_linderos') ||
+        isSupportResolved(byKey, 'doc_restricciones_ambientales');
+      const s1Status: StepStatus = p1Missing.length === 0 ? 'completado' : p1Touched ? 'en_proceso' : 'pendiente';
+
+      // Paso 2: Construcciones (o lote sin construcciones) + soporte fotográfico (subido o reportado)
+      const p2ValidRow = ds.b2.some(
+        (r) => String(r.nombre || '').trim().length > 0 && Number(r.cantidad_siu || 0) > 0,
+      );
+      const p2DataOk = Boolean(ds.sin_construcciones || p2ValidRow);
+      const p2PhotoOk = isSupportResolved(byKey, 'campo_fotografias');
+      const p2Missing: string[] = [];
+      if (!p2DataOk) p2Missing.push('Marca "sin construcciones" o registra al menos una mejora con área');
+      if (!p2PhotoOk) p2Missing.push('Adjunta fotografías o reporta si no tienes por ahora');
+      const p2Touched =
+        p2DataOk ||
+        p2PhotoOk ||
+        ds.b2.some((r) => String(r.nombre || '').trim() || String(r.cantidad_siu || '').trim());
+      const s2Status: StepStatus = p2Missing.length === 0 ? 'completado' : p2Touched ? 'en_proceso' : 'pendiente';
+
+      // Paso 3: Coberturas > 0 o cultivo válido
+      const cobSum =
+        Number(ds.b3Cob.agricola_ha || 0) +
+        Number(ds.b3Cob.pastos_forrajes_ha || 0) +
+        Number(ds.b3Cob.bosque_conservacion_ha || 0) +
+        Number(ds.b3Cob.infraestructura_ha || 0);
+      const p3CultivoOk = ds.b3Cultivos.some(
+        (c) => String(c.nombre || '').trim().length > 0 && Number(c.area_hectareas || 0) >= 0,
+      );
+      const p3DataOk = cobSum > 0 || p3CultivoOk;
+      const p3Missing: string[] = [];
+      if (!p3DataOk) p3Missing.push('Registra hectáreas en coberturas o al menos un cultivo/pastura');
+      const p3Touched = p3DataOk || ds.b3Rentas.arriendo_vigente || ds.b3Rentas.psa_vigente;
+      const s3Status: StepStatus = p3Missing.length === 0 ? 'completado' : p3Touched ? 'en_proceso' : 'pendiente';
+
+      // Paso 4: Acceso + fuentes de agua + energía + soportes hídricos (y servidumbre si aplica)
+      const p4AccessOk = Boolean(ds.b4.rodadura_ultimo_tramo) && Boolean(ds.b4.derecho_de_paso);
+      const p4WaterOk = Array.isArray(ds.b5.fuentes_agua) && ds.b5.fuentes_agua.length > 0;
+      const p4EnergyOk = Boolean(ds.b5.energia_tipo);
+      const p4AguaDocOk = isSupportResolved(byKey, 'campo_fuentes_agua');
+      const p4PasoDocNeeded = ds.b4.derecho_de_paso === 'servidumbre_registrada';
+      const p4PasoDocOk = !p4PasoDocNeeded || isSupportResolved(byKey, 'campo_colindantes');
+      const p4Missing: string[] = [];
+      if (!p4AccessOk) p4Missing.push('Rodadura del último tramo y derecho de paso');
+      if (!p4WaterOk) p4Missing.push('Al menos una fuente de agua disponible');
+      if (!p4EnergyOk) p4Missing.push('Tipo de energía eléctrica');
+      if (!p4AguaDocOk) p4Missing.push('Soporte hídrico (subido o reportado)');
+      if (!p4PasoDocOk) p4Missing.push('Soporte de servidumbre (subido o reportado)');
+      const p4Touched =
+        Boolean(ds.b4.rodadura_ultimo_tramo) ||
+        Boolean(ds.b4.derecho_de_paso) ||
+        Boolean(ds.b4.distancia_casco_urbano_km) ||
+        p4WaterOk ||
+        p4EnergyOk ||
+        p4AguaDocOk ||
+        isSupportResolved(byKey, 'campo_colindantes');
+      const s4Status: StepStatus = p4Missing.length === 0 ? 'completado' : p4Touched ? 'en_proceso' : 'pendiente';
+
+      // Paso 5: Tenencia jurídica + soporte jurídico (subido o reportado)
+      const p5TenOk = Boolean(ds.dpTen.tipo_derecho_declarado);
+      const p5DocOk = isSupportResolved(byKey, 'doc_estado_juridico');
+      const p5Missing: string[] = [];
+      if (!p5TenOk) p5Missing.push('Tipo de derecho o tradición del predio');
+      if (!p5DocOk) p5Missing.push('Soporte jurídico adicional (adjuntado o marcado como no aplica)');
+      const p5Touched =
+        p5TenOk ||
+        p5DocOk ||
+        Boolean(ds.dpTen.acuerdo_todos_titulares) ||
+        Boolean(ds.dpTen.gravamen_hipoteca_embargo) ||
+        Boolean(ds.dpTen.predial_al_dia);
+      const s5Status: StepStatus = p5Missing.length === 0 ? 'completado' : p5Touched ? 'en_proceso' : 'pendiente';
+
+      // Paso 6: Envío final
+      const s6Done = Boolean(
+        currentExpediente?.completitud?.ficha_enviada_propietario || currentExpediente?.bono_amigo?.emitido,
+      );
+      const todosPasosListos =
+        s1Status === 'completado' &&
+        s2Status === 'completado' &&
+        s3Status === 'completado' &&
+        s4Status === 'completado' &&
+        s5Status === 'completado';
+      const s6Status: StepStatus = s6Done ? 'completado' : todosPasosListos ? 'en_proceso' : 'pendiente';
+
+      const statusLabel = (s: StepStatus) =>
+        s === 'completado' ? 'Completado' : s === 'en_proceso' ? 'En proceso' : 'Pendiente';
+
+      return {
+        1: { status: s1Status, label: statusLabel(s1Status), missing: p1Missing },
+        2: { status: s2Status, label: statusLabel(s2Status), missing: p2Missing },
+        3: { status: s3Status, label: statusLabel(s3Status), missing: p3Missing },
+        4: { status: s4Status, label: statusLabel(s4Status), missing: p4Missing },
+        5: { status: s5Status, label: statusLabel(s5Status), missing: p5Missing },
+        6: {
+          status: s6Status,
+          label: s6Done ? 'Enviado' : s6Status === 'en_proceso' ? 'Listo para enviar' : 'Pendiente',
+          missing: s6Done ? [] : todosPasosListos ? [] : ['Completa los pasos anteriores antes del envío final'],
+        },
+      };
+    }
+
+    function detectLocalFolio(): string {
+      try {
+        const keys = Object.keys(localStorage).filter((k) => k.startsWith('iwage-vap-preparation:'));
+        for (const key of ['iwage-vap-preparation:sin-predio', ...keys]) {
+          const raw = localStorage.getItem(key);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed?.radicacionEnvio?.folio_vap) return parsed.radicacionEnvio.folio_vap;
+          if (parsed?.folioVap) return parsed.folioVap;
+        }
+      } catch {}
+      return '';
+    }
+
+    function operatorHeaders(): Record<string, string> {
+      const opKey =
+        (document.getElementById('op-key') as HTMLInputElement | null)?.value?.trim() ||
+        inpOpKeyTop?.value?.trim() ||
+        '';
+      return opKey ? { 'X-Vap-Operator-Key': opKey } : {};
+    }
+
+    function assistantHeaders(): Record<string, string> {
+      return {
+        ...operatorHeaders(),
+        ...(assistantToken ? { 'X-Vap-Assistant-Token': assistantToken } : {}),
+      };
+    }
+
+    async function cargarExpediente(ref: string) {
+      const clean = ref.trim();
+      if (!clean) return;
+      currentRef = clean;
+      if (inpRef) inpRef.value = clean;
+      showAlert('info', `Cargando expediente ${clean}...`);
+
+      try {
+        const query = assistantToken
+          ? `ref=${encodeURIComponent(clean)}&vtok=${encodeURIComponent(assistantToken)}`
+          : `folio=${encodeURIComponent(clean)}`;
+        const res = await fetch(`/api/tierras/vap-expediente?${query}`, {
+          headers: assistantHeaders(),
+        });
+        const json = await res.json();
+        if (!res.ok || !json?.data) {
+          currentExpediente = null;
+          draftState = null;
+          asistenciaVerificador = null;
+          renderExpediente();
+          showAlert('err', json?.error || 'No pudimos consultar el expediente solicitado.');
+          return;
+        }
+        currentExpediente = json.data;
+        asistenciaVerificador = json.asistencia_verificador?.activo
+          ? { activo: true, actor: String(json.asistencia_verificador.actor || 'Verificador VAP') }
+          : null;
+        draftState = buildDraftFromExpediente(currentExpediente!);
+        if (asistenciaVerificador?.activo && (!draftState.responsable || draftState.responsable === 'Propietario')) {
+          draftState.responsable = asistenciaVerificador.actor;
+        }
+        if (lookupSection && (params.get('folio') || params.get('codigo') || assistantToken)) {
+          lookupSection.classList.add('hidden');
+        }
+        alertBox?.classList.add('hidden');
+        setSaveStatus(
+          asistenciaVerificador?.activo
+            ? `Acompañamiento activo (${asistenciaVerificador.actor})`
+            : 'Expediente listo · Guardado automático activo',
+        );
+        renderExpediente();
+      } catch {
+        currentExpediente = null;
+        draftState = null;
+        asistenciaVerificador = null;
+        renderExpediente();
+        showAlert('err', 'Error de conexión al consultar el expediente VAP.');
+      }
+    }
+
+    function aspectMap(exp: Expediente): Map<string, Record<string, any>> {
+      const out = new Map<string, Record<string, any>>();
+      const lista = Array.isArray(exp.aspectos_evaluados) ? exp.aspectos_evaluados : [];
+      for (const item of lista) {
+        if (item?.item_clave) out.set(item.item_clave, item);
+      }
+      return out;
+    }
+
+    function cleanNoDocNote(rawNote: unknown): string {
+      const text = typeof rawNote === 'string' ? rawNote.trim() : '';
+      if (!text) return '';
+      return text.replace(/^Declarado por propietario:\s*/i, '').trim();
+    }
+
+    function renderSupportUploaderCard(
+      itemKey: string,
+      titulo: string,
+      guiaTexto: string,
+      required = false,
+    ): string {
+      const byKey = aspectMap(currentExpediente || {});
+      const item = byKey.get(itemKey) || {};
+      const bullet = resolverBulletEstadoAspecto(item);
+      const soportes: Array<Record<string, any>> = Array.isArray(item.soportes) ? item.soportes : [];
+      const hasFiles = soportes.length > 0;
+      const isNoDoc = !hasFiles && item.estado_verificacion === 'no_aplica';
+      const isValidado = item.estado_verificacion === 'contrastado' && !item.soporte_faltante;
+      const noteValue = cleanNoDocNote(item.observacion);
+
+      const cardClasses = hasFiles || isValidado
+        ? 'border-2 border-emerald-400 bg-emerald-50/40 shadow-sm'
+        : isNoDoc
+          ? 'border-2 border-amber-300 bg-amber-50/40'
+          : 'border-[1.5px] border-dashed border-[#c4d0c0] bg-white hover:border-[#52B788]';
+
+      const statusBadgeHtml = hasFiles
+        ? `<span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100 text-emerald-900 px-2.5 py-1 text-[11px] font-bold shrink-0"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>Adjunto cargado (${soportes.length})</span>`
+        : `<span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold shrink-0 ${bullet.pillClass}" title="${esc(bullet.descripcion)}"><span class="w-2 h-2 rounded-full ${bullet.dotClass}"></span><span>${esc(bullet.etiqueta)}</span></span>`;
+
+      return `
+        <div class="rounded-2xl p-4 sm:p-5 space-y-3 transition-colors ${cardClasses}" data-item-uploader="${esc(itemKey)}">
+          <div class="flex flex-wrap items-start justify-between gap-2.5">
+            <div class="space-y-0.5 min-w-0 flex-1">
+              <p class="text-[13px] font-bold text-[#153226]">
+                ${esc(titulo)}${required ? ' <span class="text-rose-600">*</span>' : ' <span class="text-[11px] font-normal text-slate-500">(si aplica)</span>'}
+              </p>
+              <p class="text-xs text-slate-600 leading-relaxed">${esc(guiaTexto)}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 justify-end shrink-0">
+              ${originBadge(`soporte:${itemKey}`)}
+              ${statusBadgeHtml}
+            </div>
+          </div>
+
+          ${hasFiles ? `
+            <ul class="space-y-2">
+              ${soportes.map((s) => `
+                <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs shadow-xs">
+                  <div class="min-w-0 flex-1 flex items-center gap-2">
+                    <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 font-bold shrink-0">✓</span>
+                    <div class="min-w-0">
+                      ${s.archivo_url
+                        ? `<a href="${esc(s.archivo_url)}" target="_blank" rel="noopener" class="font-bold text-[#1B4332] underline truncate block">${esc(s.archivo_nombre || s.referencia || s.tipo)}</a>`
+                        : `<span class="font-semibold text-[#1B4332] block truncate">${esc(s.tipo)}${s.referencia ? ` · ${esc(s.referencia)}` : ''}</span>`}
+                      <span class="text-[11px] text-slate-500">${esc(s.fecha || '')}${s.entidad ? ` · ${esc(s.entidad)}` : ''}</span>
+                    </div>
+                  </div>
+                  ${s.archivo_id ? `
+                    <button type="button" data-remove-item="${esc(itemKey)}" data-remove-file="${esc(s.archivo_id)}" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer shrink-0">
+                      Quitar
+                    </button>
+                  ` : ''}
+                </li>
+              `).join('')}
+            </ul>
+          ` : ''}
+
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <label class="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white ${hasFiles ? 'bg-[#1B4332]/90 hover:bg-[#1B4332]' : 'bg-[#1B4332] hover:bg-[#2d6a4f]'} shadow-xs transition-colors cursor-pointer">
+              <input
+                type="file"
+                multiple
+                accept=".pdf,image/jpeg,image/png,image/webp"
+                data-auto-upload="${esc(itemKey)}"
+                class="sr-only"
+              />
+              <span>${hasFiles ? '+ Agregar otro archivo' : 'Seleccionar y subir archivo (PDF / foto)'}</span>
+            </label>
+
+            ${!hasFiles && !isValidado ? `
+              <label class="inline-flex items-center gap-2 rounded-xl border border-[#d0dad0] bg-white hover:bg-amber-50/70 px-3 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer select-none transition-colors">
+                <input
+                  type="checkbox"
+                  data-toggle-nodoc="${esc(itemKey)}"
+                  class="h-4 w-4 accent-amber-600 cursor-pointer"
+                  ${isNoDoc ? 'checked' : ''}
+                />
+                <span>No cuento con este documento</span>
+              </label>
+            ` : ''}
+          </div>
+
+          ${isNoDoc ? `
+            <div class="rounded-xl border border-amber-200 bg-white p-3 space-y-2">
+              <p class="text-[11px] font-semibold text-amber-900">
+                Quedó reportado con transparencia que no cuentas con este soporte por ahora. Si deseas, aclara el motivo:
+              </p>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  data-nodoc-note="${esc(itemKey)}"
+                  value="${esc(noteValue)}"
+                  placeholder="Ej: En trámite de sucesión, posesión sin escritura, no aplica..."
+                  class="vap-input !py-1.5 text-xs flex-1"
+                />
+                <button
+                  type="button"
+                  data-save-nodoc="${esc(itemKey)}"
+                  class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 cursor-pointer"
+                >
+                  Guardar motivo
+                </button>
+              </div>
+            </div>
+          ` : ''}
+
+          <details class="text-[11px] text-slate-600">
+            <summary class="cursor-pointer font-semibold text-[#1B4332] hover:underline select-none">
+              Opcional: anotar número, entidad y fecha antes de subir
+            </summary>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+              <input type="text" data-meta-ref="${esc(itemKey)}" placeholder="N° escritura / matrícula / recibo" class="vap-input !py-1.5 text-xs" />
+              <input type="text" data-meta-entidad="${esc(itemKey)}" placeholder="Entidad (SNR, IGAC, CAR...)" class="vap-input !py-1.5 text-xs" />
+              <input type="date" data-meta-fecha="${esc(itemKey)}" class="vap-input !py-1.5 text-xs" />
+            </div>
+          </details>
+
+          <div data-upload-status="${esc(itemKey)}" class="hidden text-xs rounded-xl p-2.5"></div>
+        </div>
+      `;
+    }
+
+    function renderStep1Html(): string {
+      const ds = draftState!;
+      const b1 = ds.b1;
+      const dp = ds.dp;
+      return `
+        <div class="space-y-6">
+          <!-- A. Datos a diligenciar (ancho completo, grupos claros) -->
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#1B4332]">A. Datos de identificación, ubicación y cabida</h3>
+                <p class="text-xs text-slate-600 mt-0.5">Diligencia los recuadros blancos. Pasa el cursor o haz clic en cada ícono <strong class="text-[#1B4332]">(?)</strong> si tienes dudas sobre qué escribir.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${originBadge('identificacion')}
+                ${originBadge('registro_privado')}
+              </div>
+            </div>
+            <div class="p-5 sm:p-6 space-y-6">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2 mb-4">
+                  1 · Responsable y ubicación general
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div class="vap-field">
+                    ${fieldLabel('Quien diligencia la ficha', 'responsable_carga', { required: true, forId: 'prop-responsable-carga' })}
+                    <input id="prop-responsable-carga" type="text" value="${esc(ds.responsable)}" placeholder="Tu nombre completo" class="vap-input" />
+                  </div>
+                  <div class="vap-field">
+                    ${fieldLabel('Vereda o sector', 'vereda', { required: true, privacy: 'public', forId: 'b1-vereda' })}
+                    <input id="b1-vereda" type="text" value="${esc(b1.vereda || '')}" placeholder="Ej: Vereda Ambalá" class="vap-input" />
+                  </div>
+                  <div class="vap-field">
+                    ${fieldLabel('Código DANE / DIVIPOLA', 'divipola', { privacy: 'public', forId: 'b1-divipola' })}
+                    <input id="b1-divipola" type="text" maxlength="5" value="${esc(b1.codigo_divipola_municipio || '')}" placeholder="Auto por municipio" class="vap-input" />
+                  </div>
+                  <div class="vap-field">
+                    ${fieldLabel('Latitud GPS aproximada', 'latitud', { privacy: 'public', forId: 'b1-lat' })}
+                    <input id="b1-lat" type="number" step="0.0001" value="${esc(b1.ubicacion_latitud ?? '')}" placeholder="Ej: 4.4720" class="vap-input" />
+                  </div>
+                  <div class="vap-field">
+                    ${fieldLabel('Longitud GPS aproximada', 'longitud', { privacy: 'public', forId: 'b1-lng' })}
+                    <input id="b1-lng" type="number" step="0.0001" value="${esc(b1.ubicacion_longitud ?? '')}" placeholder="Ej: -75.2140" class="vap-input" />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2 mb-4">
+                  2 · Áreas o cabida del predio (en hectáreas · 1 ha = 10.000 m²)
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div class="vap-field">
+                    ${fieldLabel('Área en escritura (ha)', 'area_escritura', { privacy: 'public', forId: 'b1-area-esc' })}
+                    <input id="b1-area-esc" type="number" step="0.0001" min="0" value="${esc(b1.area_escritura_ha ?? '')}" placeholder="Ej: 10.5" class="vap-input" />
+                  </div>
+                  <div class="vap-field">
+                    ${fieldLabel('Área en catastro / predial (ha)', 'area_catastral', { privacy: 'public', forId: 'b1-area-cat' })}
+                    <input id="b1-area-cat" type="number" step="0.0001" min="0" value="${esc(b1.area_catastral_ha ?? '')}" placeholder="Ej: 10.2" class="vap-input" />
+                  </div>
+                  <div class="vap-field">
+                    ${fieldLabel('Área medición topográfica (ha)', 'area_medicion', { privacy: 'public', forId: 'b1-area-med' })}
+                    <input id="b1-area-med" type="number" step="0.0001" min="0" value="${esc(b1.area_medicion_ha ?? '')}" placeholder="Opcional si tienes plano" class="vap-input" />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800 border-b border-amber-100 pb-2 mb-4">
+                  3 · Identificación registral privada (confidencial · nunca se publica)
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="vap-field">
+                    ${fieldLabel('Matrícula Inmobiliaria (FMI)', 'fmi', { privacy: 'private', forId: 'b1-fmi' })}
+                    <input id="b1-fmi" type="text" value="${esc(dp.fmi || '')}" placeholder="Ej: 350-98765" class="vap-input" />
+                  </div>
+                  <div class="vap-field">
+                    ${fieldLabel('Número predial o NUPRE', 'numero_predial', { privacy: 'private', forId: 'b1-predial' })}
+                    <input id="b1-predial" type="text" value="${esc(dp.numero_predial || '')}" placeholder="20-30 dígitos del predial" class="vap-input" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- B. Anexos y soportes individuales ABAJO (Point 4, 5 & 6) -->
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4">
+              <h3 class="text-sm font-extrabold text-[#1B4332]">B. Anexos y soportes legales del paso (PDF o foto legible)</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Haz clic en <strong class="text-[#1B4332]">"Seleccionar y subir archivo"</strong> en cada documento. Si no cuentas con alguno por ahora, marca <strong class="text-[#1B4332]">"No cuento con este documento"</strong> para reportarlo con transparencia.</p>
+            </div>
+            <div class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${renderSupportUploaderCard('doc_titulo_propiedad', '1. Escritura o título de propiedad', 'Primera página y linderos de la escritura o acto de adquisición.', true)}
+              ${renderSupportUploaderCard('doc_certificado_libertad', '2. Certificado de Tradición y Libertad (CTL)', 'Idealmente expedido en los últimos 30–60 días para validar titularidad y gravámenes.', true)}
+              ${renderSupportUploaderCard('doc_predial', '3. Impuesto predial / Paz y salvo', 'Último recibo pagado o factura donde figure código predial y avalúo catastral.', true)}
+              ${renderSupportUploaderCard('doc_cedula_catastral', '4. Plano o ficha catastral / IGAC', 'Plano predial catastral, certificado plano o croquis de cabida.', true)}
+              ${renderSupportUploaderCard('campo_gps_linderos', '5. Plano topográfico o polígono GPS', 'PDF del levantamiento topográfico o captura de polígonos y colindantes.', false)}
+              ${renderSupportUploaderCard('doc_restricciones_ambientales', '6. Certificado POT/EOT o rondas hídricas', 'Concepto de uso del suelo, ronda hídrica o certificado ambiental si ya cuentas con él.', false)}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderRowB2Html(item: Record<string, any> = {}, idx = 0): string {
+      return `
+        <div class="rounded-2xl border border-[#d6e0d2] bg-[#fcfdfb] p-4 sm:p-5 space-y-4" data-b2-row="${idx}">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+            <strong class="text-xs uppercase tracking-wider text-[#1B4332]">Construcción / Mejora #${idx + 1}</strong>
+            ${idx > 0 ? `<button type="button" class="text-xs font-semibold text-rose-700 hover:underline cursor-pointer" data-del-b2="${idx}">Eliminar fila</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="vap-field lg:col-span-2">
+              ${fieldLabel('Nombre de la mejora', 'b2_nombre', { privacy: 'public' })}
+              <input data-b2="nombre" type="text" value="${esc(item.nombre || '')}" placeholder="Ej: Casa principal" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Tipo de mejora', 'b2_tipo_mejora', { privacy: 'public' })}
+              <select data-b2="tipo_mejora" class="vap-input">
+                ${[
+                  ['vivienda_principal', 'Vivienda principal'],
+                  ['casa_agregado', 'Casa agregado / mayordomo'],
+                  ['beneficiadero', 'Beneficiadero'],
+                  ['bodega', 'Bodega / galpón'],
+                  ['establo', 'Establo'],
+                  ['kiosco_social', 'Kiosco / área social'],
+                  ['reservorio_tanque', 'Reservorio / tanque'],
+                  ['cerramiento_cerca', 'Cerramiento / cerca'],
+                  ['via_interna', 'Vía / placa interna'],
+                  ['otro', 'Otro anexo'],
+                ].map(([v, l]) => `<option value="${v}" ${(item.tipo_mejora || 'vivienda_principal') === v ? 'selected' : ''}>${l}</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="vap-field">
+                ${fieldLabel('Cantidad', 'b2_cantidad_siu')}
+                <input data-b2="cantidad_siu" type="number" step="0.01" min="0" value="${esc(item.cantidad_siu ?? '')}" placeholder="120" class="vap-input" />
+              </div>
+              <div class="vap-field">
+                ${fieldLabel('Unidad', 'b2_unidad_siu')}
+                <select data-b2="unidad_siu" class="vap-input">
+                  ${['m2', 'm3', 'm'].map((u) => `<option value="${u}" ${(item.unidad_siu || 'm2') === u ? 'selected' : ''}>${u}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="vap-field">
+              ${fieldLabel('Sistema estructural', 'b2_sistema_estructural')}
+              <select data-b2="sistema_estructural" class="vap-input">
+                <option value="concreto_acero_100a" ${(item.sistema_estructural || 'concreto_acero_100a') === 'concreto_acero_100a' ? 'selected' : ''}>Concreto/acero/mampostería (100 a)</option>
+                <option value="muros_tradicional_70a" ${item.sistema_estructural === 'muros_tradicional_70a' ? 'selected' : ''}>Muros tradicionales/bahareque (70 a)</option>
+                <option value="patrimonial_reproduccion" ${item.sistema_estructural === 'patrimonial_reproduccion' ? 'selected' : ''}>Patrimonial / reproducción (70 a)</option>
+              </select>
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Nivel de acabados', 'b2_nivel_acabados')}
+              <select data-b2="nivel_acabados" class="vap-input">
+                <option value="sencillo" ${item.nivel_acabados === 'sencillo' ? 'selected' : ''}>Acabados sencillos</option>
+                <option value="medio" ${(item.nivel_acabados || 'medio') === 'medio' ? 'selected' : ''}>Acabados medios</option>
+                <option value="alto" ${item.nivel_acabados === 'alto' ? 'selected' : ''}>Acabados altos</option>
+              </select>
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Conservación (Fitto)', 'b2_estado_fitto')}
+              <select data-b2="estado_fitto" class="vap-input">
+                ${[
+                  ['1', '1 · Nuevo / muy bueno'],
+                  ['2', '2 · Regular / normal'],
+                  ['3', '3 · Deficiente'],
+                  ['4', '4 · Malo'],
+                  ['5', '5 · Ruina'],
+                ].map(([v, l]) => `<option value="${v}" ${String(item.estado_fitto || 2) === v ? 'selected' : ''}>${l}</option>`).join('')}
+              </select>
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Situación de licencia', 'b2_situacion_licencia')}
+              <select data-b2="situacion_licencia" class="vap-input">
+                <option value="licenciada" ${(item.situacion_licencia || 'licenciada') === 'licenciada' ? 'selected' : ''}>Con licencia</option>
+                <option value="en_reconocimiento" ${item.situacion_licencia === 'en_reconocimiento' ? 'selected' : ''}>En reconocimiento</option>
+                <option value="sin_licencia" ${item.situacion_licencia === 'sin_licencia' ? 'selected' : ''}>Sin licencia</option>
+                <option value="no_aplica" ${item.situacion_licencia === 'no_aplica' ? 'selected' : ''}>Anexo no requiere</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <div class="vap-field">
+              ${fieldLabel('Año construcción', 'b2_anno_construccion')}
+              <input data-b2="anno_construccion" type="number" min="1900" max="2100" value="${esc(item.anno_construccion ?? '')}" placeholder="Ej: 2015" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Año remodelación', 'b2_anno_remodelacion')}
+              <input data-b2="anno_remodelacion" type="number" min="1900" max="2100" value="${esc(item.anno_remodelacion ?? '')}" placeholder="Opcional" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Habitaciones', 'b2_habitaciones')}
+              <input data-b2="habitaciones" type="number" min="0" value="${esc(item.habitaciones ?? '')}" placeholder="Ej: 3" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Baños', 'b2_banos')}
+              <input data-b2="banos" type="number" min="0" value="${esc(item.banos ?? '')}" placeholder="Ej: 2" class="vap-input" />
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep2Html(): string {
+      const ds = draftState!;
+      return `
+        <div class="space-y-6">
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm font-extrabold text-[#1B4332]">A. Construcciones, viviendas y anexos</h3>
+                ${originBadge('construcciones')}
+                <p class="w-full text-xs text-slate-600 mt-0.5">Registra cada edificación con su área y conservación, o marca si el predio es un lote sin construcciones.</p>
+              </div>
+              <button type="button" id="btn-add-b2" class="px-4 py-2 rounded-xl border border-[#1B4332]/30 bg-white text-xs font-bold text-[#1B4332] hover:bg-emerald-50 cursor-pointer shrink-0">
+                + Agregar otra construcción o anexo
+              </button>
+            </div>
+            <div class="p-5 sm:p-6 space-y-5">
+              <div class="flex flex-wrap items-center gap-2 rounded-xl border-[1.5px] border-[#d3ded0] bg-[#f8faf7] p-3.5 hover:border-[#52B788] transition-colors">
+                <label class="flex items-center gap-2.5 text-sm font-semibold text-[#153226] cursor-pointer">
+                  <input id="b2-sin-construcciones" type="checkbox" class="h-4 w-4 accent-[#1B4332] cursor-pointer" ${ds.sin_construcciones ? 'checked' : ''} />
+                  <span>Este predio es un lote o terreno sin construcciones ni edificaciones</span>
+                </label>
+                ${tipIcon('sin_construcciones')}
+              </div>
+
+              <div id="b2-rows" class="space-y-4 ${ds.sin_construcciones ? 'opacity-45 pointer-events-none' : ''}">
+                ${ds.b2.map((item, idx) => renderRowB2Html(item, idx)).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4">
+              <h3 class="text-sm font-extrabold text-[#1B4332]">B. Anexo de registro fotográfico del predio</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Carga fotos reales de accesos, edificaciones, vistas o cultivos para agilizar la revisión visual, o reporta si no tienes fotos por ahora.</p>
+            </div>
+            <div class="p-5 sm:p-6">
+              ${renderSupportUploaderCard(
+                'campo_fotografias',
+                'Registro fotográfico del predio y construcciones',
+                'Sube fotos reales de fachadas, interiores, vistas panorámicas, potreros o cultivos (JPG, PNG, WebP o PDF).',
+                true,
+              )}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderRowB3Html(item: Record<string, any> = {}, idx = 0): string {
+      return `
+        <div class="rounded-2xl border border-[#d6e0d2] bg-[#fcfdfb] p-4 sm:p-5 space-y-4" data-b3-cultivo="${idx}">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+            <strong class="text-xs uppercase tracking-wider text-[#1B4332]">Cultivo / Actividad productiva #${idx + 1}</strong>
+            ${idx > 0 ? `<button type="button" class="text-xs font-semibold text-rose-700 hover:underline cursor-pointer" data-del-b3="${idx}">Eliminar fila</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            <div class="vap-field">
+              ${fieldLabel('Cultivo o pastura', 'b3_cultivo_nombre', { privacy: 'public' })}
+              <input data-b3="nombre" type="text" value="${esc(item.nombre || '')}" placeholder="Ej: Café / Pasto" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Tipo de actividad', 'b3_tipo_actividad')}
+              <select data-b3="tipo_actividad" class="vap-input">
+                <option value="cultivo_permanente" ${(item.tipo_actividad || 'cultivo_permanente') === 'cultivo_permanente' ? 'selected' : ''}>Cultivo permanente</option>
+                <option value="cultivo_transitorio" ${item.tipo_actividad === 'cultivo_transitorio' ? 'selected' : ''}>Cultivo transitorio</option>
+                <option value="forraje_pecuario" ${item.tipo_actividad === 'forraje_pecuario' ? 'selected' : ''}>Forraje / pecuario</option>
+                <option value="forestal" ${item.tipo_actividad === 'forestal' ? 'selected' : ''}>Forestal / agroforestal</option>
+              </select>
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Variedad', 'b3_variedad')}
+              <input data-b3="variedad" type="text" value="${esc(item.variedad || '')}" placeholder="Ej: Castillo, Hass" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Área dedicada (ha)', 'b3_area_ha')}
+              <input data-b3="area_hectareas" type="number" step="0.01" min="0" value="${esc(item.area_hectareas ?? '')}" placeholder="Ej: 4.5" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Estado fitosanitario', 'b3_estado_fito')}
+              <select data-b3="estado_fitosanitario" class="vap-input">
+                <option value="">Seleccionar...</option>
+                <option value="bueno" ${item.estado_fitosanitario === 'bueno' ? 'selected' : ''}>Bueno</option>
+                <option value="regular" ${item.estado_fitosanitario === 'regular' ? 'selected' : ''}>Regular</option>
+                <option value="afectado" ${item.estado_fitosanitario === 'afectado' ? 'selected' : ''}>Afectado</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <div class="vap-field">
+              ${fieldLabel('Etapa actual', 'b3_etapa')}
+              <input data-b3="etapa" type="text" value="${esc(item.etapa ?? '')}" placeholder="Producción / Levante" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Edad (años)', 'b3_edad_anios')}
+              <input data-b3="edad_anios" type="number" step="0.1" min="0" value="${esc(item.edad_anios ?? '')}" placeholder="Ej: 5" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Vida útil rem. (años)', 'b3_vida_util')}
+              <input data-b3="vida_util_remanente_anios" type="number" step="0.5" min="0" value="${esc(item.vida_util_remanente_anios ?? '')}" placeholder="Ej: 12" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Producción anual (kg)', 'b3_produccion_kg')}
+              <input data-b3="produccion_anual_kg" type="number" step="1" min="0" value="${esc(item.produccion_anual_kg ?? '')}" placeholder="Ej: 4500" class="vap-input" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-3 border-t border-slate-200">
+            <div class="vap-field">
+              ${fieldLabel('Carga UGG/ha', 'b3_ugg_ha')}
+              <input data-b3="capacidad_carga_ugg_ha" type="number" step="0.1" min="0" value="${esc(item.capacidad_carga_ugg_ha ?? '')}" placeholder="Solo pasturas" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Precio venta / kg (COP)', 'b3_precio_kg', { privacy: 'private' })}
+              <input data-b3="precio_venta_cop_kg" type="number" step="1" min="0" value="${esc(item.precio_venta_cop_kg ?? '')}" placeholder="Confidencial" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Costo anual (COP)', 'b3_costo_anual', { privacy: 'private' })}
+              <input data-b3="costo_anual_cop" type="number" step="1000" min="0" value="${esc(item.costo_anual_cop ?? '')}" placeholder="Confidencial" class="vap-input" />
+            </div>
+            <div class="vap-field">
+              ${fieldLabel('Costo estab./ha (COP)', 'b3_costo_estab', { privacy: 'private' })}
+              <input data-b3="costo_establecimiento_ha_cop" type="number" step="1000" min="0" value="${esc(item.costo_establecimiento_ha_cop ?? '')}" placeholder="Confidencial" class="vap-input" />
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStep3Html(): string {
+      const ds = draftState!;
+      return `
+        <div class="space-y-6">
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#1B4332]">A. Distribución actual de coberturas y rentas del predio</h3>
+                <p class="text-xs text-slate-600 mt-0.5">Indica cuántas hectáreas aproximadas corresponden a cada uso. La suma no debe superar el área total del predio.</p>
+              </div>
+              ${originBadge('productivo')}
+            </div>
+            <div class="p-5 sm:p-6 space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="vap-field">
+                  ${fieldLabel('Área agrícola (ha)', 'b3_agricola', { privacy: 'public', forId: 'b3-agr' })}
+                  <input id="b3-agr" type="number" step="0.01" min="0" value="${esc(ds.b3Cob.agricola_ha ?? '')}" placeholder="Ej: 4.5" class="vap-input" />
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Pastos y forrajes (ha)', 'b3_pastos', { privacy: 'public', forId: 'b3-pas' })}
+                  <input id="b3-pas" type="number" step="0.01" min="0" value="${esc(ds.b3Cob.pastos_forrajes_ha ?? '')}" placeholder="Ej: 3.0" class="vap-input" />
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Bosque y protección (ha)', 'b3_bosque', { privacy: 'public', forId: 'b3-bos' })}
+                  <input id="b3-bos" type="number" step="0.01" min="0" value="${esc(ds.b3Cob.bosque_conservacion_ha ?? '')}" placeholder="Ej: 2.0" class="vap-input" />
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Infraestructura (ha)', 'b3_infraestructura', { privacy: 'public', forId: 'b3-inf' })}
+                  <input id="b3-inf" type="number" step="0.01" min="0" value="${esc(ds.b3Cob.infraestructura_ha ?? '')}" placeholder="Ej: 0.3" class="vap-input" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-100 items-end">
+                <div class="flex items-center justify-between gap-2 rounded-xl border-[1.5px] border-[#d3ded0] bg-[#f8faf7] px-3.5 py-2.5">
+                  <label class="flex items-center gap-2 text-xs font-semibold text-[#153226] cursor-pointer">
+                    <input id="b3-arr-vig" type="checkbox" class="h-4 w-4 accent-[#1B4332]" ${ds.b3Rentas.arriendo_vigente ? 'checked' : ''} />
+                    <span>Arriendo vigente</span>
+                  </label>
+                  ${tipIcon('b3_arriendo_vigente')}
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Canon arriendo COP/mes', 'b3_canon', { privacy: 'private', forId: 'b3-canon' })}
+                  <input id="b3-canon" type="number" min="0" step="10000" value="${esc(ds.dpRentas.canon_arriendo_cop_mes ?? '')}" placeholder="Solo si aplica" class="vap-input" />
+                </div>
+                <div class="flex items-center justify-between gap-2 rounded-xl border-[1.5px] border-[#d3ded0] bg-[#f8faf7] px-3.5 py-2.5">
+                  <label class="flex items-center gap-2 text-xs font-semibold text-[#153226] cursor-pointer">
+                    <input id="b3-psa-vig" type="checkbox" class="h-4 w-4 accent-[#1B4332]" ${ds.b3Rentas.psa_vigente ? 'checked' : ''} />
+                    <span>PSA / bonos ambientales</span>
+                  </label>
+                  ${tipIcon('b3_psa_vigente')}
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Ingreso PSA COP/año', 'b3_psa_ingreso', { privacy: 'private', forId: 'b3-psa-ing' })}
+                  <input id="b3-psa-ing" type="number" min="0" step="10000" value="${esc(ds.dpRentas.ingreso_psa_anual_cop ?? '')}" placeholder="Solo si aplica" class="vap-input" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#1B4332]">B. Detalle de cultivos y pasturas (si aplica)</h3>
+                <p class="text-xs text-slate-600 mt-0.5">Especifica variedades, producción estimada y costos confidenciales para valorar tu tierra con mayor precisión.</p>
+              </div>
+              <button type="button" id="btn-add-b3" class="px-4 py-2 rounded-xl border border-[#1B4332]/30 bg-white text-xs font-bold text-[#1B4332] hover:bg-emerald-50 cursor-pointer shrink-0">
+                + Agregar otro cultivo / pastura
+              </button>
+            </div>
+            <div id="b3-cultivos" class="p-5 sm:p-6 space-y-4">
+              ${ds.b3Cultivos.map((c, idx) => renderRowB3Html(c, idx)).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderStep4Html(): string {
+      const ds = draftState!;
+      const b4 = ds.b4;
+      const b5 = ds.b5;
+      const fuentes = Array.isArray(b5.fuentes_agua) ? b5.fuentes_agua : [];
+      return `
+        <div class="space-y-6">
+          <!-- A. Acceso vial -->
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#1B4332]">A. Acceso vial y derecho de paso</h3>
+                <p class="text-xs text-slate-600 mt-0.5">Describe el estado del último tramo hasta tu portón y cómo está formalizado el acceso.</p>
+              </div>
+              ${originBadge('acceso')}
+            </div>
+            <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="vap-field">
+                ${fieldLabel('Distancia vía principal (m)', 'b4_dist_via', { privacy: 'public', forId: 'b4-dist-via' })}
+                <input id="b4-dist-via" type="number" min="0" value="${esc(b4.distancia_via_principal_m ?? '')}" placeholder="Ej: 600" class="vap-input" />
+              </div>
+              <div class="vap-field">
+                ${fieldLabel('Distancia casco urbano (km)', 'b4_dist_km', { privacy: 'public', forId: 'b4-dist-km' })}
+                <input id="b4-dist-km" type="number" step="0.1" min="0" value="${esc(b4.distancia_casco_urbano_km ?? '')}" placeholder="Ej: 12.5" class="vap-input" />
+              </div>
+              <div class="vap-field">
+                ${fieldLabel('Minutos al casco urbano', 'b4_min', { privacy: 'public', forId: 'b4-min' })}
+                <input id="b4-min" type="number" min="0" value="${esc(b4.tiempo_casco_urbano_min ?? '')}" placeholder="Ej: 25" class="vap-input" />
+              </div>
+              <div class="vap-field">
+                ${fieldLabel('Rodadura último tramo', 'b4_rodadura', { required: true, privacy: 'public', forId: 'b4-rodadura' })}
+                <select id="b4-rodadura" class="vap-input">
+                  <option value="">Seleccionar...</option>
+                  ${[
+                    ['pavimentada', 'Pavimentada'],
+                    ['placa_huella', 'Placa huella'],
+                    ['afirmado', 'Afirmado / recebo'],
+                    ['trocha', 'Trocha / destapada'],
+                    ['herradura', 'Camino herradura'],
+                    ['fluvial', 'Fluvial'],
+                  ].map(([v, l]) => `<option value="${v}" ${b4.rodadura_ultimo_tramo === v ? 'selected' : ''}>${l}</option>`).join('')}
+                </select>
+              </div>
+              <div class="vap-field">
+                ${fieldLabel('Estado de la vía', 'b4_estado', { privacy: 'public', forId: 'b4-estado' })}
+                <select id="b4-estado" class="vap-input">
+                  <option value="">Seleccionar...</option>
+                  <option value="bueno" ${b4.estado_ultimo_tramo === 'bueno' ? 'selected' : ''}>Bueno todo el año</option>
+                  <option value="regular" ${b4.estado_ultimo_tramo === 'regular' ? 'selected' : ''}>Regular</option>
+                  <option value="malo_invierno" ${b4.estado_ultimo_tramo === 'malo_invierno' ? 'selected' : ''}>Malo / restringido en invierno</option>
+                </select>
+              </div>
+              <div class="vap-field">
+                ${fieldLabel('Vehículo mínimo requerido', 'b4_transporte', { privacy: 'public', forId: 'b4-transporte' })}
+                <select id="b4-transporte" class="vap-input">
+                  <option value="">Seleccionar...</option>
+                  <option value="automovil" ${b4.transporte_minimo === 'automovil' ? 'selected' : ''}>Automóvil estándar</option>
+                  <option value="campero_4x4" ${b4.transporte_minimo === 'campero_4x4' ? 'selected' : ''}>Campero 4x4</option>
+                  <option value="motocicleta" ${b4.transporte_minimo === 'motocicleta' ? 'selected' : ''}>Motocicleta</option>
+                  <option value="mular" ${b4.transporte_minimo === 'mular' ? 'selected' : ''}>Semoviente / mular</option>
+                  <option value="fluvial" ${b4.transporte_minimo === 'fluvial' ? 'selected' : ''}>Embarcación fluvial</option>
+                </select>
+              </div>
+              <div class="vap-field sm:col-span-2">
+                ${fieldLabel('Derecho de paso / servidumbre', 'b4_paso', { required: true, privacy: 'public', forId: 'b4-paso' })}
+                <select id="b4-paso" class="vap-input">
+                  <option value="">Seleccionar...</option>
+                  <option value="via_publica" ${b4.derecho_de_paso === 'via_publica' ? 'selected' : ''}>Colinda con vía pública</option>
+                  <option value="camino_propio" ${b4.derecho_de_paso === 'camino_propio' ? 'selected' : ''}>Camino dentro del predio</option>
+                  <option value="servidumbre_registrada" ${b4.derecho_de_paso === 'servidumbre_registrada' ? 'selected' : ''}>Servidumbre registrada</option>
+                  <option value="acuerdo_verbal" ${b4.derecho_de_paso === 'acuerdo_verbal' ? 'selected' : ''}>Acuerdo verbal / paso de hecho</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- B. Agua y servicios -->
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#1B4332]">B. Agua operativa, energía, saneamiento y conectividad</h3>
+                <p class="text-xs text-slate-600 mt-0.5">Selecciona todas las fuentes hídricas reales y las condiciones actuales de energía e internet.</p>
+              </div>
+              ${originBadge('agua_servicios')}
+            </div>
+            <div class="p-5 sm:p-6 space-y-5">
+              <div>
+                ${fieldLabel('Fuentes de agua disponibles (selecciona todas las que existan)', 'b5_fuentes_agua', { required: true, privacy: 'public' })}
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 pt-1 text-xs font-semibold text-[#153226]">
+                  ${[
+                    ['acueducto_veredal', 'Acueducto veredal'],
+                    ['nacimiento_propio', 'Nacimiento propio'],
+                    ['quebrada_rio', 'Quebrada / río'],
+                    ['pozo_profundo', 'Pozo profundo'],
+                    ['distrito_riego', 'Distrito de riego'],
+                    ['reservorio', 'Reservorio'],
+                    ['lluvia', 'Aguas lluvias'],
+                  ].map(([v, l]) => `<label class="flex items-center gap-2 rounded-xl border-[1.5px] border-[#d3ded0] bg-[#f8faf7] px-3 py-2.5 cursor-pointer hover:border-[#52B788] has-[:checked]:border-[#1B4332] has-[:checked]:bg-emerald-50 transition-colors"><input type="checkbox" class="h-4 w-4 accent-[#1B4332]" data-b5-fuente="${v}" ${fuentes.includes(v) ? 'checked' : ''} /> <span>${l}</span></label>`).join('')}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="vap-field">
+                  ${fieldLabel('Permanencia del agua', 'b5_permanencia', { privacy: 'public', forId: 'b5-perm' })}
+                  <select id="b5-perm" class="vap-input">
+                    <option value="">Seleccionar...</option>
+                    <option value="permanente" ${b5.permanencia_agua === 'permanente' ? 'selected' : ''}>Permanente todo el año</option>
+                    <option value="estacional_veranero" ${b5.permanencia_agua === 'estacional_veranero' ? 'selected' : ''}>Estacional / veranera</option>
+                    <option value="seco" ${b5.permanencia_agua === 'seco' ? 'selected' : ''}>Seco</option>
+                  </select>
+                </div>
+                <div class="flex flex-col justify-end gap-2">
+                  <div class="flex items-center justify-between gap-2 rounded-xl border-[1.5px] border-[#d3ded0] bg-[#f8faf7] px-3 py-2">
+                    <label class="flex items-center gap-2 text-xs font-semibold text-[#153226] cursor-pointer"><input id="b5-mat-acued" type="checkbox" class="h-4 w-4 accent-[#1B4332]" ${b5.tiene_matricula_acueducto ? 'checked' : ''} /> Matrícula acueducto</label>
+                    ${tipIcon('b5_mat_acueducto')}
+                  </div>
+                  <div class="flex items-center justify-between gap-2 rounded-xl border-[1.5px] border-[#d3ded0] bg-[#f8faf7] px-3 py-2">
+                    <label class="flex items-center gap-2 text-xs font-semibold text-[#153226] cursor-pointer"><input id="b5-car" type="checkbox" class="h-4 w-4 accent-[#1B4332]" ${b5.tiene_concesion_car ? 'checked' : ''} /> Concesión CAR vigente</label>
+                    ${tipIcon('b5_concesion_car')}
+                  </div>
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Caudal autorizado (L/s)', 'b5_caudal', { forId: 'b5-caudal' })}
+                  <input id="b5-caudal" type="number" step="0.01" min="0" value="${esc(b5.caudal_concesion_ls ?? '')}" placeholder="Ej: 1.5" class="vap-input" />
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Autoridad ambiental', 'b5_entidad_car', { forId: 'b5-entidad-car' })}
+                  <input id="b5-entidad-car" type="text" value="${esc(b5.entidad_car ?? '')}" placeholder="Ej: Cortolima" class="vap-input" />
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Energía eléctrica', 'b5_energia', { required: true, privacy: 'public', forId: 'b5-energia' })}
+                  <select id="b5-energia" class="vap-input">
+                    <option value="">Seleccionar...</option>
+                    <option value="trifasica" ${b5.energia_tipo === 'trifasica' ? 'selected' : ''}>Red trifásica</option>
+                    <option value="monofasica" ${b5.energia_tipo === 'monofasica' ? 'selected' : ''}>Red monofásica</option>
+                    <option value="solar" ${b5.energia_tipo === 'solar' ? 'selected' : ''}>Sistema solar</option>
+                    <option value="sin_servicio" ${b5.energia_tipo === 'sin_servicio' ? 'selected' : ''}>Sin energía</option>
+                  </select>
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Saneamiento básico', 'b5_saneamiento', { privacy: 'public', forId: 'b5-saneamiento' })}
+                  <select id="b5-saneamiento" class="vap-input">
+                    <option value="">Seleccionar...</option>
+                    <option value="alcantarillado" ${b5.saneamiento_tipo === 'alcantarillado' ? 'selected' : ''}>Alcantarillado</option>
+                    <option value="pozo_septico" ${b5.saneamiento_tipo === 'pozo_septico' ? 'selected' : ''}>Pozo séptico</option>
+                    <option value="biodigestor" ${b5.saneamiento_tipo === 'biodigestor' ? 'selected' : ''}>Biodigestor</option>
+                    <option value="sin_saneamiento" ${b5.saneamiento_tipo === 'sin_saneamiento' ? 'selected' : ''}>Sin saneamiento</option>
+                  </select>
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Conectividad / internet', 'b5_conectividad', { privacy: 'public', forId: 'b5-conectividad' })}
+                  <select id="b5-conectividad" class="vap-input">
+                    <option value="">Seleccionar...</option>
+                    <option value="fibra" ${b5.conectividad_tipo === 'fibra' ? 'selected' : ''}>Fibra / fijo</option>
+                    <option value="4g_estable" ${b5.conectividad_tipo === '4g_estable' ? 'selected' : ''}>4G estable</option>
+                    <option value="satelital_starlink" ${b5.conectividad_tipo === 'satelital_starlink' ? 'selected' : ''}>Satelital / Starlink</option>
+                    <option value="datos_limitados" ${b5.conectividad_tipo === 'datos_limitados' ? 'selected' : ''}>Datos limitados</option>
+                    <option value="sin_senal" ${b5.conectividad_tipo === 'sin_senal' ? 'selected' : ''}>Sin señal</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="vap-field">
+                    ${fieldLabel('Operadores', 'b5_operadores', { forId: 'b5-operadores' })}
+                    <input id="b5-operadores" type="text" value="${esc(b5.operadores_moviles ?? '')}" placeholder="Claro, Movistar" class="vap-input" />
+                  </div>
+                  <div class="vap-field">
+                    ${fieldLabel('Mbps', 'b5_mbps', { forId: 'b5-mbps' })}
+                    <input id="b5-mbps" type="number" step="1" min="0" value="${esc(b5.velocidad_internet_mbps ?? '')}" placeholder="Ej: 80" class="vap-input" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- C. Anexos y soportes ABAJO (Point 5 & 6) -->
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4">
+              <h3 class="text-sm font-extrabold text-[#1B4332]">C. Anexos y soportes de agua y servidumbre</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Carga tus comprobantes de agua o servidumbre, o marca <strong class="text-[#1B4332]">"No cuento con este documento"</strong> si no dispones de ellos por ahora.</p>
+            </div>
+            <div class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${renderSupportUploaderCard(
+                'campo_fuentes_agua',
+                '1. Soportes hídricos (CAR, acueducto o foto del agua)',
+                'Adjunta resolución CAR, factura de acueducto o foto del nacimiento/reservorio para respaldar el recurso hídrico.',
+                true,
+              )}
+              ${renderSupportUploaderCard(
+                'campo_colindantes',
+                '2. Soporte de servidumbre / colindantes',
+                'Escritura de servidumbre o registro del acceso compartido si el predio no colinda directo con vía pública.',
+                b4.derecho_de_paso === 'servidumbre_registrada',
+              )}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderStep5Html(): string {
+      const ds = draftState!;
+      const dpTen = ds.dpTen;
+
+      return `
+        <div class="space-y-6">
+          <!-- A. Tenencia jurídica confidencial (ancho completo) -->
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4 flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#1B4332]">
+                  A. Tenencia jurídica y cargas
+                  <span class="ml-1.5 inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-900 uppercase">Confidencial · No público</span>
+                </h3>
+                <p class="text-xs text-slate-600 mt-0.5">Esta información es privada y nunca se muestra al público general. Sirve para preparar un cierre jurídico transparente.</p>
+              </div>
+              ${originBadge('tenencia')}
+            </div>
+            <div class="p-5 sm:p-6 space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="vap-field sm:col-span-2 lg:col-span-3">
+                  ${fieldLabel('Tipo de derecho o tradición del predio', 'b5_derecho', { required: true, privacy: 'private', forId: 'b5-derecho' })}
+                  <select id="b5-derecho" class="vap-input">
+                    <option value="">Seleccionar...</option>
+                    <option value="pleno_dominio" ${dpTen.tipo_derecho_declarado === 'pleno_dominio' ? 'selected' : ''}>Pleno dominio (escritura registrada)</option>
+                    <option value="copropiedad" ${dpTen.tipo_derecho_declarado === 'copropiedad' ? 'selected' : ''}>Copropiedad / varios titulares</option>
+                    <option value="sucesion_iliquida" ${dpTen.tipo_derecho_declarado === 'sucesion_iliquida' ? 'selected' : ''}>Sucesión ilíquida en curso</option>
+                    <option value="falsa_tradicion" ${dpTen.tipo_derecho_declarado === 'falsa_tradicion' ? 'selected' : ''}>Falsa tradición / mejoras</option>
+                    <option value="posesion" ${dpTen.tipo_derecho_declarado === 'posesion' ? 'selected' : ''}>Posesión sin título inscrito</option>
+                    <option value="adjudicacion_uaf" ${dpTen.tipo_derecho_declarado === 'adjudicacion_uaf' ? 'selected' : ''}>Adjudicación régimen UAF</option>
+                  </select>
+                </div>
+
+                <div class="sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="flex items-center justify-between gap-2 rounded-xl border-[1.5px] border-[#d3ded0] bg-[#f8faf7] px-3.5 py-2.5">
+                    <label class="flex items-center gap-2 text-xs font-semibold text-[#153226] cursor-pointer">
+                      <input id="b5-acuerdo-tit" type="checkbox" class="h-4 w-4 accent-[#1B4332]" ${dpTen.acuerdo_todos_titulares ? 'checked' : ''} />
+                      <span>Acuerdo de todos los titulares</span>
+                    </label>
+                    ${tipIcon('b5_acuerdo_tit')}
+                  </div>
+                  <div class="flex items-center justify-between gap-2 rounded-xl border-[1.5px] border-[#d3ded0] bg-[#f8faf7] px-3.5 py-2.5">
+                    <label class="flex items-center gap-2 text-xs font-semibold text-[#153226] cursor-pointer">
+                      <input id="b5-gravamen" type="checkbox" class="h-4 w-4 accent-[#1B4332]" ${dpTen.gravamen_hipoteca_embargo ? 'checked' : ''} />
+                      <span>Hipoteca o embargo vigente</span>
+                    </label>
+                    ${tipIcon('b5_gravamen')}
+                  </div>
+                  <div class="flex items-center justify-between gap-2 rounded-xl border-[1.5px] border-[#d3ded0] bg-[#f8faf7] px-3.5 py-2.5">
+                    <label class="flex items-center gap-2 text-xs font-semibold text-[#153226] cursor-pointer">
+                      <input id="b5-predial-dia" type="checkbox" class="h-4 w-4 accent-[#1B4332]" ${dpTen.predial_al_dia ? 'checked' : ''} />
+                      <span>Predial al día</span>
+                    </label>
+                    ${tipIcon('b5_predial_dia')}
+                  </div>
+                </div>
+
+                <div class="vap-field">
+                  ${fieldLabel('Deuda de predial (COP)', 'b5_saldo_predial', { privacy: 'private', forId: 'b5-saldo-predial' })}
+                  <input id="b5-saldo-predial" type="number" min="0" step="1000" value="${esc(dpTen.saldo_predial_cop ?? '')}" placeholder="0 si está al día" class="vap-input" />
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Cuota administración COP/mes', 'b5_cuota_admin', { privacy: 'private', forId: 'b5-cuota-admin' })}
+                  <input id="b5-cuota-admin" type="number" min="0" step="1000" value="${esc(dpTen.cuota_administracion_cop ?? '')}" placeholder="Solo si aplica" class="vap-input" />
+                </div>
+                <div class="vap-field">
+                  ${fieldLabel('Costo estimado de saneamiento (COP)', 'b5_costo_saneamiento', { privacy: 'private', forId: 'b5-costo-saneamiento' })}
+                  <input id="b5-costo-saneamiento" type="number" min="0" step="10000" value="${esc(dpTen.costo_saneamiento_estimado_cop ?? '')}" placeholder="Si conoces gastos pendientes" class="vap-input" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- B. Anexos jurídicos ABAJO (Point 5, 6 & 7 - revisión movida únicamente al Paso 6) -->
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4">
+              <h3 class="text-sm font-extrabold text-[#1B4332]">B. Anexos jurídicos adicionales</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Si aplica según la situación jurídica declarada arriba, adjunta documentos aclaratorios o marca que no cuentas con anexos adicionales.</p>
+            </div>
+            <div class="p-5 sm:p-6">
+              ${renderSupportUploaderCard(
+                'doc_estado_juridico',
+                'Soportes jurídicos adicionales (sucesión, poderes, levantamientos, paz y salvos)',
+                'Adjunta aquí documentos aclaratorios sobre acuerdos entre herederos, posesión o saneamiento si cuentas con ellos.',
+                true,
+              )}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderStep6Html(): string {
+      const exp = currentExpediente!;
+      const ds = draftState!;
+      const prop = exp.propiedad || {};
+      const progress = computeStepProgress();
+      const byKey = aspectMap(exp);
+      const listoParaEnviar = [1, 2, 3, 4, 5].every((n) => progress[n].status === 'completado');
+      const aprob = exp.aprobacion_propietario || {};
+      const bono = exp.bono_amigo || aprob.bono_amigo || null;
+      const solicitudesAj = Array.isArray(exp.solicitudes_ajuste) ? exp.solicitudes_ajuste : [];
+      const pendientesAj = solicitudesAj.filter((s: any) => s?.estado === 'pendiente');
+      const puedeAutorizarPublicacion = Boolean(exp.completitud?.puede_autorizar_publicacion);
+      const trazEntries = Object.entries(exp.trazabilidad_campos || {});
+      const resumenOrig = exp.resumen_origenes || { cuenta_usuario: 0, cuenta_verificador: 0, usuarios: [], verificadores: [] };
+
+      const statusBadge = (st: StepStatus, lbl: string) => {
+        if (st === 'completado') return `<span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold">✓ ${esc(lbl)}</span>`;
+        if (st === 'en_proceso') return `<span class="inline-flex items-center gap-1 rounded-full bg-sky-100 text-sky-900 border border-sky-200 px-2.5 py-0.5 text-[11px] font-bold">◐ ${esc(lbl)}</span>`;
+        return `<span class="inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-0.5 text-[11px] font-bold">○ ${esc(lbl)}</span>`;
+      };
+
+      return `
+        <div class="space-y-6">
+          <!-- Bono Amigo si ya se emitió al finalizar -->
+          ${bono?.emitido ? `
+            <div class="rounded-2xl border-2 border-[#C8933E] bg-gradient-to-r from-[#FDF7EC] to-[#FFFDF8] p-6 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="space-y-1">
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-[#C8933E] text-white px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
+                    ★ Incentivo desbloqueado · Bono Amigo
+                  </span>
+                  <h3 class="text-xl font-extrabold text-[#1B4332]">${esc(bono.titulo || '¡Gracias por completar tu ficha VAP!')}</h3>
+                  <p class="text-xs text-slate-700 max-w-2xl leading-relaxed">
+                    ${esc(bono.beneficio || 'Cortesía en Café o Meliponario Iwagé ($50.000) + prioridad en revisión VAP.')}
+                  </p>
+                </div>
+                <div class="rounded-xl border border-[#C8933E]/40 bg-white px-4 py-3 text-center space-y-1">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tu Código Amigo</p>
+                  <code id="bono-codigo-text" class="block text-lg font-mono font-black text-[#1B4332]">${esc(bono.codigo || `…${bono.cola || ''}`)}</code>
+                  ${bono.codigo ? `<button type="button" id="btn-copiar-bono" class="text-[11px] font-bold text-[#C8933E] hover:underline cursor-pointer">Copiar código</button>` : ''}
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <a href="https://reservas.iwage.co/mi-cuenta/apoyo" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-xl bg-[#1B4332] px-4 py-2 text-xs font-bold text-white no-underline hover:bg-[#52B788] transition-colors">
+                  Ver y redimir en Mi Cuenta · Códigos Amigo →
+                </a>
+                <a href="https://reservas.iwage.co/mi-cuenta/predios" class="inline-flex items-center gap-1.5 rounded-xl border border-[#1B4332]/25 bg-white px-4 py-2 text-xs font-bold text-[#1B4332] no-underline hover:bg-gray-50">
+                  Seguir avance en Mis predios
+                </a>
+              </div>
+              ${lastBonoSyncReservas === false ? `
+                <p class="text-[11px] rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
+                  <strong>Nota para redimir en Mi Cuenta:</strong> indica tu correo de registro en el campo de contacto o abre la sección <a href="https://reservas.iwage.co/mi-cuenta/predios" class="underline font-bold">Mis predios</a> con tu sesión iniciada para vincular automáticamente este Código Amigo a tu cuenta.
+                </p>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          <!-- A. Revisión por paso + Envío final -->
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4">
+              <h3 class="text-sm font-extrabold text-[#1B4332]">A. Verificación de secciones y envío de completitud</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Solo cuando cada sección tiene sus datos diligenciados y sus soportes adjuntos o reportados como no disponibles queda marcada como <strong>Completado</strong>.</p>
+            </div>
+            <div class="p-5 sm:p-6 space-y-5">
+              <ul class="space-y-2.5">
+                ${[1, 2, 3, 4, 5].map((stepId) => {
+                  const meta = WIZARD_PASOS_VAP[stepId - 1];
+                  const ev = progress[stepId];
+                  const ok = ev.status === 'completado';
+                  return `
+                    <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${ok ? 'border-emerald-200 bg-emerald-50/40' : ev.status === 'en_proceso' ? 'border-sky-200 bg-sky-50/40' : 'border-slate-200 bg-slate-50/60'}">
+                      <div class="space-y-0.5 min-w-0 flex-1">
+                        <p class="font-bold text-[#153226] inline-flex items-center gap-1.5">${stepIconSvg(meta.icon)}<span>${esc(meta.tituloCorto)}</span></p>
+                        ${ev.missing.length ? `<p class="text-[11px] text-slate-600">Pendiente: ${esc(ev.missing.join(' · '))}</p>` : '<p class="text-[11px] text-emerald-800">Datos y soportes de la sección verificados.</p>'}
+                      </div>
+                      <div class="flex items-center gap-2.5 shrink-0">
+                        ${statusBadge(ev.status, ev.label)}
+                        ${!ok ? `<button type="button" data-jump-step="${stepId}" class="rounded-lg border border-[#1B4332]/30 bg-white px-2.5 py-1 text-[11px] font-bold text-[#1B4332] hover:bg-emerald-50 cursor-pointer">Ir a ${esc(meta.tituloCorto)}</button>` : ''}
+                      </div>
+                    </li>
+                  `;
+                }).join('')}
+              </ul>
+
+              <div class="pt-4 border-t border-slate-100 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="vap-field">
+                    ${fieldLabel('Nombre de quien envía la ficha', 'responsable_carga', { required: true, forId: 'wiz-final-responsable' })}
+                    <input id="wiz-final-responsable" type="text" value="${esc(ds.responsable)}" placeholder="Nombre completo" class="vap-input" />
+                  </div>
+                  <div class="vap-field">
+                    ${fieldLabel('Correo para notificación e incentivo', 'owner_email', { forId: 'wiz-owner-email' })}
+                    <input id="wiz-owner-email" type="email" value="${esc(ds.owner_email)}" placeholder="tu@correo.com (opcional)" class="vap-input" />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  id="btn-enviar-ficha-completa"
+                  ${!listoParaEnviar ? 'disabled' : ''}
+                  class="w-full py-3.5 rounded-xl text-sm font-bold text-white bg-[#1B4332] hover:bg-[#52B788] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  ${bono?.emitido ? 'Actualizar envío final de ficha completa' : 'Finalizar y enviar ficha completa'}
+                </button>
+                ${!listoParaEnviar ? `<p class="text-xs text-amber-800">Completa o reporta los puntos marcados en progreso arriba para habilitar el envío final.</p>` : ''}
+              </div>
+            </div>
+          </section>
+
+          <!-- B. Estado consolidado de anexos y revisión VAP (centralizado aquí, solo lectura) -->
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4">
+              <h3 class="text-sm font-extrabold text-[#1B4332]">B. Estado consolidado de anexos y revisión VAP (solo lectura)</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Resumen centralizado de cada aspecto: cambia automáticamente conforme subes soportes, reportas no disponibilidad o recibe validación técnica.</p>
+            </div>
+            <div class="p-5 sm:p-6 space-y-4">
+              <div class="flex flex-wrap gap-3 text-[11px] bg-[#f8faf7] p-3 rounded-xl border border-slate-200">
+                <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="w-2 h-2 rounded-full bg-slate-400"></span>Pendiente</span>
+                <span class="inline-flex items-center gap-1.5 font-semibold text-sky-900"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Soporte aportado · Por revisar</span>
+                <span class="inline-flex items-center gap-1.5 font-semibold text-emerald-800"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Aprobado / Validado</span>
+                <span class="inline-flex items-center gap-1.5 font-semibold text-rose-800"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Con novedad</span>
+                <span class="inline-flex items-center gap-1.5 font-semibold text-amber-900"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Reportado · Sin documento</span>
+                <span class="inline-flex items-center gap-1.5 font-semibold text-stone-700"><span class="w-2 h-2 rounded-full bg-stone-400"></span>No aplica</span>
+              </div>
+              <ul class="divide-y divide-slate-100">
+                ${CHECKLIST_ESTANDAR_VAP.map((def) => {
+                  const cur = byKey.get(def.item_clave) || {};
+                  const bullet = resolverBulletEstadoAspecto(cur);
+                  return `
+                    <li class="py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0 flex-1">
+                        <p class="font-semibold text-[#153226]">${esc(def.label)}</p>
+                        <p class="text-[11px] text-slate-500">
+                          Fase ${def.fase} · ${(cur.soportes?.length || 0)} archivo(s)${cur.observacion ? ` · ${esc(cleanNoDocNote(cur.observacion))}` : ''}
+                        </p>
+                      </div>
+                      <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold shrink-0 ${bullet.pillClass}" title="${esc(bullet.descripcion)}">
+                        <span class="w-2 h-2 rounded-full ${bullet.dotClass}"></span>
+                        <span>${esc(bullet.etiqueta)}</span>
+                      </span>
+                    </li>
+                  `;
+                }).join('')}
+              </ul>
+            </div>
+          </section>
+
+          <!-- C. Transparencia Público vs Privado + Ajustes + Autorización final -->
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4">
+              <h3 class="text-sm font-extrabold text-[#1B4332]">C. Transparencia: qué verá el público vs. qué queda privado</h3>
+            </div>
+            <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div class="rounded-xl bg-emerald-50/50 border border-emerald-200 p-4 space-y-1.5">
+                <p class="font-extrabold text-[#1B4332] uppercase text-[10px]">Visible en ficha pública</p>
+                <p><strong>Municipio:</strong> ${esc(prop.ubicacion_municipio || '-')}${ds.b1.vereda ? ` · ${esc(ds.b1.vereda)}` : ''}</p>
+                <p><strong>Precio referencia:</strong> ${esc(fmtCop(prop.precio))}</p>
+                <p><strong>Construcciones:</strong> ${ds.sin_construcciones ? 'Sin edificaciones' : `${ds.b2.filter((r) => String(r.nombre || '').trim()).length} mejora(s)`}</p>
+                <p><strong>Acceso:</strong> ${esc(ds.b4.rodadura_ultimo_tramo || 'Por definir')}</p>
+                <p><strong>Agua:</strong> ${(ds.b5.fuentes_agua || []).length ? esc((ds.b5.fuentes_agua || []).join(', ')) : 'Por definir'}</p>
+              </div>
+              <div class="rounded-xl bg-amber-50/60 border border-amber-200 p-4 space-y-1.5">
+                <p class="font-extrabold text-amber-900 uppercase text-[10px]">Privado · Nunca público</p>
+                <p><strong>FMI:</strong> ${esc(ds.dp.fmi || 'No registrado')}</p>
+                <p><strong>N° Predial:</strong> ${esc(ds.dp.numero_predial || 'No registrado')}</p>
+                <p><strong>Tenencia:</strong> ${esc((ds.dpTen.tipo_derecho_declarado || 'Por definir').replace(/_/g, ' '))}</p>
+                <p><strong>Precios/costos cultivos:</strong> En reserva privada</p>
+                <p><strong>Cánones / PSA / deudas:</strong> En reserva privada</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- D. Evidencia de diligenciamiento: Cuenta usuario vs. Cuenta verificador -->
+          <section class="bg-white rounded-2xl border border-[#d6e0d2] shadow-sm overflow-hidden">
+            <div class="bg-[#f4f7f1] border-b border-[#e3eae0] px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#1B4332]">D. Evidencia de diligenciamiento (Usuario vs. Verificador)</h3>
+                <p class="text-xs text-slate-600 mt-0.5">Registro automático de qué bloques y soportes se ingresaron desde la cuenta del propietario y cuáles en acompañamiento desde la cuenta del verificador.</p>
+              </div>
+              <div class="flex flex-wrap gap-2 text-[11px] font-bold">
+                <span class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-emerald-900">
+                  Usuario: ${resumenOrig.cuenta_usuario || 0}
+                </span>
+                <span class="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-amber-900">
+                  Cuenta verificador: ${resumenOrig.cuenta_verificador || 0}
+                </span>
+              </div>
+            </div>
+            <div class="p-5 sm:p-6 space-y-3 text-xs">
+              ${trazEntries.length === 0 ? `
+                <p class="text-slate-500">Al guardar avances o cargar soportes se registrará automáticamente el origen de cada sección aquí.</p>
+              ` : `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  ${trazEntries.map(([traceKey, info]: [string, any]) => `
+                    <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#fcfdfb] px-3.5 py-2.5">
+                      <div class="min-w-0">
+                        <p class="font-bold text-[#153226] truncate">${esc(info?.etiqueta || traceKey)}</p>
+                        <p class="text-[11px] text-slate-500 truncate">${info?.actualizado_en ? new Date(info.actualizado_en).toLocaleString('es-CO') : ''}</p>
+                      </div>
+                      ${originBadge(traceKey)}
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </section>
+
+          <!-- Momento 3A: Ajustes del revisor si los hay -->
+          ${solicitudesAj.length > 0 ? `
+            <form id="form-subsanar-ajustes" class="bg-white rounded-2xl border border-amber-200 p-5 space-y-3 text-xs">
+              <p class="font-extrabold uppercase tracking-wider text-amber-900">Aclaraciones solicitadas por el revisor (${pendientesAj.length} pendiente(s))</p>
+              ${solicitudesAj.map((aj: any) => `
+                <div class="rounded-xl border ${aj.estado === 'pendiente' ? 'border-amber-200 bg-amber-50/50' : 'border-emerald-200 bg-emerald-50/40'} p-3 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <strong class="text-[#1B4332]">Bloque ${esc(aj.bloque)}${aj.campo ? ` · ${esc(aj.campo)}` : ''}</strong>
+                    <span class="font-bold uppercase text-[10px]">${esc(aj.estado)}</span>
+                  </div>
+                  <p class="text-slate-700">${esc(aj.mensaje)}</p>
+                  ${aj.estado === 'pendiente' ? `
+                    <input type="text" data-aj-id="${esc(aj.id)}" value="${esc(aj.respuesta_propietario || '')}" placeholder="Explica aquí cómo subsanaste el punto *" class="vap-input !py-1.5 text-xs bg-white" />
+                  ` : aj.respuesta_propietario ? `<p class="text-[11px] text-emerald-900"><strong>Tu respuesta:</strong> ${esc(aj.respuesta_propietario)}</p>` : ''}
+                </div>
+              `).join('')}
+              ${pendientesAj.length > 0 ? `<button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#1B4332] hover:bg-[#52B788] cursor-pointer">Enviar aclaraciones</button>` : ''}
+              <div id="prop-subsanar-status" class="hidden rounded-lg p-2.5 text-xs"></div>
+            </form>
+          ` : ''}
+
+          <!-- Momento 3B: Solo cuando completitud esté validada -->
+          ${puedeAutorizarPublicacion ? `
+            <form id="form-aprobar-propietario" class="bg-white rounded-2xl border-2 border-[#52B788] p-5 space-y-3 text-xs">
+              <p class="font-extrabold uppercase tracking-wider text-[#1B4332]">Autorización final del propietario para publicar</p>
+              <p class="text-slate-600">Validamos la completitud de tu ficha y soportes. Confirma estos datos para autorizar su publicación cuando concluya el dictamen.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="aprob-nombre" type="text" required value="${esc(aprob.aprobado_por_propietario_nombre || ds.responsable || '')}" placeholder="Nombre del propietario o representante *" class="vap-input text-xs" />
+                <input id="aprob-precio" type="number" min="1" step="100000" value="${esc(aprob.precio_aprobado_cop ?? prop.precio ?? '')}" placeholder="Precio comercial aprobado COP" class="vap-input text-xs" />
+              </div>
+              <div class="space-y-1.5 text-xs text-slate-700">
+                <label class="flex items-center gap-2"><input id="aprob-ficha-ok" type="checkbox" checked class="accent-[#1B4332]" /> Confirmo que los datos públicos de la ficha corresponden a mi predio</label>
+                <label class="flex items-center gap-2"><input id="aprob-precio-ok" type="checkbox" checked class="accent-[#1B4332]" /> Autorizo el valor comercial registrado (${esc(fmtCop(prop.precio))})</label>
+                <label class="flex items-center gap-2"><input id="aprob-publicar-ok" type="checkbox" checked class="accent-[#1B4332]" /> Autorizo publicar el predio tras dictamen VAP favorable</label>
+              </div>
+              <textarea id="aprob-obs" rows="2" placeholder="Observaciones opcionales (ej. horarios de visita preferidos)" class="vap-input text-xs">${esc(aprob.observaciones_propietario || '')}</textarea>
+              <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#C8933E] hover:bg-[#1B4332] cursor-pointer">
+                Aprobar ficha y autorizar publicación
+              </button>
+              <div id="prop-aprob-status" class="hidden rounded-lg p-2.5 text-xs"></div>
+            </form>
+          ` : `
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-600">
+              <strong class="text-[#1B4332] block mb-1">¿Cuándo autorizas la publicación?</strong>
+              Una vez envíes tu ficha completa y el equipo técnico valide la completitud de los soportes, se habilitará aquí (y en Mi Cuenta) la confirmación final de ficha y precio para publicar.
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderExpediente() {
+      if (!panel) return;
+      if (!currentExpediente || !draftState) {
+        panel.innerHTML = '';
+        return;
+      }
+
+      const exp = currentExpediente;
+      const prop = exp.propiedad || {};
+      const actores = exp.actores || {};
+      const fechas = exp.fechas || {};
+      const validada = exp.ficha_inicial_validada === true;
+      const habilitada = exp.carga_documental_habilitada === true;
+      const banderas = Array.isArray(exp.reporte_banderas) ? exp.reporte_banderas : [];
+      const ct = exp.criterios_tecnicos || null;
+      const byKey = aspectMap(exp);
+      const compPct = Number(exp.completitud?.porcentaje ?? 0);
+      const progress = computeStepProgress();
+      const pasoActualMeta = WIZARD_PASOS_VAP[activeStep - 1] || WIZARD_PASOS_VAP[0];
+      const completedCount = Object.values(progress).filter((p) => p.status === 'completado').length;
+      const inProgressCount = Object.values(progress).filter((p) => p.status === 'en_proceso').length;
+      const stepPercent = Math.max(
+        compPct,
+        Math.round(((completedCount + inProgressCount * 0.35) / 6) * 100),
+      );
+
+      if (hdrTitulo) hdrTitulo.textContent = `· ${prop.titulo || 'Predio sin título'}`;
+      if (hdrSub) {
+        hdrSub.textContent = `${prop.ubicacion_municipio || '-'} · ${prop.tipo_propiedad || '-'} · ${prop.area_hectareas ? `${prop.area_hectareas} ha` : 'Área pendiente'} · ${exp.codigo_vap || currentRef}`;
+      }
+
+      const rutaPortal = exp.portal_etapa2?.ruta || `/tierras/herramientas/expediente-vap?folio=${encodeURIComponent(exp.folio || currentRef)}`;
+      const urlEtapa2 = `${window.location.origin}${rutaPortal}`;
+      const waHref = `https://wa.me/?text=${encodeURIComponent(`Enlace directo de mi expediente VAP (${prop.titulo || 'Predio'}): ${urlEtapa2}`)}`;
+
+      panel.innerHTML = `
+        ${asistenciaVerificador?.activo ? `
+          <div class="rounded-2xl border-2 border-amber-300 bg-amber-50/80 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+            <div class="space-y-0.5">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Modo acompañamiento activo · Cuenta verificador</p>
+              <p class="text-xs text-amber-950">
+                Estás diligenciando esta ficha junto al propietario como <strong>${esc(asistenciaVerificador.actor)}</strong>. Cada sección o soporte que guardes quedará trazado como <strong>Cuenta verificador</strong> para respaldo de auditoría (la decisión técnica final seguirá requiriendo un segundo revisor).
+              </p>
+            </div>
+            <span class="rounded-full bg-amber-200/90 px-3 py-1 text-[11px] font-extrabold text-amber-950 shrink-0">Sesión asistida</span>
+          </div>
+        ` : ''}
+        <!-- 1. Onboarding compacto + Acordeón colapsado por defecto (Point 3) -->
+        <section class="bg-white rounded-2xl border border-[#dfe5dc] shadow-sm overflow-hidden">
+          <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 bg-[#f5f7f1]/70">
+            <div class="space-y-1 max-w-3xl">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="rounded-full bg-[#1B4332] text-white px-2.5 py-0.5 font-bold">${esc(exp.codigo_vap || 'En trámite')}</span>
+                <span class="rounded-full bg-emerald-100 text-emerald-900 px-2.5 py-0.5 font-bold">${habilitada ? 'Paso 2 activo · Carga abierta' : 'En revisión inicial'}</span>
+                ${exp.sello_vap ? `<span class="rounded-full bg-[#C8933E] text-white px-2.5 py-0.5 font-bold uppercase">Sello ${esc(exp.sello_vap)}</span>` : ''}
+              </div>
+              <p class="text-xs text-gray-700 leading-relaxed">
+                <strong>Condiciones claras de publicación:</strong> (1) tus datos privados (FMI, predial, deudas, ingresos) nunca se publican; (2) puedes guardar y retomar por partes; (3) solo publicamos cuando validemos soportes y tú apruebes la ficha final.
+              </p>
+            </div>
+            <div class="w-full sm:w-64 space-y-1.5">
+              <div class="flex justify-between text-xs font-bold text-[#1B4332]">
+                <span>Avance general</span>
+                <span>${stepPercent}%</span>
+              </div>
+              <div class="h-2.5 rounded-full bg-gray-200 overflow-hidden">
+                <div class="h-full rounded-full bg-[#52B788] transition-all duration-300" style="width:${Math.max(6, stepPercent)}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <details id="onboarding-details" ${onboardingOpen ? 'open' : ''} class="border-t border-gray-200">
+            <summary class="cursor-pointer px-5 py-3 text-xs font-bold text-[#1B4332] hover:bg-[#FAFAF7] flex items-center justify-between gap-2 select-none">
+              <span>Ver ficha técnica de avance, condiciones detalladas, criterios VAP y enlace para retomar después</span>
+              <span class="text-[#52B788] underline">Abrir / ocultar detalles</span>
+            </summary>
+            <div class="p-5 border-t border-gray-100 space-y-4 text-xs bg-white">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="rounded-xl border border-gray-200 bg-[#FAFAF7] p-3.5">
+                  <p class="font-bold text-[#1B4332]">1. Tus datos privados están protegidos</p>
+                  <p class="text-gray-600 mt-1">FMI, número predial, costos de cultivos y gravámenes solo sirven para el estudio técnico de viabilidad y no aparecen en internet.</p>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-[#FAFAF7] p-3.5">
+                  <p class="font-bold text-[#1B4332]">2. Revisión imparcial independiente (4 ojos)</p>
+                  <p class="text-gray-600 mt-1">Validado inicio: ${esc(actores.ficha_validada_por || 'Auto')} · Carga: ${esc(actores.documentacion_cargada_por || 'Tú')} · Auditor: ${esc(actores.auditor || 'Pendiente')}.</p>
+                </div>
+                <div class="rounded-xl border border-gray-200 bg-[#FAFAF7] p-3.5">
+                  <p class="font-bold text-[#1B4332]">3. Enlace directo para continuar luego</p>
+                  <div class="flex gap-1.5 mt-1.5">
+                    <input id="inp-url-etapa2" type="text" readonly value="${esc(urlEtapa2)}" class="vap-input !py-1 text-[11px] font-mono flex-1" />
+                    <button type="button" id="btn-copiar-url-etapa2" class="px-2.5 py-1 rounded-lg border border-gray-300 font-bold text-[#1B4332] hover:bg-gray-50 cursor-pointer">Copiar</button>
+                    <a href="${esc(waHref)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-[#1B4332] text-white font-bold no-underline">WA</a>
+                  </div>
+                </div>
+              </div>
+
+              ${banderas.length ? `
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  ${banderas.map((b: any) => {
+                    const color = b.estado === 'verde' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : b.estado === 'roja' ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200';
+                    return `<div class="rounded-xl border px-3 py-2 text-[11px] ${color}"><strong class="block truncate">${esc(b.label)}</strong><span class="uppercase font-bold">${esc(b.estado)}</span></div>`;
+                  }).join('')}
+                </div>
+              ` : ''}
+
+              ${ct ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  <div class="rounded-xl border border-gray-200 bg-[#FAFAF7] p-3">
+                    <p class="text-[10px] font-bold uppercase text-gray-500">Suelo IGAC</p>
+                    <p class="mt-1 font-semibold text-[#1B4332]">${esc(ct.suelo?.resumen || 'Pendiente')}</p>
+                  </div>
+                  <div class="rounded-xl border border-gray-200 bg-[#FAFAF7] p-3">
+                    <p class="text-[10px] font-bold uppercase text-gray-500">Multiplicador hídrico</p>
+                    <p class="mt-1 font-semibold text-[#1B4332]">${ct.hidrico?.incremento_hidrico_pct > 0 ? `+${esc(ct.hidrico.incremento_hidrico_pct)}%` : '0%'}</p>
+                  </div>
+                  <div class="rounded-xl border border-gray-200 bg-[#FAFAF7] p-3">
+                    <p class="text-[10px] font-bold uppercase text-gray-500">Ambiental y legal</p>
+                    <p class="mt-1 font-semibold text-[#1B4332]">${esc((ct.zonificacion_y_legal?.situacion_tradicion || 'Pendiente').replace(/_/g, ' '))}</p>
+                  </div>
+                  <div class="rounded-xl border border-gray-200 bg-[#FAFAF7] p-3">
+                    <p class="text-[10px] font-bold uppercase text-gray-500">Conectividad</p>
+                    <p class="mt-1 font-semibold text-[#1B4332]">${esc((ct.conectividad?.tipo_rodadura_vial || 'Pendiente').replace(/_/g, ' '))}</p>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </details>
+        </section>
+
+        <!-- 2. Wizard Multi-Paso con salto libre entre pasos (Point 4) -->
+        ${!habilitada ? `
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-sm text-amber-900">
+            Este expediente aún está pendiente de habilitar el Paso 2. Un revisor debe validar la ficha inicial en la consola técnica inferior.
+          </div>
+        ` : `
+          <section class="space-y-4" aria-label="Wizard de ficha VAP">
+            <!-- Cabecera y barra de navegación por secciones (Point 1 & 2: título + subtítulo + ícono + nombre + estado abajo) -->
+            <nav class="bg-white rounded-2xl border border-[#d6e0d2] p-4 sm:p-5 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#edf2ea] pb-3.5">
+                <div class="space-y-0.5 max-w-3xl">
+                  <h2 class="text-base sm:text-lg font-extrabold text-[#1B4332]">
+                    Ficha integral del predio · Secciones de diligenciamiento
+                  </h2>
+                  <p class="text-xs text-slate-600 leading-relaxed">
+                    Completa las 6 secciones a tu ritmo: registra los datos del predio, adjunta los soportes o reporta con transparencia si alguno no está disponible. Puedes saltar libremente entre secciones y retomar cuando quieras.
+                  </p>
+                </div>
+                <span class="rounded-full bg-[#f4f7f1] border border-[#d6e0d2] px-3 py-1 text-[11px] font-bold text-[#1B4332] shrink-0">
+                  Avance guardado automáticamente
+                </span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                ${WIZARD_PASOS_VAP.map((stepMeta) => {
+                  const isCurrent = activeStep === stepMeta.id;
+                  const ev = progress[stepMeta.id];
+                  const btnClass = isCurrent
+                    ? 'bg-[#1B4332] text-white border-[#1B4332] shadow-sm'
+                    : ev.status === 'completado'
+                      ? 'bg-emerald-50 text-emerald-950 border-emerald-300 hover:bg-emerald-100'
+                      : ev.status === 'en_proceso'
+                        ? 'bg-sky-50 text-sky-950 border-sky-200 hover:bg-sky-100'
+                        : 'bg-[#f8faf7] text-slate-700 border-slate-200 hover:border-[#52B788]';
+                  const statusIcon =
+                    ev.status === 'completado' ? '✓' : ev.status === 'en_proceso' ? '◐' : isCurrent ? '●' : '○';
+                  return `
+                    <button
+                      type="button"
+                      data-wizard-tab="${stepMeta.id}"
+                      aria-current="${isCurrent ? 'step' : 'false'}"
+                      class="flex flex-col justify-between gap-2 text-left rounded-xl border px-3 py-3 transition-all cursor-pointer ${btnClass}"
+                    >
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg shrink-0 ${isCurrent ? 'bg-white/15 text-white' : 'bg-white text-[#1B4332] border border-[#dce4d8]'}">
+                          ${stepIconSvg(stepMeta.icon)}
+                        </span>
+                        <span class="text-xs font-extrabold leading-tight line-clamp-2">${esc(stepMeta.tituloCorto)}</span>
+                      </div>
+                      <span data-step-status class="text-[11px] font-bold uppercase tracking-wide ${isCurrent ? 'text-emerald-100' : 'opacity-80'}">${statusIcon} ${esc(ev.label)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </nav>
+
+            <!-- Encabezado descriptivo claro del paso actual ("¿Qué va aquí?") -->
+            <header class="rounded-2xl border border-[#52B788]/35 bg-[#f5f7f1] p-5 flex flex-wrap items-center justify-between gap-4">
+              <div class="max-w-3xl space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[#52B788]">${esc(pasoActualMeta.bloquesResumen)}</p>
+                <h2 class="text-lg sm:text-xl font-extrabold text-[#1B4332]">${esc(pasoActualMeta.titulo)}</h2>
+                <p class="text-xs text-gray-700 leading-relaxed">${esc(pasoActualMeta.queVaAqui)}</p>
+              </div>
+              <button
+                type="button"
+                id="btn-guardar-pausar"
+                class="px-4 py-2.5 rounded-xl border border-[#1B4332] bg-white text-xs font-bold text-[#1B4332] hover:bg-[#1B4332] hover:text-white transition-colors shrink-0 cursor-pointer"
+              >
+                Guardar avance y continuar luego
+              </button>
+            </header>
+
+            <!-- Cuerpo del paso activo -->
+            <div id="wizard-step-body">
+              ${activeStep === 1 ? renderStep1Html() : ''}
+              ${activeStep === 2 ? renderStep2Html() : ''}
+              ${activeStep === 3 ? renderStep3Html() : ''}
+              ${activeStep === 4 ? renderStep4Html() : ''}
+              ${activeStep === 5 ? renderStep5Html() : ''}
+              ${activeStep === 6 ? renderStep6Html() : ''}
+            </div>
+
+            <!-- Nudge motivacional + Navegación del Wizard (Point 8) -->
+            <footer class="rounded-2xl border border-[#dfe5dc] bg-white p-5 space-y-4 shadow-sm">
+              <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 px-4 py-3 flex items-start gap-3">
+                <span class="inline-flex h-6 w-6 rounded-full bg-[#52B788] text-white items-center justify-center text-xs font-black shrink-0 mt-0.5">★</span>
+                <p class="text-xs text-emerald-950 font-medium leading-relaxed">
+                  <strong>Sigue así:</strong> ${esc(pasoActualMeta.nudgeCompletado)}
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  id="btn-wiz-prev"
+                  ${activeStep <= 1 ? 'disabled' : ''}
+                  class="px-5 py-2.5 rounded-xl border border-gray-300 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+                >
+                  ← Paso anterior
+                </button>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    id="btn-wiz-save-draft"
+                    class="px-4 py-2.5 rounded-xl border border-[#1B4332]/30 bg-[#f5f7f1] text-xs font-bold text-[#1B4332] hover:bg-emerald-100 cursor-pointer"
+                  >
+                    Guardar borrador
+                  </button>
+                  ${activeStep < 6 ? `
+                    <button
+                      type="button"
+                      id="btn-wiz-next"
+                      class="px-6 py-2.5 rounded-xl bg-[#1B4332] text-white text-xs font-bold hover:bg-[#52B788] transition-colors cursor-pointer"
+                    >
+                      Guardar y continuar al Paso ${activeStep + 1} →
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </footer>
+          </section>
+        `}
+
+        <!-- 3. Consola técnica interna (colapsada para equipo VAP) -->
+        <details class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <summary class="cursor-pointer p-5 text-xs font-bold text-[#1B4332] flex items-center justify-between gap-4 bg-[#FAFAF7]">
+            <span>Operación técnica VAP (Validación completitud, contraste documental y dictamen 4 ojos)</span>
+            <span class="text-xs font-semibold text-gray-500">Uso exclusivo equipo técnico</span>
+          </summary>
+
+          <div class="p-5 space-y-5 border-t border-gray-100">
+            <div class="max-w-md">
+              <label for="op-key" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Credencial de operador VAP (X-Vap-Operator-Key) *</label>
+              <input id="op-key" type="password" placeholder="Token operativo de revisión VAP" class="vap-input text-xs" />
+            </div>
+
+            <form id="form-op-validar-ficha" class="rounded-xl border border-gray-200 p-4 space-y-3 bg-[#FAFAF7]">
+              <p class="text-xs font-bold uppercase tracking-wider text-[#1B4332]">1. Validación inicial / reenvío de aviso Etapa 2</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="op-validador" name="validador" type="text" required value="${esc(actores.ficha_validada_por || '')}" placeholder="Nombre validador *" class="vap-input text-xs" />
+                <input id="op-notas-ficha" name="notas_internas" type="text" placeholder="Notas internas (opcional)" class="vap-input text-xs" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="op-notificar-email" type="email" placeholder="Correo propietario (opcional)" class="vap-input text-xs" />
+                <input id="op-notificar-wa" type="tel" placeholder="WhatsApp propietario (opcional)" class="vap-input text-xs" />
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#1B4332] hover:bg-[#52B788]">Validar ficha inicial</button>
+                <button type="button" id="btn-validar-completitud" class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#C8933E] hover:bg-[#1B4332]">Validar completitud (habilitar firma dueño)</button>
+                ${validada ? `<button type="button" id="btn-reenviar-notificacion-etapa2" class="px-4 py-2 rounded-lg text-xs font-bold border border-[#1B4332]/30 text-[#1B4332] bg-white">Reenviar aviso Etapa 2</button>` : ''}
+              </div>
+              <div id="op-validar-status" class="hidden rounded-lg p-3 text-xs"></div>
+            </form>
+
+            <form id="form-op-documentador" class="rounded-xl border border-gray-200 p-4 space-y-3 bg-[#FAFAF7]">
+              <p class="text-xs font-bold uppercase tracking-wider text-[#1B4332]">2. Rol Documentador VAP · Contraste técnico por aspecto</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input id="op-resp-carga" type="text" required value="${esc(actores.documentacion_cargada_por || '')}" placeholder="Responsable de carga *" class="vap-input text-xs" />
+                <select id="op-fase" class="vap-input text-xs">
+                  <option value="1" ${Number(exp.fase_actual) === 1 ? 'selected' : ''}>Fase 1 (Documentación)</option>
+                  <option value="2" ${Number(exp.fase_actual) === 2 ? 'selected' : ''}>Fase 2 (Campo y visita)</option>
+                  <option value="3" ${Number(exp.fase_actual) === 3 ? 'selected' : ''}>Fase 3 (Síntesis)</option>
+                </select>
+                <input id="op-fecha-visita" type="date" value="${esc(fechas.fecha_visita || '')}" class="vap-input text-xs" />
+              </div>
+              <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                ${CHECKLIST_ESTANDAR_VAP.map((def) => {
+                  const cur = byKey.get(def.item_clave) || {};
+                  const sop = Array.isArray(cur.soportes) && cur.soportes.length ? cur.soportes[0] : {};
+                  return `
+                    <div class="rounded-lg border border-gray-200 bg-white p-2.5 grid grid-cols-1 md:grid-cols-4 gap-2 text-xs" data-op-item="${esc(def.item_clave)}">
+                      <div class="md:col-span-2">
+                        <strong class="text-[#1B4332]">F${def.fase} · ${esc(def.label)}</strong>
+                        <div class="grid grid-cols-3 gap-1.5 mt-1">
+                          <input data-field="sop_tipo" type="text" value="${esc(sop.tipo || '')}" placeholder="Tipo" class="vap-input !py-1 !px-2 text-[11px]" />
+                          <input data-field="sop_ref" type="text" value="${esc(sop.referencia || '')}" placeholder="Ref." class="vap-input !py-1 !px-2 text-[11px]" />
+                          <input data-field="sop_fecha" type="date" value="${esc(sop.fecha || '')}" class="vap-input !py-1 !px-2 text-[11px]" />
+                        </div>
+                      </div>
+                      <select data-field="estado_verificacion" class="vap-input !py-1 text-xs">
+                        <option value="pendiente" ${cur.estado_verificacion === 'pendiente' ? 'selected' : ''}>pendiente</option>
+                        <option value="contrastado" ${cur.estado_verificacion === 'contrastado' ? 'selected' : ''}>contrastado (Aprobado)</option>
+                        <option value="observacion" ${cur.estado_verificacion === 'observacion' ? 'selected' : ''}>observacion</option>
+                        <option value="diferencia" ${cur.estado_verificacion === 'diferencia' ? 'selected' : ''}>diferencia</option>
+                        <option value="no_aplica" ${cur.estado_verificacion === 'no_aplica' ? 'selected' : ''}>no_aplica</option>
+                      </select>
+                      <select data-field="coincide_con_predio" class="vap-input !py-1 text-xs">
+                        <option value="" ${cur.coincide_con_predio === null || cur.coincide_con_predio === undefined ? 'selected' : ''}>Sin contrastar</option>
+                        <option value="true" ${cur.coincide_con_predio === true ? 'selected' : ''}>Coincide con ficha</option>
+                        <option value="false" ${cur.coincide_con_predio === false ? 'selected' : ''}>Contradice ficha</option>
+                      </select>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <select id="ct-igac" class="vap-input !py-1.5 text-xs">
+                  <option value="">Clase IGAC...</option>
+                  ${['I','II','III','IV','V','VI','VII','VIII'].map((c) => `<option value="${c}" ${ct?.suelo?.clase_agrologica_igac === c ? 'selected' : ''}>Clase ${c}</option>`).join('')}
+                </select>
+                <input id="ct-ph" type="number" step="0.1" value="${esc(ct?.suelo?.ph_suelo ?? '')}" placeholder="pH suelo" class="vap-input !py-1.5 text-xs" />
+                <input id="ct-hidrico-pct" type="number" min="0" max="60" value="${esc(ct?.hidrico?.incremento_hidrico_pct ?? '')}" placeholder="+% hídrico" class="vap-input !py-1.5 text-xs" />
+                <select id="ct-tradicion" class="vap-input !py-1.5 text-xs">
+                  <option value="">Tradición...</option>
+                  <option value="tradicion_plena" ${ct?.zonificacion_y_legal?.situacion_tradicion === 'tradicion_plena' ? 'selected' : ''}>Tradición plena</option>
+                  <option value="saneamiento_en_curso" ${ct?.zonificacion_y_legal?.situacion_tradicion === 'saneamiento_en_curso' ? 'selected' : ''}>Saneamiento en curso</option>
+                  <option value="falsa_tradicion" ${ct?.zonificacion_y_legal?.situacion_tradicion === 'falsa_tradicion' ? 'selected' : ''}>Falsa tradición</option>
+                  <option value="posesion_sin_titulo" ${ct?.zonificacion_y_legal?.situacion_tradicion === 'posesion_sin_titulo' ? 'selected' : ''}>Posesión sin título</option>
+                </select>
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#1B4332]">Registrar revisión documental</button>
+              <div id="op-doc-status" class="hidden rounded-lg p-3 text-xs"></div>
+            </form>
+
+            <form id="form-op-solicitar-ajustes" class="rounded-xl border border-amber-200 p-4 space-y-3 bg-amber-50/40 text-xs">
+              <p class="font-bold uppercase tracking-wider text-amber-950">3. Solicitar ajuste puntual al propietario</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input id="op-aj-validador" type="text" required value="${esc(actores.ficha_validada_por || '')}" placeholder="Nombre revisor *" class="vap-input text-xs" />
+                <select id="op-aj-bloque" class="vap-input text-xs">
+                  <option value="B1">Bloque 1 · Identificación/Cabida</option>
+                  <option value="B2">Bloque 2 · Construcciones</option>
+                  <option value="B3">Bloque 3 · Uso y cultivos</option>
+                  <option value="B4">Bloque 4 · Acceso</option>
+                  <option value="B5">Bloque 5 · Agua y tenencia</option>
+                  <option value="documentos">Soportes documentales</option>
+                </select>
+                <input id="op-aj-campo" type="text" placeholder="Campo (opcional)" class="vap-input text-xs" />
+              </div>
+              <textarea id="op-aj-mensaje" rows="2" required placeholder="Mensaje claro al propietario *" class="vap-input text-xs"></textarea>
+              <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-amber-800">Enviar solicitud de ajuste</button>
+              <div id="op-ajustes-status" class="hidden rounded-lg p-3 text-xs"></div>
+            </form>
+
+            <form id="form-op-dictamen" class="rounded-xl border border-emerald-200 p-4 space-y-3 bg-emerald-50/40 text-xs">
+              <p class="font-bold uppercase tracking-wider text-[#1B4332]">4. Auditoría 4 ojos · Emitir dictamen y sello VAP</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input id="op-auditor" type="text" required value="${esc(actores.auditor || '')}" placeholder="Auditor independiente *" class="vap-input text-xs" />
+                <input id="op-aprobado-por" type="text" value="${esc(actores.aprobado_por || '')}" placeholder="Aprobado por (opcional)" class="vap-input text-xs" />
+                <input id="op-dictamen-visita" type="date" value="${esc(fechas.fecha_visita || '')}" class="vap-input text-xs" />
+              </div>
+              <textarea id="op-conclusion" rows="2" required placeholder="Conclusión técnica del auditor *" class="vap-input text-xs">${esc(exp.conclusion_auditor || '')}</textarea>
+              <textarea id="op-nota-transparencia" rows="2" required placeholder="Nota de transparencia pública *" class="vap-input text-xs">${esc(exp.nota_transparencia || '')}</textarea>
+              <div class="flex flex-wrap gap-4 items-center">
+                <label class="flex items-center gap-1.5"><input id="op-publicado" type="checkbox" ${exp.publicado !== false ? 'checked' : ''} /> Publicar evaluación VAP</label>
+                <label class="flex items-center gap-1.5"><input id="op-publicar-propiedad" type="checkbox" checked /> Publicar propiedad si sello favorable</label>
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#1B4332]">Emitir dictamen y sello VAP</button>
+              <div id="op-dictamen-status" class="hidden rounded-lg p-3 text-xs"></div>
+            </form>
+          </div>
+        </details>
+      `;
+
+      bindDynamicEvents();
+    }
+
+    function readAspectosFromSelector(attrName: string) {
+      const out: Array<Record<string, any>> = [];
+      document.querySelectorAll<HTMLElement>(`[${attrName}]`).forEach((card) => {
+        const key = card.getAttribute(attrName);
+        if (!key) return;
+        const selEstado = card.querySelector<HTMLSelectElement>('[data-field="estado_verificacion"]');
+        const selCoincide = card.querySelector<HTMLSelectElement>('[data-field="coincide_con_predio"]');
+        const sopTipo = (card.querySelector<HTMLInputElement>('[data-field="sop_tipo"]')?.value || '').trim();
+        const sopRef = (card.querySelector<HTMLInputElement>('[data-field="sop_ref"]')?.value || '').trim();
+        const sopFecha = (card.querySelector<HTMLInputElement>('[data-field="sop_fecha"]')?.value || '').trim();
+        const sopEntidad = (card.querySelector<HTMLInputElement>('[data-field="sop_entidad"]')?.value || '').trim();
+        const obs = (card.querySelector<HTMLInputElement>('[data-field="observacion"]')?.value || '').trim();
+        const prevItem = aspectMap(currentExpediente || {}).get(key);
+        const prevSoportes = Array.isArray(prevItem?.soportes) ? prevItem.soportes : [];
+        let soportes = prevSoportes;
+        if (sopTipo && sopRef && sopFecha) {
+          const exists = prevSoportes.some((s: any) => s.tipo === sopTipo && s.referencia === sopRef && s.fecha === sopFecha);
+          if (!exists) {
+            soportes = [{ tipo: sopTipo, referencia: sopRef, fecha: sopFecha, ...(sopEntidad ? { entidad: sopEntidad } : {}) }, ...prevSoportes];
+          }
+        }
+        const entry: Record<string, any> = {
+          item_clave: key,
+          estado_verificacion: selEstado ? selEstado.value : prevItem?.estado_verificacion || 'pendiente',
+          observacion: obs || prevItem?.observacion || null,
+          soportes,
+        };
+        if (selCoincide) {
+          entry.coincide_con_predio = selCoincide.value === '' ? null : selCoincide.value === 'true';
+        }
+        out.push(entry);
+      });
+      return out;
+    }
+
+    async function postAccionVap(payload: Record<string, unknown>, statusId: string, headersExtra: Record<string, string> = {}) {
+      const box = document.getElementById(statusId);
+      if (box) {
+        box.className = 'rounded-lg p-2.5 text-xs bg-gray-100 text-gray-700';
+        box.textContent = 'Procesando...';
+      }
+      try {
+        const res = await fetch('/api/tierras/vap-expediente', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...headersExtra },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          if (box) {
+            box.className = 'rounded-lg p-2.5 text-xs bg-red-50 border border-red-200 text-red-700 font-medium';
+            box.textContent = json?.error || 'No se pudo completar la operación.';
+          }
+          return null;
+        }
+        currentExpediente = json.data;
+        draftState = buildDraftFromExpediente(currentExpediente!);
+        renderExpediente();
+        showAlert('ok', 'Expediente VAP actualizado correctamente.');
+        return json.data;
+      } catch {
+        if (box) {
+          box.className = 'rounded-lg p-2.5 text-xs bg-red-50 border border-red-200 text-red-700 font-medium';
+          box.textContent = 'Error de conexión con el servidor.';
+        }
+        return null;
+      }
+    }
+
+    function bindDynamicEvents() {
+      const onboardingEl = document.getElementById('onboarding-details') as HTMLDetailsElement | null;
+      onboardingEl?.addEventListener('toggle', () => {
+        onboardingOpen = onboardingEl.open;
+      });
+
+      const refreshWizardChrome = () => {
+        const progress = computeStepProgress();
+        document.querySelectorAll<HTMLButtonElement>('[data-wizard-tab]').forEach((btn) => {
+          const stepId = Number(btn.dataset.wizardTab || 0);
+          const ev = progress[stepId];
+          if (!ev) return;
+          const isCurrent = activeStep === stepId;
+          const statusEl = btn.querySelector('[data-step-status]');
+          const statusIcon =
+            ev.status === 'completado' ? '✓' : ev.status === 'en_proceso' ? '◐' : isCurrent ? '●' : '○';
+          if (statusEl) statusEl.textContent = `${statusIcon} ${ev.label}`;
+          if (!isCurrent) {
+            btn.classList.remove(
+              'bg-emerald-50',
+              'text-emerald-950',
+              'border-emerald-300',
+              'bg-sky-50',
+              'text-sky-950',
+              'border-sky-200',
+              'bg-[#f8faf7]',
+              'text-slate-700',
+              'border-slate-200',
+            );
+            if (ev.status === 'completado') {
+              btn.classList.add('bg-emerald-50', 'text-emerald-950', 'border-emerald-300');
+            } else if (ev.status === 'en_proceso') {
+              btn.classList.add('bg-sky-50', 'text-sky-950', 'border-sky-200');
+            } else {
+              btn.classList.add('bg-[#f8faf7]', 'text-slate-700', 'border-slate-200');
+            }
+          }
+        });
+        const btnFinal = document.getElementById('btn-enviar-ficha-completa') as HTMLButtonElement | null;
+        if (btnFinal) {
+          btnFinal.disabled = ![1, 2, 3, 4, 5].every((n) => progress[n].status === 'completado');
+        }
+      };
+
+      // Debounced auto-save en cualquier cambio del wizard
+      const stepBody = document.getElementById('wizard-step-body');
+      stepBody?.addEventListener('input', (e) => {
+        const target = e.target as HTMLElement | null;
+        if (target?.matches('[data-nodoc-note]')) return;
+        syncDomToDraftState();
+        saveDraftLocal();
+        refreshWizardChrome();
+        if (autosaveTimer) window.clearTimeout(autosaveTimer);
+        autosaveTimer = window.setTimeout(() => {
+          guardarAvanceServidor('borrador');
+        }, 1800);
+      });
+      stepBody?.addEventListener('change', (e) => {
+        const target = e.target as HTMLElement | null;
+        if (target?.matches('[data-auto-upload], [data-toggle-nodoc], [data-nodoc-note]')) return;
+        syncDomToDraftState();
+        saveDraftLocal();
+        refreshWizardChrome();
+      });
+
+      // Salto directo entre pasos del Wizard
+      const irAPaso = async (nextStep: number, persistServer = true) => {
+        if (nextStep < 1 || nextStep > 6) return;
+        syncDomToDraftState();
+        saveDraftLocal();
+        activeStep = nextStep;
+        renderExpediente();
+        if (persistServer) {
+          await guardarAvanceServidor('borrador');
+        }
+        window.scrollTo({ top: 140, behavior: 'smooth' });
+      };
+
+      document.querySelectorAll<HTMLButtonElement>('[data-wizard-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => irAPaso(Number(btn.dataset.wizardTab || 1), true));
+      });
+      document.querySelectorAll<HTMLButtonElement>('[data-jump-step]').forEach((btn) => {
+        btn.addEventListener('click', () => irAPaso(Number(btn.dataset.jumpStep || 1), false));
+      });
+      document.getElementById('btn-wiz-prev')?.addEventListener('click', () => irAPaso(activeStep - 1, true));
+      document.getElementById('btn-wiz-next')?.addEventListener('click', () => irAPaso(activeStep + 1, true));
+      document.getElementById('btn-wiz-save-draft')?.addEventListener('click', () => guardarAvanceServidor('borrador', { showToast: true }));
+      document.getElementById('btn-guardar-pausar')?.addEventListener('click', () => guardarAvanceServidor('borrador', { showToast: true }));
+
+      // Toggle tooltips in click/touch devices
+      document.querySelectorAll<HTMLButtonElement>('.vap-tip-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const wrap = btn.closest('.vap-tip-wrap');
+          const wasOpen = wrap?.classList.contains('is-open');
+          document.querySelectorAll('.vap-tip-wrap.is-open').forEach((el) => {
+            el.classList.remove('is-open');
+            el.querySelector('.vap-tip-btn')?.setAttribute('aria-expanded', 'false');
+          });
+          if (!wasOpen) {
+            wrap?.classList.add('is-open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+
+      // Sin construcciones checkbox toggle
+      const chkSinConst = document.getElementById('b2-sin-construcciones') as HTMLInputElement | null;
+      chkSinConst?.addEventListener('change', () => {
+        if (!draftState) return;
+        draftState.sin_construcciones = chkSinConst.checked;
+        saveDraftLocal();
+        renderExpediente();
+      });
+
+      document.getElementById('btn-add-b2')?.addEventListener('click', () => {
+        if (!draftState) return;
+        syncDomToDraftState();
+        draftState.sin_construcciones = false;
+        draftState.b2.push({});
+        renderExpediente();
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('[data-del-b2]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!draftState) return;
+          syncDomToDraftState();
+          const idx = Number(btn.dataset.delB2);
+          draftState.b2.splice(idx, 1);
+          if (draftState.b2.length === 0) draftState.b2.push({});
+          renderExpediente();
+        });
+      });
+
+      document.getElementById('btn-add-b3')?.addEventListener('click', () => {
+        if (!draftState) return;
+        syncDomToDraftState();
+        draftState.b3Cultivos.push({});
+        renderExpediente();
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('[data-del-b3]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!draftState) return;
+          syncDomToDraftState();
+          const idx = Number(btn.dataset.delB3);
+          draftState.b3Cultivos.splice(idx, 1);
+          if (draftState.b3Cultivos.length === 0) draftState.b3Cultivos.push({});
+          renderExpediente();
+        });
+      });
+
+      // Carga individual automática en 1 clic por elemento (Point 4 & 5)
+      document.querySelectorAll<HTMLInputElement>('[data-auto-upload]').forEach((fileInp) => {
+        fileInp.addEventListener('change', async () => {
+          const itemKey = fileInp.dataset.autoUpload || '';
+          const statusBox = document.querySelector<HTMLElement>(`[data-upload-status="${itemKey}"]`);
+          const refInp = document.querySelector<HTMLInputElement>(`[data-meta-ref="${itemKey}"]`);
+          const entInp = document.querySelector<HTMLInputElement>(`[data-meta-entidad="${itemKey}"]`);
+          const fecInp = document.querySelector<HTMLInputElement>(`[data-meta-fecha="${itemKey}"]`);
+          const files = fileInp.files;
+          if (!files || files.length === 0 || !itemKey) return;
+
+          syncDomToDraftState();
+          saveDraftLocal();
+          const respName =
+            (draftState?.responsable || '').trim().length >= 3 ? draftState!.responsable.trim() : 'Propietario';
+          const fd = new FormData();
+          fd.append('accion', 'subir_soporte_propietario');
+          fd.append('ref', String(currentExpediente?.folio || currentExpediente?.codigo_vap || currentRef));
+          fd.append('responsable_carga', respName);
+          fd.append('item_clave', itemKey);
+          if (assistantToken) fd.append('vtok', assistantToken);
+          if (asistenciaVerificador?.activo) {
+            fd.append('modo_llenado', 'verificador');
+            fd.append('actor_verificador', asistenciaVerificador.actor);
+          }
+          if (refInp?.value?.trim()) fd.append('sop_ref', refInp.value.trim());
+          if (entInp?.value?.trim()) fd.append('sop_entidad', entInp.value.trim());
+          if (fecInp?.value?.trim()) fd.append('sop_fecha', fecInp.value.trim());
+          for (let i = 0; i < files.length; i++) fd.append('files', files[i]);
+
+          fileInp.disabled = true;
+          if (statusBox) {
+            statusBox.className = 'text-xs rounded-xl p-2.5 bg-slate-100 text-slate-700 font-medium';
+            statusBox.textContent = 'Subiendo archivo y vinculando soporte...';
+          }
+          try {
+            const res = await fetch('/api/tierras/vap-expediente', { method: 'POST', headers: assistantHeaders(), body: fd });
+            const json = await res.json();
+            if (!res.ok) {
+              if (statusBox) {
+                statusBox.className = 'text-xs rounded-xl p-2.5 bg-red-50 border border-red-200 text-red-700 font-medium';
+                statusBox.textContent = json?.error || 'No se pudo subir el soporte.';
+              }
+              fileInp.disabled = false;
+              fileInp.value = '';
+              return;
+            }
+            currentExpediente = json.data;
+            saveDraftLocal();
+            renderExpediente();
+            showAlert('ok', 'Soporte cargado y vinculado correctamente a este elemento.');
+          } catch {
+            if (statusBox) {
+              statusBox.className = 'text-xs rounded-xl p-2.5 bg-red-50 border border-red-200 text-red-700 font-medium';
+              statusBox.textContent = 'Error de conexión al subir soporte.';
+            }
+            fileInp.disabled = false;
+            fileInp.value = '';
+          }
+        });
+      });
+
+      // Declaración transparente "No cuento con este documento" (Point 6)
+      const guardarNoDisponible = async (itemKey: string, marcarNoDisponible: boolean, motivoRaw?: string) => {
+        const statusBox = document.querySelector<HTMLElement>(`[data-upload-status="${itemKey}"]`);
+        syncDomToDraftState();
+        saveDraftLocal();
+        const respName =
+          (draftState?.responsable || '').trim().length >= 3 ? draftState!.responsable.trim() : 'Propietario';
+        const motivoLimpio = (motivoRaw || '').trim();
+        const observacion = marcarNoDisponible
+          ? motivoLimpio
+            ? `Declarado por propietario: ${motivoLimpio}`
+            : 'Declarado por propietario: no cuenta con este documento por ahora'
+          : null;
+        if (statusBox) {
+          statusBox.className = 'text-xs rounded-xl p-2.5 bg-slate-100 text-slate-700 font-medium';
+          statusBox.textContent = 'Actualizando estado del soporte...';
+        }
+        try {
+          const res = await fetch('/api/tierras/vap-expediente', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...assistantHeaders() },
+            body: JSON.stringify({
+              accion: 'cargar_soportes_propietario',
+              ref: String(currentExpediente?.folio || currentExpediente?.codigo_vap || currentRef),
+              ...(assistantToken ? { vtok: assistantToken } : {}),
+              ...(asistenciaVerificador?.activo
+                ? { modo_llenado: 'verificador', actor_verificador: asistenciaVerificador.actor }
+                : {}),
+              responsable_carga: respName,
+              modo_guardado: 'borrador',
+              ultimo_paso_wizard: activeStep,
+              aspectos_evaluados: [
+                {
+                  item_clave: itemKey,
+                  estado_verificacion: marcarNoDisponible ? 'no_aplica' : 'pendiente',
+                  observacion,
+                },
+              ],
+            }),
+          });
+          const json = await res.json();
+          if (res.ok && json?.data) {
+            currentExpediente = json.data;
+            saveDraftLocal();
+            renderExpediente();
+          } else if (statusBox) {
+            statusBox.className = 'text-xs rounded-xl p-2.5 bg-red-50 border border-red-200 text-red-700 font-medium';
+            statusBox.textContent = json?.error || 'No se pudo actualizar el estado.';
+          }
+        } catch {
+          if (statusBox) {
+            statusBox.className = 'text-xs rounded-xl p-2.5 bg-red-50 border border-red-200 text-red-700 font-medium';
+            statusBox.textContent = 'Error de conexión al guardar esta declaración.';
+          }
+        }
+      };
+
+      document.querySelectorAll<HTMLInputElement>('[data-toggle-nodoc]').forEach((chk) => {
+        chk.addEventListener('change', async () => {
+          const itemKey = chk.dataset.toggleNodoc || '';
+          if (!itemKey) return;
+          const noteInp = document.querySelector<HTMLInputElement>(`[data-nodoc-note="${itemKey}"]`);
+          await guardarNoDisponible(itemKey, chk.checked, noteInp?.value);
+        });
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('[data-save-nodoc]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const itemKey = btn.dataset.saveNodoc || '';
+          if (!itemKey) return;
+          const noteInp = document.querySelector<HTMLInputElement>(`[data-nodoc-note="${itemKey}"]`);
+          await guardarNoDisponible(itemKey, true, noteInp?.value);
+        });
+      });
+
+      // Retirar un archivo de soporte puntual
+      document.querySelectorAll<HTMLButtonElement>('[data-remove-file]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const itemKey = btn.dataset.removeItem || '';
+          const fileId = Number(btn.dataset.removeFile || 0);
+          if (!itemKey || !fileId) return;
+          syncDomToDraftState();
+          saveDraftLocal();
+          btn.disabled = true;
+          try {
+            const res = await fetch('/api/tierras/vap-expediente', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...assistantHeaders() },
+              body: JSON.stringify({
+                accion: 'quitar_soporte_propietario',
+                ref: currentExpediente?.folio || currentExpediente?.codigo_vap || currentRef,
+                ...(assistantToken ? { vtok: assistantToken } : {}),
+                ...(asistenciaVerificador?.activo
+                  ? { modo_llenado: 'verificador', actor_verificador: asistenciaVerificador.actor }
+                  : {}),
+                responsable: draftState?.responsable || 'Propietario',
+                item_clave: itemKey,
+                archivo_id: fileId,
+              }),
+            });
+            const json = await res.json();
+            if (res.ok && json?.data) {
+              currentExpediente = json.data;
+              renderExpediente();
+            } else {
+              showAlert('err', json?.error || 'No se pudo retirar el soporte.');
+              btn.disabled = false;
+            }
+          } catch {
+            showAlert('err', 'Error de conexión al retirar soporte.');
+            btn.disabled = false;
+          }
+        });
+      });
+
+      // Envío final + Bono Amigo (Step 6)
+      document.getElementById('btn-enviar-ficha-completa')?.addEventListener('click', async () => {
+        if (!draftState) return;
+        const respFinal = (document.getElementById('wiz-final-responsable') as HTMLInputElement | null)?.value?.trim();
+        const emailFinal = (document.getElementById('wiz-owner-email') as HTMLInputElement | null)?.value?.trim();
+        if (respFinal) draftState.responsable = respFinal;
+        if (emailFinal !== undefined) draftState.owner_email = emailFinal;
+        await guardarAvanceServidor('envio_final', { reRender: true, showToast: true });
+      });
+
+      document.getElementById('btn-copiar-bono')?.addEventListener('click', async () => {
+        const codeEl = document.getElementById('bono-codigo-text');
+        const btn = document.getElementById('btn-copiar-bono');
+        const code = codeEl?.textContent?.trim() || '';
+        if (!code || !btn) return;
+        try {
+          await navigator.clipboard.writeText(code);
+          btn.textContent = '¡Código copiado!';
+        } catch {}
+      });
+
+      document.getElementById('btn-copiar-url-etapa2')?.addEventListener('click', async () => {
+        const inp = document.getElementById('inp-url-etapa2') as HTMLInputElement | null;
+        const btn = document.getElementById('btn-copiar-url-etapa2');
+        if (!inp?.value) return;
+        try {
+          await navigator.clipboard.writeText(inp.value);
+          if (btn) btn.textContent = '¡Copiado!';
+        } catch {
+          inp.select();
+        }
+      });
+
+      // Momento 3A / 3B propietario
+      document.getElementById('form-subsanar-ajustes')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        syncDomToDraftState();
+        const respuestas_ajuste: Array<{ id: string; respuesta_propietario: string }> = [];
+        document.querySelectorAll<HTMLInputElement>('[data-aj-id]').forEach((inp) => {
+          const id = inp.dataset.ajId || '';
+          const val = inp.value.trim();
+          if (id && val) respuestas_ajuste.push({ id, respuesta_propietario: val });
+        });
+        await postAccionVap(
+          {
+            accion: 'responder_ajustes_propietario',
+            ref: currentExpediente?.folio || currentRef,
+            responsable: draftState?.responsable || 'Propietario',
+            respuestas_ajuste,
+            ...buildPayloadFromDraft('borrador'),
+          },
+          'prop-subsanar-status',
+        );
+      });
+
+      document.getElementById('form-aprobar-propietario')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const propietario_nombre = (document.getElementById('aprob-nombre') as HTMLInputElement | null)?.value?.trim() || '';
+        const precioRaw = (document.getElementById('aprob-precio') as HTMLInputElement | null)?.value?.trim() || '';
+        const aprueba_ficha_publica = Boolean((document.getElementById('aprob-ficha-ok') as HTMLInputElement | null)?.checked);
+        const aprueba_precio_comercial = Boolean((document.getElementById('aprob-precio-ok') as HTMLInputElement | null)?.checked);
+        const autoriza_publicacion = Boolean((document.getElementById('aprob-publicar-ok') as HTMLInputElement | null)?.checked);
+        const observaciones_propietario = (document.getElementById('aprob-obs') as HTMLTextAreaElement | null)?.value?.trim() || '';
+        await postAccionVap(
+          {
+            accion: 'aprobar_ficha_propietario',
+            ref: currentExpediente?.folio || currentRef,
+            propietario_nombre,
+            aprueba_ficha_publica,
+            aprueba_precio_comercial,
+            autoriza_publicacion,
+            ...(precioRaw && Number(precioRaw) > 0 ? { precio_aprobado_cop: Number(precioRaw) } : {}),
+            ...(observaciones_propietario ? { observaciones_propietario } : {}),
+          },
+          'prop-aprob-status',
+        );
+      });
+
+      // Consola técnica
+      const opKeyInput = document.getElementById('op-key') as HTMLInputElement | null;
+      if (opKeyInput && inpOpKeyTop?.value && !opKeyInput.value) {
+        opKeyInput.value = inpOpKeyTop.value;
+      }
+
+      document.getElementById('form-op-validar-ficha')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const validador = (document.getElementById('op-validador') as HTMLInputElement | null)?.value?.trim() || '';
+        const notas_internas = (document.getElementById('op-notas-ficha') as HTMLInputElement | null)?.value?.trim() || '';
+        const notificar_email = (document.getElementById('op-notificar-email') as HTMLInputElement | null)?.value?.trim() || '';
+        const notificar_whatsapp = (document.getElementById('op-notificar-wa') as HTMLInputElement | null)?.value?.trim() || '';
+        await postAccionVap(
+          {
+            accion: 'validar_ficha_inicial',
+            ref: currentExpediente?.codigo_vap || currentExpediente?.folio || currentRef,
+            validador,
+            notas_internas,
+            ...(notificar_email ? { notificar_email } : {}),
+            ...(notificar_whatsapp ? { notificar_whatsapp } : {}),
+          },
+          'op-validar-status',
+          operatorHeaders(),
+        );
+      });
+
+      document.getElementById('btn-validar-completitud')?.addEventListener('click', async () => {
+        const validador = (document.getElementById('op-validador') as HTMLInputElement | null)?.value?.trim() || 'Revisor técnico';
+        const notas_internas = (document.getElementById('op-notas-ficha') as HTMLInputElement | null)?.value?.trim() || '';
+        await postAccionVap(
+          {
+            accion: 'validar_completitud',
+            ref: currentExpediente?.codigo_vap || currentExpediente?.folio || currentRef,
+            validador,
+            ...(notas_internas ? { notas_internas } : {}),
+          },
+          'op-validar-status',
+          operatorHeaders(),
+        );
+      });
+
+      document.getElementById('btn-reenviar-notificacion-etapa2')?.addEventListener('click', async () => {
+        const notificar_email = (document.getElementById('op-notificar-email') as HTMLInputElement | null)?.value?.trim() || '';
+        const notificar_whatsapp = (document.getElementById('op-notificar-wa') as HTMLInputElement | null)?.value?.trim() || '';
+        await postAccionVap(
+          {
+            accion: 'reenviar_notificacion_etapa2',
+            ref: currentExpediente?.codigo_vap || currentExpediente?.folio || currentRef,
+            ...(notificar_email ? { notificar_email } : {}),
+            ...(notificar_whatsapp ? { notificar_whatsapp } : {}),
+          },
+          'op-validar-status',
+          operatorHeaders(),
+        );
+      });
+
+      document.getElementById('form-op-documentador')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const responsable_carga = (document.getElementById('op-resp-carga') as HTMLInputElement | null)?.value?.trim() || '';
+        const fase_actual = Number((document.getElementById('op-fase') as HTMLSelectElement | null)?.value || 1);
+        const fecha_visita = (document.getElementById('op-fecha-visita') as HTMLInputElement | null)?.value?.trim() || undefined;
+        const aspectos_evaluados = readAspectosFromSelector('data-op-item');
+        const valById = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null)?.value?.trim() || '';
+        const numById = (id: string) => {
+          const v = valById(id);
+          return v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined;
+        };
+        const criterios_tecnicos: Record<string, any> = {
+          ...(valById('ct-igac') ? { clase_agrologica_igac: valById('ct-igac') } : {}),
+          ...(numById('ct-ph') !== undefined ? { ph_suelo: numById('ct-ph') } : {}),
+          ...(numById('ct-hidrico-pct') !== undefined ? { incremento_hidrico_pct: numById('ct-hidrico-pct') } : {}),
+          ...(valById('ct-tradicion') ? { situacion_tradicion: valById('ct-tradicion') } : {}),
+        };
+        await postAccionVap(
+          {
+            accion: 'registrar_documentacion_operador',
+            ref: currentExpediente?.codigo_vap || currentExpediente?.folio || currentRef,
+            responsable_carga,
+            fase_actual,
+            ...(fecha_visita ? { fecha_visita } : {}),
+            aspectos_evaluados,
+            criterios_tecnicos,
+          },
+          'op-doc-status',
+          operatorHeaders(),
+        );
+      });
+
+      document.getElementById('form-op-solicitar-ajustes')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const validador = (document.getElementById('op-aj-validador') as HTMLInputElement | null)?.value?.trim() || '';
+        const bloque = (document.getElementById('op-aj-bloque') as HTMLSelectElement | null)?.value || 'documentos';
+        const campo = (document.getElementById('op-aj-campo') as HTMLInputElement | null)?.value?.trim() || '';
+        const mensaje = (document.getElementById('op-aj-mensaje') as HTMLTextAreaElement | null)?.value?.trim() || '';
+        await postAccionVap(
+          {
+            accion: 'solicitar_ajustes_propietario',
+            ref: currentExpediente?.codigo_vap || currentExpediente?.folio || currentRef,
+            validador,
+            solicitudes_ajuste: [{ bloque, ...(campo ? { campo } : {}), mensaje }],
+          },
+          'op-ajustes-status',
+          operatorHeaders(),
+        );
+      });
+
+      document.getElementById('form-op-dictamen')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const auditor = (document.getElementById('op-auditor') as HTMLInputElement | null)?.value?.trim() || '';
+        const aprobado_por = (document.getElementById('op-aprobado-por') as HTMLInputElement | null)?.value?.trim() || '';
+        const fecha_visita = (document.getElementById('op-dictamen-visita') as HTMLInputElement | null)?.value?.trim() || undefined;
+        const conclusion_auditor = (document.getElementById('op-conclusion') as HTMLTextAreaElement | null)?.value?.trim() || '';
+        const nota_transparencia = (document.getElementById('op-nota-transparencia') as HTMLTextAreaElement | null)?.value?.trim() || '';
+        const publicado = (document.getElementById('op-publicado') as HTMLInputElement | null)?.checked !== false;
+        const publicar_propiedad = (document.getElementById('op-publicar-propiedad') as HTMLInputElement | null)?.checked !== false;
+        await postAccionVap(
+          {
+            accion: 'emitir_dictamen',
+            ref: currentExpediente?.codigo_vap || currentExpediente?.folio || currentRef,
+            auditor,
+            ...(aprobado_por ? { aprobado_por } : {}),
+            ...(fecha_visita ? { fecha_visita } : {}),
+            conclusion_auditor,
+            nota_transparencia,
+            publicado,
+            publicar_propiedad,
+          },
+          'op-dictamen-status',
+          operatorHeaders(),
+        );
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement)?.closest('.vap-tip-wrap')) {
+        document.querySelectorAll('.vap-tip-wrap.is-open').forEach((el) => {
+          el.classList.remove('is-open');
+          el.querySelector('.vap-tip-btn')?.setAttribute('aria-expanded', 'false');
+        });
+      }
+    });
+
+    btnToggleLookup?.addEventListener('click', () => {
+      lookupSection?.classList.toggle('hidden');
+    });
+
+    formBuscar?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ref = inpRef?.value?.trim() || '';
+      if (ref) await cargarExpediente(ref);
+    });
+
+    const initialRef = params.get('folio') || params.get('codigo') || params.get('ref') || detectLocalFolio();
+    if (initialRef && inpRef) {
+      inpRef.value = initialRef;
+      if (params.get('folio') || params.get('codigo') || params.get('ref')) {
+        cargarExpediente(initialRef);
+      }
+    }
+  </script>
+
+  <style is:global>
+    .vap-expediente-scope .vap-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+    .vap-expediente-scope .vap-field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      min-height: 1.35rem;
+    }
+    .vap-expediente-scope .vap-field-title-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      flex-wrap: wrap;
+    }
+    .vap-expediente-scope .vap-field-title {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.25;
+      color: #153226;
+    }
+    .vap-expediente-scope .vap-pill-public {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 9999px;
+      background: #e6f4ec;
+      color: #1b4332;
+      padding: 0.1rem 0.45rem;
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .vap-expediente-scope .vap-pill-private {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 9999px;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 0.1rem 0.45rem;
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .vap-expediente-scope .vap-input {
+      width: 100%;
+      padding: 0.6rem 0.85rem;
+      border-radius: 0.75rem;
+      border: 1.5px solid #c2cfc0;
+      font-size: 0.875rem;
+      line-height: 1.35;
+      color: #111827;
+      background: #ffffff;
+      box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.04);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      outline: none;
+    }
+    .vap-expediente-scope .vap-input::placeholder {
+      color: #9ca3af;
+    }
+    .vap-expediente-scope .vap-input:hover:not(:disabled):not([readonly]) {
+      border-color: #6ea886;
+    }
+    .vap-expediente-scope .vap-input:focus {
+      background: #ffffff;
+      border-color: #1b4332;
+      box-shadow: 0 0 0 3px rgb(82 183 136 / 0.22);
+    }
+    .vap-expediente-scope .vap-tip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .vap-expediente-scope .vap-tip-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.15rem;
+      height: 1.15rem;
+      border-radius: 9999px;
+      border: 1px solid #8eb199;
+      background: #eef4ef;
+      color: #1b4332;
+      font-size: 0.6875rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: help;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .vap-expediente-scope .vap-tip-btn:hover,
+    .vap-expediente-scope .vap-tip-btn:focus-visible,
+    .vap-expediente-scope .vap-tip-wrap.is-open .vap-tip-btn {
+      background: #1b4332;
+      border-color: #1b4332;
+      color: #ffffff;
+      outline: none;
+    }
+    .vap-expediente-scope .vap-tip-box {
+      display: none;
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 0.5rem);
+      transform: translateX(-50%);
+      z-index: 60;
+      width: min(17rem, 78vw);
+      padding: 0.65rem 0.8rem;
+      border-radius: 0.75rem;
+      background: #0f1713;
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.45;
+      text-align: left;
+      box-shadow: 0 12px 28px rgb(0 0 0 / 0.26);
+      pointer-events: none;
+    }
+    .vap-expediente-scope .vap-tip-box::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 5px;
+      border-style: solid;
+      border-color: #0f1713 transparent transparent transparent;
+    }
+    .vap-expediente-scope .vap-tip-wrap:hover .vap-tip-box,
+    .vap-expediente-scope .vap-tip-wrap:focus-within .vap-tip-box,
+    .vap-expediente-scope .vap-tip-wrap.is-open .vap-tip-box {
+      display: block;
+      pointer-events: auto;
+    }
+  </style>
+</BrandLayout>

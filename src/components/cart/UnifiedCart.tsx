@@ -14,6 +14,7 @@ import { registrarEventoIwage, urlConAtribucion } from '../../lib/attribution';
 import { useGuestContact } from '../../lib/use-guest-contact';
 
 const RESERVAS_API = import.meta.env.PUBLIC_RESERVAS_API || '';
+const PAGO_ONLINE_ACTIVO = import.meta.env.PUBLIC_PAGO_ONLINE_ACTIVO === 'true';
 const WHATSAPP = '573026693366';
 const REUTILABLE_KEY = 'iwage_reutilizable';
 
@@ -21,13 +22,14 @@ const BRAND_LABELS: Record<string, string> = {
   iwage_meliponas: 'Meliponas',
   iwage_cafe: 'Café',
   iwage_naturaleza: 'Naturaleza',
-  iwage_gestion: 'Alojamientos',
+  iwage_gestion: 'Hospeda',
   iwage_tierras: 'Tierras',
   iwage_granja: 'Granja',
   meliponas: 'Meliponas',
   cafe: 'Café',
   naturaleza: 'Naturaleza',
-  gestion: 'Alojamientos',
+  hospeda: 'Hospeda',
+  gestion: 'Hospeda',
   tierras: 'Tierras',
   granja: 'Granja',
 };
@@ -37,6 +39,10 @@ interface OrdenReservaOut {
   nombre: string;
   precio_total: number;
   tipo_reserva: string;
+  cantidad?: number;
+  fecha_recoleccion?: string;
+  hora_inicio?: string;
+  hora_fin?: string;
 }
 
 interface OrdenResponse {
@@ -45,11 +51,13 @@ interface OrdenResponse {
   precio_total: number;
   moneda: string;
   checkout_url: string | null;
-  reservas: OrdenReservaOut[];
+  reservas?: OrdenReservaOut[];
   /** Canal de pago elegido ('online' | 'en_sitio'), null si no aplica pago */
   metodo_pago?: string | null;
   /** Mensaje de fallback cuando la pasarela de pago no responde (la orden queda registrada) */
   pago_error?: string | null;
+  /** Estado local de la interfaz; el servicio de órdenes no lo devuelve. */
+  es_pedido?: boolean;
 }
 
 function groupKey(item: CartItem): string {
@@ -58,6 +66,15 @@ function groupKey(item: CartItem): string {
 
 function brandLabel(item: CartItem): string {
   return BRAND_LABELS[groupKey(item)] || BRAND_LABELS[item.origen] || 'Iwagé';
+}
+
+function formatoFranja(fecha?: string, inicio?: string, fin?: string): string {
+  if (!fecha || !inicio || !fin) return '';
+  const [year, month, day] = fecha.slice(0, 10).split('-').map(Number);
+  const dia = new Date(year, month - 1, day, 12).toLocaleDateString('es-CO', {
+    weekday: 'long', day: 'numeric', month: 'short',
+  });
+  return `${dia} · ${inicio.slice(0, 5)}–${fin.slice(0, 5)}`;
 }
 
 /* ── Inline SVG icons (no lucide dependency after hydration) ── */
@@ -105,8 +122,8 @@ export default function UnifiedCart() {
   const [checkout, setCheckout] = useState(false);
   const { nombre, telefono, email, setNombre, setTelefono, setEmail, persistContact } =
     useGuestContact('unified-cart');
-  // Canal de pago del checkout: online (Bold) o en el sitio
-  const [metodoPago, setMetodoPago] = useState<'online' | 'en_sitio'>('online');
+  // Canal de pago del checkout: online (Wompi) o en el sitio
+  const [metodoPago, setMetodoPago] = useState<'online' | 'en_sitio'>(PAGO_ONLINE_ACTIVO ? 'online' : 'en_sitio');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<OrdenResponse | null>(null);
@@ -131,6 +148,7 @@ export default function UnifiedCart() {
 
   const count = getCount(items);
   const total = getTotal(items);
+  const reservasResultado = result?.reservas || [];
   const hasPaidItems = items.some((i) => i.requiere_pago);
 
   // Descuento reutilizable: 15% en bebidas del café
@@ -198,6 +216,7 @@ export default function UnifiedCart() {
           fecha_checkout: i.fecha_checkout || undefined,
           intencion_declarada_slug: i.intencion_declarada_slug || undefined,
           paquete_slug: i.paquete_slug || undefined,
+          anfitrion_slug: i.anfitrion_slug || undefined,
           ...(i.tipo === 'propiedad_estancia' ? {
             mascotas: i.mascotas === true,
             menores: i.menores === true,
@@ -220,14 +239,16 @@ export default function UnifiedCart() {
       if (!res.ok) throw new Error(json.error || 'Error procesando la orden');
 
       const data = json.data as OrdenResponse;
-      setResult(data);
+      const esPedido = items.some((item) => ['producto', 'pedido_cafe'].includes(item.tipo));
+      setResult({ ...data, es_pedido: esPedido });
       registrarEventoIwage(data.checkout_url ? 'iwage_order_checkout_started' : 'iwage_order_created', 'ecosistema', 'carrito', {
+        transaction_id: data.codigo,
         contiene_pago: hasPaidItems ? 'si' : 'no',
         cantidad_items: String(items.length),
       });
 
       if (data.checkout_url) {
-        // Paid order: redirect to Bold gateway
+        // Paid order: redirect to Wompi gateway
         clearCart();
         window.location.href = data.checkout_url;
       } else {
@@ -257,11 +278,23 @@ export default function UnifiedCart() {
             <IconCheck className="w-7 h-7" />
           </div>
           <h3 className="mt-4 text-lg font-semibold text-text-primary">
-            {falloPago ? 'Pedido registrado' : 'Itinerario confirmado'}
+            {falloPago ? 'Pedido registrado' : result.es_pedido ? 'Pedido confirmado' : 'Itinerario confirmado'}
           </h3>
           <p className="mt-2 text-sm text-text-secondary">
             Código: <strong className="text-text-primary">{result.codigo}</strong>
           </p>
+          {reservasResultado.some((reserva) => reserva.hora_inicio) && (
+            <div className="mt-3 rounded-xl bg-brand-muted p-3 text-left text-sm text-text-primary">
+              <p className="font-semibold">Franjas de recolección asignadas automáticamente</p>
+              <ul className="mt-1 space-y-1">
+                {reservasResultado.filter((reserva) => reserva.hora_inicio).map((reserva) => (
+                  <li key={reserva.codigo}>
+                    {reserva.nombre}{reserva.cantidad && reserva.cantidad > 1 ? ` ×${reserva.cantidad}` : ''}: {formatoFranja(reserva.fecha_recoleccion, reserva.hora_inicio, reserva.hora_fin)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <p className="mt-2 text-sm">
             <a
               href={`${RESERVAS_API}/rastrear?codigo=${encodeURIComponent(result.codigo)}`}
@@ -277,9 +310,29 @@ export default function UnifiedCart() {
             {falloPago
               ? result.pago_error
               : esEnSitio
-                ? `${result.reservas.length} elemento(s) confirmados. Pagas al llegar: ${formatCOP(result.precio_total)} (tarjeta, QR, BreB, efectivo o transferencia). Te contactaremos por WhatsApp.`
-                : `${result.reservas.length} elemento(s) agendados. Te contactaremos por WhatsApp para coordinar los detalles.`}
+                ? `${reservasResultado.length} elemento(s) confirmados. Pagas al llegar: ${formatCOP(result.precio_total)} (tarjeta, QR, BreB, efectivo o transferencia). Te contactaremos por WhatsApp.`
+                : `${reservasResultado.length} elemento(s) agendados. Te contactaremos por WhatsApp para coordinar los detalles.`}
           </p>
+          <div className="mt-4 rounded-xl border border-border bg-surface p-3.5 text-left">
+            <p className="text-xs font-bold text-text-primary">
+              ¿Quieres ver y administrar tus pedidos?
+            </p>
+            <p className="mt-0.5 text-[11px] text-text-secondary">
+              Crea tu cuenta en Mi Cuenta con tus datos ya precargados ({email.trim()}) para seguir entregas, pagos y reservas.
+            </p>
+            <a
+              href={`${RESERVAS_API || 'https://reservas.iwage.co'}/mi-cuenta/registro?${new URLSearchParams({
+                ...(nombre.trim() ? { nombre: nombre.trim() } : {}),
+                ...(email.trim() ? { email: email.trim() } : {}),
+                ...(telefono.trim() ? { telefono: telefono.trim() } : {}),
+                codigo: result.codigo,
+                volver: '/mi-cuenta/pedidos',
+              }).toString()}`}
+              className="mt-2.5 inline-flex items-center justify-center w-full rounded-full border border-brand bg-surface-raised px-4 py-2 text-xs font-bold text-brand hover:bg-brand-muted transition-colors"
+            >
+              Crear mi cuenta con mis datos &rarr;
+            </a>
+          </div>
           {falloPago && (
             <a
               href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
@@ -362,7 +415,7 @@ export default function UnifiedCart() {
                   </p>
                   <div className="space-y-3">
                     {groupItems.map((item) => {
-                      const editable = item.tipo_disponibilidad === 'inmediato';
+                      const editable = item.tipo === 'pedido_cafe' || item.tipo_disponibilidad === 'inmediato';
                       return (
                         <div key={item.key} className="flex items-start gap-3 p-3 bg-surface-sunken rounded-xl">
                           <div className="flex-1 min-w-0">
@@ -445,6 +498,12 @@ export default function UnifiedCart() {
                   </label>
                 )}
 
+                {items.some((item) => item.tipo === 'pedido_cafe') && (
+                  <p className="rounded-xl bg-surface-sunken p-3 text-xs text-text-secondary">
+                    Café asignará automáticamente la primera franja disponible de una hora para cada producto.
+                  </p>
+                )}
+
                 {descuentoReutilizable > 0 && (
                   <div className="flex justify-between items-center pt-1">
                     <span className="text-sm font-medium text-brand">Total con descuento</span>
@@ -458,7 +517,7 @@ export default function UnifiedCart() {
                       onClick={() => setCheckout(true)}
                       className="w-full rounded-full bg-brand text-white px-6 py-3 font-semibold hover:bg-brand-light transition-colors"
                     >
-                      {hasPaidItems ? 'Pagar en línea' : 'Confirmar itinerario'}
+                      {hasPaidItems ? 'Continuar pedido' : 'Confirmar itinerario'}
                     </button>
                     <a
                       href={whatsappHref()}
@@ -474,7 +533,7 @@ export default function UnifiedCart() {
                     {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
                     {hasPaidItems && (
                       <div className="rounded-lg bg-surface-sunken p-3 space-y-1.5">
-                        <label className="flex cursor-pointer items-start gap-2">
+                        {PAGO_ONLINE_ACTIVO && <label className="flex cursor-pointer items-start gap-2">
                           <input
                             type="radio"
                             name="metodo-pago-cart"
@@ -483,9 +542,9 @@ export default function UnifiedCart() {
                             className="mt-0.5 accent-[#52B788]"
                           />
                           <span className="text-xs text-text-secondary">
-                            <strong className="text-text-primary">Pagar en línea.</strong> Pago seguro con Bold.
+                            <strong className="text-text-primary">Pagar en línea.</strong> Pago seguro con Wompi (tarjeta, PSE, Nequi, Bancolombia o Daviplata).
                           </span>
-                        </label>
+                        </label>}
                         <label className="flex cursor-pointer items-start gap-2">
                           <input
                             type="radio"
@@ -551,7 +610,7 @@ export default function UnifiedCart() {
                       {hasPaidItems
                         ? metodoPago === 'en_sitio'
                           ? 'Pagas al llegar con tarjeta, QR, BreB, efectivo o transferencia.'
-                          : 'Pago seguro con Bold.'
+                          : 'Pago seguro con Wompi.'
                         : 'Sin pago — coordinamos por WhatsApp.'}
                     </p>
                   </form>

@@ -52,6 +52,25 @@ export const cafe: BrandConfig = {
     defaultTitle: 'Café Iwagé · El territorio en cada taza',
     defaultDescription:
       'Un café en Ambalá para probar café de origen, cocina local y conocer a quienes producen en el territorio.',
+    searchThemes: [
+      'café de origen del Tolima',
+      'café especial y cocina local en Ibagué',
+      'trazabilidad de café por finca y lote',
+      'proveedores de café y prácticas sostenibles',
+    ],
+  },
+  geo: {
+    topics: ['café de origen', 'café especial del Tolima', 'trazabilidad por finca y lote', 'cocina local', 'productores de café'],
+    areaServed: ['Ambalá, Ibagué, Tolima, Colombia'],
+    sourcePages: [
+      { path: '/cafe', title: 'Iwagé Café' },
+      { path: '/cafe/menu', title: 'Menú' },
+      { path: '/cafe/proveedores', title: 'Proveedores' },
+      { path: '/cafe/visitantes', title: 'Información para visitantes' },
+      { path: '/cafe/nosotros', title: 'Origen y propuesta' },
+    ],
+    sameAs: ['https://www.instagram.com/cafe.iwage/'],
+    contentSignals: { aiTrain: 'yes', search: 'yes', aiInput: 'yes' },
   },
   whatsapp: '573026693366',
   instagram: '@cafe.iwage',

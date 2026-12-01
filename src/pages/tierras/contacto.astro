@@ -2,6 +2,7 @@
 export const prerender = true;
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
+import Hero from '@/components/Hero.astro';
 import { PERFILES_COMPRADOR } from '@/lib/tierras';
 
 const INTERESES = [{"value": "comprar", "label": "Comprar propiedad", "link": "/tierras/propiedades"}, {"value": "arrendar", "label": "Arrendar propiedad", "link": "/tierras/propiedades?operacion=arriendo"}, {"value": "vender", "label": "Vender propiedad", "link": "/tierras/vender"}, {"value": "vap", "label": "Verificación VAP", "link": "/tierras/protocolo-vap"}, {"value": "herramientas", "label": "Herramientas / Lab", "link": "/tierras/lab"}, {"value": "otro", "label": "Otro", "link": "/tierras/ayuda"}];
@@ -16,16 +17,12 @@ const decisionMoments = [
 ---
 
   <BrandLayout brand="tierras" title="Contacto · Iwagé Tierras" description="Cuéntanos si buscas comprar, arrendar o vender una propiedad rural, o si necesitas información sobre la revisión VAP.">
-  <!-- Hero -->
-  <section class="bg-surface pt-12 pb-8">
-    <div class="max-w-5xl mx-auto px-6">
-      <span class="text-xs font-bold uppercase tracking-[0.3em] text-brand block mb-4">Hablemos</span>
-      <h1 class="text-3xl md:text-4xl font-serif text-text-primary mb-4">
-        ¿En qué podemos <span class="italic text-brand">ayudarte</span>?
-      </h1>
-      <p class="text-text-secondary max-w-xl">Cuéntanos qué buscas y en qué momento estás. Así podemos relacionar tu uso, escenario y horizonte con la información disponible del territorio y de cada predio.</p>
-    </div>
-  </section>
+  <Hero
+    titulo={'¿En qué podemos <span class="font-serif italic text-[#52B788]">ayudarte</span>?'}
+    subtitulo="Cuéntanos qué buscas y en qué momento estás. Así podemos relacionar tu uso, escenario y horizonte con la información disponible del territorio y de cada predio."
+    imagen="/images/hero-tierras.webp"
+    label="Hablemos · Iwagé Tierras"
+  />
 
   <div class="max-w-6xl mx-auto px-6 py-12">
     <div class="grid lg:grid-cols-2 gap-16">

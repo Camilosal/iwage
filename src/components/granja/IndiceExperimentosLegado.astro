@@ -2,7 +2,7 @@
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getExperimentos, SUBSISTEMA_META, ESTADO_EXPERIMENTO, SECTIONS, formatFecha, estaValidado, costoDocumentado, rutaExperimento } from '@/lib/granja-experimentos';
+import { getExperimentos, SUBSISTEMA_META, ESTADO_EXPERIMENTO, SECTIONS, formatFecha, estaValidado, costoDocumentado, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
 import { getHeroBySlug } from '@/lib/heroes';
 import { IMAGEN_SUBSISTEMA } from '@/lib/subsistemas';
@@ -383,7 +383,7 @@ function normalizeSearch(e: Experimento): string {
                   data-estado={exp.estado_experimento || ''}
                   data-search={normalizeSearch(exp)}
                 >
-                  <a href={rutaExperimento(exp) ?? undefined} class="block bg-surface-raised rounded-xl border border-border shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-brand/30 transition-all h-full overflow-hidden">
+                  <a href={urlPublicaExperimento(exp) ?? undefined} class="block bg-surface-raised rounded-xl border border-border shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-brand/30 transition-all h-full overflow-hidden">
                     {/* Image */}
                     {img ? (
                       <div class="h-40 overflow-hidden">
@@ -468,7 +468,7 @@ function normalizeSearch(e: Experimento): string {
         <p class="text-sm text-text-secondary mb-6 max-w-2xl">Estos experimentos se descartaron y se publican con su lección: un descarte documentado también es un resultado.</p>
         <div class="grid md:grid-cols-2 gap-4">
           {descartados.map((d) => (
-            <a href={rutaExperimento(d) ?? undefined} class="group block rounded-xl border border-border p-5 hover:border-brand/30 hover:shadow-md transition-all">
+            <a href={urlPublicaExperimento(d) ?? undefined} class="group block rounded-xl border border-border p-5 hover:border-brand/30 hover:shadow-md transition-all">
               <h3 class="text-base font-semibold text-text-primary group-hover:text-brand transition-colors mb-2">{d.titulo}</h3>
               <p class="text-sm text-text-secondary leading-relaxed line-clamp-3">{textoPlano(d.leccion || '').slice(0, 220)}…</p>
               <span class="inline-flex items-center gap-1 text-sm font-medium text-brand mt-3">Ver la lección completa →</span>

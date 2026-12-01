@@ -1,0 +1,27 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import FuentesDatosExternos from '@/components/shared/FuentesDatosExternos.astro';
+import Hero from '@/components/Hero.astro';
+
+export const prerender = false;
+---
+
+<BaseLayout
+  title="Fuentes de datos territoriales · Iwagé"
+  description="Fuentes oficiales y territoriales que apoyan los análisis de Tierras, Naturaleza y Hospeda, con cobertura, procedencia y estado de integración."
+>
+  <Hero
+    titulo="Fuentes para entender el territorio"
+    subtitulo="Reunimos referencias oficiales para contextualizar los predios, la biodiversidad y la actividad turística. Cada fuente conserva su alcance y limitaciones; los datos regionales no sustituyen mediciones verificadas en cada propiedad."
+    imagen="/images/hero-ecosistema.webp"
+    label="Hub de datos Iwagé"
+    tituloEsHtml={false}
+  />
+
+  <main class="space-y-8 bg-[#faf9f6] py-10 sm:py-14">
+    <FuentesDatosExternos aplicacion="tierras" titulo="Tierras · producción, suelo, agua y riesgos" />
+    <FuentesDatosExternos aplicacion="naturaleza" titulo="Naturaleza · biodiversidad, ecosistemas y territorio" />
+    <FuentesDatosExternos aplicacion="hospeda" titulo="Hospeda · temporada, oferta y conectividad" />
+    <p class="mx-auto max-w-6xl px-4 text-xs leading-relaxed text-stone-500 sm:px-6">Una fuente catalogada todavía puede estar pendiente de convertir, revisar o sincronizar. Iwagé mostrará los valores como referencia solo cuando el periodo, la cobertura, la atribución y la vigencia estén disponibles.</p>
+  </main>
+</BaseLayout>

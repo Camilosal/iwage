@@ -12,6 +12,7 @@ import { registrarEventoIwage, urlConAtribucion } from '../../lib/attribution';
 import { openUnifiedCart } from '../../lib/guest-contact';
 import { useGuestContact } from '../../lib/use-guest-contact';
 import DirectReservationFields from './DirectReservationFields';
+import StayDateRangeField from './StayDateRangeField';
 
 const RESERVAS_API = import.meta.env.PUBLIC_RESERVAS_API || '';
 const WHATSAPP = '573026693366';
@@ -53,16 +54,6 @@ interface PaqueteEstadia {
   precio: number;
   modalidad: 'por_noche' | 'por_persona' | 'fijo';
   moneda: string;
-}
-
-function hoyISO(): string {
-  return new Date().toISOString().split('T')[0];
-}
-
-/** Suma días a una fecha ISO usando UTC para evitar corrimientos de zona horaria. */
-function sumaDias(fecha: string, dias: number): string {
-  const [y, m, d] = fecha.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + dias)).toISOString().split('T')[0];
 }
 
 function fmtFecha(fecha: string): string {
@@ -115,8 +106,8 @@ export default function StayBookingWidget({
 
   const { nombre, telefono, email, setNombre, setTelefono, setEmail, persistContact } =
     useGuestContact(`stay-${recursoSlug}`);
-  // Canal de pago para reserva directa: online (Bold) o en el sitio
-  const [metodoPago, setMetodoPago] = useState<'online' | 'en_sitio'>('online');
+  // Canal de pago para reserva directa: online (Wompi) o en el sitio
+  const [metodoPago, setMetodoPago] = useState<'online' | 'en_sitio'>(import.meta.env.PUBLIC_PAGO_ONLINE_ACTIVO === 'true' ? 'online' : 'en_sitio');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ReservaResponse | null>(null);
@@ -146,7 +137,7 @@ export default function StayBookingWidget({
   const trackReservationStart = () => {
     if (reservationStartTracked.current) return;
     reservationStartTracked.current = true;
-    registrarEventoIwage('iwage_gestion_reservation_started', 'gestion', 'reserva_alojamiento', {
+    registrarEventoIwage('iwage_gestion_reservation_started', 'hospeda', 'reserva_alojamiento', {
       recurso: recursoSlug,
       intencion: intencion || 'sin_intencion',
     });
@@ -218,14 +209,6 @@ export default function StayBookingWidget({
     return () => window.clearTimeout(t);
   }, [recursoSlug, checkin, checkout]);
 
-  const handleCheckinChange = (value: string) => {
-    setCheckin(value);
-    // La salida siempre debe ser posterior a la llegada
-    if (value && (!checkout || checkout <= value)) {
-      setCheckout(sumaDias(value, 1));
-    }
-  };
-
   const fechasValidas = !!checkin && !!checkout && checkout > checkin;
 
   const handleAddToCart = () => {
@@ -264,7 +247,7 @@ export default function StayBookingWidget({
       url: urlConAtribucion(),
     });
     trackReservationStart();
-    registrarEventoIwage('iwage_gestion_reservation_added_to_cart', 'gestion', 'reserva_alojamiento', {
+    registrarEventoIwage('iwage_gestion_reservation_added_to_cart', 'hospeda', 'reserva_alojamiento', {
       recurso: recursoSlug,
       intencion: intencion || 'sin_intencion',
       paquete: paqueteSeleccionado?.slug || 'sin_paquete',
@@ -312,7 +295,8 @@ export default function StayBookingWidget({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Error creando la reserva');
       setResult(json.data);
-      registrarEventoIwage(json.data.checkout_url ? 'iwage_reservation_checkout_started' : 'iwage_reservation_created', 'gestion', 'reserva_alojamiento', {
+      registrarEventoIwage(json.data.checkout_url ? 'iwage_reservation_checkout_started' : 'iwage_reservation_created', 'hospeda', 'reserva_alojamiento', {
+        transaction_id: json.data.codigo,
         recurso: recursoSlug,
         requiere_pago: precioTotalEstimado > 0 ? 'si' : 'no',
         intencion: intencion || 'sin_intencion',
@@ -355,6 +339,24 @@ export default function StayBookingWidget({
               ? `Pagas al llegar: ${fmtCOP(Number(result.precio_total) || 0)} COP (tarjeta, QR, BreB, efectivo o transferencia). Te enviaremos los detalles por WhatsApp.`
               : 'Te enviaremos los detalles por WhatsApp.')}
         </p>
+        <div className="mt-4 rounded-xl border border-black/10 bg-white p-3.5 text-left">
+          <p className="text-xs font-bold text-gray-900">Administra tu estadía en Mi Cuenta</p>
+          <p className="mt-0.5 text-[11px] text-gray-600">
+            Crea tu cuenta con tus datos precargados ({email}) para ver detalles, comprobar el pago y gestionar tu viaje.
+          </p>
+          <a
+            href={`${RESERVAS_API || 'https://reservas.iwage.co'}/mi-cuenta/registro?${new URLSearchParams({
+              ...(nombre.trim() ? { nombre: nombre.trim() } : {}),
+              ...(email.trim() ? { email: email.trim() } : {}),
+              ...(telefono.trim() ? { telefono: telefono.trim() } : {}),
+              codigo: result.codigo,
+              volver: `/mi-cuenta/reservas/${encodeURIComponent(result.codigo)}`,
+            }).toString()}`}
+            className="mt-2.5 inline-flex w-full items-center justify-center rounded-full bg-[#1B4332] px-4 py-2 text-xs font-bold text-white hover:bg-[#153728] transition-colors"
+          >
+            Crear mi cuenta con mis datos &rarr;
+          </a>
+        </div>
         {result.pago_error && (
           <a
             href={`https://wa.me/${WHATSAPP}?text=${waMsg}`}
@@ -416,34 +418,14 @@ export default function StayBookingWidget({
         </fieldset>
       )}
 
-      {/* Fechas */}
-      <div className="grid grid-cols-2 gap-2">
-        <div>
-          <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-            Llegada
-          </label>
-          <input
-            type="date"
-            value={checkin}
-            min={hoyISO()}
-            onChange={(e) => handleCheckinChange(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 bg-[#f8f9fb] px-2.5 py-2 text-sm text-[#122640] outline-none focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788]"
-            required
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-gray-400">
-            Salida
-          </label>
-          <input
-            type="date"
-            value={checkout}
-            min={checkin ? sumaDias(checkin, 1) : hoyISO()}
-            onChange={(e) => setCheckout(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 bg-[#f8f9fb] px-2.5 py-2 text-sm text-[#122640] outline-none focus:border-[#52B788] focus:ring-1 focus:ring-[#52B788]"
-            required
-          />
-        </div>
+      {/* Fechas de llegada y salida en un solo calendario de rango */}
+      <div>
+        <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-gray-400">Fechas de estadía</label>
+        <StayDateRangeField
+          checkin={checkin}
+          checkout={checkout}
+          onApply={(arrival, departure) => { setCheckin(arrival); setCheckout(departure); }}
+        />
       </div>
 
       {/* Huéspedes */}
@@ -464,17 +446,26 @@ export default function StayBookingWidget({
         </select>
       </div>
 
-      {validarCondiciones && (
-        <details className="rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm">
-          <summary className="cursor-pointer font-medium text-[#122640]">Condiciones de la estadía</summary>
-          <p className="mt-2 text-xs text-gray-500">Cuéntanos si alguna de estas condiciones aplica a tu grupo.</p>
-          <div className="mt-2 space-y-2">
+      <details className="rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm">
+        <summary className="cursor-pointer font-medium text-[#122640]">Condiciones de la estadía</summary>
+        <div className="mt-3 space-y-2 text-xs leading-relaxed text-gray-600">
+          <p><strong className="text-[#122640]">Incluye:</strong> {incluyeTarifa || 'Alojamiento según capacidad seleccionada.'}</p>
+          <p><strong className="text-[#122640]">No incluye:</strong> {noIncluyeTarifa || 'Adicionales y experiencias (puedes sumarlos abajo).'}</p>
+          <p className="border-t border-gray-100 pt-2">
+            <strong className="text-[#122640]">Cancelación:</strong> {cancelacionTexto}{' '}
+            {cancelacionNota && <span>{cancelacionNota} </span>}
+            <a href="/legal/cancelaciones-y-reembolsos" className="font-medium text-[#2d5a8f] underline hover:text-[#52B788]">Ver política completa</a>
+          </p>
+        </div>
+        {validarCondiciones && (
+          <div className="mt-3 space-y-2 border-t border-gray-100 pt-3">
+            <p className="text-xs text-gray-500">Cuéntanos si alguna de estas condiciones aplica a tu grupo.</p>
             <label className="flex cursor-pointer items-start gap-2 text-xs text-gray-700"><input type="checkbox" checked={mascotas} onChange={(event) => setMascotas(event.target.checked)} className="mt-0.5 accent-emerald-700" /><span>Viajaré con mascotas</span></label>
             <label className="flex cursor-pointer items-start gap-2 text-xs text-gray-700"><input type="checkbox" checked={menores} onChange={(event) => setMenores(event.target.checked)} className="mt-0.5 accent-emerald-700" /><span>Viajarán menores de edad</span></label>
             <label className="flex cursor-pointer items-start gap-2 text-xs text-gray-700"><input type="checkbox" checked={eventos} onChange={(event) => setEventos(event.target.checked)} className="mt-0.5 accent-emerald-700" /><span>Planeamos realizar un evento</span></label>
           </div>
-        </details>
-      )}
+        )}
+      </details>
 
       {/* Disponibilidad en vivo + resumen de precio */}
       {(checking || rango || rangoError) && (
@@ -506,25 +497,6 @@ export default function StayBookingWidget({
           )}
         </div>
       )}
-
-      {/* Incluye / No incluye y política de cancelación por propiedad */}
-      <div className="rounded-lg border border-gray-100 bg-[#f8f9fb] p-3 text-xs text-gray-600 space-y-1.5">
-        <p>
-          <strong className="text-[#122640]">Incluye:</strong>{' '}
-          {incluyeTarifa || 'Alojamiento según capacidad seleccionada.'}
-        </p>
-        <p>
-          <strong className="text-[#122640]">No incluye:</strong>{' '}
-          {noIncluyeTarifa || 'Adicionales y experiencias (puedes sumarlos abajo).'}
-        </p>
-        <p className="pt-1 border-t border-gray-200/70">
-          <strong className="text-[#122640]">Cancelación:</strong> {cancelacionTexto}{' '}
-          {cancelacionNota && <span className="text-gray-500">{cancelacionNota} </span>}
-          <a href="/legal/cancelaciones-y-reembolsos" className="underline text-[#2d5a8f] hover:text-[#52B788]">
-            Ver política
-          </a>
-        </p>
-      </div>
 
       {/* Desglose de estadía, paquete y adicionales en el carrito */}
       {((rango?.disponible && precioTotalEstimado > 0) || cantidadComplementos > 0) && (
@@ -610,7 +582,7 @@ export default function StayBookingWidget({
                 ? 'Reservar (pago en el sitio)'
                 : 'Reservar y pagar directo'
           }
-          variant="gestion"
+          variant="hospeda"
           onCancel={() => setShowDirectForm(false)}
         />
       )}

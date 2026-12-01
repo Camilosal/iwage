@@ -1,6 +1,6 @@
 /**
  * cart-store.ts
- * Carrito unificado multi-marca, framework-agnostic y persistido en localStorage.
+ * Carrito unificado dentro del sitio actual, framework-agnostic y persistido en localStorage.
  *
  * Cada mutación dispara `window.dispatchEvent(new CustomEvent('iwage:cart-updated'))`
  * para que cualquier isla (UnifiedCart, botones "agregar") se sincronice.
@@ -35,6 +35,8 @@ export interface CartItem {
   /** Paquete opcional elegido en una reserva de alojamiento. */
   paquete_slug?: string;
   paquete_nombre?: string;
+  /** Anfitrión elegido en experiencias con tarifa diferenciada. */
+  anfitrion_slug?: string;
   /** Declaraciones opcionales de condiciones del grupo para el alojamiento. */
   mascotas?: boolean;
   menores?: boolean;
@@ -56,12 +58,14 @@ function makeKey(
   fechaCheckin?: string,
   fechaCheckout?: string,
   paqueteSlug?: string,
+  anfitrionSlug?: string,
 ): string {
   const paqueteKey = paqueteSlug ? `::paquete:${paqueteSlug}` : '';
-  if (disponibilidadId) return `${recursoSlug}::${disponibilidadId}${paqueteKey}`;
+  const anfKey = anfitrionSlug ? `::anf:${anfitrionSlug}` : '';
+  if (disponibilidadId) return `${recursoSlug}::${disponibilidadId}${paqueteKey}${anfKey}`;
   // Estadías: el mismo recurso en fechas distintas NO debe fusionarse
-  if (fechaCheckin && fechaCheckout) return `${recursoSlug}::${fechaCheckin}>${fechaCheckout}${paqueteKey}`;
-  return `${recursoSlug}${paqueteKey}`;
+  if (fechaCheckin && fechaCheckout) return `${recursoSlug}::${fechaCheckin}>${fechaCheckout}${paqueteKey}${anfKey}`;
+  return `${recursoSlug}${paqueteKey}${anfKey}`;
 }
 
 function notify(): void {
@@ -100,7 +104,7 @@ export function addItem(item: Omit<CartItem, 'key'> & { key?: string }): CartIte
   const items = getCart();
   const key =
     item.key ||
-    makeKey(item.recurso_slug, item.disponibilidad_id, item.fecha_checkin, item.fecha_checkout, item.paquete_slug);
+    makeKey(item.recurso_slug, item.disponibilidad_id, item.fecha_checkin, item.fecha_checkout, item.paquete_slug, item.anfitrion_slug);
   const existing = items.find((i) => i.key === key);
 
   if (existing) {

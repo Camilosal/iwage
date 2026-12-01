@@ -1,0 +1,18 @@
+fecha_utc,contexto,url,codigo_http,relativos_a_otra_marca,correctos_a_otra_marca,resultado,metodo
+2026-11-18,muestra_original_14,https://iwage.co/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://iwage.co/legal/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://cafe.iwage.co/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://cafe.iwage.co/cafe/menu,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://granja.iwage.co/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://granja.iwage.co/granja/visitas/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://meliponas.iwage.co/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://meliponas.iwage.co/meliponas/tienda/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://tierras.iwage.co/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://tierras.iwage.co/tierras/propiedades/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://naturaleza.iwage.co/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://naturaleza.iwage.co/naturaleza/experiencias/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://hospeda.iwage.co/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_original_14,https://hospeda.iwage.co/hospeda/alojamientos/,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_ampliada,https://granja.iwage.co/granja/experimentos,200,0,,OK,HTTPS público vía Cloudflare desde iwage_web
+2026-11-18,muestra_ampliada,https://meliponas.iwage.co/meliponas/investigacion,200,0,3,OK,HTTPS público vía Cloudflare desde iwage_web; tres href canónicos hacia Granja
+2026-11-18,destino_enlace,https://granja.iwage.co/granja/bitacora/meliponario-iwage-subsistema-vivo,200,,,OK,HTTPS público vía Cloudflare desde iwage_web; destino del enlace cruzado

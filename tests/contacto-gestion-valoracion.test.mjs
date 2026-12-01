@@ -93,7 +93,7 @@ test('guarda en CRM un prospecto de valoración con datos acotados y consentimie
   });
   assert.equal(response.status, 200);
   assert.equal(result.contactos.length, 1);
-  assert.equal(result.contactos[0].marca, 'gestion');
+  assert.equal(result.contactos[0].marca, 'hospeda');
   assert.equal(result.contactos[0].tipo_proyecto, 'gestion_valoracion');
   assert.match(result.contactos[0].mensaje, /Objetivo principal del propietario: finca_productiva/);
   assert.match(result.contactos[0].mensaje, /Folio de valoración: cc9a7a5b-9c24-4f02-8a94-f35a77591b67/);

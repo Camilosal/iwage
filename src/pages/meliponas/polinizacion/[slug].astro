@@ -1,416 +1,280 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
-import MediaGallery from '@/components/shared/MediaGallery.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getCultivoBySlug, getCultivos, MESES_LABELS } from '@/lib/polinizacion';
+import { getCultivoBySlug } from '@/lib/polinizacion';
 import { renderMarkdown } from '@/lib/render-markdown';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
-import { getExperimentos } from '@/lib/granja-experimentos';
-import ExperimentoCard from '@/components/meliponas/ExperimentoCard.astro';
+import { guiasCultivo } from '@/data/polinizacion-cultivos';
 
 const { slug } = Astro.params;
-const cultivo = await getCultivoBySlug(slug!);
+const demoQaSolicitada = Astro.url.searchParams.get('qa_demo') === '1';
+const cultivo = await getCultivoBySlug(slug!, { incluirDemoQa: demoQaSolicitada });
 
 if (!cultivo) {
   return Astro.redirect('/meliponas/polinizacion');
 }
 
-const fmt = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
-const pageTitle = cultivo.meta_title ?? `Polinización de ${cultivo.nombre} · Iwagé Meliponario`;
-const pageDesc = cultivo.meta_description ?? cultivo.descripcion_corta ?? '';
-
-// Related crops
-const todosCultivos = await getCultivos();
-const relacionados = todosCultivos.filter((c) => c.slug !== cultivo.slug).slice(0, 3);
-
-// Compute total service duration
-const diasTotales = (cultivo.dias_alistamiento ?? 0) + (cultivo.dias_en_campo ?? 0) + (cultivo.dias_recuperacion ?? 0);
-
 const registro = await obtenerRegistroDeEnlaces();
-const experimentosRelacionados = await getExperimentos({ ambito: 'meliponas', tipoContenido: 'experimento', relacion: { tipo: 'cultivo', slug: cultivo.slug }, pageSize: 3 });
+const fmt = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+const fmtNum = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 });
+const fichaDemoQa = /^demo-/i.test(cultivo.slug);
+const guia = Object.hasOwn(guiasCultivo, cultivo.slug) ? guiasCultivo[cultivo.slug] : undefined;
+const consultaUrl = `/meliponas/contacto?${new URLSearchParams({ tipo: 'polinizacion', cultivo: cultivo.nombre })}`;
+const resumenCultivo = cultivo.descripcion_corta?.trim() || '';
+const pageTitle = fichaDemoQa
+  ? `DEMO QA · NO PUBLICAR · ${cultivo.meta_title?.trim() || `Polinización de ${cultivo.nombre}`}`
+  : cultivo.meta_title?.trim() || `Polinización de ${cultivo.nombre} · Iwagé Meliponario`;
+const pageDescription = fichaDemoQa
+  ? 'Ficha sintética de QA. Sus cifras y condiciones no son comerciales, no representan datos reales y no deben publicarse.'
+  : cultivo.meta_description?.trim()
+  || resumenCultivo
+  || guia?.resumen
+  || `Polinización de ${cultivo.nombre} con meliponas: consulta el alcance y condiciones para tu predio. El seguimiento se define por escrito en la propuesta.`;
+
+const parametros: Array<{ label: string; value: string }> = [];
+if (cultivo.tarifa_por_hectarea != null) parametros.push({ label: 'Tarifa base por hectárea', value: fmt.format(cultivo.tarifa_por_hectarea) });
+if (cultivo.densidad_cajas_ha != null) parametros.push({ label: 'Densidad de referencia', value: `${fmtNum.format(cultivo.densidad_cajas_ha)} cajas/ha` });
+if (cultivo.dias_alistamiento != null) parametros.push({ label: 'Alistamiento', value: `${cultivo.dias_alistamiento} días` });
+if (cultivo.dias_en_campo != null) parametros.push({ label: 'Trabajo en campo', value: `${cultivo.dias_en_campo} días` });
+if (cultivo.dias_recuperacion != null) parametros.push({ label: 'Recuperación de colonias', value: `${cultivo.dias_recuperacion} días` });
+if (cultivo.tasa_desgaste_pct != null) parametros.push({ label: 'Factor de desgaste usado en el cálculo', value: `${fmtNum.format(cultivo.tasa_desgaste_pct)}%` });
+if (cultivo.opex_logistico != null) parametros.push({ label: 'Componente logístico de referencia', value: fmt.format(cultivo.opex_logistico) });
+if (cultivo.multiplicador_distancia != null) parametros.push({ label: 'Factor interno de distancia/riesgo', value: `×${fmtNum.format(cultivo.multiplicador_distancia)}` });
+if (cultivo.area_minima_ha != null || cultivo.area_maxima_ha != null) {
+  parametros.push({
+    label: 'Área considerada en esta ficha',
+    value: `${cultivo.area_minima_ha != null ? fmtNum.format(cultivo.area_minima_ha) : 'sin mínimo publicado'} – ${cultivo.area_maxima_ha != null ? fmtNum.format(cultivo.area_maxima_ha) : 'sin máximo publicado'} ha`,
+  });
+}
+
+const etapas = [
+  { title: 'Enviar la consulta', detail: 'Comparte cultivo, municipio/vereda, área aproximada, calendario de floración y prácticas actuales.' },
+  { title: 'Revisar el caso', detail: 'El equipo evalúa la información y define si puede preparar una propuesta para ese predio.' },
+  { title: 'Acordar la propuesta', detail: 'Antes de contratar se dejan por escrito alcance, cálculo, fechas, responsabilidades y seguimiento.' },
+  { title: 'Ejecutar y registrar', detail: 'El trabajo y el reporte se limitan a las actividades e indicadores acordados.' },
+];
 ---
 
-<BrandLayout title={pageTitle} description={pageDesc}>
-  <article class="max-w-5xl mx-auto px-6 py-12">
-    <!-- Breadcrumb -->
-    <nav class="flex items-center gap-2 text-xs text-text-muted mb-6">
-      <a href="/meliponas/polinizacion" class="hover:text-brand transition-colors">Polinización</a>
-      <span>/</span>
+<BrandLayout brand="meliponas" title={pageTitle} description={pageDescription} noindex={fichaDemoQa}>
+  <article class="mx-auto max-w-5xl px-6 py-12">
+    <nav class="mb-8 flex items-center gap-2 text-sm text-text-muted" aria-label="Ruta de navegación">
+      <a href="/meliponas/polinizacion" class="transition-colors hover:text-brand">Polinización</a>
+      <span aria-hidden="true">/</span>
       <span class="text-text-primary">{cultivo.nombre}</span>
     </nav>
 
-    <!-- Header -->
-    <header class="mb-8">
-      <div class="flex items-start gap-4 mb-4">
-        <div class="w-14 h-14 rounded-2xl bg-brand-muted flex items-center justify-center text-brand shrink-0">
-          <Icon name={cultivo.icono || 'flower-2'} class="w-7 h-7" />
-        </div>
-        <div>
-          <h1 class="text-3xl font-bold text-text-primary tracking-tight">{cultivo.nombre}</h1>
-          {cultivo.nombre_cientifico && (
-            <p class="text-sm italic text-text-muted">{cultivo.nombre_cientifico}
-              {cultivo.familia_botanica && <span class="not-italic"> · {cultivo.familia_botanica}</span>}
-            </p>
-          )}
-        </div>
-      </div>
-      {cultivo.rendimiento && (
-        <span class="inline-block bg-accent-muted text-accent text-sm font-semibold rounded-full px-4 py-1.5">
-          {cultivo.rendimiento}
-        </span>
+    <header class="rounded-3xl bg-dark-bg px-7 py-10 text-dark-text md:px-12 md:py-14">
+      <p class="mb-3 font-mono text-xs uppercase tracking-widest text-accent">Meliponas · Ficha operativa</p>
+      {fichaDemoQa && (
+        <p role="note" class="mb-5 rounded-xl border border-amber-300 bg-amber-100 px-4 py-3 text-sm font-bold text-amber-950">
+          DEMO QA · NO PUBLICAR. Todos los valores de esta ficha son sintéticos y sirven solo para probar la página.
+        </p>
       )}
-      {cultivo.fuente && (
-        <p class="text-xs text-text-muted mt-2">Fuente: {cultivo.fuente}</p>
-      )}
+      <h1 class="text-3xl font-bold tracking-tight md:text-5xl">Polinización de {cultivo.nombre}</h1>
+      <p class="mt-5 max-w-3xl leading-relaxed text-dark-text/75">
+        Polinización asistida por consulta. Evaluamos la especie, la variedad, sus ciclos de floración y producción, y las condiciones del predio para preparar una propuesta.
+      </p>
     </header>
 
-    <!-- Image -->
-    {cultivo.imagen && (
-      <div class="aspect-[21/9] rounded-2xl overflow-hidden bg-surface-sunken border border-border mb-6">
-        <img src={cultivo.imagen.url} alt={cultivo.imagen.alt || `Polinización de ${cultivo.nombre}`} class="w-full h-full object-cover" />
-      </div>
+    {resumenCultivo && (
+      <p class="mx-auto mt-8 max-w-3xl text-lg leading-relaxed text-text-secondary">{resumenCultivo}</p>
     )}
 
-    <!-- Galería -->
-    {cultivo.galeria && cultivo.galeria.length > 0 && (
-      <div class="mb-8">
-        <MediaGallery items={cultivo.galeria} title={`Galería · ${cultivo.nombre}`} columns={4} />
-      </div>
-    )}
-
-    <!-- Description -->
-    {cultivo.descripcion && (
-      <div class="prose prose-sm dark:prose-invert max-w-none mb-8 text-text-secondary leading-relaxed">
-        <Fragment set:html={renderMarkdown(cultivo.descripcion, { registro, marca: "meliponas" })} />
-      </div>
-    )}
-    {cultivo.descripcion_corta && !cultivo.descripcion && (
-      <p class="text-text-secondary leading-relaxed mb-8">{cultivo.descripcion_corta}</p>
-    )}
-
-    <!-- Main grid: Service variables + Crop characteristics -->
-    <div class="grid md:grid-cols-2 gap-8 mb-8">
-      <!-- Variables operativas del servicio -->
-      <section class="bg-surface-raised rounded-2xl border border-border p-6">
-        <h2 class="text-lg font-semibold text-text-primary mb-4 flex items-center gap-2">
-          <Icon name="settings-2" class="w-5 h-5 text-brand" />
-          Parámetros del servicio
-        </h2>
-        <dl class="space-y-3">
-          {cultivo.tarifa_por_hectarea && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary">Tarifa por hectárea</dt>
-              <dd class="text-sm font-semibold text-brand">{fmt.format(cultivo.tarifa_por_hectarea)}</dd>
-            </div>
-          )}
-          {cultivo.densidad_cajas_ha && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary">Densidad requerida</dt>
-              <dd class="text-sm font-semibold text-text-primary">{cultivo.densidad_cajas_ha} cajas/ha</dd>
-            </div>
-          )}
-          {cultivo.dias_alistamiento && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary">Días de alistamiento</dt>
-              <dd class="text-sm font-semibold text-text-primary">{cultivo.dias_alistamiento} días</dd>
-            </div>
-          )}
-          {cultivo.dias_en_campo && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary">Días en campo (polinización)</dt>
-              <dd class="text-sm font-semibold text-accent">{cultivo.dias_en_campo} días</dd>
-            </div>
-          )}
-          {cultivo.dias_recuperacion && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary">Días de recuperación</dt>
-              <dd class="text-sm font-semibold text-text-primary">{cultivo.dias_recuperacion} días</dd>
-            </div>
-          )}
-          {diasTotales > 0 && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm font-medium text-text-primary">Duración total del contrato</dt>
-              <dd class="text-sm font-bold text-brand">{diasTotales} días</dd>
-            </div>
-          )}
-          {cultivo.tasa_desgaste_pct && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary">Tasa de desgaste (estrés biológico)</dt>
-              <dd class="text-sm font-semibold text-text-primary">{cultivo.tasa_desgaste_pct}%</dd>
-            </div>
-          )}
-          {cultivo.opex_logistico && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary">OPEX logístico por contrato</dt>
-              <dd class="text-sm font-semibold text-text-primary">{fmt.format(cultivo.opex_logistico)}</dd>
-            </div>
-          )}
-          {cultivo.multiplicador_distancia && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary">Multiplicador distancia/riesgo</dt>
-              <dd class="text-sm font-semibold text-text-primary">×{cultivo.multiplicador_distancia}</dd>
-            </div>
-          )}
-          {(cultivo.area_minima_ha || cultivo.area_maxima_ha) && (
-            <div class="flex justify-between items-center py-2">
-              <dt class="text-sm text-text-secondary">Área de servicio</dt>
-              <dd class="text-sm font-semibold text-text-primary">
-                {cultivo.area_minima_ha ?? '—'} – {cultivo.area_maxima_ha ?? '∞'} ha
-              </dd>
-            </div>
-          )}
-        </dl>
-      </section>
-
-      <!-- Características del cultivo -->
-      <section class="bg-surface-raised rounded-2xl border border-border p-6">
-        <h2 class="text-lg font-semibold text-text-primary mb-4 flex items-center gap-2">
-          <Icon name="leaf" class="w-5 h-5 text-brand" />
-          Características del cultivo
-        </h2>
-        <dl class="space-y-3">
-          {cultivo.altitud_optima_msnm && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary">Altitud óptima</dt>
-              <dd class="text-sm font-semibold text-text-primary">{cultivo.altitud_optima_msnm} m.s.n.m.</dd>
-            </div>
-          )}
-          {cultivo.temperatura_optima && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary">Temperatura óptima</dt>
-              <dd class="text-sm font-semibold text-text-primary">{cultivo.temperatura_optima}</dd>
-            </div>
-          )}
-          {cultivo.humedad_relativa && (
-            <div class="flex justify-between items-center py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary">Humedad relativa</dt>
-              <dd class="text-sm font-semibold text-text-primary">{cultivo.humedad_relativa}</dd>
-            </div>
-          )}
-          {cultivo.requerimiento_flora && (
-            <div class="py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary mb-1">Flora complementaria requerida</dt>
-              <dd class="text-sm text-text-primary">{cultivo.requerimiento_flora}</dd>
-            </div>
-          )}
-          {cultivo.rendimiento_detalle && (
-            <div class="py-2 border-b border-border/50">
-              <dt class="text-sm text-text-secondary mb-1">Detalle del rendimiento</dt>
-              <dd class="text-sm text-text-primary">{cultivo.rendimiento_detalle}</dd>
-            </div>
-          )}
-          {cultivo.compatibilidad_organica && (
-            <div class="flex items-center gap-2 py-2">
-              <Icon name="badge-check" class="w-4 h-4 text-green-600" />
-              <span class="text-sm text-green-700 dark:text-green-400 font-medium">Compatible con certificación orgánica</span>
-            </div>
-          )}
-        </dl>
-
-        <!-- Meses de floración -->
-        {cultivo.meses_floracion && cultivo.meses_floracion.length > 0 && (
-          <div class="mt-4 pt-4 border-t border-border">
-            <p class="text-sm text-text-secondary mb-2">Meses activos de floración</p>
-            <div class="flex flex-wrap gap-1.5">
-              {MESES_LABELS.map((mes, idx) => {
-                const activo = cultivo.meses_floracion!.includes(idx + 1);
-                return (
-                  <span class:list={[
-                    'w-9 h-7 flex items-center justify-center text-[10px] font-medium rounded-lg transition-colors',
-                    activo ? 'bg-brand text-white' : 'bg-surface-sunken text-text-muted',
-                  ]}>
-                    {mes}
-                  </span>
-                );
-              })}
-            </div>
-          </div>
+    {(cultivo.rendimiento || cultivo.caso_exito) && (
+      <section class="mt-8 grid gap-5 rounded-2xl border border-brand/20 bg-brand-muted/40 p-6 md:grid-cols-[auto_1fr_auto] md:items-center md:p-8">
+        <div class="rounded-xl bg-surface-raised px-5 py-4 text-center">
+          <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">{cultivo.caso_exito?.ano ? `Caso · ${cultivo.caso_exito.ano}` : 'Indicador registrado'}</p>
+          <p class="mt-1 text-2xl font-bold text-brand">{cultivo.caso_exito?.metrica || cultivo.rendimiento}</p>
+        </div>
+        <div>
+          <p class="font-semibold text-text-primary">{cultivo.caso_exito?.ubicacion || cultivo.fuente || 'Registro del cultivo'}{cultivo.caso_exito?.cultivo ? ` · ${cultivo.caso_exito.cultivo}` : ''}</p>
+          <p class="mt-1 text-sm leading-relaxed text-text-secondary">
+            {cultivo.caso_exito?.detalle || cultivo.rendimiento_detalle || 'El registro acompaña esta ficha como referencia de campo.'}
+          </p>
+          <p class="mt-2 text-xs leading-relaxed text-text-muted">Es una referencia de ese caso; el seguimiento de un nuevo predio se acuerda y se interpreta con su propia variedad, floración y manejo.</p>
+        </div>
+        {guia?.proyectoRelacionado && (
+          <a href={`/meliponas/proyectos/${guia.proyectoRelacionado.slug}`} class="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline">
+            Ver {guia.proyectoRelacionado.nombre}<Icon name="arrow-right" class="h-4 w-4" />
+          </a>
         )}
       </section>
-    </div>
+    )}
 
-    <!-- Meliponas + Mecanismo + Ventaja vs APIS -->
-    {(cultivo.especies_meliponas || cultivo.mecanismo_polinizacion || cultivo.ventaja_vs_apis) && (
-      <section class="bg-surface-raised rounded-2xl border border-border p-6 mb-8">
-        <h2 class="text-lg font-semibold text-text-primary mb-4 flex items-center gap-2">
-          <Icon name="bug" class="w-5 h-5 text-brand" />
-          Polinización con meliponas
-        </h2>
-        <div class="grid md:grid-cols-3 gap-6">
-          {cultivo.especies_meliponas && cultivo.especies_meliponas.length > 0 && (
-            <div>
-              <h3 class="text-sm font-semibold text-text-primary mb-2">Especies utilizadas</h3>
-              <ul class="space-y-2">
-                {cultivo.especies_meliponas.map((sp) => (
-                  <li class="text-sm text-text-secondary">
-                    <span class="font-medium text-text-primary">{sp.nombre}</span>
-                    {sp.cientifico && <span class="italic text-text-muted"> ({sp.cientifico})</span>}
-                    {sp.rol && <span class="block text-xs text-text-muted">{sp.rol}</span>}
-                  </li>
-                ))}
-              </ul>
+    {guia && (
+      <section class="mt-8 space-y-6">
+        <div class="rounded-2xl border border-border bg-surface-raised p-6 md:p-8">
+          <p class="mb-2 font-mono text-xs uppercase tracking-widest text-accent">{guia.nombreCientifico}</p>
+          <h2 class="mb-3 text-2xl font-bold text-text-primary">Qué ocurre en la flor de {cultivo.nombre}</h2>
+          <p class="leading-relaxed text-text-secondary">{guia.resumen}</p>
+          <div class="mt-6 grid gap-5 md:grid-cols-2">
+            <div class="rounded-xl bg-surface-sunken p-5">
+              <h3 class="mb-2 font-semibold text-text-primary">Biología floral</h3>
+              <p class="text-sm leading-relaxed text-text-secondary">{guia.biologiaFloral}</p>
             </div>
-          )}
-          {cultivo.mecanismo_polinizacion && (
-            <div>
-              <h3 class="text-sm font-semibold text-text-primary mb-2">Mecanismo de polinización</h3>
-              <p class="text-sm text-text-secondary leading-relaxed">{cultivo.mecanismo_polinizacion}</p>
+            <div class="rounded-xl bg-surface-sunken p-5">
+              <h3 class="mb-2 font-semibold text-text-primary">Cómo aterriza en el servicio</h3>
+              <p class="text-sm leading-relaxed text-text-secondary">{guia.lecturaDelServicio}</p>
             </div>
-          )}
-          {cultivo.ventaja_vs_apis && (
-            <div>
-              <h3 class="text-sm font-semibold text-text-primary mb-2">Ventaja sobre Apis mellifera</h3>
-              <p class="text-sm text-text-secondary leading-relaxed">{cultivo.ventaja_vs_apis}</p>
-            </div>
-          )}
+          </div>
+          <p class="mt-5 rounded-xl border-l-4 border-accent bg-accent-muted/40 p-4 text-sm leading-relaxed text-text-secondary">
+            <strong class="text-text-primary">Qué permite afirmar la evidencia:</strong> {guia.limiteDeLaEvidencia}
+          </p>
+          <p class="mt-4 text-sm text-text-secondary">
+            Fuente técnica: <a class="font-semibold text-brand underline underline-offset-2" href={guia.fuente.url} target="_blank" rel="noopener noreferrer">{guia.fuente.nombre}</a>.
+          </p>
+        </div>
+
+        <div class="grid gap-6 md:grid-cols-2">
+          <section class="rounded-2xl border border-border bg-surface-raised p-6 md:p-7">
+            <h2 class="mb-4 text-xl font-bold text-text-primary">Recomendaciones para este cultivo</h2>
+            <ul class="space-y-3">
+              {guia.recomendaciones.map((item) => (
+                <li class="flex gap-3 text-sm leading-relaxed text-text-secondary">
+                  <Icon name="check-circle-2" class="mt-0.5 h-4 w-4 shrink-0 text-brand" />{item}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section class="rounded-2xl border border-border bg-surface-raised p-6 md:p-7">
+            <h2 class="mb-4 text-xl font-bold text-text-primary">Qué se registra en el seguimiento</h2>
+            <ul class="space-y-3">
+              {guia.indicadores.map((item) => (
+                <li class="flex gap-3 text-sm leading-relaxed text-text-secondary">
+                  <Icon name="bar-chart-3" class="mt-0.5 h-4 w-4 shrink-0 text-accent" />{item}
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </section>
     )}
 
-    <!-- Qué incluye + Qué se pide -->
-    {(cultivo.que_incluye || cultivo.que_se_pide) && (
-      <div class="grid md:grid-cols-2 gap-8 mb-8">
-        {cultivo.que_incluye && cultivo.que_incluye.length > 0 && (
-          <section class="bg-surface-raised rounded-2xl border border-border p-6">
-            <h2 class="text-lg font-semibold text-text-primary mb-4 flex items-center gap-2">
-              <Icon name="package-check" class="w-5 h-5 text-brand" />
-              Qué incluye el servicio
-            </h2>
-            <ul class="space-y-2">
-              {cultivo.que_incluye.map((item) => (
-                <li class="flex items-start gap-2 text-sm text-text-secondary">
-                  <Icon name="check" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {cultivo.que_se_pide && cultivo.que_se_pide.length > 0 && (
-          <section class="bg-surface-raised rounded-2xl border border-border p-6">
-            <h2 class="text-lg font-semibold text-text-primary mb-4 flex items-center gap-2">
-              <Icon name="hand-helping" class="w-5 h-5 text-accent" />
-              Lo que pedimos al productor
-            </h2>
-            <ul class="space-y-2">
-              {cultivo.que_se_pide.map((item) => (
-                <li class="flex items-start gap-2 text-sm text-text-secondary">
-                  <Icon name="alert-circle" class="w-4 h-4 text-accent shrink-0 mt-0.5" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
+    {cultivo.descripcion && (
+      <section class="mt-8 rounded-2xl border border-border bg-surface-raised p-6 md:p-8">
+        <p class="mb-2 font-mono text-xs uppercase tracking-widest text-accent">La propuesta de Iwagé</p>
+        <h2 class="mb-4 text-2xl font-bold text-text-primary">Polinización asistida de {cultivo.nombre}</h2>
+        <div class="prose prose-sm max-w-none leading-relaxed text-text-secondary" set:html={renderMarkdown(cultivo.descripcion, { registro, marca: 'meliponas' })} />
+      </section>
     )}
 
-    <!-- Condiciones del servicio + Restricciones + Garantía -->
-    {(cultivo.condiciones_servicio || (cultivo.restricciones && cultivo.restricciones.length > 0) || cultivo.garantia) && (
-      <section class="bg-surface-raised rounded-2xl border border-border p-6 mb-8">
-        <h2 class="text-lg font-semibold text-text-primary mb-4 flex items-center gap-2">
-          <Icon name="file-text" class="w-5 h-5 text-brand" />
-          Condiciones del servicio
-        </h2>
-        {cultivo.condiciones_servicio && (
-          <div class="prose prose-sm dark:prose-invert max-w-none mb-4 text-text-secondary">
-            <Fragment set:html={renderMarkdown(cultivo.condiciones_servicio, { registro, marca: "meliponas" })} />
+    {(cultivo.mecanismo_polinizacion || cultivo.ventaja_vs_apis) && (
+      <section class="mt-8 grid gap-5 md:grid-cols-2">
+        {cultivo.mecanismo_polinizacion && (
+          <div class="rounded-2xl border border-border bg-surface-raised p-6">
+            <h2 class="mb-3 text-lg font-bold text-text-primary">Mecanismo de polinización</h2>
+            <p class="text-sm leading-relaxed text-text-secondary">{cultivo.mecanismo_polinizacion}</p>
           </div>
         )}
-        {cultivo.restricciones && cultivo.restricciones.length > 0 && (
-          <div class="mb-4">
-            <h3 class="text-sm font-semibold text-red-600 dark:text-red-400 mb-2">Restricciones</h3>
-            <ul class="space-y-1">
-              {cultivo.restricciones.map((r) => (
-                <li class="flex items-start gap-2 text-sm text-text-secondary">
-                  <Icon name="x-circle" class="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                  <span>{r}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {cultivo.garantia && (
-          <div class="p-4 bg-brand-muted/50 rounded-xl border border-brand/20">
-            <p class="text-sm text-text-secondary">
-              <strong class="text-brand">Garantía:</strong> {cultivo.garantia}
-            </p>
+        {cultivo.ventaja_vs_apis && (
+          <div class="rounded-2xl border border-border bg-surface-raised p-6">
+            <h2 class="mb-3 text-lg font-bold text-text-primary">Qué aporta evaluar meliponas</h2>
+            <p class="text-sm leading-relaxed text-text-secondary">{cultivo.ventaja_vs_apis}</p>
           </div>
         )}
       </section>
     )}
 
-    <!-- Caso de éxito -->
-    {cultivo.caso_exito && (
-      <section class="bg-brand-muted/30 rounded-2xl border border-brand/20 p-6 mb-8">
-        <h2 class="text-lg font-semibold text-text-primary mb-3 flex items-center gap-2">
-          <Icon name="trophy" class="w-5 h-5 text-brand" />
-          Caso de éxito
-        </h2>
-        {cultivo.caso_exito.metrica && (
-          <p class="text-2xl font-bold text-brand mb-2">{cultivo.caso_exito.metrica}</p>
-        )}
-        {cultivo.caso_exito.detalle && (
-          <p class="text-sm text-text-secondary mb-1">{cultivo.caso_exito.detalle}</p>
-        )}
-        {cultivo.caso_exito.ubicacion && (
-          <p class="text-xs text-text-muted flex items-center gap-1">
-            <Icon name="map-pin" class="w-3 h-3" />
-            {cultivo.caso_exito.ubicacion}
-            {cultivo.caso_exito.ano && <span> · {cultivo.caso_exito.ano}</span>}
-          </p>
-        )}
-      </section>
-    )}
+    <section class="mt-10 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+      <div class="rounded-2xl border border-border bg-surface-raised p-6 md:p-8">
+        <div class="mb-5 flex items-center gap-3">
+          <Icon name="sliders-horizontal" class="h-6 w-6 text-brand" />
+          <h2 class="text-xl font-bold text-text-primary">Parámetros internos de referencia</h2>
+        </div>
 
-    {experimentosRelacionados.data.length > 0 && <section class="mb-8 rounded-2xl border border-border bg-surface-sunken p-6 md:p-8">
-      <p class="font-mono text-xs uppercase tracking-widest text-accent">Evidencia vinculada al cultivo</p>
-      <h2 class="mt-2 text-2xl font-bold text-text-primary">Experimentos y bitácoras</h2>
-      <p class="mb-5 mt-2 text-sm text-text-secondary">Consulta las fichas que el equipo relacionó con este cultivo.</p>
-      <div class="grid gap-4 md:grid-cols-3">{experimentosRelacionados.data.map((exp) => <ExperimentoCard experimento={exp} compacto />)}</div>
-    </section>}
+        {parametros.length > 0 ? (
+          <dl class="divide-y divide-border">
+            {parametros.map((item) => (
+              <div class="flex items-start justify-between gap-5 py-3">
+                <dt class="text-sm text-text-secondary">{item.label}</dt>
+                <dd class="text-right text-sm font-semibold text-text-primary">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p class="text-sm leading-relaxed text-text-secondary">La ficha no tiene parámetros de tarifa o capacidad publicados. El equipo confirma esos valores en la propuesta para el predio.</p>
+        )}
 
-    <!-- Cierre: el productor ya tiene los números del servicio; falta el camino para contratarlo -->
-    <section class="bg-dark-bg text-dark-text rounded-2xl px-6 py-10 md:py-12 text-center">
-      <h2 class="text-2xl font-bold">Contratar polinización para {cultivo.nombre}</h2>
-      <p class="mt-3 text-dark-text/60 text-sm leading-relaxed max-w-xl mx-auto">
-        Déjanos el área, la ventana de floración y la ubicación del lote: devolvemos la propuesta
-        con densidad de cajas, cronograma y tarifa.
-      </p>
-      <div class="mt-7 flex flex-wrap justify-center gap-3">
-        <a href="/meliponas/contacto?tipo=polinizacion" data-iwage-event="meliponario_servicio_cta" data-iwage-front="polinizacion" data-iwage-location="ficha_cultivo" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-7 py-3.5 text-sm font-medium hover:bg-accent-light transition-all">
-          <Icon name="file-text" class="w-4 h-4" /> Solicitar propuesta
-        </a>
-        <a href="/meliponas/polinizacion#planes" class="inline-flex items-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-7 py-3.5 text-sm font-medium hover:border-accent hover:text-accent transition-all">
-          <Icon name="layers" class="w-4 h-4" /> Ver planes y tarifas
-        </a>
-        <a href="/meliponas/polinizacion" class="inline-flex items-center gap-2 text-dark-text/60 text-sm font-medium hover:text-accent transition-colors">
-          <Icon name="arrow-left" class="w-4 h-4" /> Otros cultivos
-        </a>
+        {cultivo.tarifa_por_hectarea != null && (
+          <div class="mt-5 rounded-xl bg-brand-muted/50 p-4 text-sm leading-relaxed text-text-secondary">
+            <p class="font-semibold text-text-primary">Cálculo base</p>
+            <p class="mt-1">La referencia inicial multiplica la superficie acordada en hectáreas por la tarifa base por hectárea. Los componentes de logística, distancia u otros ajustes se detallan por separado cuando aplican; la propuesta escrita define el valor final.</p>
+          </div>
+        )}
+        <p class="mt-5 text-xs leading-relaxed text-text-muted">
+          Son reglas y variables propias del modelo de servicio, no resultados de cosecha ni una garantía de rendimiento. La propuesta aceptada y sus condiciones específicas prevalecen.
+        </p>
       </div>
+
+      <aside class="rounded-2xl border border-border bg-surface-sunken p-6 md:p-8">
+        <p class="mb-2 font-mono text-xs uppercase tracking-widest text-accent">Proceso de servicio</p>
+        <h2 class="mb-6 text-xl font-bold text-text-primary">Cómo se prepara una propuesta</h2>
+        <ol class="space-y-5">
+          {etapas.map((etapa, index) => (
+            <li class="flex gap-4">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">{index + 1}</span>
+              <div>
+                <h3 class="text-sm font-semibold text-text-primary">{etapa.title}</h3>
+                <p class="mt-1 text-sm leading-relaxed text-text-secondary">{etapa.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </aside>
     </section>
 
-    <!-- Relacionados -->
-    {relacionados.length > 0 && (
-      <section class="mt-8 pt-8 border-t border-border">
-        <h2 class="text-lg font-semibold text-text-primary mb-4">Otros cultivos</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <!-- `ficha` es null cuando el cultivo no tiene `slug` (hoy: las 12 filas de
-               `cultivo_polinizacions`). Como en el índice, `group` y los `hover:` van dentro del
-               condicional: sin `href` la tarjeta no es un enlace y no debe fingirlo. -->
-          {relacionados.map((r) => (
-            <a href={r.ficha ?? undefined} aria-disabled={!r.ficha} class={`flex items-center gap-3 p-4 bg-surface-raised rounded-xl border border-border${r.ficha ? ' group hover:shadow-md transition-all' : ''}`}>
-              <div class="w-10 h-10 rounded-xl bg-brand-muted flex items-center justify-center text-brand shrink-0">
-                <Icon name={r.icono || 'flower-2'} class="w-5 h-5" />
-              </div>
-              <div>
-                <p class="text-sm font-semibold text-text-primary group-hover:text-brand transition-colors">{r.nombre}</p>
-                {r.rendimiento && <p class="text-xs text-accent">{r.rendimiento}</p>}
-              </div>
-            </a>
-          ))}
-        </div>
+    {cultivo.condiciones_servicio && (
+      <section class="mt-8 rounded-2xl border border-border bg-surface-raised p-6 md:p-8">
+        <h2 class="mb-4 text-xl font-bold text-text-primary">Condiciones del servicio para esta ficha</h2>
+        <div class="prose prose-sm max-w-none leading-relaxed text-text-secondary" set:html={renderMarkdown(cultivo.condiciones_servicio, { registro, marca: 'meliponas' })} />
       </section>
     )}
+
+    {cultivo.garantia && (
+      <section class="mt-8 rounded-2xl border border-border bg-surface-raised p-6 md:p-8">
+        <h2 class="mb-3 text-xl font-bold text-text-primary">Garantía o condición registrada</h2>
+        <p class="text-sm leading-relaxed text-text-secondary">{cultivo.garantia}</p>
+        <p class="mt-3 text-xs leading-relaxed text-text-muted">La propuesta aceptada define el alcance y las condiciones aplicables al predio; este texto no supone una garantía universal de rendimiento o cosecha.</p>
+      </section>
+    )}
+
+    <div class="mt-8 grid gap-6 md:grid-cols-2">
+      {cultivo.que_incluye && cultivo.que_incluye.length > 0 && (
+        <section class="rounded-2xl border border-border bg-surface-raised p-6">
+          <h2 class="mb-4 flex items-center gap-2 text-lg font-bold text-text-primary"><Icon name="package-check" class="h-5 w-5 text-brand" />Qué puede incluir</h2>
+          <ul class="space-y-3">
+            {cultivo.que_incluye.map((item) => <li class="flex gap-2 text-sm leading-relaxed text-text-secondary"><Icon name="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand" />{item}</li>)}
+          </ul>
+        </section>
+      )}
+
+      {cultivo.que_se_pide && cultivo.que_se_pide.length > 0 && (
+        <section class="rounded-2xl border border-border bg-surface-raised p-6">
+          <h2 class="mb-4 flex items-center gap-2 text-lg font-bold text-text-primary"><Icon name="clipboard-list" class="h-5 w-5 text-accent" />Información y condiciones del predio</h2>
+          <ul class="space-y-3">
+            {cultivo.que_se_pide.map((item) => <li class="flex gap-2 text-sm leading-relaxed text-text-secondary"><Icon name="arrow-right" class="mt-0.5 h-4 w-4 shrink-0 text-accent" />{item}</li>)}
+          </ul>
+        </section>
+      )}
+
+      {cultivo.restricciones && cultivo.restricciones.length > 0 && (
+        <section class="rounded-2xl border border-border bg-surface-raised p-6 md:col-span-2">
+          <h2 class="mb-4 text-lg font-bold text-text-primary">Restricciones y exclusiones del servicio</h2>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            {cultivo.restricciones.map((item) => <li class="flex gap-2 text-sm leading-relaxed text-text-secondary"><Icon name="alert-circle" class="mt-0.5 h-4 w-4 shrink-0 text-accent" />{item}</li>)}
+          </ul>
+        </section>
+      )}
+    </div>
+
+    <section class="mt-10 rounded-2xl bg-brand-muted/50 p-7 text-center md:p-10">
+      <h2 class="text-2xl font-bold text-text-primary">Consulta por tu predio</h2>
+      <p class="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-text-secondary">
+        Comparte ubicación, área aproximada, cultivo y calendario para iniciar la evaluación. La propuesta define precio, fechas, responsabilidades y forma de seguimiento antes de contratar.
+      </p>
+      <a href={consultaUrl} class="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-light">
+        Enviar consulta <Icon name="arrow-right" class="h-4 w-4" />
+      </a>
+    </section>
   </article>
 </BrandLayout>

@@ -1,43 +1,35 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
-import { ESTADO_CARTERA_EXPERIMENTO, formatFecha, rutaExperimento, type Experimento } from '@/lib/granja-experimentos';
+import { ESTADO_CARTERA_EXPERIMENTO, formatFecha, urlPublicaExperimento, type Experimento } from '@/lib/granja-experimentos';
 
 interface Props {
   experimento: Experimento;
-  compacto?: boolean;
   imagenFallback?: string;
 }
 
-const { experimento: exp, compacto = false, imagenFallback = '/images/hero-meliponas.webp' } = Astro.props;
-const href = rutaExperimento(exp);
+const { experimento: exp, imagenFallback = '/images/hero-meliponas.webp' } = Astro.props;
+const href = urlPublicaExperimento(exp);
 const estado = exp.estado ? ESTADO_CARTERA_EXPERIMENTO[exp.estado] : null;
-const nivel = {
-  fuente_documental: 'Fuente documental',
-  piloto: 'Piloto',
-  ensayo_de_campo: 'Ensayo de campo',
-  validado_en_campo: 'Validado en campo',
-}[exp.nivel_evidencia ?? ''];
 const fecha = formatFecha(exp.fecha);
-const lineas = (exp.lineas_investigacion ?? []).map((codigo) =>
-  exp.proyecto_experimental?.lineas_investigacion?.find((linea) => linea.codigo === codigo)?.titulo ?? codigo,
-);
+const cantidadLineas = exp.lineas_investigacion?.length ?? 0;
 ---
 
-<article class="group h-full overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand/40 hover:shadow-lg">
-  <div class="aspect-[16/8] overflow-hidden bg-brand-muted">
-    <img src={exp.imagen?.url || imagenFallback} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} width="640" height="320" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-  </div>
-  <div class="p-5 md:p-6">
-    <div class="mb-3 flex flex-wrap items-center gap-2">
-      {estado && <span class={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${estado.class}`}>{estado.label}</span>}
-      {nivel && <span class="rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent">{nivel}</span>}
-      {fecha && <time class="ml-auto text-xs text-text-muted" datetime={exp.fecha ?? undefined}>{fecha}</time>}
+<article class="group flex h-full min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised shadow-sm transition duration-300 hover:border-brand/40 hover:shadow-md">
+  <a href={href || '/meliponas/investigacion/experimentos'} aria-label={`Abrir experimento: ${exp.titulo}`} class="block w-20 shrink-0 self-stretch overflow-hidden bg-brand-muted">
+    <img src={exp.imagen?.url || imagenFallback} alt={exp.imagen?.url ? (exp.imagen.alt || exp.titulo) : ''} width="160" height="240" loading="lazy" decoding="async" class="h-full min-h-36 w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+  </a>
+  <div class="flex min-w-0 flex-1 flex-col p-3">
+    <div class="flex flex-wrap items-center justify-between gap-1">
+      {estado && <span class={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${estado.class}`}>{estado.label}</span>}
+      {fecha && <time class="text-[10px] text-text-muted" datetime={exp.fecha ?? undefined}>{fecha}</time>}
     </div>
-    <h3 class="text-lg font-bold leading-snug text-text-primary transition-colors group-hover:text-brand">
+    <h3 class="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-text-primary transition-colors group-hover:text-brand">
       {href ? <a href={href} class="focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">{exp.titulo}</a> : exp.titulo}
     </h3>
-    {exp.extracto && <p class:list={['mt-2 text-sm leading-relaxed text-text-secondary', compacto && 'line-clamp-2']}>{exp.extracto}</p>}
-    {lineas.length > 0 && <p class="mt-3 text-xs leading-relaxed text-text-muted"><span class="font-semibold">Líneas del proyecto:</span> {lineas.join(' · ')}</p>}
-    {href && <a href={href} class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand">Leer ficha <Icon name="arrow-right" class="h-4 w-4 transition-transform group-hover:translate-x-1" /></a>}
+    {exp.extracto && <p class="mt-1 line-clamp-2 text-xs leading-snug text-text-secondary">{exp.extracto}</p>}
+    <div class="mt-auto flex items-center justify-between gap-2 pt-2">
+      <span class="truncate text-[10px] text-text-muted">{cantidadLineas ? `${cantidadLineas} ${cantidadLineas === 1 ? 'línea' : 'líneas'}` : 'Sin línea'}</span>
+      {href && <a href={href} class="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-brand">Ver ficha <Icon name="arrow-right" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></a>}
+    </div>
   </div>
 </article>

@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { ogImageDe } from '../src/lib/og-image.ts';
 import { sinComentarios } from './helpers/sin-comentarios.mjs';
 
-// El helper hereda de `media.ts` dos dependencias de entorno: `APP_URL` es el origen
-// con el que `absUrl()` absolutea, y `STRAPI_URL` define qué host es "este sitio".
+// `STRAPI_URL` define qué host interno es propio. Cada marca debe absolutear sus
+// metadatos en su subdominio canónico; `APP_URL` queda como origen del fallback genérico.
 // Se fijan acá para que este teste no dependa del entorno ambiente (ni de un .env),
 // y se restauran al terminar, como hace `tests/media.test.mjs`.
 const AMBIENTE = { APP_URL: process.env.APP_URL, STRAPI_URL: process.env.STRAPI_URL };
@@ -41,21 +41,21 @@ function conEntorno(env, cuerpo) {
 }
 
 test('sin imagen propia, cae en el hero estático absoluto de la marca', () => {
-  assert.equal(ogImageDe({ brand: 'meliponas' }), 'https://iwage.co/images/hero-meliponas.webp');
-  assert.equal(ogImageDe({ brand: 'cafe' }), 'https://iwage.co/images/hero-cafe.webp');
+  assert.equal(ogImageDe({ brand: 'meliponas' }), 'https://meliponas.iwage.co/images/hero-meliponas.webp');
+  assert.equal(ogImageDe({ brand: 'cafe' }), 'https://cafe.iwage.co/images/hero-cafe.webp');
 });
 
 test('una imagen de Strapi relativa se absolutea', () => {
   assert.equal(
     ogImageDe({ brand: 'cafe', imagen: '/uploads/2026/05/x.webp' }),
-    'https://iwage.co/uploads/2026/05/x.webp'
+    'https://cafe.iwage.co/uploads/2026/05/x.webp'
   );
 });
 
 test('una imagen que llega con el host interno de Docker nunca sale al metadato', () => {
   assert.equal(
     ogImageDe({ brand: 'granja', imagen: 'http://iwage_strapi:1337/uploads/x.webp' }),
-    'https://iwage.co/uploads/x.webp'
+    'https://granja.iwage.co/uploads/x.webp'
   );
 });
 
@@ -66,20 +66,21 @@ test('un externo ajeno no se anuncia como og:image del sitio', () => {
   // camino por el que Unsplash llegaba a Facebook.
   assert.equal(
     ogImageDe({ brand: 'tierras', imagen: 'https://cdn.tercero.com/a.jpg' }),
-    'https://iwage.co/images/hero-tierras.webp'
+    'https://tierras.iwage.co/images/hero-tierras.webp'
   );
   assert.equal(
     ogImageDe({ brand: 'naturaleza', imagen: { url: 'https://images.unsplash.com/photo-1470071459604?w=800' } }),
-    'https://iwage.co/images/hero-naturaleza.webp'
+    'https://naturaleza.iwage.co/images/hero-naturaleza.webp'
   );
 });
 
 // ── Bordes que el bug real producía ──
 
-test('las seis marcas tienen hero; una marca desconocida no inventa un 404', () => {
-  for (const brand of ['meliponas', 'cafe', 'tierras', 'naturaleza', 'gestion', 'granja']) {
-    assert.equal(ogImageDe({ brand }), `https://iwage.co/images/hero-${brand}.webp`);
+test('las seis marcas tienen hero en su dominio y Gestión legacy cae en Hospeda', () => {
+  for (const brand of ['meliponas', 'cafe', 'tierras', 'naturaleza', 'hospeda', 'granja']) {
+    assert.equal(ogImageDe({ brand }), `https://${brand}.iwage.co/images/hero-${brand}.webp`);
   }
+  assert.equal(ogImageDe({ brand: 'gestion' }), 'https://hospeda.iwage.co/images/hero-hospeda.webp');
   // El ternario viejo escribía `hero-<slug>.webp` con cualquier slug: un brand mal
   // declarado mandaba un og:image roto. Ahora cae en el hero de la marca por defecto.
   assert.equal(ogImageDe({ brand: 'no-existe' }), 'https://iwage.co/images/hero-meliponas.webp');
@@ -97,11 +98,15 @@ test('el host del propio sitio escrito como absoluto no sale duplicado', () => {
   // `https://iwage.co/uploads/x.webp` es la misma pieza que `/uploads/x.webp`.
   assert.equal(
     ogImageDe({ brand: 'meliponas', imagen: 'https://iwage.co/uploads/x.webp' }),
-    'https://iwage.co/uploads/x.webp'
+    'https://meliponas.iwage.co/uploads/x.webp'
   );
   assert.equal(
     ogImageDe({ brand: 'meliponas', imagen: { url: 'https://www.iwage.co/uploads/x.webp' } }),
-    'https://iwage.co/uploads/x.webp'
+    'https://meliponas.iwage.co/uploads/x.webp'
+  );
+  assert.equal(
+    ogImageDe({ brand: 'cafe', imagen: 'https://cafe.iwage.co/uploads/x.webp' }),
+    'https://cafe.iwage.co/uploads/x.webp'
   );
 });
 
@@ -109,16 +114,16 @@ test('cualquier host que sea STRAPI_URL también se reduce antes de absolutea', 
   conEntorno({ STRAPI_URL: 'http://127.0.0.1:1338' }, () => {
     assert.equal(
       ogImageDe({ brand: 'cafe', imagen: 'http://127.0.0.1:1338/uploads/x.webp' }),
-      'https://iwage.co/uploads/x.webp'
+      'https://cafe.iwage.co/uploads/x.webp'
     );
   });
 });
 
-test('el origen lo manda APP_URL (no está hardcodeado en el helper)', () => {
+test('el dominio de marca manda sobre APP_URL y el fallback genérico respeta APP_URL', () => {
   conEntorno({ APP_URL: 'https://ejemplo-iwage.test' }, () => {
-    assert.equal(ogImageDe({ brand: 'gestion' }), 'https://ejemplo-iwage.test/images/hero-gestion.webp');
+    assert.equal(ogImageDe({ brand: 'hospeda' }), 'https://hospeda.iwage.co/images/hero-hospeda.webp');
     assert.equal(
-      ogImageDe({ brand: 'gestion', imagen: '/uploads/x.webp' }),
+      ogImageDe({ brand: 'sin-marca', imagen: '/uploads/x.webp' }),
       'https://ejemplo-iwage.test/uploads/x.webp'
     );
   });

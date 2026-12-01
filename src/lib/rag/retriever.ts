@@ -117,14 +117,14 @@ const BRAND_KEYWORDS: Record<string, Brand> = {
   taza: 'cafe', espresso: 'cafe', capuchino: 'cafe', latte: 'cafe',
   barismo: 'cafe', barista: 'cafe', visitantes: 'cafe', receta: 'cafe',
   recetas: 'cafe', fauna: 'cafe', flora: 'cafe',
-  // Gestión
-  gestion: 'gestion', administracion: 'gestion', administrar: 'gestion',
-  renta: 'gestion', airbnb: 'gestion', booking: 'gestion',
-  property_management: 'gestion', glamping: 'gestion', huespedes: 'gestion',
-  alojamiento: 'gestion', alojamientos: 'gestion', propietario: 'gestion',
-  propietarios: 'gestion', alianza: 'gestion', coinversion: 'gestion',
-  noche: 'gestion', hospedaje: 'gestion', cabana: 'gestion', domo: 'gestion',
-  minicasa: 'gestion', complemento: 'gestion', complementos: 'gestion',
+  // Alias históricos y términos de búsqueda para Hospeda
+  gestion: 'hospeda', administracion: 'hospeda', administrar: 'hospeda',
+  renta: 'hospeda', airbnb: 'hospeda', booking: 'hospeda',
+  property_management: 'hospeda', glamping: 'hospeda', huespedes: 'hospeda',
+  alojamiento: 'hospeda', alojamientos: 'hospeda', propietario: 'hospeda',
+  propietarios: 'hospeda', alianza: 'hospeda', coinversion: 'hospeda',
+  noche: 'hospeda', hospedaje: 'hospeda', cabana: 'hospeda', domo: 'hospeda',
+  minicasa: 'hospeda', complemento: 'hospeda', complementos: 'hospeda',
   // Granja
   granja: 'granja', granjas: 'granja', permacultura: 'granja',
   agroecologia: 'granja', agroecologico: 'granja', huerta: 'granja',
@@ -159,7 +159,7 @@ export function detectBrand(query: string, explicitBrand?: string): Brand | unde
   if (lowerQuery.includes('turismo') || lowerQuery.includes('experiencia') || lowerQuery.includes('tour ') || lowerQuery.includes('guia local')) brandScores['naturaleza'] = (brandScores['naturaleza'] || 0) + 1;
   if (lowerQuery.includes('miel de') || lowerQuery.includes('abeja') || lowerQuery.includes('polinizar') || lowerQuery.includes('caja inpa') || lowerQuery.includes('meliponario')) brandScores['meliponas'] = (brandScores['meliponas'] || 0) + 1;
   if (lowerQuery.includes('cafe') || lowerQuery.includes('menu') || lowerQuery.includes('bebida')) brandScores['cafe'] = (brandScores['cafe'] || 0) + 1;
-  if (lowerQuery.includes('renta') || lowerQuery.includes('airbnb') || lowerQuery.includes('alojamiento') || lowerQuery.includes('gestion de')) brandScores['gestion'] = (brandScores['gestion'] || 0) + 1;
+  if (lowerQuery.includes('renta') || lowerQuery.includes('airbnb') || lowerQuery.includes('alojamiento') || lowerQuery.includes('gestion de')) brandScores['hospeda'] = (brandScores['hospeda'] || 0) + 1;
   if (lowerQuery.includes('granja') || lowerQuery.includes('huerto') || lowerQuery.includes('agroecologia') || lowerQuery.includes('permacultura') || lowerQuery.includes('biodigestor')) brandScores['granja'] = (brandScores['granja'] || 0) + 2;
 
   const sorted = Object.entries(brandScores).sort((a, b) => b[1] - a[1]);

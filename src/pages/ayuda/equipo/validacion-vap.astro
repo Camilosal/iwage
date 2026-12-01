@@ -1,0 +1,80 @@
+---
+import WikiLayout from '../layout.astro';
+
+const title = 'Validación de expedientes VAP (Tierras)';
+---
+
+<WikiLayout title={title} activePath="/ayuda/equipo/validacion-vap">
+  <Fragment slot="breadcrumb">
+    <a href="/ayuda/equipo/" class="hover:text-brand transition-colors">Equipo</a>
+    <span>/</span>
+    <span class="text-text-primary">Validación VAP</span>
+  </Fragment>
+
+  <h2 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Validación de expedientes VAP (Tierras)</h2>
+
+  <div class="prose-wiki space-y-8">
+    <section>
+      <h2 class="text-xl font-bold text-text-primary mb-3">Dónde entra el equipo</h2>
+      <p class="text-sm text-text-secondary leading-relaxed">
+        El equipo operativo valida los expedientes VAP sin pegar tokens manuales desde el panel central en:
+        <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">reservas.iwage.co/vap-tierras</code>
+        (pestaña <strong>VAP Tierras</strong> del menú de administración, junto a <em>CAC Tierras</em>).
+      </p>
+      <p class="text-sm text-text-secondary leading-relaxed mt-3">
+        El panel administrativo consume de forma interna el CMS <strong>iwage_strapi</strong> mediante el token de servidor <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">IWAGE_VAP_API_TOKEN</code>. Si necesitas editar campos profundos de bloques (<code class="text-xs font-mono">B1–B5</code>) o inspeccionar medios adjuntos en detalle, el panel enlaza directamente a Strapi CMS (<code class="text-xs font-mono">iwage.co/admin</code>).
+      </p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-bold text-text-primary mb-3">Colas de trabajo en la bandeja</h2>
+      <div class="bg-surface-raised border border-border rounded-xl overflow-hidden">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-border bg-surface-sunken">
+              <th class="text-left px-4 py-3 font-semibold text-text-primary">Cola</th>
+              <th class="text-left px-4 py-3 font-semibold text-text-primary">Qué significa</th>
+              <th class="text-left px-4 py-3 font-semibold text-text-primary">Acción del equipo</th>
+            </tr>
+          </thead>
+          <tbody class="text-text-secondary">
+            <tr class="border-b border-border">
+              <td class="px-4 py-3 font-mono text-xs">1. Validar inicio</td>
+              <td class="px-4 py-3">El propietario radicó los datos básicos en Etapa 1 (desde <code>/tierras/vender</code>, <code>evaluacion-vap</code> o <code>Mi Cuenta</code>).</td>
+              <td class="px-4 py-3">Confirmar ubicación, tipo y área; hacer clic en <strong>Validar inicio y habilitar Etapa 2</strong>.</td>
+            </tr>
+            <tr class="border-b border-border">
+              <td class="px-4 py-3 font-mono text-xs">2. En carga dueño</td>
+              <td class="px-4 py-3">Etapa 2 habilitada; el propietario aún completa bloques <code>B1–B5</code> y archivos soporte.</td>
+              <td class="px-4 py-3">Seguimiento o apoyo puntual al propietario desde su cuenta.</td>
+            </tr>
+            <tr class="border-b border-border">
+              <td class="px-4 py-3 font-mono text-xs">Ajustes pedidos</td>
+              <td class="px-4 py-3">Existen solicitudes de aclaración abiertas enviadas al propietario.</td>
+              <td class="px-4 py-3">Esperar respuesta desde <code>Mi Cuenta → Mis predios</code>.</td>
+            </tr>
+            <tr class="border-b border-border">
+              <td class="px-4 py-3 font-mono text-xs">3. Listos dictamen</td>
+              <td class="px-4 py-3">Ya hay carga documental / subsanación lista para verificación independiente.</td>
+              <td class="px-4 py-3">Contrastar los 4 ejes, pedir ajuste puntual si falta algo o firmar el <strong>dictamen final VAP</strong>.</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-mono text-xs">Publicados</td>
+              <td class="px-4 py-3">Dictamen emitido y ficha visible en catálogo (respetando vigencia).</td>
+              <td class="px-4 py-3">Usar el botón <strong>Revisar vencidos</strong> periódicamente para expirar sellos caducados.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-bold text-text-primary mb-3">Regla obligatoria de segregación (4 ojos)</h2>
+      <ul class="space-y-2 text-sm text-text-secondary list-disc pl-5">
+        <li>Antes de actuar en la bandeja, cada integrante ingresa su nombre en el campo <strong>Tu nombre o usuario revisor</strong>.</li>
+        <li>Quien figura como responsable de la carga documental (<code class="text-xs font-mono">documentacion_cargada_por</code>) <strong>no puede emitir ni firmar el dictamen final</strong>. El sistema advierte y bloquea el envío automáticamente si ambas identidades coinciden.</li>
+        <li>Para publicar la propiedad junto con el dictamen, debe constar la autorización expresa del propietario registrada desde <strong>Mi Cuenta</strong> o por folio privado.</li>
+      </ul>
+    </section>
+  </div>
+</WikiLayout>

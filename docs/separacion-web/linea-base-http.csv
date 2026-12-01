@@ -1,0 +1,50 @@
+﻿host,ruta,ipv4_dns_publico,http,location,cf_ray,servidor,content_type,canonica,resultado,error_cliente
+iwage.co,/,172.67.158.50,000,,,,,,,curl: (28) Operation timed out after 8000 milliseconds with 0 bytes received
+iwage.co,/legal/,172.67.158.50,000,,,,,,,curl: (28) Operation timed out after 8000 milliseconds with 0 bytes received
+iwage.co,/robots.txt,172.67.158.50,000,,,,,,,curl: (28) Operation timed out after 8000 milliseconds with 0 bytes received
+iwage.co,/sitemap.xml,172.67.158.50,000,,,,,,,curl: (28) Operation timed out after 8001 milliseconds with 0 bytes received
+iwage.co,/llms.txt,172.67.158.50,000,,,,,,,curl: (28) Operation timed out after 8000 milliseconds with 0 bytes received
+cafe.iwage.co,/,172.67.158.50,000,,,,,,,curl: (28) Operation timed out after 8000 milliseconds with 0 bytes received
+cafe.iwage.co,/cafe/menu,172.67.158.50,000,,,,,,,curl: (28) Operation timed out after 8000 milliseconds with 0 bytes received
+cafe.iwage.co,/robots.txt,172.67.158.50,000,,,,,,,curl: (28) Operation timed out after 8002 milliseconds with 0 bytes received
+cafe.iwage.co,/sitemap.xml,172.67.158.50,502,,a5c2048a0e6b3da4-DFW,cloudflare,text/plain; charset=UTF-8,,,
+cafe.iwage.co,/llms.txt,172.67.158.50,200,,a5c2048dbba2a9f5-DFW,cloudflare,text/plain; charset=utf-8,,# Iwagé Café,
+granja.iwage.co,/,172.67.158.50,200,,a5c2048f9cdb6e71-DFW,cloudflare,text/html,https://granja.iwage.co/,"Iwagé Granja · Sistema autosustentable peri-urbano · Ibagué, Tolima",
+granja.iwage.co,/granja/visitas/,172.67.158.50,200,,a5c2048f4b1417fb-DFW,cloudflare,text/html,https://granja.iwage.co/granja/visitas/,Visitas guiadas · Iwagé Granja Autosustentable,
+granja.iwage.co,/robots.txt,172.67.158.50,502,,a5c204898d7888d1-DFW,cloudflare,text/plain; charset=UTF-8,,,
+granja.iwage.co,/sitemap.xml,172.67.158.50,200,,a5c204900e0169c0-DFW,cloudflare,application/xml; charset=utf-8,,0 URLs,
+granja.iwage.co,/llms.txt,172.67.158.50,200,,a5c204903ff9f0b1-DFW,cloudflare,text/plain; charset=utf-8,,# Iwagé Granja,
+meliponas.iwage.co,/,104.21.90.165,200,,a5c2049058c02be4-DFW,cloudflare,text/html,https://meliponas.iwage.co/,"Iwagé Meliponario · Miel Angelita y cajas para meliponas · Ibagué, Tolima",
+meliponas.iwage.co,/meliponas/tienda/,104.21.90.165,200,,a5c204921f454622-DFW,cloudflare,text/html,https://meliponas.iwage.co/meliponas/tienda/,Tienda Iwagé · Miel Angelita · Cajas INPA y AF · Kits meliponicultura,
+meliponas.iwage.co,/robots.txt,104.21.90.165,200,,a5c204905f8f6c20-DFW,cloudflare,text/plain; charset=utf-8,,Sitemap: https://meliponas.iwage.co/sitemap.xml,
+meliponas.iwage.co,/sitemap.xml,104.21.90.165,200,,a5c204992b61f056-DFW,cloudflare,application/xml; charset=utf-8,,0 URLs,
+meliponas.iwage.co,/llms.txt,104.21.90.165,200,,a5c20497ff08f676-DFW,cloudflare,text/plain; charset=utf-8,,# Iwagé Meliponario,
+tierras.iwage.co,/,172.67.158.50,200,,a5c2049a1b58f06d-DFW,cloudflare,text/html,https://tierras.iwage.co/,Iwagé Tierras · Propiedades rurales,
+tierras.iwage.co,/tierras/propiedades/,172.67.158.50,200,,a5c2049b8d346c20-DFW,cloudflare,text/html,https://tierras.iwage.co/tierras/propiedades/,Propiedades Rurales · Iwagé Tierras,
+tierras.iwage.co,/robots.txt,172.67.158.50,200,,a5c2049d7fd25130-DFW,cloudflare,text/plain; charset=utf-8,,Sitemap: https://tierras.iwage.co/sitemap.xml,
+tierras.iwage.co,/sitemap.xml,172.67.158.50,200,,a5c204a0aa42f09c-DFW,cloudflare,application/xml; charset=utf-8,,0 URLs,
+tierras.iwage.co,/llms.txt,172.67.158.50,200,,a5c204a4d840fcc1-DFW,cloudflare,text/plain; charset=utf-8,,# Iwagé Tierras,
+naturaleza.iwage.co,/,172.67.158.50,200,,a5c204ad7efe6b40-DFW,cloudflare,text/html,https://naturaleza.iwage.co/,Iwagé Naturaleza · Turismo Regenerativo · Tolima,
+naturaleza.iwage.co,/naturaleza/experiencias/,172.67.158.50,200,,a5c204aeaaa12da4-DFW,cloudflare,text/html,https://naturaleza.iwage.co/naturaleza/experiencias/,Experiencias · Iwagé Naturaleza,
+naturaleza.iwage.co,/robots.txt,172.67.158.50,200,,a5c204b1aad0a014-DFW,cloudflare,text/plain; charset=utf-8,,Sitemap: https://naturaleza.iwage.co/sitemap.xml,
+naturaleza.iwage.co,/sitemap.xml,172.67.158.50,200,,a5c204ba79042d2b-DFW,cloudflare,application/xml; charset=utf-8,,0 URLs,
+naturaleza.iwage.co,/llms.txt,172.67.158.50,200,,a5c204b8ae9ce55e-DFW,cloudflare,text/plain; charset=utf-8,,# Iwagé Naturaleza,
+hospeda.iwage.co,/,172.67.158.50,200,,a5c204b9bc2d8617-DFW,cloudflare,text/html,https://hospeda.iwage.co/,Iwagé Hospeda · Huéspedes y Propietarios en el Tolima,
+hospeda.iwage.co,/hospeda/alojamientos/,172.67.158.50,200,,a5c204b97bdfda5d-DFW,cloudflare,text/html,https://hospeda.iwage.co/hospeda/alojamientos/,Alojamientos Rurales en el Tolima · Iwagé Hospeda,
+hospeda.iwage.co,/robots.txt,172.67.158.50,200,,a5c204bb1e8a84da-DFW,cloudflare,text/plain; charset=utf-8,,Sitemap: https://hospeda.iwage.co/sitemap.xml,
+hospeda.iwage.co,/sitemap.xml,172.67.158.50,200,,a5c204baa820463d-DFW,cloudflare,application/xml; charset=utf-8,,0 URLs,
+hospeda.iwage.co,/llms.txt,172.67.158.50,200,,a5c204bf99646b9b-DFW,cloudflare,text/plain; charset=utf-8,,# Iwagé Hospeda,
+gestion.iwage.co,/,104.21.90.165,301,https://hospeda.iwage.co/hospeda/,a5c204c19a745130-DFW,cloudflare,,,,
+gestion.iwage.co,/gestion/modelo-alianzas?utm_source=baseline,104.21.90.165,301,https://hospeda.iwage.co/hospeda/modelo-alianzas?utm_source=baseline,a5c204c17c8237fa-DFW,cloudflare,text/html; charset=UTF-8,,301 Moved Permanently,
+gestion.iwage.co,/robots.txt,104.21.90.165,200,,a5c204bf3d451a5f-DFW,cloudflare,text/plain; charset=utf-8,,Sitemap: https://iwage.co/sitemap.xml,
+gestion.iwage.co,/sitemap.xml,104.21.90.165,200,,a5c204c1ec7cbd31-DFW,cloudflare,application/xml; charset=utf-8,,0 URLs,
+gestion.iwage.co,/llms.txt,104.21.90.165,200,,a5c204c4cf4d657f-DFW,cloudflare,text/plain; charset=utf-8,,# Iwagé — Ecosistema de Desarrollo Rural,
+iwage.co,/gestion/modelo-alianzas?utm_source=baseline,172.67.158.50,301,https://hospeda.iwage.co/hospeda/modelo-alianzas?utm_source=baseline,a5c204c47c487ed7-DFW,cloudflare,text/html; charset=UTF-8,,301 Moved Permanently,
+iwage.co,/gestion/recursos?utm_source=baseline,172.67.158.50,301,https://hospeda.iwage.co/hospeda/recursos?utm_source=baseline,a5c204c65e5ba715-DFW,cloudflare,text/html; charset=UTF-8,,301 Moved Permanently,
+iwage.co,/gestion/propiedades?utm_source=baseline,172.67.158.50,301,https://hospeda.iwage.co/hospeda/propiedades?utm_source=baseline,a5c204c4ecc70dc1-DFW,cloudflare,text/html; charset=UTF-8,,301 Moved Permanently,
+iwage.co,/gestion/alojamientos?utm_source=baseline,172.67.158.50,301,https://hospeda.iwage.co/hospeda/alojamientos?utm_source=baseline,a5c204c61c244edc-DFW,cloudflare,text/html; charset=UTF-8,,301 Moved Permanently,
+granja.iwage.co,/_astro/Icon.C4ETJs5A.css,172.67.158.50,200,,a5c204ca19299b2f-DFW,cloudflare,text/css; charset=utf-8,,,
+meliponas.iwage.co,/_astro/Icon.C4ETJs5A.css,104.21.90.165,200,,a5c204c96bcdcd59-DFW,cloudflare,text/css; charset=utf-8,,,
+tierras.iwage.co,/_astro/Icon.C4ETJs5A.css,172.67.158.50,200,,a5c204ca9b96f0bd-DFW,cloudflare,text/css; charset=utf-8,,,
+naturaleza.iwage.co,/_astro/Icon.C4ETJs5A.css,172.67.158.50,200,,a5c204c8fb386d82-DFW,cloudflare,text/css; charset=utf-8,,,
+hospeda.iwage.co,/_astro/leaflet.BgX4OC_Y.css,172.67.158.50,000,,,,,,,curl: (28) Operation timed out after 8000 milliseconds with 0 bytes received

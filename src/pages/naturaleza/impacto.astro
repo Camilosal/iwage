@@ -1,107 +1,74 @@
 ---
+import { resumenFondoNaturaleza } from '@/lib/politica-naturaleza.mjs';
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { getIniciativas } from '@/lib/naturaleza';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
+import FuentesDatosExternos from '@/components/shared/FuentesDatosExternos.astro';
+import IndicadoresExternos from '@/components/shared/IndicadoresExternos.astro';
 
 const ESG = [
   {
     letter: 'E', title: 'Ambiental', color: '#40916C',
     items: [
-      'Protección de hectáreas de bosque andino mediante turismo de conservación',
-      'Grupos reducidos para minimizar impacto en fauna y flora',
-      'Fondo de regeneración: porcentaje de cada visita financia siembra nativa',
-      'Restauración de microcuencas y corredores biológicos',
+      'Registrar ubicación, periodo y método antes de reportar áreas conservadas',
+      'Definir aforo y medidas de cuidado para cada recorrido',
+      'Publicar aportes ambientales solo con mecanismo, periodo y fuente documentados',
+      'Documentar las acciones de restauración con ubicación, responsable y evidencia',
     ],
   },
   {
     letter: 'S', title: 'Social', color: '#C8933E',
     items: [
-      'Ingresos directos para familias locales proveedoras de servicios',
-      'Preservación del conocimiento ancestral y saberes locales',
-      'Capacitación y certificación de guías comunitarios',
-      'Soberanía alimentaria mediante apoyo a bancos de semillas nativas',
+      'Acordar y documentar pagos y responsabilidades de familias proveedoras',
+      'Identificar los saberes locales con autorización de quienes los comparten',
+      'Registrar formaciones con fecha, programa y participantes',
+      'Identificar proyectos y organizaciones vinculados con semillas nativas',
     ],
   },
   {
     letter: 'G', title: 'Gobernanza', color: '#1A1E18',
     items: [
-      'Transparencia total: cuentas claras sobre el destino de cada peso',
-      'Evaluación y certificación de anfitriones con escalafón público',
-      'Seguro de asistencia médica incluido en cada experiencia',
-      'Alianzas verificadas con comunidades y propietarios rurales',
+      'Explicar pagos, comisiones y aportes antes de cada reserva',
+      'Describir los criterios y el estado de cualquier escalafón publicado',
+      'Informar coberturas de seguro solo cuando estén vigentes para la actividad',
+      'Identificar aliados y el alcance de cada acuerdo documentado',
     ],
   },
 ];
 
 const BIC_CARDS = [
-  { icon: 'mountain', title: 'Protección del Territorio', desc: 'Cada experiencia financia directamente la conservación de hectáreas de bosque andino. Trabajamos con propietarios rurales para que la protección sea económicamente sostenible.' },
-  { icon: 'heart', title: 'Bienestar Comunitario', desc: 'Generamos ingresos dignos para familias rurales que han sido guardianas del territorio por generaciones. El turismo se convierte en alternativa económica a la deforestación.' },
-  { icon: 'sprout', title: 'Regeneración Activa', desc: 'No solo conservamos: regeneramos. Nuestro fondo de restauración financia siembra de especies nativas, recuperación de suelos y protección de fuentes hídricas.' },
-  { icon: 'target', title: 'Transparencia Total', desc: 'Publicamos cómo se distribuye cada peso de tu experiencia. Sabes exactamente cuánto llega al anfitrión, cuánto al fondo de impacto y cuánto a la operación.' },
+  { icon: 'mountain', title: 'Protección del territorio', desc: 'El alcance de las acciones de conservación se define con cada propietario y se documenta antes de comunicar resultados.' },
+  { icon: 'heart', title: 'Participación local', desc: 'Los roles, pagos y responsabilidades de anfitriones y aliados se acuerdan para cada experiencia.' },
+  { icon: 'sprout', title: 'Restauración', desc: 'Las iniciativas se publican cuando cuentan con plan, responsable, fuente de financiación y avance documentado.' },
+  { icon: 'target', title: 'Información clara', desc: 'Cada alianza debe explicar sus aportes, costos, responsabilidades y forma de seguimiento.' },
 ];
 
-const METRICS = [
-  { icon: 'trees', value: '6.8', label: 'Hectáreas protegidas' },
-  { icon: 'users', value: '5', label: 'Familias beneficiadas' },
-  { icon: 'leaf', value: '3.5%', label: 'Fondo de impacto' },
-  { icon: 'search', value: '100%', label: 'Transparencia' },
-];
-
-// Iniciativas de temporada: el dueño es Strapi (`iniciativas`, editable en el admin). Medido el
-// 2026-09-25 — `select count(*) from iniciativas` devolvió 0 —, así que este arreglo no es el
-// camino excepcional: es lo que se sirve en cada visita, con cifras («1.200 plántulas», «12
-// becados», «60% avance») que no están verificadas en ninguna parte. Se escribe `FALLBACK_` al
-// principio para que la aguja de seeds de `tests/media-contract.test.mjs` lo alcance y obligue a
-// declararlo como excepción; hasta ahora escapaba por puro orden de palabras. Se jubila sembrando
-// la tabla —decisión de contenido del dueño, no de este plan— y borrando este arreglo, para que la
-// sección diga «sin datos» como las demás superficies vacías.
-const FALLBACK_INICIATIVAS = [
-  { icono: 'sprout', titulo: 'Fondo de Semillas Nativas', descripcion: 'Recolección y propagación de especies clave para restaurar el Corredor del Combeima.', estado: 'En curso', metrica: '1.200 plántulas', progreso: 75 },
-  { icono: 'users', titulo: 'Escuela de Guías Locales', descripcion: 'Programa de capacitación en bilingüismo y primeros auxilios para jóvenes rurales.', estado: 'Activo', metrica: '12 becados', progreso: 60 },
-  { icono: 'trees', titulo: 'Vivero de Alta Montaña', descripcion: 'Infraestructura para la producción masiva de frailejones en el Páramo de Anaime.', estado: 'Construcción', metrica: '60% avance', progreso: 60 },
+const ETAPAS_FONDO = [
+  { step: '01', title: 'Definir el procedimiento', desc: 'Antes de anunciar aportes se deben aprobar el responsable, la base de cálculo, el periodo de liquidación y el comprobante.' },
+  { step: '02', title: 'Consolidar por periodo', desc: 'Los aportes se agrupan mensualmente para separar la regla de asignación del saldo efectivamente recaudado.' },
+  { step: '03', title: 'Priorizar iniciativas', desc: 'Los anfitriones de nivel Raíz o superior participan en la priorización de proyectos de restauración elegibles.' },
+  { step: '04', title: 'Ejecutar y documentar', desc: 'Cada iniciativa registra responsable, ubicación, periodo, actividades y avance. Las métricas se publican cuando cuentan con ese registro.' },
 ];
 
 const iniciativasCMS = await getIniciativas();
-const iniciativas = iniciativasCMS.length > 0
-  ? iniciativasCMS.map((i) => ({ icono: i.icono || 'sprout', titulo: i.titulo, descripcion: i.descripcion || '', estado: i.estado || 'En curso', metrica: i.metrica || '', progreso: i.progreso ?? 0 }))
-  : FALLBACK_INICIATIVAS;
+const iniciativas = iniciativasCMS.map((i) => ({ icono: i.icono || 'sprout', titulo: i.titulo, descripcion: i.descripcion || '', estado: i.estado || 'En curso', metrica: i.metrica || '', progreso: i.progreso ?? 0 }));
 
 const hero = await getHeroBySlug('/naturaleza/impacto');
 ---
 
-<BrandLayout brand="naturaleza" title="Impacto Regenerativo · Iwagé Naturaleza" description="Cómo cada experiencia Iwagé Naturaleza contribuye a la restauración del territorio: fondo de impacto, siembra nativa, protección hídrica y formación de guardianes.">
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Agencia de Turismo Rural · Tolima"
-    />
-  ) : (
-    <header class="bg-[#0e1a08] text-white py-16 md:py-24 relative overflow-hidden">
-      <div class="absolute top-0 right-0 w-96 h-96 bg-[#40916C]/10 rounded-full blur-3xl -mr-48 -mt-48"></div>
-      <div class="absolute bottom-0 left-0 w-80 h-80 bg-[#C8933E]/5 rounded-full blur-3xl -ml-40 -mb-40"></div>
-      <div class="max-w-4xl mx-auto px-6 relative z-10 text-center">
-        <div class="flex items-center justify-center gap-3 mb-6">
-          <span class="w-8 h-[1px] bg-[#40916C]"></span>
-          <span class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#40916C]">Propósito Iwagé</span>
-          <span class="w-8 h-[1px] bg-[#40916C]"></span>
-        </div>
-        <h1 class="font-serif text-4xl md:text-5xl lg:text-6xl leading-tight mb-6">
-          Turismo que <span class="text-[#40916C] italic">regenera</span>
-        </h1>
-        <p class="text-lg md:text-xl text-white/60 font-serif italic max-w-2xl mx-auto leading-relaxed">
-          "Cada experiencia que diseñamos tiene un doble propósito: reconectar tu espíritu y devolverle la vida a nuestra montaña andina."
-        </p>
-      </div>
-    </header>
-  )}
+<BrandLayout brand="naturaleza" title="Impacto Regenerativo · Iwagé Naturaleza" description="Enfoque territorial de Iwagé Naturaleza y criterios para documentar iniciativas, responsables y avances antes de comunicarlos.">
+  <Hero
+    titulo={hero?.titulo || 'Turismo que <span class="font-serif italic text-[#52B788]">regenera</span>'}
+    subtitulo={hero?.subtitulo || 'Cada experiencia que diseñamos tiene un doble propósito: reconectar tu espíritu y devolverle la vida a nuestra montaña andina.'}
+    imagen={hero?.imagen || '/images/hero-naturaleza.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    label="Agencia de Turismo Rural · Tolima"
+  />
 
   <!-- ESG Pillars -->
   <section class="py-16 px-6 bg-[#f8faf5]">
@@ -109,10 +76,10 @@ const hero = await getHeroBySlug('/naturaleza/impacto');
       <div class="mb-10">
         <div class="flex items-center gap-3 mb-3">
           <span class="w-6 h-[1px] bg-[#40916C]"></span>
-          <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#40916C]">Estándar ESG</p>
+          <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#40916C]">Criterios para comunicar impacto</p>
         </div>
         <h2 class="font-serif text-2xl md:text-3xl text-[#1a3009]">
-          Nuestro compromiso con el <span class="text-[#40916C] italic">desarrollo sostenible</span>
+          Qué documentar antes de comunicar <span class="text-[#40916C] italic">resultados territoriales</span>
         </h2>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -142,13 +109,13 @@ const hero = await getHeroBySlug('/naturaleza/impacto');
       <div class="mb-10">
         <div class="flex items-center gap-3 mb-3">
           <span class="w-6 h-[1px] bg-[#C8933E]"></span>
-          <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#C8933E]">Sociedad BIC</p>
+          <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#C8933E]">Compromisos por documentar</p>
         </div>
         <h2 class="font-serif text-2xl md:text-3xl">
-          Empresa de <span class="text-[#C8933E] italic">Beneficio e Interés Colectivo</span>
+          Cómo comunicar el <span class="text-[#C8933E] italic">impacto territorial</span>
         </h2>
         <p class="text-white/40 font-serif text-sm italic mt-2 max-w-2xl">
-          "Iwagé opera bajo el modelo BIC: generamos valor económico mientras protegemos el territorio y fortalecemos a las comunidades rurales."
+          "Antes de presentar una iniciativa como resultado, definimos su alcance, responsables, financiación y evidencia de avance."
         </p>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -165,37 +132,12 @@ const hero = await getHeroBySlug('/naturaleza/impacto');
     </div>
   </section>
 
-  <!-- Metrics -->
-  <section class="py-16 px-6 bg-[#f8faf5]">
-    <div class="max-w-6xl mx-auto">
-      <div class="mb-10 text-center">
-        <div class="flex items-center justify-center gap-3 mb-3">
-          <span class="w-6 h-[1px] bg-[#40916C]"></span>
-          <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#40916C]">Resultados Medibles</p>
-          <span class="w-6 h-[1px] bg-[#40916C]"></span>
-        </div>
-        <h2 class="font-serif text-2xl md:text-3xl text-[#1a3009]">
-          Nuestro impacto en <span class="text-[#40916C] italic">números</span>
-        </h2>
-      </div>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {METRICS.map((m) => (
-          <div class="bg-white rounded-xl border border-[#EDE5D4] p-6 text-center">
-            <Icon name={m.icon} class="w-7 h-7 text-[#40916C] block mx-auto mb-3" />
-            <p class="text-3xl font-serif font-bold text-[#1a3009]">{m.value}</p>
-            <p class="text-[10px] uppercase tracking-widest text-gray-500 font-bold mt-1">{m.label}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-
   <!-- Active Initiatives -->
-  <section class="py-16 px-6 bg-white">
+  {iniciativas.length > 0 && <section class="py-16 px-6 bg-white">
     <div class="max-w-6xl mx-auto">
       <div class="mb-10 text-center">
         <h2 class="font-serif text-2xl md:text-3xl text-[#1a3009] mb-2">Iniciativas de Temporada</h2>
-        <p class="text-gray-500">Proyectos activos financiados por el fondo de restauración</p>
+        <p class="text-gray-500">Iniciativas vinculadas al modelo de restauración según los registros disponibles.</p>
       </div>
       <div class="grid md:grid-cols-3 gap-6">
         {iniciativas.map((init) => (
@@ -217,53 +159,40 @@ const hero = await getHeroBySlug('/naturaleza/impacto');
         ))}
       </div>
     </div>
-  </section>
+  </section>}
 
-  <!-- Fund Model -->
-  <section class="py-16 px-4 bg-[#f8faf5]">
-    <div class="max-w-4xl mx-auto">
-      <h2 class="text-2xl font-light text-[#1a3009] mb-8 text-center">El Fondo de Restauración</h2>
-      <div class="grid md:grid-cols-3 gap-6">
-        <div class="p-6 rounded-2xl bg-white shadow-sm text-center">
-          <div class="text-4xl mb-3"><Icon name="sprout" class="w-10 h-10 text-[#40916C] mx-auto" /></div>
-          <h3 class="font-semibold text-[#1a3009] mb-2">2% de cada experiencia</h3>
-          <p class="text-sm text-gray-600">De cada reserva, un porcentaje va directo al fondo comunitario de restauración.</p>
-        </div>
-        <div class="p-6 rounded-2xl bg-white shadow-sm text-center">
-          <div class="text-4xl mb-3"><Icon name="trees" class="w-10 h-10 text-[#40916C] mx-auto" /></div>
-          <h3 class="font-semibold text-[#1a3009] mb-2">Siembra nativa</h3>
-          <p class="text-sm text-gray-600">Financiamos jornadas de siembra de especies nativas en corredores biológicos del Ambalá.</p>
-        </div>
-        <div class="p-6 rounded-2xl bg-white shadow-sm text-center">
-          <div class="text-4xl mb-3"><Icon name="droplets" class="w-10 h-10 text-[#40916C] mx-auto" /></div>
-          <h3 class="font-semibold text-[#1a3009] mb-2">Protección hídrica</h3>
-          <p class="text-sm text-gray-600">Aislamiento de fuentes de agua y restauración de rondas hídricas con familias campesinas.</p>
-        </div>
+  <section class="bg-[#f8faf5] px-4 py-16">
+    <div class="mx-auto max-w-4xl">
+      <div class="mb-9 text-center">
+        <p class="mb-3 text-[10px] font-bold uppercase tracking-[0.3em] text-[#40916C]">Política operativa del fondo</p>
+        <h2 class="font-serif text-2xl text-[#1a3009] md:text-3xl">Cómo se asigna y se gestiona el aporte</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-gray-600">
+          {resumenFondoNaturaleza}
+        </p>
       </div>
-    </div>
-  </section>
-
-  <!-- How it works -->
-  <section class="py-16 px-4 bg-white">
-    <div class="max-w-4xl mx-auto">
-      <h2 class="text-2xl font-light text-[#1a3009] mb-8 text-center">¿Cómo funciona?</h2>
-      <div class="space-y-6">
-        {[
-          { step: '01', title: 'Reservas una experiencia', desc: 'El 2% de tu reserva se separa automáticamente para el fondo.' },
-          { step: '02', title: 'El fondo se acumula', desc: 'Cada mes consolidamos los aportes de todas las experiencias realizadas.' },
-          { step: '03', title: 'La comunidad decide', desc: 'Los anfitriones de nivel Raíz o superior priorizan proyectos de restauración.' },
-          { step: '04', title: 'Ejecutamos y medimos', desc: 'Jornadas de siembra, aislamiento de fuentes, formación. Todo con métricas públicas.' },
-        ].map((item) => (
-          <div class="flex gap-6 items-start">
-            <span class="text-3xl font-bold text-[#4a7c23]/20 shrink-0">{item.step}</span>
+      <div class="space-y-5">
+        {ETAPAS_FONDO.map((item) => (
+          <article class="flex gap-5 rounded-2xl border border-[#EDE5D4] bg-white p-5 md:p-6">
+            <span class="shrink-0 text-2xl font-bold text-[#4a7c23]/35">{item.step}</span>
             <div>
               <h3 class="font-semibold text-[#1a3009]">{item.title}</h3>
-              <p class="text-sm text-gray-600 mt-1">{item.desc}</p>
+              <p class="mt-1 text-sm leading-relaxed text-gray-600">{item.desc}</p>
             </div>
-          </div>
+          </article>
         ))}
       </div>
     </div>
+  </section>
+
+  <section class="bg-[#f8faf5] py-8">
+    <div class="mb-4">
+      <IndicadoresExternos
+        aplicacion="naturaleza"
+        indicadores={['naturaleza.sib.registros_cercanos', 'naturaleza.sib.taxa_cercanos', 'naturaleza.ideam.cobertura', 'naturaleza.ideam.cambio_cobertura', 'clima.ideam.precipitacion_normal', 'clima.ideam.temperatura_media_normal', 'clima.ideam.humedad_relativa_normal', 'territorio.runap.relacion_area_protegida', 'territorio.sgc.movimiento_masa']}
+        titulo="Ver observaciones territoriales disponibles"
+      />
+    </div>
+    <FuentesDatosExternos aplicacion="naturaleza" titulo="Fuentes territoriales y de biodiversidad" />
   </section>
 
   <!-- CTA -->
@@ -274,7 +203,7 @@ const hero = await getHeroBySlug('/naturaleza/impacto');
         Sé parte del <span class="text-[#C8933E] italic">cambio</span>
       </h2>
       <p class="text-white/60 font-serif italic text-sm max-w-xl mx-auto mb-8">
-        Cada experiencia que reservas contribuye directamente a la conservación del territorio y al bienestar de las familias locales.
+        Revisa cada experiencia y consulta con el anfitrión su alcance, condiciones y aporte local antes de reservar.
       </p>
       <a href="/naturaleza/experiencias" class="inline-flex items-center gap-3 bg-[#C8933E] text-[#1A1E18] font-bold px-10 py-4 rounded-xl hover:bg-white transition-all shadow-xl">
         Explorar experiencias →

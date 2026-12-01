@@ -52,7 +52,7 @@
       "default": "venta"
     },
     "precio": {
-      "type": "decimal"
+      "type": "float"
     },
     "moneda": {
       "type": "string",
@@ -82,6 +82,14 @@
     "ubicacion_municipio": {
       "type": "string"
     },
+    "vereda": {
+      "type": "string"
+    },
+    "codigo_divipola_municipio": {
+      "type": "string",
+      "maxLength": 5,
+      "description": "Código oficial DANE DIVIPOLA del municipio; usar para enlazar indicadores territoriales sin depender del nombre escrito."
+    },
     "ubicacion_departamento": {
       "type": "string",
       "default": "Tolima"
@@ -93,13 +101,43 @@
       "type": "decimal"
     },
     "area_total": {
-      "type": "decimal"
+      "type": "float"
     },
     "area_construida": {
-      "type": "decimal"
+      "type": "float"
     },
     "area_hectareas": {
-      "type": "decimal"
+      "type": "float"
+    },
+    "cultivos": {
+      "type": "json",
+      "description": "Cultivos y actividades productivas presentes o documentadas: nombre, área, edad/etapa y producción cuando exista. No inferir productividad."
+    },
+    "distancia_via_principal_m": {
+      "type": "decimal",
+      "description": "Distancia aproximada desde el acceso del predio hasta la vía pública principal, en metros."
+    },
+    "senal_telefonia": {
+      "type": "string",
+      "description": "Calidad de señal móvil registrada en el predio y condiciones de medición."
+    },
+    "operadores_telefonia": {
+      "type": "string",
+      "description": "Operadores móviles y cobertura efectivamente observada en el sitio."
+    },
+    "sistema_saneamiento": {
+      "type": "string",
+      "description": "Sistema de saneamiento existente, por ejemplo pozo séptico, alcantarillado u otro."
+    },
+    "estado_conservacion_construccion": {
+      "type": "string",
+      "description": "Estado reportado o revisado de las construcciones."
+    },
+    "tiene_vista_panoramica": {
+      "type": "boolean"
+    },
+    "descripcion_vista": {
+      "type": "text"
     },
     "numero_habitaciones": {
       "type": "integer"
@@ -130,7 +168,7 @@
     },
     "energia_electrica": {
       "type": "boolean",
-      "default": false
+      "description": "Déjalo vacío si no está medido o verificado; registra false solo cuando se confirmó que no hay servicio."
     },
     "tipo_via": {
       "type": "string"
@@ -168,7 +206,8 @@
       "type": "json"
     },
     "verificacion_vap": {
-      "type": "json"
+      "type": "json",
+      "description": "Campo legado/provisional. No representa una revisión VAP real ni debe usarse para publicar niveles o categorías como validados. El modelo de datos y la colección VAP se definirán en una iteración posterior."
     },
     "perfil_comprador": {
       "type": "enumeration",
@@ -198,6 +237,42 @@
       "relation": "oneToMany",
       "target": "api::propiedad-gestion.propiedad-gestion",
       "mappedBy": "propiedad_tierras"
+    },
+    "evaluacion_vap": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::evaluacion-vap.evaluacion-vap",
+      "mappedBy": "propiedad"
+    },
+    "prospecto_folio": {
+      "type": "string",
+      "unique": true,
+      "private": true,
+      "description": "Folio interno del lead o radicación inicial (sin datos personales)."
+    },
+    "etapa_inscripcion": {
+      "type": "enumeration",
+      "enum": [
+        "ficha_inicial",
+        "documentacion_activa",
+        "ajustes_propietario",
+        "aprobada_propietario",
+        "verificada"
+      ],
+      "default": "ficha_inicial"
+    },
+    "ficha_bloques": {
+      "type": "json",
+      "description": "Bloques canónicos públicos B1..B5 aportados por el propietario sin duplicados (identificación/cabida, construcciones SIU, uso actual/cultivos, acceso último tramo, agua y servicios)."
+    },
+    "datos_privados_propietario": {
+      "type": "json",
+      "private": true,
+      "description": "Insumos sensibles aportados por el propietario (FMI, número predial, polígono GeoJSON, finanzas por cultivo, canon/PSA y tenencia/cargas) para valoración y VAP; nunca expuestos en vitrina pública."
+    },
+    "aprobacion_propietario": {
+      "type": "json",
+      "description": "Estado del Momento 3 del propietario: trazabilidad de solicitudes de ajuste, subsanaciones y aprobación explícita de publicación."
     }
   }
 }

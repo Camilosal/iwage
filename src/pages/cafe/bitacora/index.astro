@@ -1,5 +1,6 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import BitacoraHero from '@/components/brand/BitacoraHero.astro';
 import BitacoraSidebar from '@/components/brand/BitacoraSidebar.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { getBitacoraByMarca, formatFecha } from '@/lib/bitacora';
@@ -31,29 +32,27 @@ function normalizeSearch(a: EntradaBitacora): string {
 ---
 
 <BrandLayout brand={BRAND} title={BRAND_TITLE} description={BRAND_DESC} noindex={noindexDeIndice({ total: articulos.length, fallo })} bitacora={articulos}>
-  <!-- Header -->
-  <section class="bg-surface pt-12 pb-8">
-    <div class="max-w-7xl mx-auto px-6">
-      <span class="text-xs font-bold uppercase tracking-[0.25em] text-brand block mb-3">Bitácora</span>
-      <h1 class="text-3xl md:text-4xl font-serif text-text-primary mb-3">Conocimiento abierto</h1>
-      <p class="text-text-secondary max-w-xl">Proveedores locales, recetas del territorio y cultura cafetera del Tolima.</p>
-    </div>
-  </section>
+  <BitacoraHero
+    brandName="Café Iwagé"
+    title="Del origen a la taza"
+    subtitle="Proveedores locales, recetas del territorio y cultura cafetera del Tolima contadas desde quienes las hacen."
+    image="/images/hero-cafe.webp"
+  />
 
   {articulos.length === 0 ? (
-    <section class="max-w-7xl mx-auto px-6 py-20 text-center">
+    <section id="articulos" class="max-w-7xl mx-auto px-6 py-20 text-center">
       <Icon name="pencil" class="w-10 h-10 block mx-auto mb-4 text-brand" />
       <p class="text-text-secondary max-w-md mx-auto">Pronto publicaremos nuevos artículos. Vuelve pronto.</p>
     </section>
   ) : (
-    <section class="max-w-7xl mx-auto px-6 pb-16">
+    <section id="articulos" class="max-w-7xl mx-auto px-6 pb-16">
       <!-- Sidebar + Grid layout -->
       <div class="flex flex-wrap lg:flex-nowrap items-start gap-x-8 gap-y-4">
         <BitacoraSidebar categories={categories} totalArticles={articulos.length} />
 
         <!-- Articles grid -->
         <div class="flex-1 min-w-0">
-          <div id="bitacora-grid" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
+          <div id="bitacora-grid" class="iwage-card-grid">
             {articulos.map((post: EntradaBitacora) => (
               <article
                 class="group relative"

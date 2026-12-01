@@ -1,0 +1,214 @@
+﻿marca,tipo,ruta_o_patron,url_objetivo_o_patron,fuente,observacion,validacion_http
+matriz/compartido,auxiliar,/404,,src/pages/404.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,API,/api/ai-match,https://iwage.co/api/ai-match,src/pages/api/ai-match.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,API,/api/business-insights,https://iwage.co/api/business-insights,src/pages/api/business-insights.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,API,/api/chat,https://iwage.co/api/chat,src/pages/api/chat.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,API,/api/contacto,https://iwage.co/api/contacto,src/pages/api/contacto.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,API,/api/health,https://iwage.co/api/health,src/pages/api/health.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,API,/api/indexnow,https://iwage.co/api/indexnow,src/pages/api/indexnow.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,API,/api/pedido,https://iwage.co/api/pedido,src/pages/api/pedido.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,API,/api/reindex,https://iwage.co/api/reindex,src/pages/api/reindex.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,API,/api/search,https://iwage.co/api/search,src/pages/api/search.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,API,/api/suscripcion,https://iwage.co/api/suscripcion,src/pages/api/suscripcion.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,API,/api/webhook/publish,https://iwage.co/api/webhook/publish,src/pages/api/webhook/publish.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/anfitriones/conseguir-5-estrellas,https://iwage.co/ayuda/anfitriones/conseguir-5-estrellas,src/pages/ayuda/anfitriones/conseguir-5-estrellas.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/anfitriones/fotos-profesionales,https://iwage.co/ayuda/anfitriones/fotos-profesionales,src/pages/ayuda/anfitriones/fotos-profesionales.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/anfitriones/,https://iwage.co/ayuda/anfitriones/,src/pages/ayuda/anfitriones/index.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/anfitriones/manejar-resenas-negativas,https://iwage.co/ayuda/anfitriones/manejar-resenas-negativas,src/pages/ayuda/anfitriones/manejar-resenas-negativas.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/anfitriones/tips-de-hospitalidad,https://iwage.co/ayuda/anfitriones/tips-de-hospitalidad,src/pages/ayuda/anfitriones/tips-de-hospitalidad.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/equipo/configuracion,https://iwage.co/ayuda/equipo/configuracion,src/pages/ayuda/equipo/configuracion.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/equipo/contenido-tipos,https://iwage.co/ayuda/equipo/contenido-tipos,src/pages/ayuda/equipo/contenido-tipos.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/equipo/gestion-reservas,https://iwage.co/ayuda/equipo/gestion-reservas,src/pages/ayuda/equipo/gestion-reservas.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/equipo/,https://iwage.co/ayuda/equipo/,src/pages/ayuda/equipo/index.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/equipo/ordenes,https://iwage.co/ayuda/equipo/ordenes,src/pages/ayuda/equipo/ordenes.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/equipo/pagos,https://iwage.co/ayuda/equipo/pagos,src/pages/ayuda/equipo/pagos.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/equipo/portal-aliados,https://iwage.co/ayuda/equipo/portal-aliados,src/pages/ayuda/equipo/portal-aliados.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/equipo/reservas-admin,https://iwage.co/ayuda/equipo/reservas-admin,src/pages/ayuda/equipo/reservas-admin.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/equipo/sincronizacion,https://iwage.co/ayuda/equipo/sincronizacion,src/pages/ayuda/equipo/sincronizacion.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/equipo/strapi-cms,https://iwage.co/ayuda/equipo/strapi-cms,src/pages/ayuda/equipo/strapi-cms.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/,https://iwage.co/ayuda/,src/pages/ayuda/index.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,auxiliar,/ayuda/layout,,src/pages/ayuda/layout.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/usuarios/carrito,https://iwage.co/ayuda/usuarios/carrito,src/pages/ayuda/usuarios/carrito.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/usuarios/explorar-plataforma,https://iwage.co/ayuda/usuarios/explorar-plataforma,src/pages/ayuda/usuarios/explorar-plataforma.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/usuarios/herramientas,https://iwage.co/ayuda/usuarios/herramientas,src/pages/ayuda/usuarios/herramientas.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/usuarios/,https://iwage.co/ayuda/usuarios/,src/pages/ayuda/usuarios/index.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/usuarios/marcas,https://iwage.co/ayuda/usuarios/marcas,src/pages/ayuda/usuarios/marcas.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/usuarios/mi-cuenta,https://iwage.co/ayuda/usuarios/mi-cuenta,src/pages/ayuda/usuarios/mi-cuenta.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/usuarios/pedidos,https://iwage.co/ayuda/usuarios/pedidos,src/pages/ayuda/usuarios/pedidos.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/usuarios/reservas,https://iwage.co/ayuda/usuarios/reservas,src/pages/ayuda/usuarios/reservas.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/ayuda/usuarios/tienda,https://iwage.co/ayuda/usuarios/tienda,src/pages/ayuda/usuarios/tienda.astro,,Pendiente salvo evidencias en el informe
+cafe,página,/cafe/ayuda,https://cafe.iwage.co/cafe/ayuda,src/pages/cafe/ayuda.astro,,Pendiente salvo evidencias en el informe
+cafe,patrón dinámico,/cafe/bitacora/[slug],https://cafe.iwage.co/cafe/bitacora/[slug],src/pages/cafe/bitacora/[slug].astro,,Pendiente salvo evidencias en el informe
+cafe,página,/cafe/bitacora/,https://cafe.iwage.co/cafe/bitacora/,src/pages/cafe/bitacora/index.astro,,Pendiente salvo evidencias en el informe
+cafe,página,/cafe/contacto,https://cafe.iwage.co/cafe/contacto,src/pages/cafe/contacto.astro,,Pendiente salvo evidencias en el informe
+cafe,página,/cafe/,https://cafe.iwage.co/,src/pages/cafe/index.astro,,Pendiente salvo evidencias en el informe
+cafe,página,/cafe/menu,https://cafe.iwage.co/cafe/menu,src/pages/cafe/menu.astro,,Pendiente salvo evidencias en el informe
+cafe,página,/cafe/nosotros,https://cafe.iwage.co/cafe/nosotros,src/pages/cafe/nosotros.astro,,Pendiente salvo evidencias en el informe
+cafe,patrón dinámico,/cafe/proveedores/[slug],https://cafe.iwage.co/cafe/proveedores/[slug],src/pages/cafe/proveedores/[slug].astro,,Pendiente salvo evidencias en el informe
+cafe,página,/cafe/proveedores/,https://cafe.iwage.co/cafe/proveedores/,src/pages/cafe/proveedores/index.astro,,Pendiente salvo evidencias en el informe
+cafe,página,/cafe/recetas,https://cafe.iwage.co/cafe/recetas,src/pages/cafe/recetas.astro,,Pendiente salvo evidencias en el informe
+cafe,página,/cafe/visitantes,https://cafe.iwage.co/cafe/visitantes,src/pages/cafe/visitantes.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,recurso técnico,/feed/google-merchant.xml,https://iwage.co/feed/google-merchant.xml,src/pages/feed/google-merchant.xml.ts,,Browser Rendering con UA simulado recuperó el contenido; status HTTP no expuesto; 22 IDs únicos; incluye experiencia; enlaces iwage.co; disponibilidad literal in stock; véase linea-base-merchant-feed-publico-ua-simulado-2026-11-19.md
+granja,página,/granja/ayuda,https://granja.iwage.co/granja/ayuda,src/pages/granja/ayuda.astro,,Pendiente salvo evidencias en el informe
+granja,patrón dinámico,/granja/bitacora/[slug],https://granja.iwage.co/granja/bitacora/[slug],src/pages/granja/bitacora/[slug].astro,,Pendiente salvo evidencias en el informe
+granja,página,/granja/bitacora/,https://granja.iwage.co/granja/bitacora/,src/pages/granja/bitacora/index.astro,,Pendiente salvo evidencias en el informe
+granja,página,/granja/contacto/,https://granja.iwage.co/granja/contacto/,src/pages/granja/contacto/index.astro,,Pendiente salvo evidencias en el informe
+granja,patrón dinámico,/granja/documentacion/[slug],https://granja.iwage.co/granja/documentacion/[slug],src/pages/granja/documentacion/[slug].astro,,Pendiente salvo evidencias en el informe
+granja,patrón dinámico,/granja/experimentos/[slug],https://granja.iwage.co/granja/experimentos/[slug],src/pages/granja/experimentos/[slug].astro,,Pendiente salvo evidencias en el informe
+granja,página,/granja/experimentos/,https://granja.iwage.co/granja/experimentos/,src/pages/granja/experimentos/index.astro,,Pendiente salvo evidencias en el informe
+granja,página,/granja/,https://granja.iwage.co/,src/pages/granja/index.astro,,Pendiente salvo evidencias en el informe
+granja,página,/granja/nosotros/,https://granja.iwage.co/granja/nosotros/,src/pages/granja/nosotros/index.astro,,Pendiente salvo evidencias en el informe
+granja,patrón dinámico,/granja/proyectos/[slug],https://granja.iwage.co/granja/proyectos/[slug],src/pages/granja/proyectos/[slug].astro,,Pendiente salvo evidencias en el informe
+granja,página,/granja/proyectos/,https://granja.iwage.co/granja/proyectos/,src/pages/granja/proyectos/index.astro,,Pendiente salvo evidencias en el informe
+granja,página,/granja/servicios/,https://granja.iwage.co/granja/servicios/,src/pages/granja/servicios/index.astro,,Pendiente salvo evidencias en el informe
+granja,página,/granja/servicios/taller-meliponicultura-basica,https://granja.iwage.co/granja/servicios/taller-meliponicultura-basica,src/pages/granja/servicios/taller-meliponicultura-basica.astro,,Pendiente salvo evidencias en el informe
+granja,patrón dinámico,/granja/sistema/[subsistema],https://granja.iwage.co/granja/sistema/[subsistema],src/pages/granja/sistema/[subsistema].astro,,Pendiente salvo evidencias en el informe
+granja,página,/granja/subsistemas/,https://granja.iwage.co/granja/subsistemas/,src/pages/granja/subsistemas/index.astro,,Pendiente salvo evidencias en el informe
+granja,patrón dinámico,/granja/tienda/[slug],https://granja.iwage.co/granja/tienda/[slug],src/pages/granja/tienda/[slug].astro,,Pendiente salvo evidencias en el informe
+granja,página,/granja/tienda/,https://granja.iwage.co/granja/tienda/,src/pages/granja/tienda/index.astro,,Pendiente salvo evidencias en el informe
+granja,página,/granja/visitas/,https://granja.iwage.co/granja/visitas/,src/pages/granja/visitas/index.astro,,Pendiente salvo evidencias en el informe
+hospeda,patrón dinámico,/hospeda/alojamientos/[slug],https://hospeda.iwage.co/hospeda/alojamientos/[slug],src/pages/hospeda/alojamientos/[slug].astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/alojamientos/,https://hospeda.iwage.co/hospeda/alojamientos/,src/pages/hospeda/alojamientos/index.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/ayuda,https://hospeda.iwage.co/hospeda/ayuda,src/pages/hospeda/ayuda.astro,,Pendiente salvo evidencias en el informe
+hospeda,patrón dinámico,/hospeda/bitacora/[slug],https://hospeda.iwage.co/hospeda/bitacora/[slug],src/pages/hospeda/bitacora/[slug].astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/bitacora/,https://hospeda.iwage.co/hospeda/bitacora/,src/pages/hospeda/bitacora/index.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/contacto,https://hospeda.iwage.co/hospeda/contacto,src/pages/hospeda/contacto.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/experiencias,https://hospeda.iwage.co/hospeda/experiencias,src/pages/hospeda/experiencias.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/,https://hospeda.iwage.co/,src/pages/hospeda/index.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/nosotros,https://hospeda.iwage.co/hospeda/nosotros,src/pages/hospeda/nosotros.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/propietarios/finca-productiva,https://hospeda.iwage.co/hospeda/propietarios/finca-productiva,src/pages/hospeda/propietarios/finca-productiva.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/propietarios/,https://hospeda.iwage.co/hospeda/propietarios/,src/pages/hospeda/propietarios/index.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/propietarios/modelo-alianzas,https://hospeda.iwage.co/hospeda/propietarios/modelo-alianzas,src/pages/hospeda/propietarios/modelo-alianzas.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/propietarios/operacion-turistica,https://hospeda.iwage.co/hospeda/propietarios/operacion-turistica,src/pages/hospeda/propietarios/operacion-turistica.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/propietarios/renta-corta,https://hospeda.iwage.co/hospeda/propietarios/renta-corta,src/pages/hospeda/propietarios/renta-corta.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/propietarios/segunda-residencia,https://hospeda.iwage.co/hospeda/propietarios/segunda-residencia,src/pages/hospeda/propietarios/segunda-residencia.astro,,Pendiente salvo evidencias en el informe
+hospeda,página,/hospeda/propietarios/valoracion,https://hospeda.iwage.co/hospeda/propietarios/valoracion,src/pages/hospeda/propietarios/valoracion.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/,https://iwage.co/,src/pages/index.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,auxiliar,/legal/_layout,,src/pages/legal/_layout.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/legal/cancelaciones-y-reembolsos,https://iwage.co/legal/cancelaciones-y-reembolsos,src/pages/legal/cancelaciones-y-reembolsos.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/legal/cookies,https://iwage.co/legal/cookies,src/pages/legal/cookies.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/legal/devoluciones-y-retracto,https://iwage.co/legal/devoluciones-y-retracto,src/pages/legal/devoluciones-y-retracto.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/legal/,https://iwage.co/legal/,src/pages/legal/index.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/legal/terminos-y-condiciones,https://iwage.co/legal/terminos-y-condiciones,src/pages/legal/terminos-y-condiciones.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,página,/legal/tratamiento-de-datos,https://iwage.co/legal/tratamiento-de-datos,src/pages/legal/tratamiento-de-datos.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,recurso técnico,/llms.txt,https://iwage.co/llms.txt,src/pages/llms.txt.ts,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/ayuda,https://meliponas.iwage.co/meliponas/ayuda,src/pages/meliponas/ayuda.astro,,Pendiente salvo evidencias en el informe
+meliponas,patrón dinámico,/meliponas/bitacora/[slug],https://meliponas.iwage.co/meliponas/bitacora/[slug],src/pages/meliponas/bitacora/[slug].astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/bitacora/,https://meliponas.iwage.co/meliponas/bitacora/,src/pages/meliponas/bitacora/index.astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/contacto/,https://meliponas.iwage.co/meliponas/contacto/,src/pages/meliponas/contacto/index.astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/,https://meliponas.iwage.co/,src/pages/meliponas/index.astro,,Pendiente salvo evidencias en el informe
+meliponas,patrón dinámico,/meliponas/investigacion/experimentos/[slug],https://meliponas.iwage.co/meliponas/investigacion/experimentos/[slug],src/pages/meliponas/investigacion/experimentos/[slug].astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/investigacion/experimentos/,https://meliponas.iwage.co/meliponas/investigacion/experimentos/,src/pages/meliponas/investigacion/experimentos/index.astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/investigacion/,https://meliponas.iwage.co/meliponas/investigacion/,src/pages/meliponas/investigacion/index.astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/nosotros/,https://meliponas.iwage.co/meliponas/nosotros/,src/pages/meliponas/nosotros/index.astro,,Pendiente salvo evidencias en el informe
+meliponas,patrón dinámico,/meliponas/polinizacion/[slug],https://meliponas.iwage.co/meliponas/polinizacion/[slug],src/pages/meliponas/polinizacion/[slug].astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/polinizacion/,https://meliponas.iwage.co/meliponas/polinizacion/,src/pages/meliponas/polinizacion/index.astro,,Pendiente salvo evidencias en el informe
+meliponas,patrón dinámico,/meliponas/proyectos/[slug],https://meliponas.iwage.co/meliponas/proyectos/[slug],src/pages/meliponas/proyectos/[slug].astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/proyectos/,https://meliponas.iwage.co/meliponas/proyectos/,src/pages/meliponas/proyectos/index.astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/proyectos/lineas/fincas-productivas,https://meliponas.iwage.co/meliponas/proyectos/lineas/fincas-productivas,src/pages/meliponas/proyectos/lineas/fincas-productivas.astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/proyectos/lineas/paisajismo-residencial,https://meliponas.iwage.co/meliponas/proyectos/lineas/paisajismo-residencial,src/pages/meliponas/proyectos/lineas/paisajismo-residencial.astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/proyectos/lineas/prae-educativo,https://meliponas.iwage.co/meliponas/proyectos/lineas/prae-educativo,src/pages/meliponas/proyectos/lineas/prae-educativo.astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/proyectos/lineas/turismo-naturaleza,https://meliponas.iwage.co/meliponas/proyectos/lineas/turismo-naturaleza,src/pages/meliponas/proyectos/lineas/turismo-naturaleza.astro,,Pendiente salvo evidencias en el informe
+meliponas,patrón dinámico,/meliponas/tienda/[slug],https://meliponas.iwage.co/meliponas/tienda/[slug],src/pages/meliponas/tienda/[slug].astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/tienda/,https://meliponas.iwage.co/meliponas/tienda/,src/pages/meliponas/tienda/index.astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/trazabilidad/cajas,https://meliponas.iwage.co/meliponas/trazabilidad/cajas,src/pages/meliponas/trazabilidad/cajas.astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/trazabilidad/miel,https://meliponas.iwage.co/meliponas/trazabilidad/miel,src/pages/meliponas/trazabilidad/miel.astro,,Pendiente salvo evidencias en el informe
+meliponas,página,/meliponas/trazabilidad/polinizacion,https://meliponas.iwage.co/meliponas/trazabilidad/polinizacion,src/pages/meliponas/trazabilidad/polinizacion.astro,,Pendiente salvo evidencias en el informe
+naturaleza,patrón dinámico,/naturaleza/anfitriones/[slug],https://naturaleza.iwage.co/naturaleza/anfitriones/[slug],src/pages/naturaleza/anfitriones/[slug].astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/anfitriones/hub,https://naturaleza.iwage.co/naturaleza/anfitriones/hub,src/pages/naturaleza/anfitriones/hub.astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/anfitriones/,https://naturaleza.iwage.co/naturaleza/anfitriones/,src/pages/naturaleza/anfitriones/index.astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/ayuda,https://naturaleza.iwage.co/naturaleza/ayuda,src/pages/naturaleza/ayuda.astro,,Pendiente salvo evidencias en el informe
+naturaleza,patrón dinámico,/naturaleza/bitacora/[slug],https://naturaleza.iwage.co/naturaleza/bitacora/[slug],src/pages/naturaleza/bitacora/[slug].astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/bitacora/,https://naturaleza.iwage.co/naturaleza/bitacora/,src/pages/naturaleza/bitacora/index.astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/clasificacion,https://naturaleza.iwage.co/naturaleza/clasificacion,src/pages/naturaleza/clasificacion.astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/contacto,https://naturaleza.iwage.co/naturaleza/contacto,src/pages/naturaleza/contacto.astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/escalafon,https://naturaleza.iwage.co/naturaleza/escalafon,src/pages/naturaleza/escalafon.astro,,Pendiente salvo evidencias en el informe
+naturaleza,patrón dinámico,/naturaleza/experiencias/[slug],https://naturaleza.iwage.co/naturaleza/experiencias/[slug],src/pages/naturaleza/experiencias/[slug].astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/experiencias/,https://naturaleza.iwage.co/naturaleza/experiencias/,src/pages/naturaleza/experiencias/index.astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/impacto,https://naturaleza.iwage.co/naturaleza/impacto,src/pages/naturaleza/impacto.astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/,https://naturaleza.iwage.co/,src/pages/naturaleza/index.astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/nosotros,https://naturaleza.iwage.co/naturaleza/nosotros,src/pages/naturaleza/nosotros.astro,,Pendiente salvo evidencias en el informe
+naturaleza,patrón dinámico,/naturaleza/programas/[slug],https://naturaleza.iwage.co/naturaleza/programas/[slug],src/pages/naturaleza/programas/[slug].astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/programas/,https://naturaleza.iwage.co/naturaleza/programas/,src/pages/naturaleza/programas/index.astro,,Pendiente salvo evidencias en el informe
+naturaleza,página,/naturaleza/se-anfitrion,https://naturaleza.iwage.co/naturaleza/se-anfitrion,src/pages/naturaleza/se-anfitrion.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,recurso técnico,/robots.txt,https://iwage.co/robots.txt,src/pages/robots.txt.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,recurso técnico,/sitemap-index.xml,https://iwage.co/sitemap-index.xml,src/pages/sitemap-index.xml.ts,,Pendiente salvo evidencias en el informe
+matriz/compartido,recurso técnico,/sitemap.xml,https://iwage.co/sitemap.xml,src/pages/sitemap.xml.ts,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/ayuda,https://tierras.iwage.co/tierras/ayuda,src/pages/tierras/ayuda.astro,,Pendiente salvo evidencias en el informe
+tierras,patrón dinámico,/tierras/bitacora/[slug],https://tierras.iwage.co/tierras/bitacora/[slug],src/pages/tierras/bitacora/[slug].astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/bitacora/,https://tierras.iwage.co/tierras/bitacora/,src/pages/tierras/bitacora/index.astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/comprar,https://tierras.iwage.co/tierras/comprar,src/pages/tierras/comprar.astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/contacto,https://tierras.iwage.co/tierras/contacto,src/pages/tierras/contacto.astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/herramientas/calculadora-notarial,https://tierras.iwage.co/tierras/herramientas/calculadora-notarial,src/pages/tierras/herramientas/calculadora-notarial.astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/herramientas/evaluacion-vap,https://tierras.iwage.co/tierras/herramientas/evaluacion-vap,src/pages/tierras/herramientas/evaluacion-vap.astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/herramientas/roi-calculator,https://tierras.iwage.co/tierras/herramientas/roi-calculator,src/pages/tierras/herramientas/roi-calculator.astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/,https://tierras.iwage.co/,src/pages/tierras/index.astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/lab,https://tierras.iwage.co/tierras/lab,src/pages/tierras/lab.astro,,Pendiente salvo evidencias en el informe
+tierras,patrón dinámico,/tierras/landing/[slug],https://tierras.iwage.co/tierras/landing/[slug],src/pages/tierras/landing/[slug].astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/nosotros,https://tierras.iwage.co/tierras/nosotros,src/pages/tierras/nosotros.astro,,Pendiente salvo evidencias en el informe
+tierras,patrón dinámico,/tierras/perfiles/[perfil],https://tierras.iwage.co/tierras/perfiles/[perfil],src/pages/tierras/perfiles/[perfil].astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/perfiles/,https://tierras.iwage.co/tierras/perfiles/,src/pages/tierras/perfiles/index.astro,,Pendiente salvo evidencias en el informe
+tierras,patrón dinámico,/tierras/propiedades/[slug],https://tierras.iwage.co/tierras/propiedades/[slug],src/pages/tierras/propiedades/[slug].astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/propiedades/,https://tierras.iwage.co/tierras/propiedades/,src/pages/tierras/propiedades/index.astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/protocolo-vap,https://tierras.iwage.co/tierras/protocolo-vap,src/pages/tierras/protocolo-vap.astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/territorio,https://tierras.iwage.co/tierras/territorio,src/pages/tierras/territorio.astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/vender/recursos,https://tierras.iwage.co/tierras/vender/recursos,src/pages/tierras/vender/recursos.astro,,Pendiente salvo evidencias en el informe
+tierras,página,/tierras/vender,https://tierras.iwage.co/tierras/vender,src/pages/tierras/vender.astro,,Pendiente salvo evidencias en el informe
+matriz/compartido,recurso técnico,/.well-known/entity.json,https://iwage.co/.well-known/entity.json,src/pages/api/entity.json.ts,"src/middleware.ts reescribe la ruta; el endpoint selecciona el grafo según Host y enlaza cada marca con la matriz. GET público del 19 nov. verificado en los siete hosts; véase el smoke HTTP.",200 en los siete hosts; grafo matriz de 3 nodos y grafos de marca de 2 nodos enlazados a iwage.co.
+meliponas,legado Nginx,/tienda,,nginx.conf,Destino declarado: /meliponas/tienda,Pendiente salvo evidencias en el informe
+meliponas,legado Nginx,/polinizacion,,nginx.conf,Destino declarado: /meliponas/polinizacion,Pendiente salvo evidencias en el informe
+meliponas,legado Nginx,/proyectos,,nginx.conf,Destino declarado: /meliponas/proyectos,Pendiente salvo evidencias en el informe
+meliponas,legado Nginx,/estandar,,nginx.conf,Destino declarado: /meliponas/investigacion,Pendiente salvo evidencias en el informe
+meliponas,legado Nginx,/nosotros,,nginx.conf,Destino declarado: /meliponas/nosotros,Pendiente salvo evidencias en el informe
+meliponas,legado Nginx,/contacto,,nginx.conf,Destino declarado: /meliponas/contacto,Pendiente salvo evidencias en el informe
+tierras,legado Nginx,/inmobiliaria-rural,,nginx.conf,Destino declarado: /tierras/,Pendiente salvo evidencias en el informe
+tierras,legado Nginx,/propiedades,,nginx.conf,Destino declarado: /tierras/propiedades,Pendiente salvo evidencias en el informe
+tierras,legado Nginx,/vender,,nginx.conf,Destino declarado: /tierras/vender,Pendiente salvo evidencias en el informe
+naturaleza,legado Nginx,/naturaleza,,nginx.conf,Destino declarado: /naturaleza/,Pendiente salvo evidencias en el informe
+hospeda,legado Nginx,/operacion-turistica,,nginx.conf,Destino declarado: /gestion/propietarios/operacion-turistica,Pendiente salvo evidencias en el informe
+cafe,legado Nginx,/cafe/pedidos,,nginx.conf,Destino declarado: /cafe/menu,Pendiente salvo evidencias en el informe
+granja,legado Nginx,/granja,,nginx.conf,Destino declarado: /granja/,Pendiente salvo evidencias en el informe
+meliponas,legado Nginx,/meliponas,,nginx.conf,Destino declarado: /meliponas/,Pendiente salvo evidencias en el informe
+tierras,legado Nginx,/tierras,,nginx.conf,Destino declarado: /tierras/,Pendiente salvo evidencias en el informe
+cafe,legado Nginx,/cafe,,nginx.conf,Destino declarado: /cafe/,Pendiente salvo evidencias en el informe
+hospeda,legado Nginx,/gestion,,nginx.conf,Destino declarado: /gestion/,Pendiente salvo evidencias en el informe
+naturaleza,legado Astro,^\/experiencia\/([^/]+)\/?$,,src/middleware.ts,Resolución declarada: `/naturaleza/experiencias/${m[1]}`,Pendiente salvo evidencias en el informe
+naturaleza,legado Astro,^\/anfitrion\/([^/]+)\/?$,,src/middleware.ts,Resolución declarada: `/naturaleza/anfitriones/${m[1]}`,Pendiente salvo evidencias en el informe
+tierras,legado Astro,^\/propiedades\/([^/]+)\/?$,,src/middleware.ts,Resolución declarada: `/tierras/propiedades/${m[1]}`,Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/modelo-alianzas\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/propietarios/modelo-alianzas',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/renta-corta\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/propietarios/renta-corta',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/finca-productiva\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/propietarios/finca-productiva',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/segunda-residencia\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/propietarios/segunda-residencia',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/operacion-turistica\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/propietarios/operacion-turistica',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/recursos\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/ayuda',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/recursos\/usuarios\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/ayuda#explorar-reservar',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/recursos\/propietarios\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/ayuda#modelos-alianzas',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/recursos\/clasificaciones-alojamientos\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/ayuda#clasificaciones-senales',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/recursos\/estadia-y-reglas\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/ayuda#reglas-paquetes',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/recursos\/guia-propietarios-operacion\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/ayuda#portal-aliado',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/propiedades\/?$,,src/middleware.ts,Resolución declarada: 'https://hospeda.iwage.co/hospeda/alojamientos',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion\/propiedades\/([^/]+)\/?$,,src/middleware.ts,Resolución declarada: `https://hospeda.iwage.co/hospeda/alojamientos/${m[1]}`,Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/modelo-alianzas\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/propietarios/modelo-alianzas',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/renta-corta\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/propietarios/renta-corta',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/finca-productiva\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/propietarios/finca-productiva',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/segunda-residencia\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/propietarios/segunda-residencia',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/operacion-turistica\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/propietarios/operacion-turistica',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/recursos\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/ayuda',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/recursos\/usuarios\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/ayuda#explorar-reservar',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/recursos\/propietarios\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/ayuda#modelos-alianzas',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/recursos\/clasificaciones-alojamientos\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/ayuda#clasificaciones-senales',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/recursos\/estadia-y-reglas\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/ayuda#reglas-paquetes',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/recursos\/guia-propietarios-operacion\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/ayuda#portal-aliado',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/propiedades\/?$,,src/middleware.ts,Resolución declarada: '/hospeda/alojamientos',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/hospeda\/propiedades\/([^/]+)\/?$,,src/middleware.ts,Resolución declarada: `/hospeda/alojamientos/${m[1]}`,Pendiente salvo evidencias en el informe
+meliponas,legado Astro,^\/meliponas\/trazabilidad\/?$,,src/middleware.ts,Resolución declarada: '/meliponas/investigacion',Pendiente salvo evidencias en el informe
+meliponas,legado Astro,^\/meliponas\/herramientas\/?$,,src/middleware.ts,Resolución declarada: '/meliponas/',Pendiente salvo evidencias en el informe
+meliponas,legado Astro,^\/meliponas\/blog\/?$,,src/middleware.ts,Resolución declarada: '/meliponas/bitacora',Pendiente salvo evidencias en el informe
+granja,legado Astro,^\/granja\/sistema\/?$,,src/middleware.ts,Resolución declarada: '/granja/',Pendiente salvo evidencias en el informe
+meliponas,legado Astro,^\/meliponas\/tienda\/caja-inpa-con-atril\/?$,,src/middleware.ts,Resolución declarada: '/meliponas/tienda/caja-inpa-nogal-cafetero',Pendiente salvo evidencias en el informe
+meliponas,legado Astro,^\/meliponas\/tienda\/atril-de-guadua\/?$,,src/middleware.ts,Resolución declarada: '/meliponas/tienda/casa-techada-pedestal',Pendiente salvo evidencias en el informe
+meliponas,legado Astro,^\/meliponas\/tienda\/asistencia-tecnica-mensual\/?$,,src/middleware.ts,Resolución declarada: '/meliponas/tienda',Pendiente salvo evidencias en el informe
+meliponas,legado Astro,^\/meliponas\/tienda\/miel-angelita-120ml\/?$,,src/middleware.ts,Resolución declarada: '/meliponas/tienda/miel-angelita-25ml-gotero',Pendiente salvo evidencias en el informe
+meliponas,legado Astro,^\/meliponas\/tienda\/miel-angelita-250ml\/?$,,src/middleware.ts,Resolución declarada: '/meliponas/tienda/miel-angelita-60ml-botella',Pendiente salvo evidencias en el informe
+meliponas,legado Astro,^\/meliponas\/tienda\/miel-angelita-500ml\/?$,,src/middleware.ts,Resolución declarada: '/meliponas/tienda/miel-angelita-120ml-frasco',Pendiente salvo evidencias en el informe
+hospeda,legado Astro,^\/gestion(?:\/(.*))?\/?$,,src/middleware.ts,Resolución declarada: `https://hospeda.iwage.co/hospeda/${m[1] || ''}`,Pendiente salvo evidencias en el informe

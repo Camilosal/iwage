@@ -38,8 +38,8 @@ export const tierras: BrandConfig = {
           descripcion: 'Evalúa gastos, escenarios y datos antes de avanzar.',
           items: [
             { label: 'Centro de herramientas', href: '/tierras/lab' },
-            { label: 'Gastos de cierre', href: '/tierras/herramientas/calculadora-notarial' },
-            { label: 'Simulador de escenarios', href: '/tierras/herramientas/roi-calculator' },
+            { label: 'Gastos de cierre', href: '/tierras/herramientas/gastos-de-cierre' },
+            { label: 'Explorador de escenarios', href: '/tierras/herramientas/explorador-escenarios' },
             { label: 'Autoevaluación VAP', href: '/tierras/herramientas/evaluacion-vap' },
           ],
         },
@@ -50,6 +50,8 @@ export const tierras: BrandConfig = {
       href: '/tierras/vender',
       children: [
         { label: 'Proceso de venta', href: '/tierras/vender' },
+        { label: 'Mis predios (Mi Cuenta)', href: 'https://reservas.iwage.co/mi-cuenta/predios' },
+        { label: 'Seguimiento por folio VAP', href: '/tierras/herramientas/expediente-vap' },
         { label: 'Centro para propietarios', href: '/tierras/vender/recursos' },
         { label: 'Presentar un predio', href: '/tierras/vender#form-radicacion' },
       ],
@@ -70,6 +72,26 @@ export const tierras: BrandConfig = {
     defaultTitle: 'Iwagé Tierras · Inmobiliaria Rural · Tolima, Colombia',
     defaultDescription:
       'Conoce el territorio, filtra predios por el uso que buscas y revisa datos, estado VAP y herramientas antes de conversar sobre compra o venta.',
+    searchThemes: [
+      'fincas y predios rurales en Tolima',
+      'comprar o vender una propiedad rural',
+      'evaluación de predios con protocolo VAP',
+      'inversión y usos de propiedades rurales',
+    ],
+  },
+  geo: {
+    topics: ['inmobiliaria rural', 'compra y venta de predios', 'evaluación de propiedades rurales', 'protocolo VAP', 'usos e inversión rural'],
+    areaServed: ['Tolima, Colombia'],
+    sourcePages: [
+      { path: '/tierras', title: 'Iwagé Tierras' },
+      { path: '/tierras/propiedades', title: 'Propiedades rurales' },
+      { path: '/tierras/comprar', title: 'Guía para compradores' },
+      { path: '/tierras/vender', title: 'Información para propietarios' },
+      { path: '/tierras/territorio', title: 'Territorio' },
+      { path: '/tierras/protocolo-vap', title: 'Protocolo VAP' },
+    ],
+    sameAs: ['https://www.instagram.com/iwage.tierras/'],
+    contentSignals: { aiTrain: 'yes', search: 'yes', aiInput: 'yes' },
   },
   whatsapp: '573026693366',
   instagram: '@iwage.tierras',

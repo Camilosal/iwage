@@ -1,0 +1,10 @@
+﻿host,ruta_solicitada,respuestas_y_location,resultado_final,error
+gestion.iwage.co,/,HTTP/2 301 || location: https://hospeda.iwage.co/ || HTTP/2 200,RESULT=200|https://hospeda.iwage.co/,
+iwage.co,/gestion?utm_source=fix,HTTP/2 301 || location: https://hospeda.iwage.co/?utm_source=fix || HTTP/2 200,RESULT=200|https://hospeda.iwage.co/?utm_source=fix,
+iwage.co,/gestion/,HTTP/2 301 || location: https://hospeda.iwage.co/ || HTTP/2 200,RESULT=200|https://hospeda.iwage.co/,
+cafe.iwage.co,/gestion/modelo-alianzas?utm_source=fix,HTTP/2 301 || location: https://hospeda.iwage.co/hospeda/propietarios/modelo-alianzas?utm_source=fix || HTTP/2 200,RESULT=200|https://hospeda.iwage.co/hospeda/propietarios/modelo-alianzas?utm_source=fix,
+cafe.iwage.co,/gestion/recursos/usuarios?utm_source=fix,HTTP/2 301 || location: https://hospeda.iwage.co/hospeda/ayuda?utm_source=fix#explorar-reservar || HTTP/2 200,RESULT=200|https://hospeda.iwage.co/hospeda/ayuda?utm_source=fix#explorar-reservar,
+cafe.iwage.co,/gestion/propiedades/demo-finca-viva-ambala-coincidencias?utm_source=fix,HTTP/2 301 || location: https://hospeda.iwage.co/hospeda/alojamientos/demo-finca-viva-ambala-coincidencias?utm_source=fix || HTTP/2 200,RESULT=200|https://hospeda.iwage.co/hospeda/alojamientos/demo-finca-viva-ambala-coincidencias?utm_source=fix,
+granja.iwage.co,/operacion-turistica?utm_source=fix,HTTP/2 301 || location: https://hospeda.iwage.co/hospeda/propietarios/operacion-turistica?utm_source=fix || HTTP/2 200,RESULT=200|https://hospeda.iwage.co/hospeda/propietarios/operacion-turistica?utm_source=fix,
+iwage.co,/gestion/ruta-no-existe-codex,HTTP/2 301 || location: https://hospeda.iwage.co/hospeda/ruta-no-existe-codex || HTTP/2 404,RESULT=404|https://hospeda.iwage.co/hospeda/ruta-no-existe-codex,
+hospeda.iwage.co,/,HTTP/2 200,RESULT=200|https://hospeda.iwage.co/,

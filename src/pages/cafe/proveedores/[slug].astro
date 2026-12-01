@@ -4,6 +4,7 @@ import Section from '@/components/Section.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { getProveedores, proveedorFoto, proveedorIcono, proveedorSlug, slugify } from '@/lib/cafe';
+import { urlMarca } from '@/lib/brand-domains';
 
 const proveedores = await getProveedores();
 
@@ -196,7 +197,7 @@ const gestionLabel: Record<string, string> = {
                 <p class="font-mono text-[10px] uppercase tracking-widest text-text-muted mb-3">Anfitriones del territorio</p>
                 <div class="space-y-2">
                   {anfitriones.map(a => (
-                    <a href={a.slug ? `/naturaleza/anfitriones/${a.slug}` : '/naturaleza/anfitriones'}
+                    <a href={urlMarca('naturaleza', a.slug ? `/naturaleza/anfitriones/${a.slug}` : '/naturaleza/anfitriones')}
                       class="group flex items-center gap-3 rounded-xl border border-border bg-surface-raised p-4 hover:border-[#2d5016]/50 transition-colors">
                       <Icon name="compass" class="w-5 h-5 text-[#2d5016] shrink-0" />
                       <div class="min-w-0 flex-1">
@@ -218,7 +219,7 @@ const gestionLabel: Record<string, string> = {
                 <p class="font-mono text-[10px] uppercase tracking-widest text-text-muted mb-3">Experiencias en el territorio</p>
                 <div class="space-y-2">
                   {experiencias.map(e => (
-                    <a href={e.slug ? `/naturaleza/experiencias/${e.slug}` : '/naturaleza/experiencias'}
+                    <a href={urlMarca('naturaleza', e.slug ? `/naturaleza/experiencias/${e.slug}` : '/naturaleza/experiencias')}
                       class="group flex items-start gap-3 rounded-xl border border-border bg-surface-raised p-4 hover:border-accent/50 transition-colors">
                       <Icon name="leaf" class="w-5 h-5 text-accent shrink-0 mt-0.5" />
                       <div class="min-w-0 flex-1">
@@ -245,7 +246,7 @@ const gestionLabel: Record<string, string> = {
                     const area = pr.area_hectareas ? `${pr.area_hectareas} ha` : '';
                     const precio = pr.precio ? `$${Number(pr.precio).toLocaleString('es-CO')}` : '';
                     return (
-                      <a href={pr.slug ? `/tierras/propiedades/${pr.slug}?origen=cafe` : '/tierras/propiedades?origen=cafe'}
+                      <a href={urlMarca('tierras', pr.slug ? `/tierras/propiedades/${pr.slug}?origen=cafe` : '/tierras/propiedades?origen=cafe')}
                         class="group flex items-start gap-3 rounded-xl border border-border bg-surface-raised p-4 hover:border-[#1a4a6b]/50 transition-colors">
                         <Icon name="home" class="w-5 h-5 text-[#1a4a6b] shrink-0 mt-0.5" />
                         <div class="min-w-0 flex-1">
@@ -268,13 +269,13 @@ const gestionLabel: Record<string, string> = {
           {propiedadesGestion.length > 0 && (
             <ScrollReveal>
               <div>
-                <p class="font-mono text-[10px] uppercase tracking-widest text-text-muted mb-3">Propiedades gestionadas (Gestión Iwagé)</p>
+                <p class="font-mono text-[10px] uppercase tracking-widest text-text-muted mb-3">Propiedades atendidas por Iwagé Hospeda</p>
                 <div class="space-y-2">
                   {propiedadesGestion.map(pg => {
                     const tipo = gestionLabel[pg.tipo_gestion] || pg.tipo_gestion || 'Gestión';
                     const area = pg.area_hectareas ? `${pg.area_hectareas} ha` : '';
                     return (
-                      <a href={pg.slug ? `/gestion/alojamientos/${pg.slug}` : '/gestion/alojamientos'}
+                      <a href={urlMarca('hospeda', pg.slug ? `/hospeda/alojamientos/${pg.slug}` : '/hospeda/alojamientos')}
                         class="group flex items-start gap-3 rounded-xl border border-border bg-surface-raised p-4 hover:border-[#6b3fa0]/50 transition-colors">
                         <Icon name="key-round" class="w-5 h-5 text-[#6b3fa0] shrink-0 mt-0.5" />
                         <div class="min-w-0 flex-1">
@@ -354,9 +355,9 @@ const gestionLabel: Record<string, string> = {
   <!-- Cross-nav: otros proveedores -->
   {otrosProveedores.length > 0 && (
     <Section bg="sunken" class="!py-12">
-      <div class="max-w-4xl mx-auto">
+      <div class="max-w-7xl mx-auto">
         <p class="font-mono text-xs uppercase tracking-widest text-accent mb-6 text-center">Otros proveedores</p>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="iwage-card-grid">
           {otrosProveedores.map(op => {
             const opFoto = proveedorFoto(op);
             const opIcono = proveedorIcono(op);
@@ -382,7 +383,7 @@ const gestionLabel: Record<string, string> = {
 
   <!-- Cierre: conocer al proveedor termina en una compra o una visita -->
   <Section bg="sunken" class="!py-14">
-    <div class="max-w-3xl mx-auto text-center">
+    <div class="max-w-7xl mx-auto text-center">
       <h2 class="text-xl md:text-2xl font-bold text-text-primary mb-3">El trabajo de {proveedor.nombre} está en tu taza</h2>
       <p class="text-text-secondary mb-6">
         Consulta los productos disponibles, conoce las experiencias relacionadas cuando existan o solicita suministro para tu negocio.

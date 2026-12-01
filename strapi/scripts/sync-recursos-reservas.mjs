@@ -6,13 +6,15 @@
  *
  * Uso:
  *   node strapi/scripts/sync-recursos-reservas.mjs
+ *   node strapi/scripts/sync-recursos-reservas.mjs --only=cafe
  *
  * Variables de entorno (opcionales):
  *   IWAGE_STRAPI_URL        (default: http://localhost:1338)
  *   MP_STRAPI_URL           (default: http://localhost:1337)
  *   ESPACIOS_PLUS_STRAPI_URL (default: http://localhost:1340)
+ *   IWAGE_STRAPI_SYNC_TOKEN (opcional: token para la lectura interna de Gestión; usa RESERVAS_SYNC_TOKEN si falta)
  *   RESERVAS_API_URL        (default: http://localhost:4326)
- *   RESERVAS_SYNC_TOKEN     (requerido: token del endpoint /api/admin/recursos/sync)
+ *   RESERVAS_SYNC_TOKEN     (requerido: lectura interna de Gestión y sync de recursos)
  */
 
 const IWAGE_STRAPI = process.env.IWAGE_STRAPI_URL || 'http://localhost:1338';
@@ -20,6 +22,8 @@ const MP_STRAPI = process.env.MP_STRAPI_URL || 'http://localhost:1337';
 const ESPACIOS_PLUS_STRAPI = process.env.ESPACIOS_PLUS_STRAPI_URL || 'http://localhost:1340';
 const RESERVAS_API = process.env.RESERVAS_API_URL || 'http://localhost:4326';
 const SYNC_TOKEN = process.env.RESERVAS_SYNC_TOKEN || '';
+const IWAGE_STRAPI_SYNC_TOKEN = process.env.IWAGE_STRAPI_SYNC_TOKEN || SYNC_TOKEN;
+let syncFailures = 0;
 
 // ── Helpers ──────────────────────────────────────────────
 
@@ -28,7 +32,23 @@ async function strapiGetAll(base, endpoint, fields, extraParams = '') {
   const url = `${base}/api/${endpoint}?${fieldsParam}&pagination[pageSize]=100${extraParams}`;
   const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!res.ok) {
+    syncFailures += 1;
     console.warn(`  [WARN] ${endpoint} from ${base}: HTTP ${res.status}`);
+    return [];
+  }
+  const json = await res.json();
+  return json.data || [];
+}
+
+async function strapiGetPropiedadesGestion(base) {
+  const url = `${base}/api/propiedades-gestion/sync/reservas`;
+  const res = await fetch(url, {
+    headers: { 'X-Sync-Token': IWAGE_STRAPI_SYNC_TOKEN },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) {
+    syncFailures += 1;
+    console.warn(`  [WARN] propiedades-gestion from ${base}: HTTP ${res.status}`);
     return [];
   }
   const json = await res.json();
@@ -43,10 +63,11 @@ async function syncRecurso(data) {
       'X-Sync-Token': SYNC_TOKEN,
     },
     body: JSON.stringify(data),
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(60000),
   });
   const json = await res.json();
   if (!res.ok) {
+    syncFailures += 1;
     console.error(`  [ERROR] ${data.nombre}: ${json.error || res.status}`);
     return null;
   }
@@ -123,7 +144,7 @@ async function syncExperiencias() {
         max_reservas_por_cliente: 3,
         bloqueos: [],
       },
-      url_publica: `https://iwage.co/naturaleza/experiencias/${exp.slug}`,
+      url_publica: `https://naturaleza.iwage.co/naturaleza/experiencias/${exp.slug}`,
     });
     if (result) { count++; console.log(`  ✓ ${exp.titulo} (${result.action})`); }
   }
@@ -164,7 +185,7 @@ async function syncPaquetes() {
         max_reservas_por_cliente: 2,
         bloqueos: [],
       },
-      url_publica: `https://iwage.co/naturaleza/programas/${pkg.slug}`,
+      url_publica: `https://naturaleza.iwage.co/naturaleza/programas/${pkg.slug}`,
     });
     if (result) { count++; console.log(`  ✓ ${pkg.titulo} (${result.action})`); }
   }
@@ -175,9 +196,7 @@ async function syncPaquetes() {
 
 async function syncPropiedadesGestion() {
   console.log('\n📘 iwage_gestion: propiedades');
-  const items = await strapiGetAll(IWAGE_STRAPI, 'propiedades-gestion',
-    ['slug', 'titulo', 'precio_noche', 'capacidad_huespedes', 'tipo_gestion', 'estado', 'publicado', 'es_demo', 'aliado_reservas_document_id'],
-    '&filters[estado][$eq]=activa&filters[publicado][$eq]=true');
+  const items = await strapiGetPropiedadesGestion(IWAGE_STRAPI);
 
   let count = 0;
   for (const prop of items) {
@@ -201,7 +220,7 @@ async function syncPropiedadesGestion() {
       duracion_minutos: 1440, // 1 noche
       tipo_disponibilidad: requierePago ? 'rango_fechas' : 'bajo_consulta',
       config_disponibilidad: null, // rango_fechas usa modelo abierto-salvo-bloqueo
-      url_publica: `https://iwage.co/gestion/alojamientos/${prop.slug}`,
+      url_publica: `https://hospeda.iwage.co/hospeda/alojamientos/${prop.slug}`,
       metadata: { tipo_gestion: prop.tipo_gestion },
       ...(prop.aliado_reservas_document_id
         ? { aliado_reservas_document_id: prop.aliado_reservas_document_id }
@@ -246,7 +265,7 @@ async function syncPropiedadesTierras() {
         max_reservas_por_cliente: 2,
         bloqueos: [],
       },
-      url_publica: `https://iwage.co/tierras/propiedades/${prop.slug}`,
+      url_publica: `https://tierras.iwage.co/tierras/propiedades/${prop.slug}`,
     });
     if (result) { count++; console.log(`  ✓ Visita: ${prop.titulo} (${result.action})`); }
   }
@@ -303,13 +322,17 @@ async function syncServiciosMarcaPersonal() {
 async function syncCafeMenu() {
   console.log('\n☕ iwage_cafe: menú');
   const items = await strapiGetAll(IWAGE_STRAPI, 'item-menus',
-    ['nombre', 'slug', 'precio', 'categoria', 'disponible'],
-    '&filters[disponible][$eq]=true');
+    ['nombre', 'slug', 'precio', 'categoria', 'disponible']);
 
   let count = 0;
   for (const item of items) {
     const precio = parsePrice(item.precio);
     const slug = item.slug || item.nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    if (item.disponible === false) {
+      const result = await syncRecurso({ origen: 'iwage_cafe', origen_slug: slug, accion: 'retirar' });
+      if (result) console.log(`  ↷ ${item.nombre} (no disponible; recurso retirado)`);
+      continue;
+    }
     const result = await syncRecurso({
       nombre: item.nombre,
       slug: `cafe-${slug}`,
@@ -320,10 +343,23 @@ async function syncCafeMenu() {
       precio_base: precio,
       moneda: 'COP',
       capacidad_maxima: 20,
-      duracion_minutos: 30,
-      tipo_disponibilidad: 'inmediato',
-      config_disponibilidad: null,
-      url_publica: `https://iwage.co/cafe/menu`,
+      duracion_minutos: 60,
+      tipo_disponibilidad: 'slot_horario',
+      config_disponibilidad: {
+        dias_semana: [1, 2, 3, 4, 5, 6, 7],
+        hora_apertura: '07:00',
+        hora_cierre: '19:00',
+        duracion_slot_minutos: 60,
+        intervalo_entre_slots_minutos: 0,
+        capacidad_por_slot: 20,
+        anticipacion_minima_horas: 0,
+        max_reservas_por_cliente: 3,
+        bloqueos: [],
+        horarios_por_dia: {
+          7: { hora_apertura: '07:00', hora_cierre: '17:00' },
+        },
+      },
+      url_publica: `https://cafe.iwage.co/cafe/menu`,
       metadata: { categoria: item.categoria },
     });
     if (result) { count++; console.log(`  ✓ ${item.nombre} (${result.action})`); }
@@ -337,7 +373,7 @@ async function syncProductosMeliponas() {
   console.log('\n🐝 iwage_meliponas: productos');
   // Solo productos de la marca meliponas (o sin marca, por compatibilidad)
   const items = await strapiGetAll(IWAGE_STRAPI, 'productos',
-    ['nombre', 'slug', 'precio', 'categoria', 'stock_disponible', 'presentacion', 'marca'],
+    ['nombre', 'slug', 'precio', 'categoria', 'presentacion', 'marca'],
     '&filters[$or][0][marca][$eq]=meliponas&filters[$or][1][marca][$null]=true');
 
   let count = 0;
@@ -352,12 +388,12 @@ async function syncProductosMeliponas() {
       requiere_pago: true,
       precio_base: prod.precio || null,
       moneda: 'COP',
-      capacidad_maxima: prod.stock_cantidad || 50,
+      capacidad_maxima: null,
       duracion_minutos: null,
       tipo_disponibilidad: 'inmediato',
       config_disponibilidad: null,
-      url_publica: `https://iwage.co/meliponas/tienda`,
-      metadata: { categoria: prod.categoria, presentacion: prod.presentacion },
+      url_publica: `https://meliponas.iwage.co/meliponas/tienda`,
+      metadata: { categoria: prod.categoria, presentacion: prod.presentacion, modelo_abastecimiento: 'produccion_bajo_pedido' },
     });
     if (result) { count++; console.log(`  ✓ ${prod.nombre} (${result.action})`); }
   }
@@ -369,12 +405,18 @@ async function syncProductosMeliponas() {
 async function syncProductosGranja() {
   console.log('\n🚜 iwage_granja: productos');
   const items = await strapiGetAll(IWAGE_STRAPI, 'productos',
-    ['nombre', 'slug', 'precio', 'categoria', 'stock_disponible', 'presentacion', 'marca'],
+    ['nombre', 'slug', 'precio', 'categoria', 'presentacion', 'marca'],
     '&filters[marca][$eq]=granja');
 
   let count = 0;
   for (const prod of items) {
     const slug = prod.slug || prod.nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    // La visita guiada comparte origen_slug con el recurso de reservas por
+    // franja; su ciclo lo gestiona syncVisitaGranja y no debe volverse producto.
+    if (prod.categoria === 'experiencia' || slug === 'granja-visita-guiada') {
+      console.log(`  ↷ ${prod.nombre} (experiencia con cupos por franja)`);
+      continue;
+    }
     const result = await syncRecurso({
       nombre: prod.nombre,
       slug: `granja-${slug}`,
@@ -384,12 +426,12 @@ async function syncProductosGranja() {
       requiere_pago: true,
       precio_base: prod.precio || null,
       moneda: 'COP',
-      capacidad_maxima: prod.stock_cantidad || 50,
+      capacidad_maxima: null,
       duracion_minutos: null,
       tipo_disponibilidad: 'inmediato',
       config_disponibilidad: null,
-      url_publica: `https://iwage.co/granja/tienda`,
-      metadata: { categoria: prod.categoria, presentacion: prod.presentacion },
+      url_publica: `https://granja.iwage.co/granja/tienda`,
+      metadata: { categoria: prod.categoria, presentacion: prod.presentacion, modelo_abastecimiento: 'produccion_bajo_pedido' },
     });
     if (result) { count++; console.log(`  ✓ ${prod.nombre} (${result.action})`); }
   }
@@ -414,7 +456,7 @@ async function syncServicioPolinizacion() {
     duracion_minutos: null,
     tipo_disponibilidad: 'bajo_consulta',
     config_disponibilidad: null,
-    url_publica: 'https://iwage.co/meliponas/polinizacion',
+    url_publica: 'https://meliponas.iwage.co/meliponas/polinizacion',
     metadata: { cultivos: ['café', 'aguacate', 'mora', 'tomate', 'uchuva', 'cacao'] },
   });
   if (result) { console.log(`  ✓ Servicio de Polinización (${result.action})`); return 1; }
@@ -511,7 +553,7 @@ async function syncVisitaGranja() {
       max_reservas_por_cliente: 2,
       bloqueos: [],
     },
-    url_publica: 'https://iwage.co/granja/visitas',
+    url_publica: 'https://granja.iwage.co/granja/visitas',
     metadata: { subsistemas: ['agua', 'solar', 'bio-refinería', 'agroecosistema', 'gemelo digital', 'meliponario'] },
   });
   if (result) { console.log(`  ✓ Visita guiada a la granja (${result.action})`); return 1; }
@@ -541,7 +583,7 @@ async function syncComplementos() {
       duracion_minutos: null,
       tipo_disponibilidad: 'inmediato',
       config_disponibilidad: null,
-      url_publica: 'https://iwage.co/gestion/alojamientos',
+      url_publica: 'https://hospeda.iwage.co/hospeda/alojamientos',
       metadata: { categoria: comp.categoria, precio_por: comp.precio_por },
     });
     if (result) { count++; console.log(`  ✓ ${comp.nombre} (${result.action})`); }
@@ -651,34 +693,54 @@ async function main() {
 
   // Verify connectivity
   try {
-    const healthRes = await fetch(`${RESERVAS_API}/api/recursos?activo=false`, { signal: AbortSignal.timeout(5000) });
+    const healthRes = await fetch(
+      `${RESERVAS_API}/api/recursos?origen=iwage_cafe&tipo=pedido_cafe&activo=true`,
+      { signal: AbortSignal.timeout(10000) },
+    );
     if (!healthRes.ok) throw new Error(`HTTP ${healthRes.status}`);
   } catch (err) {
     console.error(`\n❌ No se pudo conectar a app_reservas en ${RESERVAS_API}: ${err.message}`);
     process.exit(1);
   }
 
-  const results = {
-    experiencias: await syncExperiencias(),
-    paquetes: await syncPaquetes(),
-    propiedades_gestion: await syncPropiedadesGestion(),
-    propiedades_tierras: await syncPropiedadesTierras(),
-    servicios_marca: await syncServiciosMarcaPersonal(),
-    digitales_marca: await syncProductosDigitalesMP(),
-    digitales_espacios: await syncRecursosDigitalesEspacios(),
-    cafe_menu: await syncCafeMenu(),
-    meliponas_productos: await syncProductosMeliponas(),
-    meliponas_polinizacion: await syncServicioPolinizacion(),
-    granja_visita: await syncVisitaGranja(),
-    granja_productos: await syncProductosGranja(),
-    espacios_servicios: await syncServiciosEspaciosPlus(),
-    espacios_modelos: await syncModelosVivienda(),
-    espacios_productos: await syncProductosEspaciosPlus(),
-    complementos: await syncComplementos(),
+  const tareas = {
+    experiencias: syncExperiencias,
+    paquetes: syncPaquetes,
+    propiedades_gestion: syncPropiedadesGestion,
+    propiedades_tierras: syncPropiedadesTierras,
+    servicios_marca: syncServiciosMarcaPersonal,
+    digitales_marca: syncProductosDigitalesMP,
+    digitales_espacios: syncRecursosDigitalesEspacios,
+    cafe_menu: syncCafeMenu,
+    meliponas_productos: syncProductosMeliponas,
+    meliponas_polinizacion: syncServicioPolinizacion,
+    granja_visita: syncVisitaGranja,
+    granja_productos: syncProductosGranja,
+    espacios_servicios: syncServiciosEspaciosPlus,
+    espacios_modelos: syncModelosVivienda,
+    espacios_productos: syncProductosEspaciosPlus,
+    complementos: syncComplementos,
   };
+  const onlyArgument = process.argv.find((arg) => arg.startsWith('--only='));
+  const only = onlyArgument?.slice('--only='.length);
+  const taskName = only === 'cafe' ? 'cafe_menu' : only;
+  if (onlyArgument && (!taskName || !tareas[taskName])) {
+    console.error(`\n❌ Tarea desconocida para --only: ${only || '(vacía)'}`);
+    process.exitCode = 1;
+    return;
+  }
+  const selectedTasks = onlyArgument ? { [taskName]: tareas[taskName] } : tareas;
+  const results = {};
+  for (const [name, task] of Object.entries(selectedTasks)) results[name] = await task();
 
   const total = Object.values(results).reduce((a, b) => a + b, 0);
-  console.log(`\n✅ Completado: ${total} recursos sincronizados`);
+  console.log(`\n✅ Completado: ${total} recursos sincronizados${onlyArgument ? ` (solo ${only})` : ''}`);
+  if (syncFailures > 0) {
+    console.error(`\n❌ ${syncFailures} recursos no se sincronizaron; se detiene el proceso posterior.`);
+    process.exitCode = 1;
+    return;
+  }
+  if (onlyArgument) return;
   console.log(`   naturaleza: exp=${results.experiencias} pkg=${results.paquetes}`);
   console.log(`   gestion=${results.propiedades_gestion} tierras=${results.propiedades_tierras}`);
   console.log(`   marca_personal=${results.servicios_marca} digitales_mp=${results.digitales_marca} digitales_esp=${results.digitales_espacios}`);

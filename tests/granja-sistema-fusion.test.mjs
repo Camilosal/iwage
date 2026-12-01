@@ -88,7 +88,7 @@ describe('fusión /granja/sistema → /granja', () => {
 
     const plantilla = readFileSync(join(RAIZ, 'src/data/llms-plantilla.txt'), 'utf8');
     assert.ok(!plantilla.includes('/granja/sistema'), 'la plantilla llms sigue anunciando la hoja');
-    assert.ok(plantilla.includes('https://iwage.co/granja/'), 'el home de granja debe seguir en la plantilla');
+    assert.ok(plantilla.includes('https://granja.iwage.co/'), 'el home de granja debe conservar su dominio independiente en la plantilla');
 
     const nav = readFileSync(join(RAIZ, 'src/config/brands/granja.ts'), 'utf8');
     assert.ok(!enlacesALaHoja(nav).length, 'la navegación sigue apuntando a la hoja');

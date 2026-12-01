@@ -98,30 +98,16 @@ const jsonLd = {
 >
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Granja Autosustentable · Tolima"
-    />
-  ) : (
-    <header class="bg-surface pt-12 pb-8">
-      <div class="max-w-4xl mx-auto px-6 text-center">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Servicios</p>
-        <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-text-primary mb-4">
-          Del experimento al servicio
-        </h1>
-        <p class="text-lg text-text-secondary leading-relaxed max-w-2xl mx-auto">
-          Los servicios de Granja comparten conocimientos y experiencias del proyecto. Cada propuesta se presenta con su alcance y evidencia disponible.
-        </p>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={hero?.titulo || 'Del experimento al servicio'}
+    subtitulo={hero?.subtitulo || 'Los servicios de Granja comparten conocimientos y experiencias del proyecto. Cada propuesta se presenta con su alcance y evidencia disponible.'}
+    imagen={hero?.imagen || '/images/hero-granja.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    label="Servicios · Granja Autosustentable"
+  />
 
   <!-- Maturity ladder -->
   <Section>
@@ -132,7 +118,7 @@ const jsonLd = {
       align="center"
     />
 
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       {servicios.map((s, i) => (
         <ScrollReveal delay={i * 100}>
           <div id={`servicio-${s.anchor}`} class={`relative flex scroll-mt-28 gap-6 mb-6 ${i < servicios.length - 1 ? 'pb-6' : ''} ${i < servicios.length - 1 ? 'border-b border-border' : ''}`}>
@@ -177,6 +163,12 @@ const jsonLd = {
               >
                 {s.cta} →
               </a>
+              {s.anchor === 'taller-meliponicultura' && !tallerActivo && (
+                <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-brand">
+                  <a href={TALLER.url} class="underline underline-offset-4 hover:text-brand-light">Ver el temario de la edición anterior</a>
+                  <a href={TALLER.urlFormacion} class="underline underline-offset-4 hover:text-brand-light">Ver taller en Formación</a>
+                </div>
+              )}
             </div>
           </div>
         </ScrollReveal>
@@ -187,7 +179,7 @@ const jsonLd = {
   <!-- How services are derived -->
   <Section bg="sunken">
     <ScrollReveal>
-      <div class="max-w-3xl mx-auto">
+      <div class="max-w-7xl mx-auto">
         <SectionHeader
           label="Lógica de derivación"
           title="¿Cómo nace un servicio?"

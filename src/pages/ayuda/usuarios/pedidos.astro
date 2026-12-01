@@ -11,13 +11,13 @@ const title = 'Pedidos y pagos';
     <span class="text-text-primary">Pedidos y pagos</span>
   </Fragment>
 
-  <h1 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Pedidos y pagos</h1>
+  <h2 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Pedidos y pagos</h2>
 
   <div class="prose-wiki space-y-8">
     <section>
       <h2 class="text-xl font-bold text-text-primary mb-3">Cómo se genera un pedido</h2>
       <p class="text-sm text-text-secondary leading-relaxed">
-        Un pedido (u "orden") se genera cuando haces checkout desde el carrito unificado. El sistema crea una orden centralizada en <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">app_reservas</code> que agrupa todos los items de tu carrito. La orden recibe un código único (ej: <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">ORD-20250715-X3K9</code>).
+        Un pedido (u "orden") se genera cuando confirmas el carrito del sitio que estás usando. El servicio común de reservas registra los productos y servicios incluidos en ese carrito; no combina automáticamente items que agregaste en subdominios distintos. La orden recibe un código único (ej: <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">ORD-20250715-X3K9</code>).
       </p>
     </section>
 
@@ -32,11 +32,7 @@ const title = 'Pedidos y pagos';
             </tr>
           </thead>
           <tbody class="text-text-secondary">
-            <tr class="border-b border-border">
-              <td class="px-4 py-3 font-semibold">Pago en línea (Bold)</td>
-              <td class="px-4 py-3">Tarjeta de crédito/débito. Se procesa al momento. Recibes confirmación inmediata.</td>
-            </tr>
-            <tr class="border-b border-border">
+<tr class="border-b border-border">
               <td class="px-4 py-3 font-semibold">WhatsApp</td>
               <td class="px-4 py-3">Se abre un chat con el resumen de tu pedido. Coordinas el pago directamente con el equipo.</td>
             </tr>
@@ -78,14 +74,7 @@ const title = 'Pedidos y pagos';
       </ul>
     </section>
 
-    <section>
-      <h2 class="text-xl font-bold text-text-primary mb-3">Fallback de pago</h2>
-      <p class="text-sm text-text-secondary leading-relaxed">
-        Si la pasarela de pago (Bold) no responde en el momento del checkout, el sistema no bloquea tu pedido. La orden queda registrada con un mensaje de fallback y se te ofrece la opción de coordinar el pago por WhatsApp. Esto asegura que nunca pierdas una reserva por un problema técnico con la pasarela.
-      </p>
-    </section>
-
-    <section>
+<section>
       <h2 class="text-xl font-bold text-text-primary mb-3">Pedidos por WhatsApp</h2>
       <p class="text-sm text-text-secondary leading-relaxed">
         Además del checkout tradicional, puedes hacer pedidos directamente por WhatsApp. El equipo registra tu pedido manualmente en el sistema. Este flujo es común para pedidos de productos del meliponario o del café donde la coordinación directa es más práctica. El pedido queda registrado con origen "iwage" y puedes darle seguimiento con el código que te proporcionan.

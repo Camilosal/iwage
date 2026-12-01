@@ -4,9 +4,11 @@ import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { TALLER, precioFormateado, tallerVigente, enlaceWhatsApp, fechaDiaTaller } from '@/lib/taller-meliponicultura';
+import Hero from '@/components/Hero.astro';
+import { TALLER, precioFormateado, tallerVigente, enlaceWhatsApp, fechaDiaTaller, fetchTallerDesdeFormacion } from '@/lib/taller-meliponicultura';
 
-const vigente = tallerVigente();
+const formacionLive = await fetchTallerDesdeFormacion();
+const vigente = tallerVigente() || Boolean(formacionLive?.ediciones?.some((e) => e.estado === 'abierta'));
 const wa = enlaceWhatsApp();
 
 const datos = [
@@ -52,9 +54,9 @@ const jsonLd = {
     price: TALLER.precioCOP,
     priceCurrency: 'COP',
     availability: 'https://schema.org/LimitedAvailability',
-    url: `https://iwage.co${TALLER.url}`,
+    url: TALLER.url,
   },
-  organizer: { '@type': 'Organization', name: 'Granja Iwagé', url: 'https://iwage.co/granja' },
+  organizer: { '@type': 'Organization', name: 'Granja Iwagé', url: 'https://granja.iwage.co/' },
 };
 ---
 
@@ -65,25 +67,13 @@ const jsonLd = {
 >
   {vigente && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 
-  <!-- Hero -->
-  <section class="relative overflow-hidden bg-surface">
-    <img src="/images/hero-meliponas.webp" alt="Meliponario Iwagé al amanecer" class="absolute inset-0 h-full w-full object-cover" loading="eager" />
-    <div class="absolute inset-0 bg-gradient-to-br from-surface/85 via-surface/70 to-surface/85"></div>
-    <div class="relative max-w-4xl mx-auto px-6 py-16 md:py-24 text-center">
-      <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Taller derivado del laboratorio vivo</p>
-      <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-text-primary mb-4">
-        {TALLER.nombre}
-      </h1>
-      <p class="text-lg text-text-secondary leading-relaxed max-w-2xl mx-auto mb-6">
-        Dos días entre la bitácora y el meliponario: lo que funcionó —y lo que no— convertido en práctica guiada.
-      </p>
-      <div class="flex flex-wrap items-center justify-center gap-2 text-sm">
-        <span class="rounded-full bg-brand px-4 py-1.5 font-semibold text-white">{TALLER.dias}</span>
-        <span class="rounded-full border border-border bg-surface px-4 py-1.5 text-text-secondary">{precioFormateado} / persona</span>
-        <span class="rounded-full border border-border bg-surface px-4 py-1.5 text-text-secondary">Cupo {TALLER.cupo}</span>
-      </div>
-    </div>
-  </section>
+  <Hero
+    titulo={TALLER.nombre}
+    subtitulo="Dos días entre la bitácora y el meliponario: lo que funcionó —y lo que no— convertido en práctica guiada."
+    imagen="/images/hero-meliponas.webp"
+    label="Taller derivado del laboratorio vivo"
+    tituloEsHtml={false}
+  />
 
   <!-- Datos clave -->
   <Section>
@@ -198,7 +188,10 @@ const jsonLd = {
             Son {TALLER.cupo} cupos por orden de reserva. Escríbenos por WhatsApp o deja tus datos en el formulario.
           </p>
           <div class="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href={wa} target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 bg-accent text-white rounded-full px-8 py-4 font-medium hover:bg-accent-light transition-all">
+            <a href={TALLER.urlFormacion} target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 bg-accent text-white rounded-full px-8 py-4 font-medium hover:bg-accent-light transition-all">
+              Inscribirme en Formación Hub ↗
+            </a>
+            <a href={wa} target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-8 py-4 font-medium hover:border-accent hover:text-accent transition-all">
               <Icon name="message-circle" class="w-5 h-5" /> Reservar por WhatsApp
             </a>
             <a href={TALLER.contacto} class="inline-flex items-center justify-center gap-2 border border-dark-text/20 text-dark-text rounded-full px-8 py-4 font-medium hover:border-accent hover:text-accent transition-all">
@@ -211,7 +204,7 @@ const jsonLd = {
   ) : (
     <Section>
       <p class="text-center text-text-muted max-w-xl mx-auto">
-        Este taller ya se realizó. <a href="/granja/servicios" class="underline underline-offset-2 hover:text-brand">Ver servicios vigentes</a>.
+        Esta edición ya finalizó. Puedes consultar el temario, material de apoyo y próximas fechas en <a href={TALLER.urlFormacion} target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-brand font-medium">Formación Hub</a> o <a href="/granja/servicios" class="underline underline-offset-2 hover:text-brand">ver servicios vigentes</a>.
       </p>
     </Section>
   )}

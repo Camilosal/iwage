@@ -103,6 +103,18 @@ test('tienda: la forma vieja (string suelto) sigue funcionando', () => {
   assert.equal(v.imagen.url, '/uploads/x.webp');
 });
 
+test('tienda: las conexiones del ecosistema usan el host propio de la marca destino', () => {
+  const p = normalizeProducto({
+    ...PRODUCTO_BASE,
+    ecosistema: [
+      { marca: 'Café', titulo: 'Menú', url: '/cafe/menu' },
+      { marca: 'Naturaleza', titulo: 'Anfitriones', url: '/naturaleza/anfitriones' },
+    ],
+  });
+  assert.equal(p.ecosistema[0].url, 'https://cafe.iwage.co/cafe/menu');
+  assert.equal(p.ecosistema[1].url, 'https://naturaleza.iwage.co/naturaleza/anfitriones');
+});
+
 test('tienda: imagen basura → null, y jamás el valor crudo', () => {
   for (const [motivo, imagen] of BASURA) {
     const p = normalizeProducto({ ...PRODUCTO_BASE, imagen });

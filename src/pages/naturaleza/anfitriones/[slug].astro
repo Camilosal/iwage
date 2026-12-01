@@ -2,10 +2,10 @@
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
-import GaleriaRecorrido from '@/components/gestion/GaleriaRecorrido';
+import GaleriaRecorrido from '@/components/hospeda/GaleriaRecorrido';
 import GaleriaHeroVacio from '@/components/shared/GaleriaHeroVacio.astro';
 import { construirGaleriaCategorizada, extraerMediosNoImagen } from '@/lib/gestion-galeria';
-import { getAnfitrionBySlug, anfitrionFoto, nivelInfo, NIVELES_ESCALAFON, formatPrecioCOP, dificultadInfo } from '@/lib/naturaleza';
+import { getAnfitrionBySlug, anfitrionFoto, formatPrecioCOP, dificultadInfo } from '@/lib/naturaleza';
 import { mediaSrc, absUrl } from '@/lib/media';
 import { getBrand } from '@/config/brands';
 
@@ -16,7 +16,7 @@ if (!host) {
   return Astro.redirect('/naturaleza/anfitriones');
 }
 
-const nivel = nivelInfo(host.nivel_escalafon);
+const nivel = { nombre: 'Anfitrión', icono: 'user', color: '#4a7c23', descripcion: '' };
 const foto = anfitrionFoto(host);
 const galeriaCategorizada = construirGaleriaCategorizada({
   ambito: 'anfitrion',
@@ -25,13 +25,6 @@ const galeriaCategorizada = construirGaleriaCategorizada({
   galeria: host.galeria || [],
 });
 const mediosAudiovisuales = extraerMediosNoImagen(host.galeria || []);
-const hechosClave = [
-  host.anos_en_territorio ? `${host.anos_en_territorio} años en territorio` : null,
-  host.generaciones_familia ? `${host.generaciones_familia} ${host.generaciones_familia === 1 ? 'generación' : 'generaciones'}` : null,
-  host.experiencias?.length ? `${host.experiencias.length} ${host.experiencias.length === 1 ? 'experiencia guiada' : 'experiencias guiadas'}` : null,
-  host.numero_resenas > 0 ? `${host.numero_resenas} ${host.numero_resenas === 1 ? 'reseña verificada' : 'reseñas verificadas'}` : 'Anfitrión verificado',
-].filter(Boolean);
-const nivelesList = Object.entries(NIVELES_ESCALAFON).map(([key, n]) => ({ nivel: Number(key), ...n }));
 const firstName = host.nombre.split(' ')[0];
 const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
 
@@ -49,11 +42,6 @@ const jsonLd = {
   ...(foto && { image: absUrl(foto.url) }),
   jobTitle: host.especialidad,
   address: host.arraigo ? { '@type': 'PostalAddress', addressLocality: host.arraigo } : undefined,
-  aggregateRating: host.numero_resenas > 0 ? {
-    '@type': 'AggregateRating',
-    ratingValue: host.calificacion_promedio,
-    reviewCount: host.numero_resenas,
-  } : undefined,
 };
 ---
 
@@ -100,35 +88,7 @@ const jsonLd = {
         </div>
       </div>
 
-      <p class="text-sm text-white/80 flex flex-wrap items-center gap-x-2 gap-y-1 mb-4">
-        {hechosClave.map((dato, i) => (
-          <>
-            {i > 0 && <span>·</span>}
-            <span>{dato}</span>
-          </>
-        ))}
-      </p>
-
-      <div class="flex flex-wrap items-center gap-2 mb-5">
-        <button
-          id="level-trigger"
-          type="button"
-          class="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-1 text-xs text-white/90 transition-colors cursor-pointer"
-        >
-          <Icon name={nivel.icono} class="w-3.5 h-3.5" />
-          <span class="font-bold" style={`color: ${nivel.color}`}>{host.nombre_escalafon || nivel.nombre}</span>
-          <span class="text-[#d4920a]">★ {host.calificacion_promedio?.toFixed(1) || '5.0'}</span>
-          <span class="text-white/50">({host.numero_resenas || 0})</span>
-          <span class="text-white/40"><Icon name="info" class="w-3 h-3" /></span>
-        </button>
-
-        {host.certificaciones_seguridad && host.certificaciones_seguridad.length > 0 && (
-          <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-medium text-emerald-200">
-            <Icon name="shield-check" class="w-3.5 h-3.5" />
-            {host.certificaciones_seguridad.length} {host.certificaciones_seguridad.length === 1 ? 'acreditación' : 'acreditaciones'}
-          </span>
-        )}
-      </div>
+      <p class="mb-5 text-sm text-white/80">Perfil de anfitrión · Iwagé Naturaleza</p>
 
       {galeriaCategorizada.fotos.length > 0 ? (
         <GaleriaRecorrido
@@ -138,7 +98,7 @@ const jsonLd = {
           titulo={host.nombre}
           fotos={galeriaCategorizada.fotos}
           categorias={galeriaCategorizada.categorias}
-          tipoLabel={host.nombre_escalafon || nivel.nombre}
+          tipoLabel={nivel.nombre}
           tipoColor={nivel.color}
           videoUrl={host.video_url}
           videoLabel={`Video de ${firstName}`}
@@ -146,7 +106,7 @@ const jsonLd = {
       ) : (
         <GaleriaHeroVacio
           iconName="user"
-          tipoLabel={host.nombre_escalafon || nivel.nombre}
+          tipoLabel={nivel.nombre}
           tipoColor={nivel.color}
           accentBgClass="bg-[#16270e]/70"
           mensaje={`Galería en territorio de ${host.nombre} próximamente · Conoce su historia y experiencias guiadas abajo.`}
@@ -196,67 +156,6 @@ const jsonLd = {
         )}
       </section>
     )}
-
-    <!-- Guarantee & Suitability: Level + Certifications -->
-    <section>
-      <div class="mb-5">
-        <div class="flex items-center gap-3 mb-1">
-          <span class="w-6 h-px bg-[#d4920a]"></span>
-          <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#d4920a]">Garantía & idoneidad</p>
-        </div>
-        <h2 class="text-2xl font-light text-[#1a3009]">Nivel y certificaciones</h2>
-      </div>
-      <div class="grid md:grid-cols-2 gap-4">
-        <!-- Tier card -->
-        <div class="rounded-2xl bg-[#0e1a08] p-6 text-white relative overflow-hidden">
-          <div class="absolute top-0 right-0 w-24 h-24 bg-[#d4920a]/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
-          <p class="text-[9px] font-bold uppercase tracking-[0.2em] text-[#d4920a] mb-4 inline-flex items-center gap-1"><Icon name="shield" class="w-3.5 h-3.5" /> Escalafón oficial</p>
-          <div class="flex items-center gap-3 mb-4">
-            <span class="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style={`background: ${nivel.color}25; border: 2px solid ${nivel.color}`}><Icon name={nivel.icono} class="w-6 h-6" /></span>
-            <div>
-              <p class="font-serif text-lg">Nivel {host.nivel_escalafon} · <span class="italic" style={`color: ${nivel.color}`}>{host.nombre_escalafon || nivel.nombre}</span></p>
-              <p class="text-xs text-white/50">★ {host.calificacion_promedio?.toFixed(1) || '5.0'} · {host.numero_resenas || 0} reseñas</p>
-            </div>
-          </div>
-          {host.insignia_narrativa && (
-            <div class="mb-4 p-3 bg-white/5 rounded-xl border border-white/10">
-              <p class="text-[10px] font-bold uppercase tracking-widest text-[#8BC34A] mb-1.5">✦ El peso de una insignia</p>
-              <p class="text-white/80 font-serif text-sm italic leading-relaxed">"{host.insignia_narrativa}"</p>
-            </div>
-          )}
-          {(host.descripcion_escalafon || nivel.descripcion) && (
-            <p class="text-white/70 font-serif text-sm italic leading-relaxed mb-4">"{host.descripcion_escalafon || nivel.descripcion}"</p>
-          )}
-          <button data-level-open class="text-[10px] uppercase tracking-widest text-[#d4920a] hover:text-white transition-colors pt-3 border-t border-white/10 w-full text-left">
-            <Icon name="trophy" class="w-3.5 h-3.5 inline align-[-2px] mr-1" /> Ver los niveles del escalafón →
-          </button>
-        </div>
-        <!-- Certifications card -->
-        <div class="rounded-2xl bg-white border border-gray-100 p-6">
-          <p class="text-[9px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-4 inline-flex items-center gap-1"><Icon name="shield-check" class="w-3.5 h-3.5" /> Acreditaciones técnicas</p>
-          {host.certificaciones_seguridad && host.certificaciones_seguridad.length > 0 ? (
-            <div class="space-y-2.5">
-              {host.certificaciones_seguridad.map((cert: any) => {
-                const isString = typeof cert === 'string';
-                return (
-                  <div class="flex gap-2.5 items-start bg-[#f8faf5] p-3 rounded-xl">
-                    <span class="text-[#d4920a] shrink-0 mt-0.5"><Icon name="shield" class="w-4 h-4" /></span>
-                    <div>
-                      <p class="text-sm font-bold text-[#1a3009]">{isString ? cert : cert.titulo}</p>
-                      {!isString && cert.entidad && (
-                        <p class="text-xs text-gray-500">{cert.entidad}{(cert.ano || cert.año) ? ` · ${cert.ano || cert.año}` : ''}</p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p class="text-sm text-gray-400 italic">Sin acreditaciones registradas.</p>
-          )}
-        </div>
-      </div>
-    </section>
 
     <!-- Territory Bond: history + stats + photo + video -->
     <section>
@@ -378,13 +277,13 @@ const jsonLd = {
           </div>
           <h2 class="text-2xl font-light text-[#1a3009]">Experiencias que guía</h2>
         </div>
-        <div class="grid sm:grid-cols-2 gap-4">
+        <div class="iwage-card-grid">
           {host.experiencias.map((exp: any) => {
             const diff = dificultadInfo(exp.nivel_dificultad);
             const precio = precioPorHost(exp) ?? exp.precio_desde;
             const junction = exp.anfitriones_data?.find((d: any) => d.anfitrion_id === host.slug);
             return (
-              <a href={`/naturaleza/experiencias/${exp.slug}`} class="group p-5 rounded-2xl bg-white border border-gray-100 hover:border-[#4a7c23]/40 hover:shadow-md transition-all">
+              <a href={`/naturaleza/experiencias/${exp.slug}?anfitrion=${encodeURIComponent(host.slug)}`} class="group p-5 rounded-2xl bg-white border border-gray-100 hover:border-[#4a7c23]/40 hover:shadow-md transition-all">
                 <div class="flex items-center gap-2 mb-2">
                   <span class="px-2 py-0.5 rounded-full bg-[#4a7c23]/10 text-[9px] font-bold text-[#4a7c23] uppercase">{exp.categoria}</span>
                   <span class="text-[10px] text-gray-400">{diff.label}</span>
@@ -412,10 +311,10 @@ const jsonLd = {
         </div>
         <h2 class="text-2xl font-light mb-3">¿Te enamoraste de este territorio?</h2>
         <p class="text-sm text-white/70 leading-relaxed max-w-2xl mb-6">
-          {firstName} no solo guía experiencias: conoce esta tierra y sus historias. Si durante la visita te interesa explorar opciones inmobiliarias, puede orientarte hacia predios publicados por Iwagé Tierras y alojamientos de Iwagé Alojamientos. Cada servicio y predio se revisa por separado.
+          {firstName} no solo guía experiencias: conoce esta tierra y sus historias. Si durante la visita te interesa explorar opciones inmobiliarias, puede orientarte hacia predios publicados por Iwagé Tierras y alojamientos de Iwagé Hospeda. Cada servicio y predio se revisa por separado.
         </p>
         <div class="grid sm:grid-cols-2 gap-4">
-          <a href="/tierras/propiedades?origen=aliado" class="group p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#d4920a]/40 hover:bg-white/10 transition-all">
+          <a href="https://tierras.iwage.co/tierras/propiedades?origen=aliado" class="group p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#d4920a]/40 hover:bg-white/10 transition-all">
             <div class="flex items-center gap-2 mb-2">
               <span class="block"><Icon name="home" class="w-5 h-5" /></span>
               <span class="text-[9px] font-bold uppercase tracking-wider text-[#d4920a] bg-[#d4920a]/10 px-2 py-0.5 rounded-full">Iwagé Tierras</span>
@@ -424,10 +323,10 @@ const jsonLd = {
             <p class="text-xs text-white/60">Consulta los predios publicados y la información disponible para cada uno. La relación con el anfitrión no sustituye la revisión del predio.</p>
             <span class="inline-block mt-3 text-[10px] font-bold text-[#d4920a]">Ver propiedades en venta →</span>
           </a>
-          <a href="/gestion/" class="group p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#d4920a]/40 hover:bg-white/10 transition-all">
+          <a href="https://hospeda.iwage.co/hospeda/" class="group p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-[#d4920a]/40 hover:bg-white/10 transition-all">
             <div class="flex items-center gap-2 mb-2">
               <span class="block"><Icon name="key-round" class="w-5 h-5" /></span>
-              <span class="text-[9px] font-bold uppercase tracking-wider text-[#8BC34A] bg-[#8BC34A]/10 px-2 py-0.5 rounded-full">Iwagé Alojamientos</span>
+              <span class="text-[9px] font-bold uppercase tracking-wider text-[#8BC34A] bg-[#8BC34A]/10 px-2 py-0.5 rounded-full">Iwagé Hospeda</span>
             </div>
             <h3 class="font-semibold text-white group-hover:text-[#d4920a] transition-colors mb-1">Te la administramos</h3>
             <p class="text-xs text-white/60">Renta corta, segunda residencia o finca productiva. Los anfitriones de la red operan tu propiedad.</p>
@@ -500,58 +399,22 @@ const jsonLd = {
     <!-- CTA -->
     <section class="text-center py-8">
       <a
-        href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`Hola, quiero una experiencia con ${host.nombre}`)}`}
+        href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`Hola, quisiera consultar el perfil de ${host.nombre} y las condiciones de sus actividades.`)}`}
         target="_blank"
         rel="noopener"
         class="inline-block px-10 py-4 rounded-full bg-[#2d5016] text-white text-sm font-bold uppercase tracking-wider hover:bg-[#4a7c23] transition-colors"
       >
-        Vivir una experiencia con {firstName}
+        Consultar sobre el perfil de {firstName}
       </a>
       <div class="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
         <a href="/naturaleza/experiencias" class="text-[#4a7c23] hover:underline">Ver todas las experiencias</a>
         <a href="/naturaleza/contacto" class="text-[#4a7c23] hover:underline">Escribirnos por formulario</a>
       </div>
+      <p class="mt-6 text-xs text-gray-500 max-w-xl mx-auto">
+        Condiciones por ruta: los horarios, el nivel de dificultad, lo que incluye y las medidas de seguridad se detallan en la ficha de cada experiencia.
+      </p>
     </section>
   </div>
 
-  <!-- Level System Modal -->
-  <div id="level-modal" class="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[80vh] overflow-y-auto p-8">
-      <div class="flex items-center justify-between mb-6">
-        <h3 class="text-xl font-bold text-[#1a3009]">Sistema de Escalafón</h3>
-        <button id="level-modal-close" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200">✕</button>
-      </div>
-      <p class="text-sm text-gray-600 mb-6">Cada anfitrión progresa en 5 niveles según su experiencia, impacto y compromiso con el territorio.</p>
-      <div class="space-y-4">
-        {nivelesList.map((n) => (
-          <div class:list={['flex items-center gap-4 p-4 rounded-xl border', n.nivel === host.nivel_escalafon ? 'border-[#4a7c23] bg-[#f8faf5]' : 'border-gray-100']}>
-            <span class="block"><Icon name={n.icono} class="w-6 h-6" /></span>
-            <div class="flex-1">
-              <span class="font-bold text-sm" style={`color: ${n.color}`}>{n.nombre}</span>
-              <p class="text-xs text-gray-500">{n.descripcion}</p>
-            </div>
-            {n.nivel === host.nivel_escalafon && <span class="text-[9px] font-bold uppercase text-[#4a7c23] bg-[#4a7c23]/10 px-2 py-1 rounded-full">Actual</span>}
-          </div>
-        ))}
-      </div>
-    </div>
-  </div>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const modal = document.getElementById('level-modal');
-      const closeBtn = document.getElementById('level-modal-close');
-      if (!modal) return;
-
-      const open = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); };
-      const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
-
-      document.querySelectorAll('[data-level-open], #level-trigger').forEach((btn) => {
-        btn.addEventListener('click', open);
-      });
-      closeBtn?.addEventListener('click', close);
-      modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-    });
-  </script>
 </BrandLayout>

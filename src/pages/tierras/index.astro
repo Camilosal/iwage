@@ -1,51 +1,22 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
-import Hero from '@/components/Hero.astro';
+import TierrasHeroPropuesta from '@/components/tierras/TierrasHeroPropuesta.astro';
 import Icon from '@/components/shared/Icon.astro';
 import Section from '@/components/Section.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import { getPropiedadesDestacadas, formatPrecio, formatArea, propiedadImagen, propiedadTieneRegistroVAPPublicable, PERFILES_COMPRADOR } from '@/lib/tierras';
 import { getHeroBySlug } from '@/lib/heroes';
 import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
-import PropertySearchBar from '@/components/tierras/PropertySearchBar.astro';
 
 const hero = await getHeroBySlug('/tierras');
 
-const destacadas = await getPropiedadesDestacadas(3);
+const destacadas = await getPropiedadesDestacadas(4);
 ---
 
 <BrandLayout brand="tierras" title="Iwagé Tierras · Propiedades rurales" description="Explora propiedades rurales en el Tolima, revisa la información disponible y conversa con Iwagé sobre compra o comercialización.">
 
-  <!-- Hero -->
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto="Explorar propiedades"
-      cta_primario_url="/tierras/propiedades"
-      topRightLabel="Quiero vender un predio"
-      topRightHref="/tierras/vender"
-      label="Inmobiliaria Rural · Tolima, Colombia"
-    />
-  ) : (
-    <section class="relative min-h-[75vh] flex items-center justify-center overflow-hidden bg-dark-bg">
-      <img src="/images/hero-tierras.webp" alt="" class="absolute inset-0 w-full h-full object-cover brightness-[0.7]" loading="eager" />
-      <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-dark-bg"></div>
-      <a href="/tierras/vender" class="absolute right-4 top-4 z-20 rounded-full border border-white/50 bg-black/20 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white hover:text-dark-bg">Quiero vender un predio <Icon name="arrow-right" class="ml-1 inline h-4 w-4" /></a>
-      <div class="relative z-10 max-w-4xl mx-auto px-6 text-center">
-        <p class="font-mono text-xs uppercase tracking-[0.3em] text-brand-light mb-4">Inmobiliaria Rural · Tolima, Colombia</p>
-        <h1 class="text-4xl md:text-6xl font-bold text-white tracking-tight leading-tight mb-4">Inmobiliaria rural con<br/><span class="text-brand-light italic font-light">conocimiento territorial</span></h1>
-        <div class="mt-8 flex flex-wrap justify-center gap-3">
-          <a href="/tierras/propiedades" class="inline-flex items-center gap-2 rounded-full bg-brand-light px-7 py-3.5 text-sm font-bold text-dark-bg shadow-lg transition hover:bg-brand-light/90">Explorar propiedades <Icon name="arrow-right" class="h-4 w-4" /></a>
-        </div>
-      </div>
-    </section>
-  )}
-
-  <Section class="bg-surface">
-    <PropertySearchBar />
-  </Section>
+  <!-- Hero con propuesta de valor y acciones integradas -->
+  <TierrasHeroPropuesta modoInicial="comprar" imagen={hero?.imagen} />
 
   <!-- Featured Properties -->
   {destacadas.length > 0 && (
@@ -54,7 +25,7 @@ const destacadas = await getPropiedadesDestacadas(3);
         <p class="font-mono text-xs uppercase tracking-[0.3em] text-brand-light mb-2">Oferta publicada</p>
         <h2 class="text-2xl md:text-3xl font-bold text-text-primary">Propiedades Destacadas</h2>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="iwage-card-grid">
         {destacadas.map((prop) => {
           // Una sola resolución por tarjeta (antes `propiedadImagen` corría dos veces: la del
           // guard y la del `src`) y sale el `MediaItem` completo, con el `alt` del admin.
@@ -72,7 +43,7 @@ const destacadas = await getPropiedadesDestacadas(3);
                 )}
                 <div class="absolute top-3 left-3 flex gap-2">
                   <span class="bg-brand-light text-dark-bg text-[10px] font-bold px-2 py-1 rounded-full uppercase">{prop.tipo_propiedad.replace('_', ' ')}</span>
-                  {propiedadTieneRegistroVAPPublicable(prop) && prop.sello_vap === 'oro' && <span class="bg-yellow-400 text-black text-[10px] font-bold px-2 py-1 rounded-full inline-flex items-center gap-1"><Icon name="medal" class="w-3 h-3 inline" /> VAP interna · Oro</span>}
+                  {propiedadTieneRegistroVAPPublicable(prop) && prop.sello_vap === 'oro' && <span class="bg-yellow-400 text-black text-[10px] font-bold px-2 py-1 rounded-full inline-flex items-center gap-1"><Icon name="medal" class="w-3 h-3 inline" /> VAP · Resultado favorable</span>}
                 </div>
               </div>
               <div class="p-5">
@@ -128,23 +99,23 @@ const destacadas = await getPropiedadesDestacadas(3);
       <div class="grid gap-6 border-y border-white/15 py-6 md:grid-cols-3 md:divide-x md:divide-white/15">
         <div class="md:pr-6">
           <p class="text-xs font-bold uppercase tracking-wider text-brand-light">Explorar</p>
-          <a href="/naturaleza/experiencias?origen=tierras" data-iwage-event="tierras_experiencia_click" data-iwage-front="tierras" data-iwage-location="ecosistema" class="mt-2 inline-flex items-center gap-2 font-semibold text-white hover:text-brand-light">Experiencias en el territorio <Icon name="arrow-right" class="h-4 w-4" /></a>
+          <a href="https://naturaleza.iwage.co/naturaleza/experiencias?origen=tierras" data-iwage-event="tierras_experiencia_click" data-iwage-front="tierras" data-iwage-location="ecosistema" class="mt-2 inline-flex items-center gap-2 font-semibold text-white hover:text-brand-light">Experiencias en el territorio <Icon name="arrow-right" class="h-4 w-4" /></a>
           <p class="mt-1 text-xs text-white/55">Visitas con precio, disponibilidad y condiciones publicadas.</p>
         </div>
         <div class="md:px-6">
           <p class="text-xs font-bold uppercase tracking-wider text-brand-light">Vivir y operar</p>
           <div class="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-            <a href="/gestion/alojamientos?origen=tierras" class="font-semibold text-white hover:text-brand-light">Alojamientos</a>
-            <a href="/gestion/propietarios?origen=tierras" class="font-semibold text-white hover:text-brand-light">Gestión de predios</a>
+            <a href="https://hospeda.iwage.co/hospeda/alojamientos?origen=tierras" class="font-semibold text-white hover:text-brand-light">Alojamientos</a>
+            <a href="https://hospeda.iwage.co/hospeda/propietarios?origen=tierras" class="font-semibold text-white hover:text-brand-light">Hospeda para propietarios</a>
           </div>
           <p class="mt-1 text-xs text-white/55">Opciones sujetas a su alcance y disponibilidad.</p>
         </div>
         <div class="md:pl-6">
           <p class="text-xs font-bold uppercase tracking-wider text-brand-light">Red local</p>
           <div class="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-            <a href="/cafe/proveedores?origen=tierras" class="font-semibold text-white hover:text-brand-light">Productores</a>
-            <a href="/meliponas/?origen=tierras" class="font-semibold text-white hover:text-brand-light">Meliponario</a>
-            <a href="/granja/visitas?origen=tierras" class="font-semibold text-white hover:text-brand-light">Granja</a>
+            <a href="https://cafe.iwage.co/cafe/proveedores?origen=tierras" class="font-semibold text-white hover:text-brand-light">Productores</a>
+            <a href="https://meliponas.iwage.co/meliponas/?origen=tierras" class="font-semibold text-white hover:text-brand-light">Meliponario</a>
+            <a href="https://granja.iwage.co/granja/visitas?origen=tierras" class="font-semibold text-white hover:text-brand-light">Granja</a>
             <a href="/tierras/bitacora?origen=tierras" class="font-semibold text-white hover:text-brand-light">Bitácora</a>
           </div>
           <p class="mt-1 text-xs text-white/55">Conoce quiénes trabajan y aprenden en Ambalá.</p>
@@ -180,8 +151,8 @@ const destacadas = await getPropiedadesDestacadas(3);
         <h2 class="text-lg font-bold text-text-primary">Revisa números antes de ofertar</h2>
       </div>
       <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <a href="/tierras/herramientas/calculadora-notarial" class="font-semibold text-text-secondary hover:text-brand-light">Costos de escrituración <Icon name="arrow-right" class="inline h-3.5 w-3.5" /></a>
-        <a href="/tierras/herramientas/roi-calculator" class="font-semibold text-text-secondary hover:text-brand-light">Escenarios rurales <Icon name="arrow-right" class="inline h-3.5 w-3.5" /></a>
+        <a href="/tierras/herramientas/gastos-de-cierre" class="font-semibold text-text-secondary hover:text-brand-light">Gastos de cierre <Icon name="arrow-right" class="inline h-3.5 w-3.5" /></a>
+        <a href="/tierras/herramientas/explorador-escenarios" class="font-semibold text-text-secondary hover:text-brand-light">Explorador de escenarios <Icon name="arrow-right" class="inline h-3.5 w-3.5" /></a>
       </div>
     </div>
   </Section>

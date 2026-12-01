@@ -9,11 +9,12 @@ import { cacheGet, cacheSet } from '../redis';
 import { getPropiedades } from '../tierras';
 import { getExperiencias, getAnfitriones, getPaquetes, getIniciativas } from '../naturaleza';
 import { getMenuItems, getProveedores, getHistoriasVisitantes } from '../cafe';
-import { getPropiedadesGestion } from '../gestion';
+import { getPropiedadesGestion } from '../hospeda';
 import { getBitacoraByMarca, type Marca } from '../bitacora';
 import { getExperimentos, rutaExperimento, type Experimento } from '../granja-experimentos';
 import { destinoInicialReclasificado } from '../granja-experimentos-legado';
 import { strapiFetch, CACHE_TTL } from '../strapi';
+import { esContenidoDemo } from '../../config/demo-mode';
 
 // ── Index Builders ───────────────────────────────────────
 
@@ -229,15 +230,15 @@ async function indexPropiedadesGestion(): Promise<KnowledgeChunk[]> {
       .map((p) => ({
         id: `propiedad_gestion:${p.slug}`,
         type: 'propiedad_gestion' as const,
-        brand: 'gestion' as const,
+        brand: 'hospeda' as const,
         title: p.titulo,
         summary: `${p.tipo_gestion.replace(/_/g, ' ')} en ${p.ubicacion_municipio || 'Tolima'}. ${p.descripcion || ''}`.slice(0, 200),
         keywords: [
-          'gestion', p.tipo_gestion, p.modelo_alianza || '',
+          'hospeda', p.tipo_gestion, p.modelo_alianza || '',
           p.ubicacion_municipio || '', 'administracion',
           ...(p.amenidades || []).slice(0, 3).map(a => a.toLowerCase()),
         ].filter(Boolean),
-        url: `/gestion/alojamientos/${p.slug}`,
+        url: `/hospeda/alojamientos/${p.slug}`,
         metadata: {
           tipo_gestion: p.tipo_gestion,
           precio_noche: p.precio_noche,
@@ -252,7 +253,7 @@ async function indexPropiedadesGestion(): Promise<KnowledgeChunk[]> {
 async function indexBitacora(): Promise<KnowledgeChunk[]> {
   // Las 6 marcas con página de bitácora (ver src/pages/<marca>/bitacora/).
   // 'granja' faltaba y dejaba 19 posts fuera del índice del chat.
-  const marcas: Marca[] = ['meliponas', 'cafe', 'tierras', 'naturaleza', 'gestion', 'granja'];
+  const marcas: Marca[] = ['meliponas', 'cafe', 'tierras', 'naturaleza', 'hospeda', 'granja'];
   const chunks: KnowledgeChunk[] = [];
 
   for (const marca of marcas) {
@@ -330,7 +331,7 @@ async function indexProductos(): Promise<KnowledgeChunk[]> {
       pagination: { pageSize: 50 },
       publicationState: 'live',
     });
-    const data = res.data || [];
+    const data = (res.data || []).filter((producto: any) => !esContenidoDemo(producto));
     const seen = new Set<string>();
     return data
       .filter((p: any) => {
@@ -369,7 +370,7 @@ async function indexProyectos(): Promise<KnowledgeChunk[]> {
       pagination: { pageSize: 100 },
       publicationState: 'live',
     });
-    const proyectos = (res.data || []);
+    const proyectos = (res.data || []).filter((proyecto: any) => !esContenidoDemo(proyecto));
     // Deduplicate by slug (Strapi v5 + i18n can return multiple locale rows)
     const seen = new Set<string>();
     const unique = proyectos.filter((p: any) => {
@@ -418,7 +419,7 @@ async function indexCultivosPolinizacion(): Promise<KnowledgeChunk[]> {
       pagination: { pageSize: 50 },
       publicationState: 'live',
     });
-    const cultivos = (res.data || []);
+    const cultivos = (res.data || []).filter((cultivo: any) => !esContenidoDemo(cultivo));
     // Deduplicate by slug
     const seen = new Set<string>();
     const unique = cultivos.filter((c: any) => {
@@ -465,7 +466,7 @@ async function indexLotesMiel(): Promise<KnowledgeChunk[]> {
       pagination: { pageSize: 50 },
       publicationState: 'live',
     });
-    const data = res.data || [];
+    const data = (res.data || []).filter((lote: any) => !esContenidoDemo(lote));
     const seen = new Set<string>();
     return data
       .filter((l: any) => {
@@ -546,7 +547,7 @@ async function indexComplementos(): Promise<KnowledgeChunk[]> {
       pagination: { pageSize: 50 },
       publicationState: 'live',
     });
-    const data = res.data || [];
+    const data = (res.data || []).filter((complemento: any) => !esContenidoDemo(complemento));
     const seen = new Set<string>();
     return data
       .filter((c: any) => {
@@ -558,7 +559,7 @@ async function indexComplementos(): Promise<KnowledgeChunk[]> {
       .map((c: any) => ({
         id: `complemento:${c.slug || c.documentId}`,
         type: 'complemento' as const,
-        brand: 'gestion' as const,
+        brand: 'hospeda' as const,
         title: c.nombre,
         summary: `${c.categoria}: ${c.descripcion || 'Servicio complementario'}. Desde $${Number(c.precio || 0).toLocaleString('es-CO')} ${c.moneda || 'COP'} por ${c.precio_por || 'persona'}.`.slice(0, 220),
         keywords: [
@@ -571,7 +572,7 @@ async function indexComplementos(): Promise<KnowledgeChunk[]> {
           ...(c.categoria === 'compra_local' ? ['producto', 'compra', 'local', 'café', 'miel'] : []),
           ...(c.categoria === 'actividad' ? ['actividad', 'caminata', 'senderismo', 'cabalgata'] : []),
         ].filter(Boolean).map(k => String(k).toLowerCase()),
-        url: '/gestion/alojamientos',
+        url: '/hospeda/alojamientos',
         metadata: {
           categoria: c.categoria,
           precio: c.precio,
@@ -625,7 +626,7 @@ async function indexPilaresEstandar(): Promise<KnowledgeChunk[]> {
       pagination: { pageSize: 20 },
       publicationState: 'live',
     });
-    const data = res.data || [];
+    const data = (res.data || []).filter((pilar: any) => !esContenidoDemo(pilar));
     const seen = new Set<string>();
     return data
       .filter((p: any) => {
@@ -663,7 +664,7 @@ async function indexEtapasProyecto(): Promise<KnowledgeChunk[]> {
       pagination: { pageSize: 20 },
       publicationState: 'live',
     });
-    const data = res.data || [];
+    const data = (res.data || []).filter((etapa: any) => !esContenidoDemo(etapa));
     const seen = new Set<string>();
     return data
       .filter((e: any) => {
@@ -751,7 +752,7 @@ function enrichCrossReferences(index: KnowledgeChunk[]): void {
 export async function buildKnowledgeIndex(): Promise<KnowledgeChunk[]> {
   // Try cache first
   const cached = await cacheGet<KnowledgeChunk[]>(RAG_CACHE_KEY);
-  if (cached && cached.length > 0) return cached;
+  if (cached && cached.length > 0) return cached.filter((chunk) => !esContenidoDemo(chunk));
 
   // Build index from all sources in parallel
   const [
@@ -816,7 +817,7 @@ export async function buildKnowledgeIndex(): Promise<KnowledgeChunk[]> {
     ...historias,
     ...pilares,
     ...etapas,
-  ];
+  ].filter((chunk) => !esContenidoDemo(chunk));
 
   // ── Cross-brand linking (Phase 5.2) ────────────────────────
   enrichCrossReferences(index);

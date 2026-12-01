@@ -1,0 +1,27 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import HospedaPageHero from '@/components/hospeda/HospedaPageHero.astro';
+import { alojamientosEnIncorporacion } from '@/lib/hospeda-incorporacion';
+
+const { slug } = Astro.params;
+const nombre = slug && Object.hasOwn(alojamientosEnIncorporacion, slug)
+  ? alojamientosEnIncorporacion[slug]
+  : undefined;
+if (!nombre) return new Response(null, { status: 404 });
+const descripcion = 'Iwagé Hospeda acompaña al aliado mientras completa y verifica los datos del alojamiento.';
+---
+
+<BrandLayout brand="hospeda" title={`${nombre} · Iwagé Hospeda`} description={descripcion} noindex>
+  <HospedaPageHero
+    title={nombre}
+    subtitle="Estamos completando la ficha para que puedas revisar sus características, condiciones y disponibilidad desde Hospeda."
+    label="Alojamiento · Iwagé Hospeda"
+    align="left"
+  />
+  <section class="mx-auto max-w-3xl px-6 py-12">
+    <h2 class="text-2xl font-bold">Información de la estancia</h2>
+    <p class="mt-4 leading-relaxed">Este alojamiento está en proceso de incorporación. La disponibilidad, la capacidad y las tarifas se publicarán cuando estén verificadas.</p>
+    <p class="mt-3 leading-relaxed">Las reservas y los pagos aún no están habilitados.</p>
+    <a class="mt-6 inline-block font-semibold underline" href="/hospeda/contacto">Contactar a Iwagé Hospeda</a>
+  </section>
+</BrandLayout>

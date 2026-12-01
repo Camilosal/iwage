@@ -23,11 +23,11 @@ const img = propiedadImagen(prop);
     )}
     <div class="absolute top-3 left-3 flex gap-2">
       <span class="bg-[#52B788] text-[#0F120E] text-[10px] font-bold px-2 py-1 rounded-full uppercase">{prop.tipo_propiedad?.replace('_', ' ')}</span>
-      {propiedadTieneRegistroVAPPublicable(prop) && prop.sello_vap === 'oro' && <span class="bg-yellow-400 text-black text-[10px] font-bold px-2 py-1 rounded-full"><Icon name="award" class="w-3.5 h-3.5 inline text-yellow-600" /> VAP interna · Oro</span>}
-      {propiedadTieneRegistroVAPPublicable(prop) && prop.sello_vap === 'plata' && <span class="bg-gray-300 text-black text-[10px] font-bold px-2 py-1 rounded-full"><Icon name="award" class="w-3.5 h-3.5 inline text-gray-500" /> VAP interna · Plata</span>}
-      {propiedadTieneRegistroVAPPublicable(prop) && prop.sello_vap === 'bronce' && <span class="bg-orange-300 text-black text-[10px] font-bold px-2 py-1 rounded-full"><Icon name="award" class="w-3.5 h-3.5 inline text-orange-600" /> VAP interna · Bronce</span>}
-      {propiedadTieneRegistroVAPPublicable(prop) && prop.sello_vap === 'cuarentena' && <span class="bg-red-100 text-red-800 text-[10px] font-bold px-2 py-1 rounded-full">VAP · Revisión pendiente</span>}
-      {!propiedadTieneRegistroVAPPublicable(prop) && <span class="bg-white/95 text-gray-700 text-[10px] font-bold px-2 py-1 rounded-full">VAP sin confirmar</span>}
+      {propiedadTieneRegistroVAPPublicable(prop) && prop.sello_vap === 'oro' && <span class="bg-yellow-400 text-black text-[10px] font-bold px-2 py-1 rounded-full"><Icon name="award" class="w-3.5 h-3.5 inline text-yellow-600" /> VAP · Resultado favorable</span>}
+      {propiedadTieneRegistroVAPPublicable(prop) && prop.sello_vap === 'plata' && <span class="bg-gray-300 text-black text-[10px] font-bold px-2 py-1 rounded-full"><Icon name="award" class="w-3.5 h-3.5 inline text-gray-500" /> VAP · Observaciones</span>}
+      {propiedadTieneRegistroVAPPublicable(prop) && prop.sello_vap === 'bronce' && <span class="bg-orange-300 text-black text-[10px] font-bold px-2 py-1 rounded-full"><Icon name="award" class="w-3.5 h-3.5 inline text-orange-600" /> VAP · Condiciones</span>}
+      {propiedadTieneRegistroVAPPublicable(prop) && prop.sello_vap === 'cuarentena' && <span class="bg-red-100 text-red-800 text-[10px] font-bold px-2 py-1 rounded-full">VAP · Publicación en pausa</span>}
+      {!propiedadTieneRegistroVAPPublicable(prop) && <span class="bg-white/95 text-gray-700 text-[10px] font-bold px-2 py-1 rounded-full">Sin revisión VAP publicada</span>}
     </div>
     {prop.es_destacado && (
       <span class="absolute top-3 right-3 bg-[#C8933E] text-white text-[10px] font-bold px-2 py-1 rounded-full">★ Destacada</span>

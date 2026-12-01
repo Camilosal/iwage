@@ -11,7 +11,7 @@ const title = 'Ciclo de vida de reservas';
     <span class="text-text-primary">Ciclo de vida</span>
   </Fragment>
 
-  <h1 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Ciclo de vida de reservas</h1>
+  <h2 class="text-3xl font-extrabold tracking-tight text-text-primary mb-6">Ciclo de vida de reservas</h2>
 
   <div class="prose-wiki space-y-8">
     <section>
@@ -61,7 +61,7 @@ const title = 'Ciclo de vida de reservas';
         <li>Verificación anti-duplicados: si el mismo teléfono ya tiene una reserva activa para ese recurso, se rechaza.</li>
         <li>Se busca o crea el cliente en Strapi (por email o teléfono).</li>
         <li>Se ocupa el slot (experiencia) o rango (estadía) en la disponibilidad.</li>
-        <li>Si el método de pago es "online", se crea un payment intent en Bold.</li>
+        <li>Si el método de pago es "online", se genera un checkout firmado en Wompi.</li>
         <li>Se genera el código de reserva (formato: <code class="px-1.5 py-0.5 bg-surface-sunken border border-border rounded text-xs font-mono">RES-{'{fecha}'}-{'{nanoid}'}</code>).</li>
         <li>Se notifica al sistema externo (n8n) si está configurado.</li>
       </ol>

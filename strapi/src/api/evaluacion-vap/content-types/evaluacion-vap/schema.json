@@ -1,0 +1,205 @@
+{
+  "kind": "collectionType",
+  "collectionName": "evaluaciones_vap",
+  "info": {
+    "singularName": "evaluacion-vap",
+    "pluralName": "evaluaciones-vap",
+    "displayName": "Evaluación VAP",
+    "description": "Expediente técnico-documental independiente e imparcial de Verificación de Activos Rurales (relación 1:1 con propiedad)."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "codigo": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "maxLength": 48,
+      "description": "Identificador único del expediente VAP, por ejemplo VAP-2026-001."
+    },
+    "propiedad": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::propiedad.propiedad",
+      "inversedBy": "evaluacion_vap"
+    },
+    "estado_proceso": {
+      "type": "enumeration",
+      "enum": [
+        "ficha_inicial",
+        "en_documentacion",
+        "borrador",
+        "en_revision",
+        "en_campo",
+        "en_cuarentena",
+        "publicada",
+        "vencida"
+      ],
+      "default": "borrador",
+      "required": true
+    },
+    "publicado": {
+      "type": "boolean",
+      "default": false
+    },
+    "etapa_inscripcion": {
+      "type": "enumeration",
+      "enum": [
+        "ficha_inicial",
+        "documentacion_activa",
+        "verificada"
+      ],
+      "default": "ficha_inicial"
+    },
+    "ficha_inicial_validada": {
+      "type": "boolean",
+      "default": false
+    },
+    "carga_documental_habilitada": {
+      "type": "boolean",
+      "default": false
+    },
+    "declaracion_inicial": {
+      "type": "json",
+      "description": "Autoevaluación VAP preliminar declarada en la Etapa 1 antes de cargar documentos."
+    },
+    "prospecto_folio": {
+      "type": "string",
+      "unique": true,
+      "private": true,
+      "description": "Folio interno del lead o radicación inicial (sin datos personales)."
+    },
+    "radicado_por": {
+      "type": "string",
+      "private": true
+    },
+    "ficha_validada_por": {
+      "type": "string",
+      "private": true
+    },
+    "ficha_validada_en": {
+      "type": "datetime",
+      "private": true
+    },
+    "documentacion_cargada_por": {
+      "type": "string",
+      "private": true,
+      "description": "Responsable de la carga documental del expediente VAP; debe ser distinto a quien valida y emite el sello."
+    },
+    "aprobado_por": {
+      "type": "string",
+      "private": true,
+      "description": "Validador técnico o autoridad que aprueba el dictamen y sello VAP."
+    },
+    "fase_actual": {
+      "type": "integer",
+      "default": 1,
+      "min": 1,
+      "max": 3
+    },
+    "nivel_cobertura": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 4
+    },
+    "sello_vap": {
+      "type": "enumeration",
+      "enum": [
+        "oro",
+        "plata",
+        "bronce",
+        "cuarentena"
+      ]
+    },
+    "auditor": {
+      "type": "string"
+    },
+    "entidad_revisora": {
+      "type": "string"
+    },
+    "fecha_inicio": {
+      "type": "date"
+    },
+    "fecha_visita": {
+      "type": "date"
+    },
+    "fecha_aprobacion": {
+      "type": "date"
+    },
+    "fecha_vencimiento": {
+      "type": "date"
+    },
+    "items_aprobados": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 18
+    },
+    "items_total": {
+      "type": "integer",
+      "default": 18,
+      "min": 1,
+      "max": 18
+    },
+    "criterios_tecnicos": {
+      "type": "json",
+      "description": "Criterios técnicos calculados VAP: clasificación agrológica IGAC (I-VIII) y fisicoquímica, multiplicador hídrico (+25% a +60%), zonificación ambiental POT/EOT/RUNAP + rondas 30 m, castigo por riesgo jurídico/cabida y saneamiento, e isócronas/rodadura/conectividad."
+    },
+    "aspectos_evaluados": {
+      "type": "json",
+      "description": "Arreglo o mapa con los 16 aspectos del estándar VAP, sus estados, soportes y comparación frente a la ficha."
+    },
+    "reporte_banderas": {
+      "type": "json",
+      "description": "Resultado calculado por el sistema para cada uno de los 5 ejes (verde, amarilla o roja) y sus soportes."
+    },
+    "contraste_predio": {
+      "type": "json",
+      "description": "Resultado calculado del contraste imparcial entre los datos reportados en la propiedad y el expediente VAP."
+    },
+    "conclusion_auditor": {
+      "type": "text"
+    },
+    "nota_transparencia": {
+      "type": "text"
+    },
+    "costo_estimado_saneamiento": {
+      "type": "float",
+      "default": 0
+    },
+    "archivos_soporte": {
+      "type": "media",
+      "multiple": true,
+      "required": false,
+      "allowedTypes": [
+        "files",
+        "images"
+      ],
+      "description": "Documentos o registros visuales adjuntos al expediente VAP."
+    },
+    "notas_internas": {
+      "type": "text",
+      "private": true
+    },
+    "historial_verificacion": {
+      "type": "json",
+      "private": true
+    },
+    "solicitudes_ajuste": {
+      "type": "json",
+      "description": "Solicitudes puntuales de ajuste por bloque (B1..B5 o documentos) para subsanación del propietario en Momento 3."
+    },
+    "aprobacion_propietario": {
+      "type": "json",
+      "description": "Estado y autorización final del propietario (Momento 3) sobre ficha pública, precio y publicación."
+    },
+    "cuenta_propietario_hash": {
+      "type": "string",
+      "maxLength": 80,
+      "private": true,
+      "description": "Identificador opaco HMAC-SHA256 de la cuenta del propietario en Mi Cuenta (sin PII)."
+    }
+  }
+}

@@ -6,7 +6,7 @@ import ScrollReveal from '@/components/ScrollReveal.astro';
 import StatGrid from '@/components/StatGrid.astro';
 import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getExperimentos, getAntecedentesParaDestino, formatFecha, estaValidado, rutaExperimento, ESTADO_EXPERIMENTO, SUBSISTEMA_META } from '@/lib/granja-experimentos';
+import { getExperimentos, getAntecedentesParaDestino, formatFecha, estaValidado, urlPublicaExperimento, ESTADO_EXPERIMENTO, SUBSISTEMA_META } from '@/lib/granja-experimentos';
 import { getSubsistemas, getFlujosGranja } from '@/lib/granja-sistema';
 import { getBitacoraByMarca } from '@/lib/bitacora';
 import { existsSync, readdirSync } from 'node:fs';
@@ -52,7 +52,7 @@ const arbolInvestigacion = subsistemas.map((subsistema) => ({
     href: `/granja/proyectos/${proyecto.slug}`,
     experimentos: todos.filter((experimento) => experimento.proyecto_experimental?.slug === proyecto.slug).map((experimento) => ({
       titulo: experimento.titulo,
-      href: rutaExperimento(experimento) || `/granja/experimentos/${experimento.slug}`,
+      href: urlPublicaExperimento(experimento) || `/granja/experimentos/${experimento.slug}`,
     })),
   })),
 }));
@@ -79,12 +79,12 @@ const datasetLd = archivosDatos.length > 0 ? {
   '@type': 'Dataset',
   name: 'Mediciones abiertas · Granja Autosustentable Iwagé',
   description: 'Series de sensores del gemelo digital de la granja (Ambalá, Ibagué): agua, energía, cultivo y bio-refinería.',
-  url: 'https://iwage.co/granja/',
+  url: 'https://granja.iwage.co/granja/',
   license: 'https://creativecommons.org/licenses/by/4.0/',
   distribution: archivosDatos.map((f) => ({
     '@type': 'DataDownload',
     encodingFormat: 'text/csv',
-    contentUrl: `https://iwage.co/datos/${f}`,
+    contentUrl: `https://granja.iwage.co/datos/${f}`,
   })),
 } : null;
 
@@ -109,40 +109,24 @@ const stats = [
   )}
   <script type="application/ld+json" set:html={JSON.stringify(elGallineroLd)} />
   <!-- Hero -->
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto="Reservar una visita"
-      cta_primario_url="/granja/visitas"
-      cta_secundario_texto="Conocer los servicios"
-      cta_secundario_url="/granja/servicios"
-      label="Granja regenerativa · Ambalá, Ibagué"
-    />
-  ) : (
-    <section class="relative overflow-hidden bg-surface">
-      <img src="/images/hero-granja.webp" alt="" class="absolute inset-0 h-full w-full object-cover" loading="eager" />
-      <div class="absolute inset-0 bg-gradient-to-br from-surface/80 via-surface/70 to-surface/85"></div>
-      <div class="relative max-w-4xl mx-auto px-6 py-20 md:py-28 text-center">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Granja Iwagé · Ambalá, Ibagué</p>
-        <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-text-primary leading-tight">Construimos una granja regenerativa en público</h1>
-        <p class="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-text-secondary md:text-lg">Un laboratorio vivo en Ambalá, Ibagué: probamos apicultura, agroforestería, compostaje, gestión del agua y energía; publicamos resultados y aprendizajes.</p>
-        <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <a href="/granja/visitas" class="inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Reservar una visita</a>
-          <a href="/granja/servicios" class="inline-flex min-h-12 items-center justify-center rounded-full border border-border bg-surface-raised px-6 py-3 text-sm font-semibold text-text-primary transition-colors hover:border-brand hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Conocer los servicios</a>
-        </div>
-      </div>
-    </section>
-  )}
+  <Hero
+    titulo={hero?.titulo || 'Construimos una granja regenerativa en público'}
+    subtitulo={hero?.subtitulo || 'Un laboratorio vivo en Ambalá, Ibagué: probamos apicultura, agroforestería, compostaje, gestión del agua y energía; publicamos resultados y aprendizajes.'}
+    imagen={hero?.imagen || '/images/hero-granja.webp'}
+    cta_primario_texto="Reservar una visita"
+    cta_primario_url="/granja/visitas"
+    cta_secundario_texto="Conocer los servicios"
+    cta_secundario_url="/granja/servicios"
+    label="Granja regenerativa · Ambalá, Ibagué"
+  />
 
-  <NavegacionInvestigacion ruta={[]} arbol={arbolInvestigacion}>
   <section aria-labelledby="bienvenida-investigacion" class="px-4 py-8 sm:px-6 md:py-10">
     <div class="mx-auto max-w-7xl rounded-2xl border border-border bg-surface-raised p-5 sm:p-7">
       <div><p class="text-xs font-semibold uppercase tracking-widest text-brand">Qué encontrarás aquí</p><h2 id="bienvenida-investigacion" class="mt-2 text-xl font-bold text-text-primary sm:text-2xl">Una granja abierta para aprender y participar</h2><p class="mt-2 max-w-3xl text-sm leading-relaxed text-text-secondary">Conoce cómo funciona el organismo, sigue los proyectos y experimentos con su evidencia, o visita el predio en Ambalá.</p></div>
     </div>
   </section>
 
+  <NavegacionInvestigacion ruta={[]} arbol={arbolInvestigacion}>
   {/* El mapa abre el recorrido y sigue dependiendo del CMS como fuente del sistema. */}
   {subsistemas.length > 0 && (
     <Section id="organismo" width="full" class="!py-10 md:!py-14">
@@ -252,7 +236,7 @@ const stats = [
         align="center"
       />
     </ScrollReveal>
-    <div class="max-w-3xl mx-auto mt-8 grid sm:grid-cols-2 gap-4">
+    <div class="max-w-7xl mx-auto mt-8 grid sm:grid-cols-2 gap-4">
       <button
         type="button"
         data-modal-open="modal-que-es"
@@ -373,7 +357,7 @@ const stats = [
       <ScrollReveal>
         <SectionHeader label="Cartera experimental" title="Proyectos recientes" subtitle="Retos activos y próximos pasos de la investigación aplicada." />
       </ScrollReveal>
-      <div class="grid auto-rows-fr gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div class="iwage-card-grid auto-rows-fr">
         {proyectosRecientes.map((proyecto, index) => {
           const imagen = proyecto.imagen?.url || '/images/hero-granja.webp';
           const subsistema = proyecto.subsistema_principal;
@@ -404,13 +388,13 @@ const stats = [
         <SectionHeader label="Laboratorio Vivo" title="Experimentos documentados" subtitle="Fichas abiertas: origen, hipótesis, proceso, resultado y lección de cada experimento." />
       </ScrollReveal>
       <BannerApoyo variante="compacta" />
-      <div class="grid auto-rows-fr gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="iwage-card-grid auto-rows-fr">
         {experimentosHome.map((exp, i) => {
           const estado = { label: (exp.estado && estadosProyecto[exp.estado]) || 'Estado por definir', class: 'bg-gray-100 text-gray-600' };
           const subsistema = exp.subsistema ? SUBSISTEMA_META[exp.subsistema] : null;
           return (
           <ScrollReveal delay={i * 100}>
-            <a href={rutaExperimento(exp) ?? undefined} class="granja-investigacion-card group overflow-hidden rounded-xl border border-border bg-surface-raised shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+            <a href={urlPublicaExperimento(exp) ?? undefined} class="granja-investigacion-card group overflow-hidden rounded-xl border border-border bg-surface-raised shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
               {exp.imagen ? (
                 <div class="granja-investigacion-card__imagen">
                   <img src={exp.imagen.url} alt={exp.imagen.alt || exp.titulo} class="transition-transform duration-300 group-hover:scale-105" loading="lazy" />
@@ -452,9 +436,9 @@ const stats = [
   <Section bg="sunken" class="!py-10">
     <ScrollReveal>
       <p class="font-mono text-xs uppercase tracking-widest text-accent mb-6 text-center">Cómo se conecta el ecosistema</p>
-      <div class="max-w-3xl mx-auto">
+      <div class="max-w-7xl mx-auto">
         <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 text-center">
-          <a href="/naturaleza/" class="group flex items-center gap-2 px-4 py-3 rounded-xl border border-border hover:border-accent/50 hover:bg-surface-raised transition-all">
+          <a href="https://naturaleza.iwage.co/naturaleza/" class="group flex items-center gap-2 px-4 py-3 rounded-xl border border-border hover:border-accent/50 hover:bg-surface-raised transition-all">
             <Icon name="leaf" class="w-5 h-5 text-brand shrink-0" />
             <div class="text-left">
               <p class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Naturaleza</p>
@@ -470,7 +454,7 @@ const stats = [
             </div>
           </div>
           <Icon name="arrow-right" class="w-4 h-4 text-text-muted hidden sm:block shrink-0" />
-          <a href="/cafe/" class="group flex items-center gap-2 px-4 py-3 rounded-xl border border-border hover:border-accent/50 hover:bg-surface-raised transition-all">
+          <a href="https://cafe.iwage.co/cafe/" class="group flex items-center gap-2 px-4 py-3 rounded-xl border border-border hover:border-accent/50 hover:bg-surface-raised transition-all">
             <Icon name="coffee" class="w-5 h-5 text-brand shrink-0" />
             <div class="text-left">
               <p class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Café</p>

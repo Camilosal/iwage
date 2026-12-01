@@ -8,55 +8,250 @@ interface FieldItem {
   highlight?: boolean;
 }
 
+interface StructuredCard {
+  title: string;
+  subtitle?: string | null;
+  badge?: string | null;
+  specs: Array<{ label: string; value: string }>;
+}
+
+interface CoverageBarSegment {
+  label: string;
+  valueHa: number;
+  pct: number;
+  colorClass: string;
+}
+
+interface SectionConfig {
+  id: string;
+  badge?: string;
+  shortTitle?: string;
+  title: string;
+  subtitle?: string;
+  icon: string;
+  defaultOpen?: boolean;
+  items: FieldItem[];
+  cards?: StructuredCard[];
+  coverageBar?: CoverageBarSegment[];
+}
+
 interface Props {
-  sections: Array<{
-    id: string;
-    title: string;
-    icon: string;
-    items: FieldItem[];
-  }>;
+  sections: SectionConfig[];
 }
 
 const { sections } = Astro.props;
-const validSections = sections.filter(s => s.items.filter(i => i.value).length > 0);
+
+const tieneValor = (v: unknown): boolean =>
+  v !== null && v !== undefined && String(v).trim() !== '';
+
+const enriched = sections.map((section, idx) => {
+  const filledItems = section.items.filter((item) => tieneValor(item.value));
+  const emptyItems = section.items.filter((item) => !tieneValor(item.value));
+  const cardsCount = section.cards?.length ?? 0;
+  const totalSlots = section.items.length + (cardsCount > 0 ? 1 : 0);
+  const filledSlots = filledItems.length + (cardsCount > 0 ? 1 : 0);
+  const pct = totalSlots > 0 ? Math.round((filledSlots / totalSlots) * 100) : 0;
+  const openInicial = section.defaultOpen ?? idx === 0;
+  return {
+    ...section,
+    filledItems,
+    emptyItems,
+    cardsCount,
+    totalSlots,
+    filledSlots,
+    pct,
+    openInicial,
+  };
+});
+
+const totalConDato = enriched.reduce((acc, s) => acc + s.filledSlots, 0);
+const totalCampos = enriched.reduce((acc, s) => acc + s.totalSlots, 0);
+const todosAbiertosInicial = enriched.length > 0 && enriched.every((s) => s.openInicial);
 ---
 
-<div class="bg-white rounded-2xl border border-gray-100 overflow-hidden" data-ficha-tecnica>
-  <div class="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
-    <span class="block"><Icon name="ruler" class="w-5 h-5 text-[#52B788]" /></span>
-    <h2 class="text-lg font-bold text-[#1B4332]">Ficha Técnica</h2>
-    <span class="ml-auto text-[10px] font-mono text-gray-400 uppercase tracking-wider">Datos de la ficha</span>
+<div id="ficha-tecnica" class="scroll-mt-24 bg-white rounded-2xl border border-[#d9e5dc] shadow-sm overflow-hidden" data-ficha-tecnica>
+  <div class="px-5 py-3.5 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3 bg-[#f8faf7]">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span class="w-8 h-8 rounded-lg bg-[#1B4332]/10 flex items-center justify-center shrink-0">
+        <Icon name="ruler" class="w-4 h-4 text-[#1B4332]" />
+      </span>
+      <div class="min-w-0">
+        <h2 class="text-base sm:text-lg font-bold text-[#1B4332] leading-tight">Ficha Técnica por Bloques</h2>
+        <p class="text-[11px] text-gray-500">
+          {totalConDato} de {totalCampos} datos registrados
+        </p>
+      </div>
+    </div>
+    <button
+      type="button"
+      data-ficha-toggle-all
+      class="px-3 py-1.5 rounded-full border border-[#d0ddd2] bg-white text-xs font-semibold text-[#1B4332] hover:bg-[#edf4ee] transition-colors shrink-0"
+    >
+      {todosAbiertosInicial ? 'Colapsar todo' : 'Expandir todo'}
+    </button>
   </div>
 
-  <div class="divide-y divide-gray-50">
-    {validSections.map((section, idx) => (
-      <div class="ficha-section">
+  <!-- Navegación rápida por bloque (sin scroll horizontal) -->
+  <div class="px-5 py-2.5 border-b border-gray-100 bg-white flex flex-wrap items-center gap-1.5" aria-label="Navegar bloques de ficha">
+    {enriched.map((section) => (
+      <button
+        type="button"
+        data-ficha-jump={section.id}
+        class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-[#FAFAF7] px-2.5 py-1 text-[11px] font-semibold text-[#1B4332] hover:border-[#52B788] hover:bg-[#eef7f1] transition-colors"
+      >
+        {section.badge && <span class="font-mono text-[10px] font-bold text-[#2d8159]">{section.badge}</span>}
+        <span>{section.shortTitle || section.title}</span>
+        <span class="text-[10px] font-normal text-gray-400">{section.filledSlots}/{section.totalSlots}</span>
+      </button>
+    ))}
+  </div>
+
+  <div class="divide-y divide-gray-200">
+    {enriched.map((section) => (
+      <div class="ficha-section" id={`bloque-${section.id}`} data-section-wrap={section.id}>
         <button
-          class="ficha-header w-full flex items-center gap-3 px-6 py-4 text-left hover:bg-gray-50/50 transition-colors"
+          type="button"
+          class="ficha-header w-full flex items-center justify-between gap-3 px-5 py-3 text-left hover:bg-[#f5f7f1] transition-colors"
           data-section={section.id}
-          aria-expanded={idx === 0 ? 'true' : 'false'}
+          aria-expanded={section.openInicial ? 'true' : 'false'}
+          aria-controls={`ficha-body-${section.id}`}
         >
-          <span class="block"><Icon name={section.icon} class="w-4 h-4 text-[#52B788]" /></span>
-          <span class="font-semibold text-sm text-[#1B4332]">{section.title}</span>
-          <span class="ml-auto text-[10px] text-gray-300 font-mono">{section.items.filter(i => i.value).length} datos</span>
-          <Icon name="chevron-down" class="w-4 h-4 text-gray-300 transition-transform ficha-chevron" />
-        </button>
-        <div class:list={['ficha-body px-6', idx === 0 ? 'ficha-open' : '']}>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
-            {section.items.filter(i => i.value).map((item) => (
-              <div class="flex items-start justify-between py-2.5 border-b border-gray-50 group/item">
-                <span class="text-sm text-gray-500 flex items-center gap-1.5">
-                  {item.label}
-                  {item.tip && (
-                    <span class="relative cursor-help inline-flex">
-                      <Icon name="info" class="w-3.5 h-3.5 text-gray-300 group-hover/item:text-[#52B788] transition-colors" />
-                      <span class="hidden group-hover/item:block absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-52 p-3 bg-[#1B4332] text-white text-xs rounded-xl shadow-xl z-20 leading-relaxed">{item.tip}</span>
-                    </span>
-                  )}
-                </span>
-                <span class:list={['text-sm font-medium text-right', item.highlight ? 'text-[#52B788]' : 'text-[#1B4332]']}>{item.value}</span>
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span class="w-7 h-7 rounded-lg bg-[#eef5ef] flex items-center justify-center shrink-0">
+              <Icon name={section.icon} class="w-3.5 h-3.5 text-[#2d8159]" />
+            </span>
+            {section.badge && (
+              <span class="rounded bg-[#1B4332] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white shrink-0">
+                {section.badge}
+              </span>
+            )}
+            <span class="font-bold text-sm text-[#1B4332] truncate">{section.title}</span>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <div class="hidden sm:flex items-center gap-1.5" aria-hidden="true">
+              <div class="w-12 h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                <div class="h-full rounded-full bg-[#52B788]" style={`width:${section.pct}%`}></div>
               </div>
-            ))}
+            </div>
+            <span class="text-[11px] text-gray-500 font-semibold whitespace-nowrap">
+              {section.filledSlots}/{section.totalSlots}
+            </span>
+            <span class="ficha-chevron inline-flex items-center justify-center transition-transform duration-200">
+              <Icon name="chevron-down" class="w-4 h-4 text-gray-400" />
+            </span>
+          </div>
+        </button>
+
+        <div
+          id={`ficha-body-${section.id}`}
+          aria-hidden={section.openInicial ? 'false' : 'true'}
+          inert={!section.openInicial}
+          class:list={['ficha-body', section.openInicial ? 'ficha-open' : '']}
+        >
+          <div class="ficha-body-clip">
+            <div class="px-5 pt-1 pb-4 space-y-3">
+              {section.subtitle && (
+                <p class="text-xs text-gray-500">{section.subtitle}</p>
+              )}
+
+              {section.coverageBar && section.coverageBar.length > 0 && (
+                <div class="rounded-xl border border-[#dfe5dc] bg-[#fafcf9] p-3 space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <strong class="text-[#1B4332]">Distribución de coberturas</strong>
+                    <span class="text-gray-500 font-medium">
+                      {section.coverageBar.reduce((a, b) => a + b.valueHa, 0).toLocaleString('es-CO', { maximumFractionDigits: 2 })} ha
+                    </span>
+                  </div>
+                  <div class="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden flex">
+                    {section.coverageBar.map((seg) => (
+                      <div
+                        class={seg.colorClass}
+                        style={`width:${Math.max(2, seg.pct)}%`}
+                        title={`${seg.label}: ${seg.valueHa} ha (${seg.pct}%)`}
+                      ></div>
+                    ))}
+                  </div>
+                  <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-700">
+                    {section.coverageBar.map((seg) => (
+                      <span class="inline-flex items-center gap-1.5">
+                        <span class={`w-2 h-2 rounded-full ${seg.colorClass}`}></span>
+                        <strong>{seg.label}:</strong> {seg.valueHa.toLocaleString('es-CO', { maximumFractionDigits: 2 })} ha ({seg.pct}%)
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {section.cards && section.cards.length > 0 && (
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {section.cards.map((card) => (
+                    <article class="rounded-xl border border-[#d7e2d4] bg-[#f8faf7] p-3 space-y-2">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <h3 class="text-xs sm:text-sm font-bold text-[#1B4332] leading-snug">{card.title}</h3>
+                          {card.subtitle && <p class="text-[11px] text-gray-500">{card.subtitle}</p>}
+                        </div>
+                        {card.badge && (
+                          <span class="rounded-full bg-white border border-[#cfe0cf] px-2 py-0.5 text-[10px] font-bold text-[#2d8159] shrink-0">
+                            {card.badge}
+                          </span>
+                        )}
+                      </div>
+                      {card.specs.length > 0 && (
+                        <dl class="grid grid-cols-2 gap-x-3 gap-y-1 pt-1.5 border-t border-[#e4ece2] text-[11px]">
+                          {card.specs.map((sp) => (
+                            <div class="min-w-0">
+                              <dt class="text-[10px] font-medium text-gray-500">{sp.label}</dt>
+                              <dd class="text-gray-800 font-semibold break-words">{sp.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              {section.filledItems.length > 0 ? (
+                <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2 rounded-xl border border-[#e3ebe0] bg-[#fcfdfb] px-4 py-2.5">
+                  {section.filledItems.map((item) => (
+                    <div class="group/item min-w-0 py-1 border-b border-gray-100 sm:border-b-0">
+                      <dt class="flex items-center gap-1 text-[11px] font-medium text-gray-500">
+                        <span>{item.label}</span>
+                        {item.tip && (
+                          <span class="relative inline-flex cursor-help rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#52B788]" tabindex="0" role="img" aria-label={item.tip}>
+                            <Icon name="info" class="w-3 h-3 text-gray-300 group-hover/item:text-[#52B788] transition-colors" />
+                            <span class="hidden group-hover/item:block group-focus/item:block absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-52 p-2.5 bg-[#1B4332] text-white text-[11px] rounded-lg shadow-xl z-30 leading-snug">{item.tip}</span>
+                          </span>
+                        )}
+                      </dt>
+                      <dd class:list={['mt-0.5 break-words text-xs sm:text-[13px] leading-snug', item.highlight ? 'font-bold text-[#2d8159]' : 'font-semibold text-[#1B4332]']}>
+                        {item.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (!section.cards || section.cards.length === 0) && (
+                <p class="text-xs text-gray-500 italic bg-[#fafaf7] rounded-xl border border-gray-200 px-3.5 py-2.5">
+                  Aún no se registran datos en este bloque.
+                </p>
+              )}
+
+              {section.emptyItems.length > 0 && (
+                <details class="rounded-lg border border-dashed border-gray-200 bg-[#fafaf7] px-3 py-2 text-[11px]">
+                  <summary class="cursor-pointer font-medium text-gray-500 hover:text-[#1B4332] select-none">
+                    {section.emptyItems.length} {section.emptyItems.length === 1 ? 'campo sin dato registrado' : 'campos sin dato registrado'}
+                  </summary>
+                  <div class="mt-2 flex flex-wrap gap-1 pt-2 border-t border-gray-200/70">
+                    {section.emptyItems.map((item) => (
+                      <span class="rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[10px] text-gray-500">
+                        {item.label}
+                      </span>
+                    ))}
+                  </div>
+                </details>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -65,18 +260,85 @@ const validSections = sections.filter(s => s.items.filter(i => i.value).length >
 </div>
 
 <style>
-  .ficha-body { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; }
-  .ficha-body.ficha-open { max-height: 900px; padding-bottom: 1rem; }
-  .ficha-header[aria-expanded="true"] .ficha-chevron { transform: rotate(180deg); }
+  .ficha-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.25s ease;
+  }
+  .ficha-body > .ficha-body-clip {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .ficha-body:not(.ficha-open) > .ficha-body-clip {
+    visibility: hidden;
+  }
+  .ficha-body.ficha-open {
+    grid-template-rows: 1fr;
+  }
+  .ficha-body.ficha-open > .ficha-body-clip {
+    overflow: visible;
+  }
+  .ficha-header[aria-expanded="true"] .ficha-chevron {
+    transform: rotate(180deg);
+  }
 </style>
 
 <script>
-  document.querySelectorAll('[data-ficha-tecnica] .ficha-header').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const body = btn.nextElementSibling as HTMLElement;
-      const isOpen = body.classList.contains('ficha-open');
-      body.classList.toggle('ficha-open');
-      btn.setAttribute('aria-expanded', String(!isOpen));
+  document.querySelectorAll('[data-ficha-tecnica]').forEach((root) => {
+    const headers = Array.from(root.querySelectorAll<HTMLButtonElement>('.ficha-header'));
+    const toggleAllBtn = root.querySelector<HTMLButtonElement>('[data-ficha-toggle-all]');
+
+    const syncToggleAllLabel = () => {
+      if (!toggleAllBtn) return;
+      const allOpen = headers.length > 0 && headers.every((h) => h.getAttribute('aria-expanded') === 'true');
+      toggleAllBtn.textContent = allOpen ? 'Colapsar todo' : 'Expandir todo';
+    };
+
+    const setSectionOpen = (btn: Element, open: boolean) => {
+      const body = btn.nextElementSibling as HTMLElement | null;
+      if (!body) return;
+      body.classList.toggle('ficha-open', open);
+      body.setAttribute('aria-hidden', String(!open));
+      if (open) body.removeAttribute('inert');
+      else body.setAttribute('inert', '');
+      btn.setAttribute('aria-expanded', String(open));
+      syncToggleAllLabel();
+    };
+
+    headers.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const body = btn.nextElementSibling as HTMLElement | null;
+        const isOpen = Boolean(body?.classList.contains('ficha-open'));
+        setSectionOpen(btn, !isOpen);
+      });
     });
+
+    toggleAllBtn?.addEventListener('click', () => {
+      const allOpen = headers.every((h) => h.getAttribute('aria-expanded') === 'true');
+      const nextOpen = !allOpen;
+      headers.forEach((h) => {
+        const body = h.nextElementSibling as HTMLElement | null;
+        if (!body) return;
+        body.classList.toggle('ficha-open', nextOpen);
+        body.setAttribute('aria-hidden', String(!nextOpen));
+        if (nextOpen) body.removeAttribute('inert');
+        else body.setAttribute('inert', '');
+        h.setAttribute('aria-expanded', String(nextOpen));
+      });
+      syncToggleAllLabel();
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-ficha-jump]').forEach((jumpBtn) => {
+      jumpBtn.addEventListener('click', () => {
+        const id = jumpBtn.dataset.fichaJump;
+        if (!id) return;
+        const targetBtn = root.querySelector(`.ficha-header[data-section="${id}"]`);
+        const wrap = root.querySelector(`#bloque-${id}`);
+        if (targetBtn) setSectionOpen(targetBtn, true);
+        wrap?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    syncToggleAllLabel();
   });
 </script>

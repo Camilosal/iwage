@@ -10,6 +10,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "test": "node --test tests/*.test.mjs",
+    "cafe:horario": "node --env-file-if-exists=.env strapi/scripts/actualizar-horario-cafe.mjs",
     "astro": "astro"
   },
   "dependencies": {

@@ -1,0 +1,397 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+import Hero from '@/components/Hero.astro';
+import { PERFILES_COMPRADOR } from '@/lib/tierras';
+
+interface Props {
+  modoInicial?: 'comprar' | 'vender';
+  imagen?: string | null;
+  enPaginaVender?: boolean;
+}
+
+const {
+  modoInicial = 'comprar',
+  imagen = null,
+  enPaginaVender = false,
+} = Astro.props;
+
+const modoAct: 'comprar' | 'vender' = modoInicial === 'vender' ? 'vender' : 'comprar';
+const heroImg =
+  typeof imagen === 'string' && imagen.trim()
+    ? imagen.trim()
+    : '/images/hero-tierras.webp';
+
+const trackingKeys = [
+  'origen',
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_content',
+  'utm_term',
+  'gclid',
+  'fbclid',
+] as const;
+
+const tracking = trackingKeys
+  .map((key) => [key, Astro.url.searchParams.get(key)] as const)
+  .filter((entry): entry is readonly [string, string] => Boolean(entry[1]));
+
+const COPY = {
+  comprar: {
+    kicker: 'Inmobiliaria Rural Verificada · Tolima',
+    kickerClass: 'text-[#74C69D]',
+    tituloInicio: 'Compra o vende tierra rural',
+    tituloDestacado: 'sin sorpresas ocultas.',
+    destacadoClass: 'text-[#74C69D]',
+    subtitulo:
+      'Revisamos títulos, agua, cabida y normas en 18 puntos con auditoría independiente antes de ofertar o publicar. Distinguimos qué está probado y qué falta confirmar.',
+  },
+  vender: {
+    kicker: 'Para Propietarios · Protocolo VAP',
+    kickerClass: 'text-[#E8B96A]',
+    tituloInicio: 'Diagnóstico técnico VAP inicial para tu finca',
+    tituloDestacado: 'en 2 minutos.',
+    destacadoClass: 'text-[#E8B96A]',
+    subtitulo:
+      'Ingresa municipio, área aproximada y datos básicos gratis. Te mostramos qué respalda tu precio y qué ajustes conviene resolver antes de salir al mercado — sin subir escrituras ni comprometer publicación.',
+  },
+}[modoAct];
+
+const METHOD_PROOFS = [
+  {
+    stat: '18 puntos',
+    desc: 'Revisión VAP en títulos, agua, vías, norma y estado físico.',
+    cardClass: 'bg-[#EAF5EE] border-[#C7E5D3]',
+    statClass: 'text-[#1B4332]',
+  },
+  {
+    stat: '4 ojos',
+    desc: 'Auditoría independiente: quien carga datos no firma el dictamen.',
+    cardClass: 'bg-[#EDF6F9] border-[#CDE4EC]',
+    statClass: 'text-[#144552]',
+  },
+  {
+    stat: '3 pasos',
+    desc: 'Registro inicial en 2 min, ficha única y seguimiento en Mi Cuenta.',
+    cardClass: 'bg-[#FDF7EC] border-[#EFE0BF]',
+    statClass: 'text-[#6E4D19]',
+  },
+];
+---
+
+<div data-tierras-hero>
+  <Hero
+    titulo={`${COPY.tituloInicio} <span class="${COPY.destacadoClass}">${COPY.tituloDestacado}</span>`}
+    subtitulo={COPY.subtitulo}
+    imagen={heroImg}
+    label={COPY.kicker}
+  />
+
+  <section class="relative z-10 mx-auto -mt-7 max-w-7xl px-4 pb-3 sm:-mt-8 sm:px-6">
+    <div class="overflow-hidden rounded-2xl bg-white shadow-2xl shadow-black/20">
+      <div class="bg-[#0F241B] p-2">
+          <div
+            role="tablist"
+            aria-label="Acciones principales de Tierras"
+            class="inline-flex flex-wrap gap-1.5 rounded-xl bg-black/25 p-1.5"
+          >
+            <button
+              id="hero-tab-comprar"
+              type="button"
+              role="tab"
+              aria-selected={modoAct === 'comprar' ? 'true' : 'false'}
+              aria-controls="hero-panel-comprar"
+              data-hero-tab="comprar"
+              class:list={[
+                'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm',
+                modoAct === 'comprar'
+                  ? 'bg-white text-[#1B4332] shadow-sm'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white',
+              ]}
+            >
+              <Icon name="search" class="h-4 w-4 shrink-0" />
+              <span>Buscar predio</span>
+            </button>
+
+            <button
+              id="hero-tab-vender"
+              type="button"
+              role="tab"
+              aria-selected={modoAct === 'vender' ? 'true' : 'false'}
+              aria-controls="hero-panel-vender"
+              data-hero-tab="vender"
+              class:list={[
+                'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm',
+                modoAct === 'vender'
+                  ? 'bg-white text-[#1B4332] shadow-sm'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white',
+              ]}
+            >
+              <Icon name="clipboard-check" class="h-4 w-4 shrink-0" />
+              <span>Evaluar / vender mi predio</span>
+            </button>
+          </div>
+      </div>
+
+          <div class="bg-white p-4 text-text-primary sm:p-5">
+            <!-- Panel 1: Buscar predio -->
+            <div
+              id="hero-panel-comprar"
+              role="tabpanel"
+              aria-labelledby="hero-tab-comprar"
+              class:list={[modoAct !== 'comprar' && 'hidden']}
+            >
+              <form action="/tierras/propiedades#resultados" method="get">
+                {tracking.map(([key, value]) => <input type="hidden" name={key} value={value} />)}
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.25fr_0.9fr_1.15fr_auto]">
+                  <label for="hero-search-profile" class="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                    ¿Qué imaginas hacer?
+                    <select
+                      id="hero-search-profile"
+                      name="perfil"
+                      class="mt-1 block w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-text-primary focus:border-brand-light focus:ring-1 focus:ring-brand-light"
+                    >
+                      <option value="">Cualquier propósito</option>
+                      {PERFILES_COMPRADOR.map((item) => <option value={item.id}>{item.label}</option>)}
+                    </select>
+                  </label>
+
+                  <label for="hero-search-operation" class="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                    Operación
+                    <select
+                      id="hero-search-operation"
+                      name="operacion"
+                      class="mt-1 block w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-text-primary focus:border-brand-light focus:ring-1 focus:ring-brand-light"
+                    >
+                      <option value="venta">Comprar</option>
+                      <option value="arriendo">Arrendar</option>
+                    </select>
+                  </label>
+
+                  <label for="hero-search-location" class="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                    Zona de interés
+                    <input
+                      id="hero-search-location"
+                      name="municipio"
+                      placeholder="Municipio o sector"
+                      class="mt-1 block w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-text-primary placeholder:text-text-secondary/70 focus:border-brand-light focus:ring-1 focus:ring-brand-light"
+                    />
+                  </label>
+
+                  <div class="flex items-end">
+                    <button
+                      type="submit"
+                      class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-6 py-2.5 text-sm font-bold text-white transition hover:bg-brand/90"
+                    >
+                      <span>Ver predios</span>
+                      <Icon name="arrow-right" class="h-4 w-4 shrink-0" />
+                    </button>
+                  </div>
+                </div>
+                <p class="mt-2.5 text-xs text-text-secondary">
+                  El perfil orienta la búsqueda; las condiciones y usos se confirman en cada ficha.
+                </p>
+              </form>
+            </div>
+
+            <!-- Panel 2: Evaluar / vender mi predio -->
+            <div
+              id="hero-panel-vender"
+              role="tabpanel"
+              aria-labelledby="hero-tab-vender"
+              class:list={[modoAct !== 'vender' && 'hidden']}
+            >
+              <form
+                id="hero-form-vender"
+                action="/tierras/vender#form-radicacion"
+                method="get"
+                data-en-pagina-vender={enPaginaVender ? 'true' : 'false'}
+              >
+                {tracking.map(([key, value]) => <input type="hidden" name={key} value={value} />)}
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.15fr_1.15fr_0.95fr_auto]">
+                  <label for="hero-vender-municipio" class="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                    Municipio del predio
+                    <input
+                      id="hero-vender-municipio"
+                      name="municipio"
+                      placeholder="Ej: Ibagué, Cajamarca, Salento"
+                      class="mt-1 block w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-text-primary placeholder:text-text-secondary/70 focus:border-brand-light focus:ring-1 focus:ring-brand-light"
+                    />
+                  </label>
+
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                    <label for="hero-vender-area" class="block">Área aprox.</label>
+                    <div class="mt-1 grid grid-cols-[1fr_auto] gap-1.5">
+                      <input
+                        id="hero-vender-area"
+                        name="area"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        placeholder="5.5"
+                        class="block w-full min-w-0 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-text-primary placeholder:text-text-secondary/70 focus:border-brand-light focus:ring-1 focus:ring-brand-light"
+                      />
+                      <select
+                        id="hero-vender-area-unidad"
+                        name="area_unidad"
+                        aria-label="Unidad de área"
+                        class="rounded-xl border border-border bg-surface px-2.5 py-2.5 text-sm font-normal normal-case tracking-normal text-text-primary focus:border-brand-light focus:ring-1 focus:ring-brand-light"
+                      >
+                        <option value="hectareas">ha</option>
+                        <option value="m2">m²</option>
+                        <option value="fanegadas">fg</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <label for="hero-vender-tipo" class="text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                    Tipo de predio
+                    <select
+                      id="hero-vender-tipo"
+                      name="tipo_propiedad"
+                      class="mt-1 block w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-text-primary focus:border-brand-light focus:ring-1 focus:ring-brand-light"
+                    >
+                      <option value="finca">Finca</option>
+                      <option value="lote">Lote</option>
+                      <option value="casa_campestre">Casa campestre</option>
+                      <option value="predio_rural">Predio rural</option>
+                      <option value="terreno">Terreno</option>
+                    </select>
+                  </label>
+
+                  <div class="flex items-end">
+                    <button
+                      type="submit"
+                      class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#C8933E] px-5 py-2.5 text-sm font-bold text-[#0F120E] transition hover:bg-[#C8933E]/90"
+                    >
+                      <span>Iniciar diagnóstico</span>
+                      <Icon name="arrow-right" class="h-4 w-4 shrink-0" />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-border/60 pt-2.5 text-xs text-text-secondary">
+                  <span>Sin subir escrituras ni comprometer publicación.</span>
+                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <a
+                      href="https://reservas.iwage.co/mi-cuenta/predios"
+                      class="font-semibold text-brand hover:underline"
+                    >
+                      ¿Ya radicaste? Ir a Mi Cuenta →
+                    </a>
+                    <a
+                      href="/tierras/herramientas/evaluacion-vap"
+                      class="font-semibold text-text-secondary hover:text-brand hover:underline"
+                    >
+                      Probar autoevaluación VAP
+                    </a>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+      </div>
+  </section>
+
+  <section class="px-4 pb-8">
+    <div class="relative z-10 mx-auto mt-5 max-w-5xl sm:px-4">
+      <div class="rounded-2xl border border-border/80 bg-white p-5 shadow-xl shadow-black/[0.07] sm:p-6">
+        <div class="grid gap-5 lg:grid-cols-[1.05fr_1.6fr] lg:items-center">
+          <div>
+            <p class="text-base font-bold leading-snug text-[#1B4332] sm:text-lg">
+              No publicamos promesas: mostramos lo documentado, lo reportado y lo pendiente.
+            </p>
+            <a
+              href="/tierras/protocolo-vap"
+              class="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#1B4332] underline decoration-[#52B788] underline-offset-4 transition hover:text-[#52B788]"
+            >
+              <span>Conocer el Protocolo VAP</span>
+              <Icon name="arrow-right" class="h-3.5 w-3.5 shrink-0" />
+            </a>
+          </div>
+
+          <div class="grid gap-3 sm:grid-cols-3">
+            {METHOD_PROOFS.map((proof) => (
+              <div class:list={['rounded-xl border p-3.5', proof.cardClass]}>
+                <p class:list={['text-xl font-extrabold tracking-tight sm:text-2xl', proof.statClass]}>
+                  {proof.stat}
+                </p>
+                <p class="mt-1 text-xs leading-relaxed text-[#374151]">
+                  {proof.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const ACTIVE_TAB_CLS = ['bg-white', 'text-[#1B4332]', 'shadow-sm'];
+  const INACTIVE_TAB_CLS = ['text-white/85', 'hover:bg-white/10', 'hover:text-white'];
+
+  document.querySelectorAll<HTMLElement>('[data-tierras-hero]').forEach((heroRoot) => {
+    const tabs = Array.from(heroRoot.querySelectorAll<HTMLButtonElement>('[data-hero-tab]'));
+    const panelComprar = heroRoot.querySelector<HTMLElement>('#hero-panel-comprar');
+    const panelVender = heroRoot.querySelector<HTMLElement>('#hero-panel-vender');
+
+    function activarTab(modo: string, moverFoco = false) {
+      tabs.forEach((tab) => {
+        const esActivo = tab.dataset.heroTab === modo;
+        tab.setAttribute('aria-selected', esActivo ? 'true' : 'false');
+        tab.classList.remove(...ACTIVE_TAB_CLS, ...INACTIVE_TAB_CLS);
+        tab.classList.add(...(esActivo ? ACTIVE_TAB_CLS : INACTIVE_TAB_CLS));
+        if (esActivo && moverFoco) tab.focus();
+      });
+      panelComprar?.classList.toggle('hidden', modo !== 'comprar');
+      panelVender?.classList.toggle('hidden', modo !== 'vender');
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        if (tab.dataset.heroTab) activarTab(tab.dataset.heroTab);
+      });
+      tab.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const nextIdx = e.key === 'ArrowRight' ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+        const nextModo = tabs[nextIdx]?.dataset.heroTab;
+        if (nextModo) activarTab(nextModo, true);
+      });
+    });
+
+    const formVender = heroRoot.querySelector<HTMLFormElement>('#hero-form-vender');
+    if (formVender?.dataset.enPaginaVender === 'true') {
+      formVender.addEventListener('submit', (e) => {
+        const radForm = document.getElementById('form-radicacion');
+        if (!radForm) return;
+        e.preventDefault();
+        const fd = new FormData(formVender);
+        const mapeoCampos: Array<[string, string]> = [
+          ['municipio', 'rad-municipio'],
+          ['area', 'rad-area'],
+          ['area_unidad', 'rad-area-unidad'],
+          ['tipo_propiedad', 'rad-tipo'],
+        ];
+        let prellenado = false;
+        for (const [nombreCampo, idDestino] of mapeoCampos) {
+          const val = String(fd.get(nombreCampo) || '').trim();
+          const el = document.getElementById(idDestino) as HTMLInputElement | HTMLSelectElement | null;
+          if (el && val) {
+            el.value = val;
+            prellenado = true;
+          }
+        }
+        const prefillBadge = document.getElementById('rad-prefill-badge');
+        if (prefillBadge && prellenado) {
+          prefillBadge.classList.remove('hidden');
+        }
+        radForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const radNombre = document.getElementById('rad-nombre') as HTMLInputElement | null;
+        if (radNombre) radNombre.focus({ preventScroll: true });
+      });
+    }
+  });
+</script>

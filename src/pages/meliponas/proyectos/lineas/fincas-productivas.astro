@@ -1,251 +1,141 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
 import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
-import StepTimeline from '@/components/StepTimeline.astro';
-import ProjectCard from '@/components/ProjectCard.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getProyectos, TIPO_LABELS } from '@/lib/proyectos';
 
-const proyectosRelacionados = (await getProyectos({ tipo: 'finca' })).slice(0, 3);
-
-const beneficios = [
-  { icon: 'trending-up', title: 'Más polinización, más cosecha', desc: 'Mejoras de 14–22% en cuajado de frutos (aguacate, café, cítricos) con colonias estratégicamente ubicadas.' },
-  { icon: 'droplets', title: 'Miel premium', desc: 'Miel de Angelita (Tetragonisca angustula): alta demanda gourmet, cosechas de 1–1.5 L por colmena activa.' },
-  { icon: 'leaf', title: 'Sistema agroforestal', desc: 'Las colmenas se integran a bordes de lote, cercas vivas y bosque secundario sin competir con el cultivo principal.' },
-  { icon: 'bar-chart-3', title: 'Datos de producción', desc: 'Monitoreo IoT de temperatura, humedad y peso de colmena. Reportes trimestrales de actividad y producción.' },
-  { icon: 'badge-check', title: 'Trazabilidad QR', desc: 'Cada cosecha con identidad digital: el consumidor escanea y ve la finca, la colonia y la fecha de extracción.' },
-  { icon: 'handshake', title: 'Acompañamiento mensual', desc: 'Visitas técnicas programadas, asistencia en cosecha y manejo sanitario preventivo todo el año.' },
+const datosParaLaConsulta = [
+  'Municipio, vereda y una descripción general del predio',
+  'Cultivos y calendario de floración, si los conoces',
+  'Flora y fuentes de agua que hayas observado',
+  'Qué buscas evaluar y quién estaría a cargo del manejo',
 ];
 
-const pasos = [
-  { number: 1, title: 'Diagnóstico del predio', description: 'Recorrido de la finca: cultivos, flora melífera disponible, fuentes de agua, microclimas y puntos óptimos de instalación.' },
-  { number: 2, title: 'Diseño del sistema', description: 'Plano de distribución de colmenas según cultivo objetivo, carga recomendada por hectárea y calendario de cosechas.' },
-  { number: 3, title: 'Instalación', description: 'Montaje de colmenas INPA o AF sobre la estructura definida en el diseño, con los elementos, técnicas y tecnologías apropiados al predio; señalización y capacitación inicial del equipo de campo.' },
-  { number: 4, title: 'Producción y seguimiento', description: 'Visitas mensuales, monitoreo IoT, cosechas asistidas y reportes de mejora en polinización por ciclo.' },
+const puntosPorAcordar = [
+  'Viabilidad del cultivo, la flora y el agua disponible',
+  'Número y ubicación de colonias según cultivo y área',
+  'Instalación, capacitación y responsabilidades de manejo',
+  'Frecuencia de visita, monitoreo y reportes del plan elegido',
+  'Precio, calendario, tareas y condiciones de pago',
 ];
 
-const incluye = [
-  'Diagnóstico gratuito del predio',
-  'Plano de distribución y carga por hectárea',
-  'Colmenas INPA o AF con su estructura de montaje, según el diseño del predio',
-  'Instalación y capacitación del equipo de campo',
-  'Acompañamiento técnico mensual (12 meses)',
-  'Cosechas asistidas con protocolo sanitario',
-  'Monitoreo IoT y reportes trimestrales',
-  'Trazabilidad QR para comercialización de miel',
+const proceso = [
+  { paso: '01', titulo: 'Lectura del predio', detalle: 'Revisamos cultivos, floración, flora melífera, agua, microclimas y puntos posibles de instalación para diseñar el sistema que necesita la finca.' },
+  { paso: '02', titulo: 'Diseño del sistema', detalle: 'Proponemos una ubicación y carga de colonias por área, junto con el calendario del cultivo y el protocolo de manejo.' },
+  { paso: '03', titulo: 'Instalación y capacitación', detalle: 'El plan acordado puede incluir cajas INPA o AF, montaje, señalización y capacitación inicial del equipo.' },
+  { paso: '04', titulo: 'Seguimiento y medición', detalle: 'El acompañamiento puede incluir visitas mensuales, revisión de colonias, cosecha asistida y reportes. Monitoreo IoT y trazabilidad QR se confirman en la propuesta.' },
 ];
 
-const cultivos = [
-  { nombre: 'Aguacate Hass', mejora: '+22%', nota: 'Cuajado y calibre de fruto' },
-  { nombre: 'Café', mejora: '+14%', nota: 'Grano más uniforme y pesado' },
-  { nombre: 'Cítricos', mejora: '+18%', nota: 'Mayor tamaño y jugosidad' },
-  { nombre: 'Mora', mejora: '+20%', nota: 'Frutos más grandes y firmes' },
-];
-
-const faqs = [
-  { q: '¿Cuántas colmenas necesita mi finca?', a: 'Depende del cultivo y el área. Como referencia: 4–6 colmenas por hectárea para aguacate, 2–4 para café en bordes de lote. El diagnóstico gratuito define la carga óptima sin sobrecargar la flora disponible.' },
-  { q: '¿Las meliponas compiten con mis abejas de miel (Apis)?', a: 'No significativamente. Las meliponas forrajean en flora diferente y a distancias más cortas (300–500 m). Son complementarias: mientras Apis cubre grandes extensiones, las nativas polinizan flores pequeñas que Apis ignora.' },
-  { q: '¿En cuánto tiempo veo resultados?', a: 'La mejora en polinización se observa desde la primera floración posterior a la instalación (3–6 meses). La producción de miel arranca en firme desde el segundo semestre.' },
-  { q: '¿Qué mantenimiento requieren las colmenas?', a: 'Mínimo: revisión mensual de 30–40 minutos por colmena. Nosotros lo hacemos en el plan de acompañamiento y capacitamos a tu equipo para autonomía progresiva.' },
-  { q: '¿La miel de Angelita se vende bien?', a: 'Sí. Tiene 3–4 veces el valor por litro de la miel convencional y demanda creciente en gastronomía y cosmética. Con trazabilidad QR el diferencial de precio aumenta.' },
+const escenarios = [
+  { cultivo: 'Aguacate', carga: '4–6 colonias por hectárea' },
+  { cultivo: 'Café', carga: '2–4 colonias en bordes de lote' },
 ];
 ---
 
 <BrandLayout
-  title="Fincas Productivas con Meliponas · Iwagé Meliponario"
-  description="Polinización gestionada y producción de miel de Angelita para fincas de aguacate, café y cítricos en el Tolima. Diagnóstico gratuito, instalación y acompañamiento mensual."
+  title="Meliponarios en fincas productivas · Iwagé Meliponario"
+  description="Diseño, instalación y acompañamiento de meliponarios en fincas de café, aguacate y otros cultivos, ajustados a la floración y al manejo de cada predio."
 >
-  <!-- Hero -->
-  <section class="bg-surface-sunken">
-    <div class="max-w-6xl mx-auto px-6 py-16 md:py-24">
-      <nav class="flex items-center gap-2 text-sm text-text-muted mb-8" aria-label="Breadcrumb">
-        <a href="/meliponas/proyectos" class="hover:text-brand transition-colors">Proyectos</a>
-        <span>/</span>
-        <span class="text-text-primary font-medium">Fincas Productivas</span>
-      </nav>
-      <div class="grid lg:grid-cols-2 gap-12 items-center">
-        <ScrollReveal>
-          <div class="w-16 h-16 rounded-2xl bg-brand-muted flex items-center justify-center text-brand mb-6">
-            <Icon name="tractor" class="w-8 h-8" />
-          </div>
-          <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Línea · Agro productivo</p>
-          <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-text-primary leading-tight mb-6">
-            Fincas Productivas
-          </h1>
-          <p class="text-lg text-text-secondary leading-relaxed mb-6">
-            Polinización gestionada y producción de miel integradas a tu sistema agroforestal. Más fruto, mejor grano y un ingreso adicional premium: todo con abejas nativas sin aguijón.
-          </p>
-          <div class="flex flex-wrap gap-3">
-            <a href="/meliponas/contacto?tipo=meliponario" class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-7 py-3.5 font-medium hover:bg-brand-light transition-all">
-              Diagnóstico gratuito
-              <Icon name="arrow-right" class="w-4 h-4" />
-            </a>
-            <a href="#resultados" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-7 py-3.5 font-medium hover:border-brand hover:text-brand transition-all">
-              Ver resultados
-            </a>
-          </div>
-        </ScrollReveal>
-        <ScrollReveal delay={150}>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">+22%</p>
-              <p class="text-xs text-text-muted mt-1">Polinización aguacate</p>
-            </div>
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">20</p>
-              <p class="text-xs text-text-muted mt-1">Colmenas en fincas</p>
-            </div>
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">7.7L</p>
-              <p class="text-xs text-text-muted mt-1">Miel cosechada / año</p>
-            </div>
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">11</p>
-              <p class="text-xs text-text-muted mt-1">Familias vinculadas</p>
-            </div>
-          </div>
-        </ScrollReveal>
-      </div>
+  <Hero
+    titulo="Meliponarios para fincas productivas"
+    subtitulo="Diseñamos e instalamos sistemas de meliponicultura que se integran a los cultivos y al paisaje de la finca. El trabajo puede incluir ubicación de colonias, calendario de floración, orientación al equipo y seguimiento en campo."
+    imagen="/images/hero-meliponas.webp"
+    label="Implementación en fincas productivas"
+  >
+    <nav slot="breadcrumb" class="mb-3 flex items-center gap-2 text-sm text-white/70" aria-label="Migas de pan">
+      <a href="/meliponas/proyectos" class="hover:text-white underline-offset-4 hover:underline">Proyectos</a>
+      <span aria-hidden="true">/</span><span class="text-white">Fincas productivas</span>
+    </nav>
+    <div slot="actions" class="mt-8 flex flex-wrap items-center gap-4">
+      <a href="/meliponas/contacto?tipo=meliponario" data-iwage-event="meliponario_servicio_cta" data-iwage-front="proyectos" data-iwage-location="fincas_productivas" class="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#52B788] px-7 py-3.5 font-medium text-white transition-colors hover:bg-[#7fc4a2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+        Diseñar el proyecto de mi finca <Icon name="arrow-right" class="h-4 w-4" />
+      </a>
+      <a href="/meliponas/polinizacion#cultivos" class="inline-flex min-h-11 items-center gap-2 font-semibold text-white underline underline-offset-4 hover:text-[#52B788]">
+        Ver fichas de polinización por cultivo <Icon name="arrow-right" class="h-4 w-4" />
+      </a>
     </div>
-  </section>
+  </Hero>
 
-  <!-- Resultados por cultivo -->
-  <Section id="resultados">
-    <ScrollReveal>
-      <SectionHeader
-        label="Evidencia"
-        title="Resultados medidos en campo"
-        subtitle="Mejora promedio en polinización por cultivo, medida en nuestros proyectos activos del piedemonte tolimense."
-      />
-    </ScrollReveal>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-      {cultivos.map((c, i) => (
-        <ScrollReveal delay={i * 80}>
-          <div class="bg-surface-raised border border-border rounded-2xl p-6 text-center h-full">
-            <p class="text-3xl font-bold text-brand mb-1">{c.mejora}</p>
-            <p class="font-semibold text-text-primary">{c.nombre}</p>
-            <p class="text-xs text-text-muted mt-1">{c.nota}</p>
-          </div>
-        </ScrollReveal>
-      ))}
+  <Section>
+    <div class="grid gap-12 md:grid-cols-2">
+      <ScrollReveal>
+        <SectionHeader label="Diseño del sistema" title="Información para implementar en la finca" />
+        <ul class="mt-6 space-y-4">
+          {datosParaLaConsulta.map((item) => (
+            <li class="flex items-start gap-3 text-sm leading-relaxed text-text-secondary">
+              <Icon name="map-pin" class="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </ScrollReveal>
+      <ScrollReveal delay={120}>
+        <SectionHeader label="Antes de contratar" title="Condiciones que deben quedar por escrito" />
+        <ul class="mt-6 space-y-4">
+          {puntosPorAcordar.map((item) => (
+            <li class="flex items-start gap-3 text-sm leading-relaxed text-text-secondary">
+              <Icon name="clipboard-check" class="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </ScrollReveal>
     </div>
   </Section>
 
-  <!-- Beneficios -->
   <Section bg="sunken">
     <ScrollReveal>
-      <SectionHeader label="Beneficios" title="¿Por qué integrar meliponas a tu finca?" align="center" />
+      <SectionHeader label="Modelo operativo" title="Del diagnóstico al seguimiento" subtitle="El alcance final se ajusta al predio y queda definido en la propuesta de cada proyecto." align="center" />
     </ScrollReveal>
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {beneficios.map((b, i) => (
-        <ScrollReveal delay={i * 60}>
-          <div class="bg-surface-raised rounded-2xl border border-border p-6 h-full">
-            <div class="w-12 h-12 rounded-xl bg-brand-muted flex items-center justify-center text-brand mb-4">
-              <Icon name={b.icon} class="w-6 h-6" />
-            </div>
-            <h3 class="text-base font-semibold text-text-primary mb-2">{b.title}</h3>
-            <p class="text-sm text-text-secondary leading-relaxed">{b.desc}</p>
-          </div>
-        </ScrollReveal>
+    <div class="grid gap-5 md:grid-cols-2">
+      {proceso.map((item) => (
+        <article class="rounded-2xl border border-border bg-surface-raised p-6">
+          <p class="font-mono text-xs font-bold tracking-widest text-accent">{item.paso}</p>
+          <h2 class="mt-3 font-semibold text-text-primary">{item.titulo}</h2>
+          <p class="mt-2 text-sm leading-relaxed text-text-secondary">{item.detalle}</p>
+        </article>
       ))}
     </div>
   </Section>
 
-  <!-- Cómo funciona -->
   <Section>
-    <div class="grid lg:grid-cols-2 gap-12 items-start">
-      <ScrollReveal>
-        <SectionHeader
-          label="Metodología"
-          title="De la visita al primer litro"
-          subtitle="Un proceso técnico que garantiza la carga correcta de colmenas según tu flora disponible, para resultados desde la primera floración."
-        />
-        <StepTimeline steps={pasos} />
-      </ScrollReveal>
-      <ScrollReveal delay={150}>
-        <div class="bg-surface-raised border border-border rounded-2xl p-6">
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-text-muted mb-5 flex items-center gap-2">
-            <Icon name="package-check" class="w-4 h-4" /> Qué incluye
-          </h2>
-          <ul class="space-y-3">
-            {incluye.map((item) => (
-              <li class="flex items-start gap-3 text-sm text-text-secondary">
-                <Icon name="check-circle-2" class="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </ScrollReveal>
-    </div>
-  </Section>
-
-  <!-- Proyectos relacionados -->
-  {proyectosRelacionados.length > 0 && (
-    <Section bg="sunken">
-      <ScrollReveal>
-        <SectionHeader label="Casos reales" title="Fincas con meliponarios activos" />
-      </ScrollReveal>
-      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {proyectosRelacionados.map((p, i) => (
-          <ScrollReveal delay={i * 80}>
-            <ProjectCard
-              title={p.nombre}
-              location={p.ubicacion ?? `${p.municipio ?? ''}, Tolima`}
-              type={TIPO_LABELS[p.tipo] ?? p.tipo}
-              status={p.estado}
-              description={p.descripcion_corta ?? p.descripcion ?? ''}
-              colmenas={p.colmenas ?? undefined}
-              image={p.imagen?.url}
-              imageAlt={p.imagen?.alt}
-              slug={p.slug}
-              iot={p.iot_activo}
-              trazabilidad={p.trazabilidad_qr}
-            />
-          </ScrollReveal>
+    <div class="mx-auto max-w-4xl rounded-2xl border border-border bg-surface-raised p-6 md:p-8">
+      <p class="font-mono text-xs uppercase tracking-widest text-accent">Cálculo de prefactibilidad</p>
+      <h2 class="mt-3 text-2xl font-bold text-text-primary">Cargas de referencia por cultivo</h2>
+      <p class="mt-3 text-sm leading-relaxed text-text-secondary">
+        Para iniciar el diseño usamos estas referencias internas de carga; no son una prescripción universal ni una promesa de cosecha. El diagnóstico ajusta el número a la especie, el área, la floración, el entorno y la capacidad de manejo.
+      </p>
+      <div class="mt-5 grid gap-3 sm:grid-cols-2">
+        {escenarios.map((item) => (
+          <div class="rounded-xl bg-surface-sunken p-4">
+            <p class="text-xs font-bold uppercase tracking-wider text-text-muted">{item.cultivo}</p>
+            <p class="mt-1 font-semibold text-text-primary">{item.carga}</p>
+          </div>
         ))}
       </div>
-    </Section>
-  )}
-
-  <!-- FAQ -->
-  <Section>
-    <ScrollReveal>
-      <SectionHeader label="Preguntas frecuentes" title="Resolvemos tus dudas" align="center" />
-    </ScrollReveal>
-    <div class="max-w-3xl mx-auto space-y-4">
-      {faqs.map((faq, i) => (
-        <ScrollReveal delay={i * 50}>
-          <details class="group bg-surface-raised border border-border rounded-2xl overflow-hidden">
-            <summary class="flex items-center justify-between gap-4 p-5 cursor-pointer list-none">
-              <span class="font-medium text-text-primary">{faq.q}</span>
-              <Icon name="chevron-down" class="w-5 h-5 text-text-muted shrink-0 group-open:rotate-180 transition-transform" />
-            </summary>
-            <p class="px-5 pb-5 text-sm text-text-secondary leading-relaxed">{faq.a}</p>
-          </details>
-        </ScrollReveal>
-      ))}
+      <p class="mt-4 text-xs leading-relaxed text-text-muted">El monitoreo mensual usa como referencia 30–40 minutos de revisión por colonia; la duración real depende de las condiciones del apiario y del manejo acordado.</p>
     </div>
   </Section>
 
-  <!-- CTA -->
+  <Section bg="sunken">
+    <div class="mx-auto max-w-7xl rounded-2xl border border-border bg-surface-raised p-6 md:p-9">
+      <p class="font-mono text-xs uppercase tracking-widest text-accent">Cómo se contrata</p>
+      <h2 class="mt-3 text-2xl font-bold text-text-primary">Servicios, precio y medición quedan en la propuesta</h2>
+      <p class="mt-4 text-sm leading-relaxed text-text-secondary">
+        La propuesta determina el número de colonias, el plan de visitas, los sensores, la trazabilidad, los datos de línea base y seguimiento, el precio y las tareas de cada parte. Cualquier proyección de cosecha o polinización es un escenario de cálculo y no garantiza resultados.
+      </p>
+    </div>
+  </Section>
+
   <Section bg="dark" class="!py-14">
-    <ScrollReveal>
-      <div class="text-center max-w-2xl mx-auto">
-        <h2 class="text-3xl font-bold text-dark-text mb-4">¿Tu finca puede producir más?</h2>
-        <p class="text-dark-text/60 mb-8">Agenda el diagnóstico gratuito. Recorremos tu predio, evaluamos la flora y te entregamos el diseño con proyección de producción.</p>
-        <div class="flex flex-wrap justify-center gap-4">
-          <a href="/meliponas/contacto?tipo=meliponario" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-8 py-4 font-medium hover:bg-accent-light transition-all">
-            Agendar diagnóstico
-            <Icon name="arrow-right" class="w-5 h-5" />
-          </a>
-          <a href="/meliponas/polinizacion" class="inline-flex items-center gap-2 border border-dark-text/30 text-dark-text rounded-full px-8 py-4 font-medium hover:border-dark-text/60 transition-all">
-            Ver servicio de polinización
-          </a>
-        </div>
-      </div>
-    </ScrollReveal>
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="mb-4 text-3xl font-bold text-dark-text">¿Quieres conversar sobre tu finca?</h2>
+      <p class="mb-8 text-dark-text/60">Cuéntanos dónde está y qué te interesa evaluar. La primera visita de diagnóstico no tiene costo; las siguientes tareas y servicios dependen de la propuesta aceptada.</p>
+      <a href="/meliponas/contacto?tipo=meliponario" data-iwage-event="meliponario_servicio_cta" data-iwage-front="proyectos" data-iwage-location="cierre_fincas_productivas" class="inline-flex items-center gap-2 rounded-full bg-accent px-8 py-4 font-medium text-white transition-all hover:bg-accent-light">
+        Iniciar conversación <Icon name="arrow-right" class="h-5 w-5" />
+      </a>
+    </div>
   </Section>
 </BrandLayout>

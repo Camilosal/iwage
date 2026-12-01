@@ -1,0 +1,129 @@
+---
+import { consultarFuentesExternasWeb } from '@/lib/datos-externos-client';
+
+interface Props {
+  aplicacion: 'tierras' | 'naturaleza' | 'hospeda';
+  titulo?: string;
+}
+
+const { aplicacion, titulo = 'Fuentes y cobertura de los datos' } = Astro.props;
+---
+
+<section class="mx-auto w-full max-w-6xl px-4 sm:px-6" aria-label={titulo}>
+  <details class="group rounded-2xl border border-stone-200 bg-white shadow-sm" data-fuentes-externas={aplicacion}>
+    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 text-sm font-semibold text-stone-800 marker:hidden hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+      <span>
+        <span class="block">{titulo}</span>
+        <span class="mt-1 block text-xs font-normal text-stone-500">Consulta la procedencia, el alcance y el estado de integración de las referencias utilizadas.</span>
+      </span>
+      <span class="shrink-0 text-xl text-stone-500 transition-transform group-open:rotate-180" aria-hidden="true">⌄</span>
+    </summary>
+    <div class="border-t border-stone-100 px-5 py-4">
+      <p class="mb-3 text-xs leading-relaxed text-stone-600">Las referencias territoriales complementan los datos del predio. Una capa regional no equivale a una medición o verificación dentro de la propiedad.</p>
+      <div data-fuentes-externas-lista class="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-live="polite">
+        <p class="text-xs text-stone-500">Cargando fuentes…</p>
+      </div>
+    </div>
+  </details>
+</section>
+
+<script>
+  import { consultarFuentesExternasWeb } from '@/lib/datos-externos-client';
+
+  const statusLabels: Record<string, string> = {
+    catalogada: 'Catalogada',
+    pendiente_mapeo: 'Pendiente de mapear',
+    pendiente_transformacion: 'Pendiente de tratamiento geográfico',
+    requiere_revision_licencia: 'Requiere revisar licencias',
+    lista_para_prueba: 'Lista para prueba',
+    conectada: 'Conectada',
+  };
+  const accessLabels: Record<string, string> = {
+    api: 'API', archivo: 'Archivo', geoservicio: 'Geoservicio',
+    consulta_manual: 'Consulta oficial', capa_geografica: 'Capa geográfica',
+  };
+  const statusClasses: Record<string, string> = {
+    catalogada: 'bg-stone-100 text-stone-700',
+    pendiente_mapeo: 'bg-amber-50 text-amber-800',
+    pendiente_transformacion: 'bg-amber-50 text-amber-800',
+    requiere_revision_licencia: 'bg-rose-50 text-rose-800',
+    lista_para_prueba: 'bg-sky-50 text-sky-800',
+    conectada: 'bg-emerald-50 text-emerald-800',
+  };
+
+  function node(tag: string, className?: string, content?: string) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (content) element.textContent = content;
+    return element;
+  }
+
+  function renderSource(source: Awaited<ReturnType<typeof consultarFuentesExternasWeb>>[number]) {
+    const article = node('article', 'rounded-xl border border-stone-200 bg-stone-50 p-4');
+    const heading = node('div', 'flex items-start justify-between gap-3');
+    const title = node('h3', 'text-sm font-semibold text-stone-900', source.nombre);
+    const status = node('span', `shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${statusClasses[source.estado_integracion] || statusClasses.catalogada}`, statusLabels[source.estado_integracion] || 'Catalogada');
+    heading.append(title, status);
+    article.append(heading);
+
+    if (source.institucion) article.append(node('p', 'mt-1 text-xs text-stone-600', source.institucion));
+    if (source.metodo_acceso) article.append(node('p', 'mt-1 text-[11px] font-medium text-stone-500', `Acceso: ${accessLabels[source.metodo_acceso] || 'Consulta oficial'}`));
+    if (source.nota_metodologica) article.append(node('p', 'mt-3 text-xs leading-relaxed text-stone-700', source.nota_metodologica));
+    if (source.indicadores_candidatos.length) {
+      article.append(node('p', 'mt-3 text-[11px] font-semibold uppercase tracking-wide text-stone-500', 'Datos que pueden alimentar'));
+      const indicators = node('ul', 'mt-1 space-y-1');
+      source.indicadores_candidatos.slice(0, 6).forEach((indicator) => {
+        indicators.append(node('li', 'text-xs leading-relaxed text-stone-700', `${indicator.nombre} · ${indicator.unidad} · ${indicator.nivel_geografico}`));
+      });
+      article.append(indicators);
+    }
+
+    const context = [source.cobertura_geografica, source.resolucion_geografica, source.frecuencia_publicacion].filter(Boolean).join(' · ');
+    if (context) article.append(node('p', 'mt-2 text-[11px] leading-relaxed text-stone-500', context));
+    if (source.limitaciones) article.append(node('p', 'mt-2 text-[11px] leading-relaxed text-amber-800', source.limitaciones));
+    if (source.licencia) article.append(node('p', 'mt-2 text-[11px] leading-relaxed text-stone-600', `Licencia y uso: ${source.licencia}`));
+
+    const footer = node('div', 'mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-stone-200 pt-2 text-[11px]');
+    if (source.documentacion_url) {
+      const link = node('a', 'font-semibold text-emerald-800 underline underline-offset-2', 'Ver fuente oficial') as HTMLAnchorElement;
+      link.href = source.documentacion_url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      footer.append(link);
+    }
+    if (source.terminos_url) {
+      const terms = node('a', 'font-semibold text-emerald-800 underline underline-offset-2', 'Ver términos') as HTMLAnchorElement;
+      terms.href = source.terminos_url;
+      terms.target = '_blank';
+      terms.rel = 'noopener noreferrer';
+      footer.append(terms);
+    }
+    if (source.atribucion) footer.append(node('span', 'text-stone-500', source.atribucion));
+    if (footer.childNodes.length) article.append(footer);
+    return article;
+  }
+
+  document.querySelectorAll<HTMLDetailsElement>('[data-fuentes-externas]').forEach((details) => {
+    if (details.dataset.initialized === 'true') return;
+    details.dataset.initialized = 'true';
+    details.addEventListener('toggle', async () => {
+      if (!details.open || details.dataset.loaded === 'true') return;
+      details.dataset.loaded = 'true';
+      const list = details.querySelector<HTMLElement>('[data-fuentes-externas-lista]');
+      if (!list) return;
+      const aplicacion = details.dataset.fuentesExternas as 'tierras' | 'naturaleza' | 'hospeda';
+      try {
+        const fuentes = await consultarFuentesExternasWeb(aplicacion);
+        list.replaceChildren();
+        if (!fuentes.length) {
+          list.append(node('p', 'text-xs text-stone-500', 'Aún no hay fuentes registradas para esta sección.'));
+          return;
+        }
+        fuentes.forEach((fuente) => list.append(renderSource(fuente)));
+      } catch {
+        details.dataset.loaded = 'false';
+        list.replaceChildren(node('p', 'text-xs text-stone-600', 'No fue posible cargar el catálogo. Intenta de nuevo en un momento.'));
+      }
+    });
+  });
+</script>

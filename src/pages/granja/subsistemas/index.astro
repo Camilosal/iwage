@@ -5,7 +5,7 @@ import Icon from '@/components/shared/Icon.astro';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 import { getSubsistemas } from '@/lib/granja-sistema';
 import { getProyectos } from '@/lib/granja-proyectos';
-import { getExperimentos, rutaExperimento } from '@/lib/granja-experimentos';
+import { getExperimentos, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import { getHeroBySlug } from '@/lib/heroes';
 import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
 
@@ -43,7 +43,7 @@ const arbol = subsistemas.map(s => ({
   nombre: s.nombre, href: s.href,
   proyectos: cartera.data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({
     titulo: p.titulo, href: `/granja/proyectos/${p.slug}`,
-    experimentos: resultadoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })),
+    experimentos: resultadoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: urlPublicaExperimento(e) || `/granja/experimentos/${e.slug}` })),
   })),
 }));
 ---
@@ -81,7 +81,7 @@ const arbol = subsistemas.map(s => ({
           <p class="text-sm text-text-muted">{visibles.length} de {subsistemas.length} subsistemas · {cartera.data.length} proyectos · {totalExperimentos} experimentos</p>
         </div>
 
-        {visibles.length > 0 ? <div class="grid auto-rows-fr gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {visibles.length > 0 ? <div class="iwage-card-grid auto-rows-fr">
           {visibles.map(subsistema => {
             const estado = estadoConfig[subsistema.estado] || estadoConfig.diseno;
             const proyectos = proyectosPorSubsistema.get(subsistema.slug) || [];

@@ -1,103 +1,143 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
+import { formatPrecio, propiedadTieneRegistroVAPPublicable } from '@/lib/tierras';
+import type { Propiedad } from '@/lib/tierras';
 
-const PERFILES = [
+interface Props { prop: Propiedad; }
+const { prop } = Astro.props;
+const dr = prop.detalle_rural;
+const sinDato = 'No hay dato registrado en esta ficha.';
+const cultivos = (prop.cultivos || []).map((cultivo) => `${cultivo.nombre}${cultivo.area_hectareas != null ? ` (${cultivo.area_hectareas.toLocaleString('es-CO', { maximumFractionDigits: 3 })} ha)` : ''}${cultivo.etapa ? ` · ${cultivo.etapa}` : ''}`).join(', ') || sinDato;
+const area = prop.area_hectareas != null ? `${prop.area_hectareas.toLocaleString('es-CO', { maximumFractionDigits: 3 })} ha` : prop.area_total != null ? `${prop.area_total.toLocaleString('es-CO')} m²` : sinDato;
+const casa = [
+  prop.area_construida != null ? `${prop.area_construida.toLocaleString('es-CO')} m² construidos` : null,
+  prop.numero_habitaciones != null ? `${prop.numero_habitaciones} habitaciones` : null,
+  prop.numero_banos != null ? `${prop.numero_banos} baños` : null,
+  prop.estado_conservacion_construccion,
+].filter(Boolean).join(' · ') || sinDato;
+const agua = [
+  prop.disponibilidad_agua,
+  typeof dr?.tiene_concesion_agua === 'boolean' ? dr.tiene_concesion_agua ? 'Concesión: sí' : 'Concesión: no' : null,
+  dr?.tipo_concesion_agua,
+  dr?.caudal_autorizado_ls != null ? `${dr.caudal_autorizado_ls} L/s` : null,
+].filter(Boolean).join(' · ') || sinDato;
+const usoSuelo = [dr?.vocacion_suelo_pbot, dr?.uso_suelo_permitido].filter(Boolean).join(' · ') || sinDato;
+const acceso = [dr?.tipo_via_acceso || prop.tipo_via, prop.distancia_via_principal_m != null ? `${prop.distancia_via_principal_m} m a vía principal` : null, dr?.distancia_casco_urbano_min != null ? `${dr.distancia_casco_urbano_min} min al casco urbano` : null].filter(Boolean).join(' · ') || sinDato;
+const energia = prop.energia_electrica == null ? sinDato : prop.energia_electrica ? 'Energía eléctrica reportada' : 'Sin disponibilidad eléctrica reportada';
+const saneamiento = prop.sistema_saneamiento ? `Saneamiento: ${prop.sistema_saneamiento.replace(/_/g, ' ')}` : null;
+const servicios = [energia !== sinDato ? energia : null, agua !== sinDato ? agua : null, saneamiento].filter(Boolean).join(' · ') || sinDato;
+const internet = [
+  dr?.velocidad_internet_mbps != null ? `${dr.velocidad_internet_mbps} Mbps` : null,
+  dr?.cobertura_starlink_verificada == null ? null : dr.cobertura_starlink_verificada ? 'Cobertura satelital reportada' : 'Sin cobertura satelital reportada',
+].filter(Boolean).join(' · ') || sinDato;
+const ubicacion = [prop.ubicacion_municipio, prop.ubicacion_departamento].filter(Boolean).join(', ') || sinDato;
+const revisionVapCompleta = propiedadTieneRegistroVAPPublicable(prop);
+const vapText = revisionVapCompleta && prop.verificacion_vap
+  ? `Revisión VAP ${prop.sello_vap?.toUpperCase() || ''} (${prop.verificacion_vap.codigo || 'expediente publicado'}): ${prop.verificacion_vap.conclusion_auditor || 'consulta el detalle de soportes y ejes.'}`
+  : 'Esta ficha aún no tiene una revisión documental VAP publicada.';
+const perfilLabel: Record<string, string> = {
+  productivo: 'Producción agropecuaria',
+  campestre: 'Vivienda campestre',
+  nomada: 'Trabajo remoto',
+  turistico: 'Turismo rural',
+  patrimonial: 'Patrimonio e inversión',
+};
+const turismoReportado = [
+  dr?.pre_viabilidad_turistica,
+  dr?.apta_glamping_agroturismo == null ? null : dr.apta_glamping_agroturismo ? 'Uso turístico señalado en ficha' : 'Uso turístico no señalado en ficha',
+].filter(Boolean).join(' · ') || sinDato;
+
+const perfiles = [
   {
-    id: 'productor',
-    label: 'Producción',
-    icon: 'wheat',
-    preguntas: [
-      '¿El uso previsto está permitido para esta actividad en este predio?',
-      '¿Qué fuente de agua existe y qué documentos o autorizaciones aplican?',
-      '¿El área y los linderos coinciden entre la ficha, los documentos y el levantamiento disponible?',
-      '¿Qué inversión, insumos, trabajo y acceso requiere el sistema productivo que planeas?',
+    id: 'productivo', label: 'Producción', icon: 'wheat',
+    respuestas: [
+      { pregunta: '¿Qué cultivos aparecen registrados?', respuesta: cultivos },
+      { pregunta: '¿Qué área tiene el predio?', respuesta: area },
+      { pregunta: '¿Qué disponibilidad de agua figura?', respuesta: agua },
+      { pregunta: '¿Qué uso del suelo y topografía constan?', respuesta: [usoSuelo, dr?.inclinacion_topografica, dr?.porcentaje_area_plana != null ? `${dr.porcentaje_area_plana}% de área plana` : null].filter(Boolean).join(' · ') || sinDato },
+      { pregunta: '¿Cómo es el acceso registrado?', respuesta: acceso },
     ],
   },
   {
-    id: 'campestre',
-    label: 'Vivienda',
-    icon: 'home',
-    preguntas: [
-      '¿Qué construcciones o usos permite la norma aplicable al predio?',
-      '¿Cómo se accede al lugar durante invierno y verano?',
-      '¿Qué servicios están conectados y cuáles deben confirmarse con sus prestadores?',
-      '¿Qué condiciones de parcelación, administración o vecindad aplican, si existen?',
+    id: 'campestre', label: 'Vivienda', icon: 'home',
+    respuestas: [
+      { pregunta: '¿Qué construcciones se registran?', respuesta: casa },
+      { pregunta: '¿Qué servicios y saneamiento figuran?', respuesta: servicios },
+      { pregunta: '¿Cómo es el acceso registrado?', respuesta: acceso },
+      { pregunta: '¿Qué uso del suelo consta?', respuesta: usoSuelo },
+      { pregunta: '¿Qué situación legal reporta la ficha?', respuesta: [dr?.estado_legal || sinDato, vapText].join(' · ') },
     ],
   },
   {
-    id: 'nomada',
-    label: 'Trabajo remoto',
-    icon: 'monitor',
-    preguntas: [
-      '¿Qué operador ofrece servicio en el punto exacto del predio?',
-      '¿Se puede probar la velocidad y estabilidad de la conexión durante una visita?',
-      '¿Qué capacidad y continuidad tiene el servicio eléctrico para tus equipos?',
-      '¿El espacio de trabajo y el acceso funcionan para tu rutina durante todo el año?',
+    id: 'nomada', label: 'Trabajo remoto', icon: 'monitor',
+    respuestas: [
+      { pregunta: '¿Qué señal móvil y operadores se registran?', respuesta: [prop.senal_telefonia, prop.operadores_telefonia].filter(Boolean).join(' · ') || sinDato },
+      { pregunta: '¿Qué conectividad fija o satelital figura?', respuesta: internet },
+      { pregunta: '¿Qué espacio construido hay?', respuesta: casa },
+      { pregunta: '¿Qué servicio eléctrico aparece?', respuesta: energia },
+      { pregunta: '¿Cómo es el acceso registrado?', respuesta: acceso },
     ],
   },
   {
-    id: 'turistico',
-    label: 'Turismo',
-    icon: 'tent',
-    preguntas: [
-      '¿El uso turístico que propones está permitido y qué permisos requiere?',
-      '¿Qué restricciones ambientales, de agua, saneamiento o residuos aplican?',
-      '¿Qué inversión inicial y costos recurrentes requiere la operación completa?',
-      '¿Qué demanda y temporada podrías respaldar con información verificable?',
+    id: 'turistico', label: 'Turismo', icon: 'tent',
+    respuestas: [
+      { pregunta: '¿Qué antecedente de turismo figura?', respuesta: turismoReportado },
+      { pregunta: '¿Qué rasgos del lugar se registran?', respuesta: [prop.descripcion_vista, prop.tiene_vista_panoramica == null ? null : prop.tiene_vista_panoramica ? 'Vista panorámica reportada' : 'Sin vista panorámica reportada', dr?.tiene_mirador_natural == null ? null : dr.tiene_mirador_natural ? 'Mirador natural reportado' : 'Sin mirador natural reportado'].filter(Boolean).join(' · ') || sinDato },
+      { pregunta: '¿Qué servicios y saneamiento constan?', respuesta: servicios },
+      { pregunta: '¿Qué uso del suelo consta?', respuesta: usoSuelo },
+      { pregunta: '¿Cómo es el acceso registrado?', respuesta: acceso },
     ],
   },
   {
-    id: 'patrimonial',
-    label: 'Patrimonio',
-    icon: 'trending-up',
-    preguntas: [
-      '¿Qué documentos actualizados describen la situación jurídica del inmueble?',
-      '¿Cómo se compara el precio con avalúos u ofertas realmente comparables?',
-      '¿Qué gastos de compra, tenencia, mantenimiento y venta debes incluir?',
-      '¿Por cuánto tiempo puedes mantener el activo y qué tan fácil sería venderlo?',
+    id: 'patrimonial', label: 'Patrimonio', icon: 'landmark',
+    respuestas: [
+      { pregunta: '¿Cuál es el precio publicado?', respuesta: prop.precio != null ? formatPrecio(prop.precio, prop.moneda) : sinDato },
+      { pregunta: '¿Qué extensión y ubicación se publican?', respuesta: `${area} · ${ubicacion}` },
+      { pregunta: '¿Qué estado legal figura?', respuesta: dr?.estado_legal || sinDato },
+      { pregunta: '¿Qué estado tiene la revisión VAP?', respuesta: vapText },
+      { pregunta: '¿Qué perfil de uso comercial se asignó?', respuesta: perfilLabel[prop.perfil_comprador] || sinDato },
     ],
   },
 ];
-
-const perfilInicial = PERFILES[0];
+const perfilInicial = perfiles.find((perfil) => perfil.id === prop.perfil_comprador) || perfiles[0];
 ---
 
-<section class="property-review-questions bg-white rounded-2xl p-6 border border-gray-100" aria-labelledby="property-review-title">
-  <div class="flex items-center gap-2 mb-2">
-    <Icon name="list-checks" class="w-5 h-5 text-[#52B788]" />
-    <h3 id="property-review-title" class="font-bold text-[#1B4332] tracking-tight text-sm">Preguntas para tu decisión</h3>
+<section class="property-review-questions rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" aria-labelledby="property-review-title">
+  <div class="mb-2 flex items-center gap-2">
+    <Icon name="list-checks" class="h-5 w-5 text-[#52B788]" />
+    <h2 id="property-review-title" class="text-base font-bold tracking-tight text-[#1B4332]">Respuestas del predio según el uso que te interesa</h2>
   </div>
-  <p class="text-xs text-gray-500 mb-5">Elige el uso que tienes en mente. Son preguntas para orientar tu revisión; no describen ni certifican las condiciones del predio.</p>
+  <p class="mb-4 max-w-3xl text-sm leading-relaxed text-gray-600">Selecciona un uso para ver las respuestas que ya constan en esta ficha. {revisionVapCompleta ? 'Este predio cuenta con expediente VAP publicado en el bloque inferior para contrastar sus soportes.' : 'La información es reportada; todavía no tiene contraste documental publicado mediante VAP.'}</p>
 
-  <div class="flex flex-wrap gap-2 mb-5" role="group" aria-label="Uso que quieres revisar">
-    {PERFILES.map((perfil, index) => (
+  <div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Seleccionar uso del predio">
+    {perfiles.map((perfil) => (
       <button
         type="button"
-        class:list={['pq-tab px-3 py-2 rounded-xl text-xs font-semibold border transition-colors', index === 0 && 'active']}
-        data-preguntas={JSON.stringify(perfil.preguntas)}
+        class:list={['pq-tab inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors', perfil.id === perfilInicial.id && 'active']}
+        data-respuestas={JSON.stringify(perfil.respuestas)}
         data-etiqueta={perfil.label}
-        aria-pressed={index === 0 ? 'true' : 'false'}
+        aria-pressed={perfil.id === perfilInicial.id ? 'true' : 'false'}
       >
-        <Icon name={perfil.icon} class="w-4 h-4 inline align-[-3px]" /> {perfil.label}
+        <Icon name={perfil.icon} class="h-4 w-4 shrink-0" /><span>{perfil.label}</span>
       </button>
     ))}
   </div>
 
-  <div class="rounded-xl bg-[#FAFAF7] p-4 border border-gray-100">
-    <h4 class="text-xs font-bold uppercase tracking-wide text-[#1B4332] mb-3" data-preguntas-titulo>Para producción</h4>
-    <ul class="space-y-2" data-preguntas-lista>
-      {perfilInicial.preguntas.map((pregunta) => (
-        <li class="flex gap-2 text-sm text-gray-600 leading-relaxed">
-          <span class="text-[#52B788] shrink-0" aria-hidden="true">•</span>
-          <span>{pregunta}</span>
-        </li>
+  <div class="rounded-xl border border-gray-200 bg-[#fafaf7] p-4">
+    <h3 class="mb-3 text-xs font-bold uppercase tracking-wide text-[#1B4332]" data-preguntas-titulo>Datos para {perfilInicial.label.toLocaleLowerCase()}</h3>
+    <dl class="grid grid-cols-1 gap-3 md:grid-cols-2" data-preguntas-lista>
+      {perfilInicial.respuestas.map((item) => (
+        <div class="rounded-lg border border-gray-200 bg-white p-3">
+          <dt class="text-xs font-semibold text-gray-600">{item.pregunta}</dt>
+          <dd class:list={['mt-1.5 text-sm leading-relaxed', item.respuesta === sinDato ? 'text-gray-400 italic' : 'font-medium text-[#1B4332]']}>{item.respuesta}</dd>
+        </div>
       ))}
-    </ul>
+    </dl>
   </div>
 </section>
 
 <style>
-  .pq-tab { border-color: #e5e7eb; color: #6b7280; background: white; }
+  .pq-tab { color: #4b5563; background: #fff; }
   .pq-tab:hover { border-color: #52B788; color: #1B4332; }
   .pq-tab.active { background: #1B4332; color: white; border-color: #1B4332; }
 </style>
@@ -106,36 +146,27 @@ const perfilInicial = PERFILES[0];
   document.querySelectorAll<HTMLElement>('.property-review-questions').forEach((container) => {
     const tabs = Array.from(container.querySelectorAll<HTMLButtonElement>('.pq-tab'));
     const title = container.querySelector<HTMLElement>('[data-preguntas-titulo]');
-    const list = container.querySelector<HTMLUListElement>('[data-preguntas-lista]');
-
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        tabs.forEach((item) => {
-          item.classList.toggle('active', item === tab);
-          item.setAttribute('aria-pressed', item === tab ? 'true' : 'false');
-        });
-
-        let preguntas: string[] = [];
-        try {
-          preguntas = JSON.parse(tab.dataset.preguntas || '[]');
-        } catch {
-          preguntas = [];
-        }
-
-        title!.textContent = `Para ${tab.dataset.etiqueta?.toLocaleLowerCase() || 'tu uso'}`;
-        list!.replaceChildren(...preguntas.map((pregunta) => {
-          const item = document.createElement('li');
-          item.className = 'flex gap-2 text-sm text-gray-600 leading-relaxed';
-          const bullet = document.createElement('span');
-          bullet.className = 'text-[#52B788] shrink-0';
-          bullet.setAttribute('aria-hidden', 'true');
-          bullet.textContent = '•';
-          const text = document.createElement('span');
-          text.textContent = pregunta;
-          item.append(bullet, text);
-          return item;
-        }));
+    const list = container.querySelector<HTMLElement>('[data-preguntas-lista]');
+    tabs.forEach((tab) => tab.addEventListener('click', () => {
+      tabs.forEach((item) => {
+        item.classList.toggle('active', item === tab);
+        item.setAttribute('aria-pressed', item === tab ? 'true' : 'false');
       });
-    });
+      title!.textContent = `Datos para ${tab.dataset.etiqueta?.toLocaleLowerCase() || 'este uso'}`;
+      let respuestas: Array<{ pregunta: string; respuesta: string }> = [];
+      try { respuestas = JSON.parse(tab.dataset.respuestas || '[]'); } catch { respuestas = []; }
+      list!.replaceChildren(...respuestas.map((respuesta) => {
+        const item = document.createElement('div');
+        item.className = 'rounded-lg border border-gray-200 bg-white p-3';
+        const question = document.createElement('dt');
+        question.className = 'text-xs font-semibold text-gray-600';
+        question.textContent = respuesta.pregunta;
+        const answer = document.createElement('dd');
+        answer.className = respuesta.respuesta === 'No hay dato registrado en esta ficha.' ? 'mt-1.5 text-sm italic leading-relaxed text-gray-400' : 'mt-1.5 text-sm font-medium leading-relaxed text-[#1B4332]';
+        answer.textContent = respuesta.respuesta;
+        item.append(question, answer);
+        return item;
+      }));
+    }));
   });
 </script>

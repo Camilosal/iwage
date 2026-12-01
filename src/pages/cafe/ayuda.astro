@@ -2,8 +2,13 @@
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
 import AyudaCuentaYPagos from '@/components/shared/AyudaCuentaYPagos.astro';
+import AyudaGuiasTransversales from '@/components/shared/AyudaGuiasTransversales.astro';
 import AyudaGuiaShell, { type AyudaNavGroup } from '@/components/shared/AyudaGuiaShell.astro';
 import AyudaPoliticasMarca from '@/components/shared/AyudaPoliticasMarca.astro';
+import {
+  GUIAS_TRANSVERSALES_ACCESOS,
+  guiasTransversalesNavGroup,
+} from '@/data/guias-transversales';
 import { getCafeConfig } from '@/lib/cafe';
 
 const config = await getCafeConfig();
@@ -49,6 +54,7 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
       { id: 'guia-operativa', label: 'Explorar, reservas, carrito y Mi Cuenta', icon: 'shopping-cart' },
     ],
   },
+  guiasTransversalesNavGroup(false),
   {
     title: 'Políticas y Marco Legal',
     items: [
@@ -68,7 +74,7 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
 
 ---
 
-<BrandLayout brand="cafe" title="Centro de Ayuda y Recursos · Café Iwagé" description="Pedidos de café de origen, visitas en Ambalá, carrito unificado, garantías de producto y preguntas frecuentes.">
+<BrandLayout brand="cafe" title="Centro de Ayuda y Recursos · Café Iwagé" description="Pedidos de café de origen, visitas en Ambalá, carrito de Café, garantías de producto y preguntas frecuentes.">
   <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
 
   <AyudaGuiaShell
@@ -76,7 +82,7 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
     brandName="Café Iwagé"
     eyebrow="Guía y Centro de Ayuda"
     title="Centro de Ayuda y Recursos"
-    subtitle="Pedidos de café de origen, visitas en Ambalá, carrito unificado, garantías de producto y preguntas frecuentes."
+    subtitle="Pedidos de café de origen, visitas en Ambalá, carrito de Café, garantías de producto y preguntas frecuentes."
     searchPlaceholder="Buscar sobre café tostado, molienda, domicilios, proveedores o políticas..."
     groups={SIDEBAR_GROUPS}
     showRoleFilter={false}
@@ -95,7 +101,7 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
           <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
             <Icon name="shopping-cart" class="w-4 h-4 text-brand" /> Guía operativa y Mi Cuenta
           </div>
-          <p class="text-xs text-text-secondary leading-relaxed">Cómo explorar, reservar o comprar en el carrito unificado, pagar con Bold y gestionar tu cuenta.</p>
+          <p class="text-xs text-text-secondary leading-relaxed">Cómo explorar, reservar o comprar desde el sitio de Café, revisar los medios de pago y gestionar tu cuenta.</p>
         </button>
         <button type="button" data-topic-link="politica-cancelaciones" class="text-left rounded-2xl bg-surface-raised border border-border p-5 hover:border-brand transition-all">
           <div class="flex items-center gap-2.5 font-bold text-text-primary text-sm mb-1.5">
@@ -115,6 +121,21 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
           </div>
           <p class="text-xs text-text-secondary leading-relaxed">¿Necesitas ayuda puntual? Escribe al equipo de Café Iwagé.</p>
         </a>
+      </div>
+
+      <div class="space-y-3">
+        <p class="text-xs font-bold uppercase tracking-widest text-brand">Guías de plataforma: reservas, carrito, Mi Cuenta y pagos</p>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {GUIAS_TRANSVERSALES_ACCESOS.map((item) => (
+            <button type="button" data-topic-link={item.id} class="text-left rounded-xl bg-surface-raised border border-border p-4 hover:border-brand transition-all">
+              <div class="flex items-center gap-2 font-bold text-xs text-text-primary mb-1">
+                <Icon name={item.icon} class="w-3.5 h-3.5 text-brand shrink-0" />
+                <span>{item.titulo}</span>
+              </div>
+              <p class="text-[11px] text-text-secondary leading-relaxed">{item.desc}</p>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div class="space-y-3">
@@ -152,6 +173,8 @@ const SIDEBAR_GROUPS: AyudaNavGroup[] = [
       </div>
       <AyudaCuentaYPagos brand="cafe" roleMode="cliente" compact={true} />
     </section>
+
+    <AyudaGuiasTransversales brand="cafe" />
 
     <AyudaPoliticasMarca brand="cafe" />
 

@@ -3,13 +3,14 @@ export const prerender = false;
 
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { ESTADO_CARTERA_EXPERIMENTO, formatFecha, getExperimentoResultBySlug, getExperimentos, PROYECTO_MELIPONARIO_SLUG, rutaExperimento } from '@/lib/granja-experimentos';
+import { ESTADO_CARTERA_EXPERIMENTO, formatFecha, getExperimentoResultBySlug, getExperimentos, PROYECTO_MELIPONARIO_SLUG, rutaExperimento, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import { getProyectos } from '@/lib/granja-proyectos';
 import { destinoDocumental } from '@/lib/granja-rutas-documentales.mjs';
 import FichaExperimentoContenido from '@/components/granja/FichaExperimentoContenido.astro';
 import ModalFormasApoyo from '@/components/granja/ModalFormasApoyo.astro';
 import CabeceraExperimento from '@/components/granja/CabeceraExperimento.astro';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
+import { urlMarca } from '@/lib/brand-domains';
 
 const { slug = '' } = Astro.params;
 const resultado = await getExperimentoResultBySlug(slug, 'meliponas');
@@ -23,19 +24,19 @@ const experimentosProyecto = (listaProyecto?.data || []).filter((item) => item.t
 const subsistemaSlug = proyecto?.subsistema_principal?.slug;
 const arbolMeliponario = proyecto ? [{
   nombre: proyecto.subsistema_principal?.nombre || 'Agroecosistema productivo',
-  href: subsistemaSlug ? `/granja/sistema/${subsistemaSlug}` : '/granja/subsistemas',
+  href: urlMarca('granja', subsistemaSlug ? `/granja/sistema/${subsistemaSlug}` : '/granja/subsistemas'),
   proyectos: [{
     titulo: `${proyecto.codigo} · ${proyecto.titulo}`,
     href: '/meliponas/investigacion',
     activa: true,
-    experimentos: experimentosProyecto.map((item) => ({ titulo: item.titulo, href: rutaExperimento(item) || `/meliponas/investigacion/experimentos/${encodeURIComponent(item.slug)}` })),
+    experimentos: experimentosProyecto.map((item) => ({ titulo: item.titulo, href: urlPublicaExperimento(item) || `/meliponas/investigacion/experimentos/${encodeURIComponent(item.slug)}` })),
   }],
 }] : [];
 
 if (exp) {
   if (exp.tipo_contenido && exp.tipo_contenido !== 'experimento' && exp.proyecto_experimental) {
     const destino = destinoDocumental(exp, proyecto);
-    if (destino) return Astro.redirect(destino, 301);
+    if (destino) return Astro.redirect(urlMarca('granja', destino), 301);
   }
   const canonica = rutaExperimento(exp);
   const actual = `/meliponas/investigacion/experimentos/${encodeURIComponent(slug)}`;
@@ -58,7 +59,7 @@ const lineasRelacionadas = (exp?.lineas_investigacion ?? []).map((codigo) => ({
 }));
 const idLinea = (codigo: string) => `linea-${codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 const bitacoras = exp?.bitacoras ?? exp?.bitacoras_relacionadas ?? [];
-const enlacesBitacora = bitacoras.filter((entry) => entry.slug && entry.marca && ['meliponas', 'granja', 'cafe', 'tierras', 'naturaleza', 'gestion'].includes(entry.marca));
+const enlacesBitacora = bitacoras.filter((entry) => entry.slug && entry.marca && ['meliponas', 'granja', 'cafe', 'tierras', 'naturaleza', 'hospeda'].includes(entry.marca));
 const relacionesAplicadas = [
   { titulo: 'Proyectos relacionados', base: '/meliponas/proyectos', elementos: exp?.proyectos_relacionados ?? [] },
   { titulo: 'Cultivos relacionados', base: '/meliponas/polinizacion', elementos: exp?.cultivos_relacionados ?? [] },
@@ -99,7 +100,7 @@ const relacionesAplicadas = [
         <NavegacionInvestigacion
           activa="experimentos"
           ruta={[
-            { nivel: 'Subsistema', etiqueta: proyecto?.subsistema_principal?.nombre || 'Agroecosistema productivo', href: subsistemaSlug ? `/granja/sistema/${subsistemaSlug}` : '/granja/subsistemas' },
+            { nivel: 'Subsistema', etiqueta: proyecto?.subsistema_principal?.nombre || 'Agroecosistema productivo', href: urlMarca('granja', subsistemaSlug ? `/granja/sistema/${subsistemaSlug}` : '/granja/subsistemas') },
             { nivel: 'Proyecto', etiqueta: proyecto ? `${proyecto.codigo} · ${proyecto.titulo}` : 'Proyecto Meliponario Iwagé', href: '/meliponas/investigacion' },
             { nivel: 'Experimento', etiqueta: exp.titulo, actual: true },
           ]}
@@ -111,12 +112,12 @@ const relacionesAplicadas = [
             experimento={exp}
             marca="meliponas"
             estado={estado}
-            proyecto={proyecto ? { titulo: `${proyecto.codigo} · ${proyecto.titulo}`, href: "/meliponas/investigacion", subsistema: proyecto.subsistema_principal?.nombre, subsistemaHref: subsistemaSlug ? `/granja/sistema/${subsistemaSlug}` : undefined } : null}
+            proyecto={proyecto ? { titulo: `${proyecto.codigo} · ${proyecto.titulo}`, href: "/meliponas/investigacion", subsistema: proyecto.subsistema_principal?.nombre, subsistemaHref: subsistemaSlug ? urlMarca('granja', `/granja/sistema/${subsistemaSlug}`) : undefined } : null}
             lineas={lineasRelacionadas.map((linea) => ({ codigo: linea.codigo, titulo: linea.titulo, href: `/meliponas/investigacion#${idLinea(linea.codigo)}` }))}
           />
         </div>
 
-        {enlacesBitacora.length > 0 && <section class="mt-14"><div class="mb-5"><p class="text-xs font-semibold uppercase tracking-widest text-accent">Trazabilidad del aprendizaje</p><h2 class="mt-1 text-2xl font-bold text-text-primary">Bitácoras relacionadas</h2><p class="mt-2 text-sm text-text-secondary">Notas que amplían el proceso y los hallazgos.</p></div><div class="grid gap-3 md:grid-cols-2">{enlacesBitacora.map((entry) => <a href={`/${entry.marca}/bitacora/${encodeURIComponent(entry.slug)}`} class="group flex items-start gap-3 rounded-xl border border-border bg-surface-raised p-4 transition hover:border-brand/40"><Icon name="notebook-pen" class="mt-0.5 h-5 w-5 shrink-0 text-brand" /><span><span class="block font-semibold text-text-primary group-hover:text-brand">{entry.titulo}</span>{entry.extracto && <span class="mt-1 block text-sm text-text-secondary">{entry.extracto}</span>}</span></a>)}</div></section>}
+        {enlacesBitacora.length > 0 && <section class="mt-14"><div class="mb-5"><p class="text-xs font-semibold uppercase tracking-widest text-accent">Trazabilidad del aprendizaje</p><h2 class="mt-1 text-2xl font-bold text-text-primary">Bitácoras relacionadas</h2><p class="mt-2 text-sm text-text-secondary">Notas que amplían el proceso y los hallazgos.</p></div><div class="grid gap-3 md:grid-cols-2">{enlacesBitacora.map((entry) => <a href={urlMarca(entry.marca, `/${entry.marca}/bitacora/${encodeURIComponent(entry.slug)}`)} class="group flex items-start gap-3 rounded-xl border border-border bg-surface-raised p-4 transition hover:border-brand/40"><Icon name="notebook-pen" class="mt-0.5 h-5 w-5 shrink-0 text-brand" /><span><span class="block font-semibold text-text-primary group-hover:text-brand">{entry.titulo}</span>{entry.extracto && <span class="mt-1 block text-sm text-text-secondary">{entry.extracto}</span>}</span></a>)}</div></section>}
 
 
         {relacionesAplicadas.length > 0 && <section class="mt-12"><p class="text-xs font-semibold uppercase tracking-widest text-accent">Aplicación registrada</p><h2 class="mt-1 text-2xl font-bold text-text-primary">Dónde se conecta este aprendizaje</h2><div class="mt-4 grid gap-4 md:grid-cols-3">{relacionesAplicadas.map((grupo) => <div class="rounded-2xl border border-border bg-surface-raised p-5"><h3 class="mb-3 font-semibold text-text-primary">{grupo.titulo}</h3><ul class="space-y-2">{grupo.elementos.map((item) => <li><a href={`${grupo.base}/${encodeURIComponent(item.slug)}`} class="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-medium text-brand hover:bg-brand-muted/40"><span>{item.nombre || item.titulo || item.slug}</span><Icon name="arrow-up-right" class="h-4 w-4 shrink-0" /></a></li>)}</ul></div>)}</div></section>}

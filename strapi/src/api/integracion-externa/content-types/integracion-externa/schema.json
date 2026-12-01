@@ -1,0 +1,94 @@
+{
+  "kind": "collectionType",
+  "collectionName": "integraciones_externas",
+  "info": {
+    "singularName": "integracion-externa",
+    "pluralName": "integraciones-externas",
+    "displayName": "Integración externa",
+    "description": "Fuente y reglas de consulta para datos externos reutilizables por el ecosistema Iwagé."
+  },
+  "options": { "draftAndPublish": false },
+  "attributes": {
+    "codigo": { "type": "string", "required": true, "unique": true, "maxLength": 80 },
+    "nombre": { "type": "string", "required": true, "maxLength": 180 },
+    "institucion": { "type": "string", "maxLength": 180 },
+    "tipo_conector": {
+      "type": "enumeration",
+      "enum": ["json_api", "csv_url", "arcgis_feature_layer", "catalogo"],
+      "required": true
+    },
+    "endpoint_url": { "type": "string", "maxLength": 1000 },
+    "documentacion_url": { "type": "string", "maxLength": 1000 },
+    "atribucion": { "type": "text" },
+    "licencia": { "type": "string", "maxLength": 300 },
+    "nota_metodologica": { "type": "text" },
+    "catalogo_publico": { "type": "boolean", "default": false, "required": true },
+    "metodo_acceso": {
+      "type": "enumeration",
+      "enum": ["api", "archivo", "geoservicio", "consulta_manual", "capa_geografica"],
+      "default": "consulta_manual",
+      "required": true
+    },
+    "estado_integracion": {
+      "type": "enumeration",
+      "enum": ["catalogada", "pendiente_mapeo", "pendiente_transformacion", "requiere_revision_licencia", "lista_para_prueba", "conectada"],
+      "default": "catalogada",
+      "required": true
+    },
+    "aplicaciones": { "type": "json" },
+    "indicadores_candidatos": { "type": "json" },
+    "cobertura_geografica": { "type": "string", "maxLength": 240 },
+    "resolucion_geografica": { "type": "string", "maxLength": 180 },
+    "frecuencia_publicacion": { "type": "string", "maxLength": 120 },
+    "limitaciones": { "type": "text" },
+    "terminos_url": { "type": "string", "maxLength": 1000 },
+    "configuracion": {
+      "type": "json",
+      "description": "Mapeo y parámetros no secretos del conector. Nunca guardar aquí contraseñas ni tokens."
+    },
+    "nombre_variable_secreta": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Nombre de la variable de entorno que contiene la credencial; no es la credencial."
+    },
+    "cabecera_secreta": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Cabecera HTTP autorizada para enviar la credencial; por defecto Authorization."
+    },
+    "prefijo_secreto": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Prefijo opcional, por ejemplo Bearer."
+    },
+    "activa": { "type": "boolean", "default": false, "required": true },
+    "publicar_datos": { "type": "boolean", "default": false, "required": true },
+    "frecuencia_minutos": { "type": "integer", "min": 15, "max": 43200, "default": 1440, "required": true },
+    "vigencia_horas": { "type": "integer", "min": 1, "max": 8760, "default": 168, "required": true },
+    "proxima_sincronizacion": { "type": "datetime" },
+    "ultima_intentada": { "type": "datetime" },
+    "ultima_sincronizacion": { "type": "datetime" },
+    "ultimo_estado": {
+      "type": "enumeration",
+      "enum": ["pendiente", "correcta", "fallida"],
+      "default": "pendiente",
+      "required": true
+    },
+    "fallos_consecutivos": { "type": "integer", "min": 0, "default": 0 },
+    "ultimo_error_operativo": { "type": "text" },
+    "lease_token": { "type": "string", "private": true, "maxLength": 80 },
+    "lease_expires_at": { "type": "datetime", "private": true },
+    "datos": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::dato-externo.dato-externo",
+      "mappedBy": "integracion_externa"
+    },
+    "ejecuciones": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::ejecucion-sincronizacion-externa.ejecucion-sincronizacion-externa",
+      "mappedBy": "integracion_externa"
+    }
+  }
+}

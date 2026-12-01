@@ -43,10 +43,10 @@ export const BITACORA_MARCAS: Record<string, BitacoraMarca> = {
     lugar: 'Quindío, Colombia',
     icono: 'leaf',
   },
-  gestion: {
-    slug: 'gestion',
-    nombre: 'Iwagé Alojamientos',
-    autor: 'Equipo Iwagé Alojamientos',
+  hospeda: {
+    slug: 'hospeda',
+    nombre: 'Iwagé Hospeda',
+    autor: 'Equipo Iwagé Hospeda',
     lugar: 'Ibagué, Tolima, Colombia',
     icono: 'building-2',
   },

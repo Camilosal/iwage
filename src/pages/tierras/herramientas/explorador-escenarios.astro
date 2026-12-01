@@ -1,0 +1,458 @@
+---
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import HerramientaIntro from '@/components/tierras/HerramientaIntro.astro';
+import FuentesDatosExternos from '@/components/shared/FuentesDatosExternos.astro';
+import {
+  extraerInsumosUnificadosPredio,
+  extraerInsumosValoracionDesdeVap,
+  getPropiedadBySlug,
+  propiedadTieneRegistroVAPPublicable,
+} from '@/lib/tierras';
+import { leerPotenciales } from '@/lib/tierras-potenciales';
+import { consultarIndicadoresExternos, type IndicadorExterno } from '@/lib/datos-externos';
+
+export const prerender = false;
+const q = Astro.url.searchParams;
+const slug = q.get('slug')?.trim() || '';
+const propiedad = /^[a-z0-9-]+$/i.test(slug) ? await getPropiedadBySlug(slug) : null;
+const insumosVap = propiedad ? extraerInsumosValoracionDesdeVap(propiedad) : null;
+const potenciales = propiedad ? leerPotenciales(propiedad) : [];
+const porUso: Record<string, string> = { productivo: 'agricola', campestre: 'arriendo', nomada: 'arriendo', turistico: 'turismo', patrimonial: 'valorizacion' };
+const solicitada = q.get('escenario') || porUso[q.get('uso') || q.get('perfil') || ''] || 'turismo';
+const escenarioInicial = ['turismo', 'agricola', 'ganaderia', 'arriendo', 'valorizacion'].includes(solicitada) ? solicitada : 'turismo';
+const parseCierre = (key: string) => {
+  const raw = q.get(key);
+  return raw && /^\d{1,15}$/.test(raw) ? Number(raw) : null;
+};
+const cierreTrasladado = { gastos: parseCierre('gastosCierre'), capital: parseCierre('capitalAdquisicion') };
+const vapPublicable = propiedad ? propiedadTieneRegistroVAPPublicable(propiedad) : false;
+const aspectosVap = vapPublicable && propiedad?.evaluacion_vap?.aspectos_evaluados ? propiedad.evaluacion_vap.aspectos_evaluados : [];
+const aspectosContrastados = aspectosVap
+  .filter((item) => item.estado_efectivo === 'contrastado' || item.estado_verificacion === 'contrastado')
+  .map((item) => item.item_clave);
+const codigos = ['agro.eva.rendimiento', 'agro.primer_mercado.precio', 'agro.sipsa.precio_mayorista', 'turismo.ema.tarifa_promedio', 'turismo.ema.ocupacion', 'clima.ideam.precipitacion_normal', 'clima.ideam.temperatura_media_normal'];
+let referencias: IndicadorExterno[] = [];
+try {
+  const geo = propiedad?.ubicacion_municipio ? `${propiedad.ubicacion_municipio}, ${propiedad.ubicacion_departamento || 'Tolima'}` : '';
+  referencias = (await Promise.all(codigos.map(async (codigo) => {
+    const divipola = propiedad?.codigo_divipola_municipio;
+    const exactas = await consultarIndicadoresExternos({ codigo_indicador: codigo, ...(divipola ? { codigo_divipola: divipola } : {}) }, { pageSize: 12 });
+    return exactas.length || !geo ? exactas : consultarIndicadoresExternos({ codigo_indicador: codigo, geografia: geo }, { pageSize: 12 });
+  }))).flat().filter((item) => item.vigente && item.valor_numerico !== null);
+} catch { referencias = []; }
+const insumosUnificados = propiedad
+  ? extraerInsumosUnificadosPredio(propiedad, { incluirPrivados: false, referenciasExternas: referencias })
+  : null;
+const est = insumosUnificados?.estimaciones_y_defaults;
+const mapOrigin = (o?: string | null) =>
+  o === 'verificado'
+    ? 'verificado'
+    : o === 'externo'
+      ? 'externo'
+      : o === 'estimacion_modelo'
+        ? 'supuesto'
+        : o === 'ficha'
+          ? 'ficha'
+          : undefined;
+const defaults = propiedad && est ? {
+  valor: est.precio_predio_cop,
+  tarifa: est.turismo.tarifa_noche_cop,
+  ocupacion: est.turismo.ocupacion_pct,
+  unidades: est.turismo.unidades,
+  hectareas: est.agricola.hectareas ?? est.area_util_ha,
+  produccion: est.agricola.produccion_kg_ha,
+  precioKg: est.agricola.precio_cop_kg,
+  animales: est.ganaderia.animales_estimados,
+  canon: est.arriendo.canon_mensual_cop,
+} : {};
+const defaultOrigins = propiedad && est ? {
+  ...(est.precio_predio_cop != null ? { valor: 'ficha' } : {}),
+  ...(mapOrigin(est.turismo.origen_tarifa) ? { tarifa: mapOrigin(est.turismo.origen_tarifa) } : {}),
+  ...(mapOrigin(est.turismo.origen_ocupacion) ? { ocupacion: mapOrigin(est.turismo.origen_ocupacion) } : {}),
+  ...(est.turismo.unidades != null ? { unidades: 'ficha' } : {}),
+  ...(mapOrigin(est.agricola.origen_hectareas) ? { hectareas: mapOrigin(est.agricola.origen_hectareas) } : {}),
+  ...(mapOrigin(est.agricola.origen_produccion) ? { produccion: mapOrigin(est.agricola.origen_produccion) } : {}),
+  ...(mapOrigin(est.agricola.origen_precio) ? { precioKg: mapOrigin(est.agricola.origen_precio) } : {}),
+  ...(mapOrigin(est.ganaderia.origen_animales) ? { animales: mapOrigin(est.ganaderia.origen_animales) } : {}),
+  ...(mapOrigin(est.arriendo.origen_canon) ? { canon: mapOrigin(est.arriendo.origen_canon) } : {}),
+} : {};
+const contexto = {
+  propiedad: propiedad ? { slug: propiedad.slug, titulo: propiedad.titulo, municipio: propiedad.ubicacion_municipio } : null,
+  potenciales, defaults, defaultOrigins, referencias, escenarioInicial, cierreTrasladado,
+  vap: {
+    publicable: vapPublicable,
+    sello: vapPublicable ? propiedad?.sello_vap : null,
+    codigo: vapPublicable ? propiedad?.evaluacion_vap?.codigo : null,
+    fechaVencimiento: vapPublicable ? propiedad?.evaluacion_vap?.fecha_vencimiento : null,
+    aspectosContrastados,
+    insumos: insumosVap ? {
+      nivelLiquidez: insumosVap.certidumbre_juridica_y_normativa.nivel_liquidez,
+      fLiquidez: insumosVap.certidumbre_juridica_y_normativa.f_liquidez_vap,
+      areaBrutaHa: insumosVap.areas_siu.area_bruta_ha,
+      areaNetaHa: insumosVap.areas_siu.area_productiva_neta_ha,
+      areaProtegidaHa: insumosVap.areas_siu.area_protegida_total_ha,
+      conflictoUsoNormativo: insumosVap.certidumbre_juridica_y_normativa.conflicto_uso_normativo,
+      construccionesSinLicencia: insumosVap.certidumbre_juridica_y_normativa.construcciones_sin_licencia,
+      costoSaneamientoCop: insumosVap.certidumbre_juridica_y_normativa.costo_saneamiento_cop,
+    } : null,
+  },
+};
+---
+
+<BrandLayout brand="tierras" title="Explorador de usos y escenarios rurales · Iwagé Tierras" description="Explora usos posibles de un predio, revisa sus condiciones y compara escenarios económicos con supuestos editables.">
+  <header class="bg-[#0F120E] py-10 text-white"><div class="mx-auto max-w-6xl px-6">
+    <p class="font-mono text-xs uppercase tracking-[.3em] text-[#52B788]">Herramienta para decidir</p>
+    <h1 class="mt-2 text-3xl font-bold md:text-4xl">Explorador de usos y escenarios</h1>
+    <p class="mt-3 max-w-3xl text-white/70">Mira qué actividades podrían tener sentido en un predio, qué información las respalda y cómo cambian los números bajo distintos supuestos.</p>
+    {propiedad && <a class="mt-3 inline-block min-h-11 py-3 text-sm font-bold text-[#52B788]" href={`/tierras/propiedades/${propiedad.slug}`}>← Volver a {propiedad.titulo}</a>}
+  </div></header>
+
+  <main class="bg-[#FAFAF7] py-8"><div class="mx-auto max-w-[72rem] space-y-5 px-4 sm:px-6">
+    <HerramientaIntro
+      proposito="Te ayuda a comparar usos posibles para el predio y a entender qué condiciones pueden facilitar o limitar cada uno."
+      necesitas="Elige una actividad y revisa los datos de la ficha, las señales del territorio o tus propios supuestos."
+      resultado="Tres escenarios comparables de ingresos, costos y diferencia estimada, con el origen de los datos a la vista."
+    />
+
+    <section class="panel" aria-label="Avance del explorador">
+      <div class="mb-2 flex items-center justify-between gap-3 text-xs"><strong id="step-label" class="text-[#1B4332]">Paso 1 de 4 · Elige un uso</strong><span id="step-caption" class="text-gray-500">Comienza por la actividad que te interesa</span></div>
+      <div class="h-2 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-label="Avance por pasos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25"><div id="step-bar" class="h-full w-1/4 rounded-full bg-[#52B788] transition-[width] duration-300"></div></div>
+      <ol class="mt-3 grid grid-cols-4 gap-1.5 text-center" aria-label="Pasos">
+        {['Uso','Condiciones','Supuestos','Resultado'].map((label,index)=><li><button data-wizard-step={index+1} class={`wizard-step ${index===0?'is-active':''}`} ${index>0?'disabled':''}><span>0{index+1}</span><strong>{label}</strong></button></li>)}
+      </ol>
+    </section>
+
+    <section id="step-1" class="panel wizard-panel" aria-labelledby="uses-heading">
+      <div class="mb-5"><p class="eyebrow">Paso 1 · Elige un uso</p><h2 id="uses-heading" class="title">¿Qué te gustaría explorar?</h2><p class="copy">Compara una actividad productiva, una estancia, un arriendo u otra opción que te interese.</p></div>
+      <div class="mb-4 rounded-xl border border-[#dfe5dc] bg-[#f5f7f1] p-4"><p class="eyebrow">Predio de referencia</p><p class="mt-1 font-semibold text-[#1B4332]">{propiedad ? propiedad.titulo : 'Exploración libre'}</p><p class="copy">{propiedad ? propiedad.ubicacion_municipio || 'Ubicación no registrada' : 'Sin predio vinculado: ingresarás tus propios datos y supuestos.'}</p></div>
+      <div id="uses" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+
+    <section id="step-2" class="panel wizard-panel hidden" aria-labelledby="conditions-heading">
+      <div class="mb-5"><p class="eyebrow">Paso 2 · Condiciones del predio</p><h2 id="conditions-heading" class="title">¿Qué ayuda o limita este uso?</h2><p class="copy">Estas señales vienen de la ficha, de la autoevaluación o de información territorial disponible. Su origen aparece junto a cada dato.</p></div>
+      <section id="vap-base" class="mb-5 rounded-xl border border-[#dfe5dc] bg-[#f5f7f1] p-4"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="eyebrow">Revisión de datos del predio</p><h3 id="vap-title" class="mt-1 font-bold text-[#1B4332]">Cargando datos relacionados…</h3><p id="vap-summary" class="copy"></p></div><div id="vap-actions" class="flex flex-wrap gap-2"></div></div></section>
+      <div class="flex flex-wrap items-center justify-between gap-3"><div><p class="eyebrow">Uso seleccionado</p><h3 id="potential-title" class="mt-1 text-lg font-bold text-[#1B4332]"></h3></div><span id="potential-reading" class="badge"></span></div>
+      <p id="potential-summary" class="copy"></p>
+      <div id="signals" class="mt-4 grid gap-3 md:grid-cols-2"></div>
+      <section id="climate" class="mt-5 hidden border-t border-gray-200 pt-4"><h3 class="text-sm font-bold text-[#1B4332]">Clima de referencia para la zona</h3><p class="mt-1 text-xs text-gray-600">Son datos territoriales; pueden no reflejar las condiciones exactas del predio.</p><div id="climate-list" class="mt-3 grid gap-3 sm:grid-cols-2"></div></section>
+    </section>
+
+    <section id="step-3" class="panel wizard-panel hidden" aria-labelledby="assumptions-heading">
+      <div class="mb-5"><p class="eyebrow">Paso 3 · Ajusta los datos</p><h2 id="assumptions-heading" class="title">Construye un escenario posible</h2><p class="copy">Los valores de la ficha aparecen como punto de partida. Puedes cambiarlos o tomar una referencia externa como supuesto editable.</p></div>
+      <div id="scenarios" class="flex gap-2 overflow-x-auto py-2"></div>
+      <p id="scenario-help" class="mb-4 text-sm leading-relaxed text-gray-600"></p>
+      <div id="fields" class="grid gap-4 sm:grid-cols-2"></div>
+      <section id="applicable" class="mt-5 hidden rounded-xl border border-[#dfe5dc] bg-[#f5f7f1] p-4"><h3 class="font-bold text-sm text-[#1B4332]">Referencias cercanas a estos datos</h3><p class="mt-1 text-xs leading-relaxed text-gray-600">Pueden servirte como punto de partida. Al elegir una, se copia como supuesto y queda editable.</p><div id="refs" class="mt-3 grid gap-3 sm:grid-cols-2"></div></section>
+      <p id="error" class="hidden mt-4 text-sm text-red-700" role="alert"></p>
+      <div class="mt-6 flex justify-end"><button id="calculate" class="min-h-11 rounded-full bg-[#1B4332] px-6 py-3 text-sm font-bold text-white hover:bg-[#2d6a4f]">Comparar escenarios →</button></div>
+    </section>
+
+    <section id="step-4" class="panel wizard-panel hidden" aria-labelledby="results-heading">
+      <p class="eyebrow">Paso 4 · Resultado</p><h2 id="results-heading" class="title">Tres lecturas de los mismos datos</h2>
+      <p id="comparison-summary" class="copy">La lectura prudente reduce 10% el ingreso y aumenta 10% los costos; la favorable aumenta 10% el ingreso. Son contrastes para explorar, no pronósticos.</p>
+      <div id="results" class="mt-5 grid gap-3 md:grid-cols-3" aria-live="polite"></div>
+      <p id="result-source-summary" class="mt-4 rounded-xl bg-[#f5f7f1] p-4 text-sm leading-relaxed text-gray-700"></p>
+      <div class="mt-5 flex flex-wrap gap-3"><a id="closing-link" href="/tierras/herramientas/gastos-de-cierre" class="inline-flex min-h-11 items-center rounded-full bg-[#1B4332] px-5 py-2.5 text-sm font-bold text-white">Calcular gastos de cierre</a><button id="edit-assumptions" class="min-h-11 rounded-full border border-[#1B4332] px-5 py-2.5 text-sm font-bold text-[#1B4332]">Cambiar supuestos</button></div>
+    </section>
+
+    <div class="flex items-center justify-between border-t border-gray-200 pt-4"><button id="wizard-back" class="invisible min-h-11 rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-700">← Volver</button><button id="wizard-next" class="min-h-11 rounded-xl bg-[#1B4332] px-5 py-2.5 text-sm font-bold text-white">Revisar condiciones →</button></div>
+  </div></main>
+  <section class="bg-[#FAFAF7] pb-12"><div class="mx-auto max-w-7xl px-4 sm:px-6"><FuentesDatosExternos aplicacion="tierras" titulo="Fuentes y límites de los datos externos" /></div></section>
+
+  <script define:vars={{ contexto }}>window.__IWAGE_EXPLORADOR__ = contexto;</script>
+  <script>
+    type P = { id: string; nombre: string; enfoque: string; lectura: string; senales: Array<{ id: string; nombre: string; valor: string | null; criterio: string; ajuste: string }> };
+    type R = { codigo_indicador: string; nombre_indicador: string | null; valor_numerico: number | null; unidad: string | null; periodo_referencia: string; fuente: { nombre: string } | null };
+    type OriginType = 'verificado' | 'ficha' | 'autoevaluacion' | 'externo' | 'supuesto' | 'vacio';
+    type C = { propiedad: { slug: string; titulo: string; municipio: string | null } | null; potenciales: P[]; defaults: Record<string, unknown>; defaultOrigins?: Record<string, OriginType>; referencias: R[]; escenarioInicial: string; cierreTrasladado: { gastos: number | null; capital: number | null }; vap: { publicable: boolean; sello: string | null; codigo: string | null; fechaVencimiento: string | null; aspectosContrastados: string[]; insumos: { nivelLiquidez: string; fLiquidez: number; areaBrutaHa: number | null; areaNetaHa: number | null; areaProtegidaHa: number; conflictoUsoNormativo: boolean; construccionesSinLicencia: boolean; costoSaneamientoCop: number } | null } };
+
+    const c = (window as any).__IWAGE_EXPLORADOR__ as C;
+    const byUse: Record<string, string> = { productivo: 'agricola', campestre: 'arriendo', nomada: 'arriendo', turistico: 'turismo', patrimonial: 'valorizacion' };
+    const defs: Record<string, { label: string; fields: Array<[string, string, boolean?]>; calc: (values: Record<string, number>) => [number, number] }> = {
+      turismo: { label: 'Turismo rural', fields: [['tarifa', 'Tarifa por noche (COP)'], ['ocupacion', 'Ocupación anual (%)'], ['unidades', 'Unidades'], ['costoPct', 'Costos operativos (%)']], calc: (v) => { const income = v.tarifa * v.ocupacion / 100 * 365 * v.unidades; return [income, income * v.costoPct / 100]; } },
+      agricola: { label: 'Producción agrícola', fields: [['hectareas', 'Área del cultivo (ha)'], ['produccion', 'Rendimiento por hectárea al año (kg)'], ['precioKg', 'Precio de venta por kg (COP)'], ['costoPct', 'Costos (% del ingreso)', true]], calc: (v) => { const income = v.hectareas * v.produccion * v.precioKg; return [income, Number.isFinite(v.costoPct) ? income * v.costoPct / 100 : 0]; } },
+      ganaderia: { label: 'Ganadería', fields: [['animales', 'Número de animales'], ['precioAnimal', 'Precio por animal (COP)'], ['cicloMeses', 'Duración del ciclo (meses)'], ['costoMensual', 'Costo mensual por animal (COP)']], calc: (v) => [v.animales * v.precioAnimal / (v.cicloMeses / 12), v.animales * v.costoMensual * 12] },
+      arriendo: { label: 'Arriendo rural', fields: [['canon', 'Canon mensual (COP)'], ['ocupacion', 'Meses ocupados al año (%)'], ['adminPct', 'Administración (%)']], calc: (v) => { const income = v.canon * 12 * v.ocupacion / 100; return [income, income * v.adminPct / 100]; } },
+      valorizacion: { label: 'Cambio de valor', fields: [['valor', 'Valor actual del predio (COP)'], ['gastosCierre', 'Gastos de cierre (COP)', true], ['pctAnual', 'Cambio anual supuesto (%)'], ['anos', 'Años de análisis']], calc: (v) => { const future = v.valor * Math.pow(1 + v.pctAnual / 100, v.anos); return [future, v.valor + (Number.isFinite(v.gastosCierre) ? v.gastosCierre : 0)]; } },
+    };
+    const money = new Set(['tarifa', 'precioKg', 'precioAnimal', 'costoMensual', 'canon', 'valor', 'gastosCierre']);
+    let active = c.escenarioInicial;
+    let use = c.potenciales.find((potential) => byUse[potential.id] === active)?.id || c.potenciales[0]?.id || 'productivo';
+    const values: Record<string, string> = {};
+    const origins: Record<string, 'verificado' | 'ficha' | 'autoevaluacion' | 'externo' | 'supuesto' | 'vacio'> = {};
+    const query = new URLSearchParams(location.search);
+    Object.values(defs).flatMap((definition) => definition.fields).forEach(([key]) => {
+      const initial = key === 'gastosCierre' ? c.cierreTrasladado.gastos : c.defaults[key];
+      const fromQuery = query.get(key);
+      values[key] = initial != null ? String(initial) : fromQuery && /^\d+(?:[.,]\d+)?$/.test(fromQuery) ? fromQuery : '';
+      const mappedOrigin = c.defaultOrigins?.[key];
+      origins[key] = initial != null
+        ? mappedOrigin || (verifiedField(key) ? 'verificado' : key === 'gastosCierre' ? 'supuesto' : 'ficha')
+        : values[key]
+          ? 'supuesto'
+          : 'vacio';
+    });
+
+    type Preliminary = { property?: { area?: string; precio?: string; agua?: string; energia?: string }; checklist?: Record<string, string>; radicacionEnvio?: { folio_vap?: string; codigo_vap?: string } | null };
+    let preliminary: Preliminary | null = null;
+    let preliminaryApplied = false;
+    if (c.propiedad) {
+      try { const stored = localStorage.getItem(`iwage-vap-preparation:${c.propiedad.slug}`); if (stored) preliminary = JSON.parse(stored); } catch { preliminary = null; }
+    }
+    const signalAspects: Record<string, string[]> = {
+      area: ['campo_verificacion_area'], agua: ['campo_fuentes_agua'], suelo: ['campo_suelo_agrologia', 'doc_restricciones_ambientales'],
+      acceso: ['campo_acceso_vial'], energia: ['campo_conectividad_servicios'], telefonia: ['campo_conectividad_servicios'],
+      internet: ['campo_conectividad_servicios'], legal: ['doc_titulo_propiedad', 'doc_certificado_libertad', 'doc_estado_juridico'],
+    };
+    function verifiedField(key: string) { return key === 'hectareas' && c.vap.aspectosContrastados.includes('campo_verificacion_area'); }
+    const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
+    const parse = (value: string, key: string) => money.has(key) ? Number(value.replace(/\D/g, '')) : Number(value.replace(',', '.'));
+    const cop = (amount: number) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
+    const card = (reference: R) => `<article class="rounded-xl border border-[#dfe5dc] bg-white p-3 text-sm"><strong>${esc(reference.nombre_indicador || reference.codigo_indicador)}</strong><p class="mt-1 text-lg font-bold text-[#1B4332]">${reference.valor_numerico?.toLocaleString('es-CO')} ${esc(reference.unidad || '')}</p><p class="mt-1 text-xs text-gray-600">${esc(reference.fuente?.nombre || 'Fuente externa')} · ${esc(reference.periodo_referencia)}</p></article>`;
+
+    function renderVap() {
+      const title = document.querySelector<HTMLElement>('#vap-title')!;
+      const summary = document.querySelector<HTMLElement>('#vap-summary')!;
+      const actions = document.querySelector<HTMLElement>('#vap-actions')!;
+      const evaluationUrl = c.propiedad ? `/tierras/herramientas/evaluacion-vap?slug=${encodeURIComponent(c.propiedad.slug)}&nombre=${encodeURIComponent(c.propiedad.titulo)}` : '/tierras/herramientas/evaluacion-vap';
+      if (c.vap.publicable) {
+        title.textContent = 'La ficha tiene información contrastada';
+        const ins = c.vap.insumos;
+        const notas: string[] = [];
+        if (ins?.areaProtegidaHa && ins.areaProtegidaHa > 0 && ins.areaNetaHa != null) {
+          notas.push(`área productiva neta: ${ins.areaNetaHa} ha (${ins.areaProtegidaHa} ha en restricción ambiental)`);
+        }
+        if (ins?.nivelLiquidez) {
+          notas.push(`certidumbre ${ins.nivelLiquidez.replace('_', ' ')} (${ins.fLiquidez}x)`);
+        }
+        if (ins?.conflictoUsoNormativo) notas.push('conflicto de uso normativo registrado');
+        if (ins?.construccionesSinLicencia) notas.push('construcciones sin licencia');
+        summary.textContent = `Se distingue de los datos reportados y de tus supuestos${c.vap.fechaVencimiento ? ` · revisión vigente hasta ${new Date(c.vap.fechaVencimiento).toLocaleDateString('es-CO')}` : ''}${notas.length ? ` · ${notas.join(' · ')}` : ''}.`;
+        actions.innerHTML = `<span class="badge">${esc(c.vap.sello || 'VAP revisado')}</span>`;
+        return;
+      }
+      if (preliminary) {
+        const states = Object.values(preliminary.checklist || {});
+        const supported = states.filter((status) => status === 'con_soporte').length;
+        const gaps = states.filter((status) => status === 'sin_soporte' || status === 'en_tramite').length;
+        title.textContent = preliminaryApplied ? 'Respuestas preliminares usadas' : 'Tienes una autoevaluación preliminar';
+        summary.textContent = `${supported} aspectos declarados con soporte · ${gaps} con brechas o trámites. La información no ha sido contrastada.`;
+        actions.innerHTML = `<button id="apply-vap" class="min-h-11 rounded-full bg-[#1B4332] px-4 py-2 text-xs font-bold text-white">${preliminaryApplied ? 'Datos aplicados' : 'Usar mis respuestas'}</button><a href="${evaluationUrl}" class="inline-flex min-h-11 items-center rounded-full border border-[#1B4332] px-4 py-2 text-xs font-bold text-[#1B4332]">Editar autoevaluación</a>`;
+        document.querySelector('#apply-vap')?.addEventListener('click', applyPreliminary);
+        return;
+      }
+      title.textContent = 'Sin revisión VAP vinculada';
+      summary.textContent = 'Puedes explorar con los datos publicados o hacer una autoevaluación preliminar de los documentos y condiciones del predio.';
+      actions.innerHTML = `<a href="${evaluationUrl}" class="inline-flex min-h-11 items-center rounded-full bg-[#1B4332] px-4 py-2 text-xs font-bold text-white">Hacer autoevaluación</a>`;
+    }
+
+    function applyPreliminary() {
+      if (!preliminary) return;
+      const property = preliminary.property || {};
+      if (!verifiedField('hectareas') && property.area) { values.hectareas = String(property.area); origins.hectareas = 'autoevaluacion'; }
+      if (!values.valor && property.precio) { values.valor = String(property.precio); origins.valor = 'autoevaluacion'; }
+      preliminaryApplied = true;
+      renderVap();
+      potential();
+      fields();
+    }
+
+    function uses() {
+      const available = c.potenciales.length ? c.potenciales : [
+        { id: 'productivo', nombre: 'Producción agropecuaria' }, { id: 'campestre', nombre: 'Vivienda campestre' },
+        { id: 'nomada', nombre: 'Trabajo remoto' }, { id: 'turistico', nombre: 'Turismo rural' }, { id: 'patrimonial', nombre: 'Patrimonio e inversión' },
+      ] as any;
+      document.querySelector('#uses')!.innerHTML = available.map((potential: any) => `
+        <button type="button" data-use="${esc(potential.id)}" aria-pressed="${potential.id === use}" class="use-option ${potential.id === use ? 'is-selected' : ''}">
+          <span>${esc(potential.nombre)}</span><small>${potential.id === use ? 'Seleccionado' : 'Explorar este uso'}</small>
+        </button>`).join('');
+      document.querySelectorAll<HTMLButtonElement>('[data-use]').forEach((button) => button.addEventListener('click', () => {
+        use = button.dataset.use || use;
+        active = byUse[use] || active;
+        uses(); potential(); tabs(); fields();
+      }));
+    }
+
+    function potential() {
+      const selected = c.potenciales.find((potentialItem) => potentialItem.id === use);
+      document.querySelector('#potential-title')!.textContent = selected?.nombre || 'Condiciones a revisar';
+      document.querySelector('#potential-reading')!.textContent = selected?.lectura || (c.propiedad ? 'Lectura preliminar' : 'Sin predio vinculado');
+      document.querySelector('#potential-summary')!.textContent = selected?.enfoque || 'Vincula una ficha para revisar señales concretas. Sin ella, podrás explorar supuestos generales.';
+      document.querySelector('#signals')!.innerHTML = selected?.senales.map((signal) => {
+        const aspects = signalAspects[signal.id] || [];
+        const verified = c.vap.publicable && aspects.some((aspect) => c.vap.aspectosContrastados.includes(aspect));
+        const declared = preliminaryApplied && aspects.some((aspect) => Boolean(preliminary?.checklist?.[aspect]));
+        const origin = verified ? 'Revisado' : declared ? 'Declarado por ti' : signal.ajuste === 'sin_dato' ? 'Sin dato' : 'Ficha del predio';
+        return `<article class="rounded-xl border border-[#dfe5dc] bg-white p-4"><div class="flex flex-wrap items-start justify-between gap-2"><strong class="text-sm text-[#1B4332]">${esc(signal.nombre)}</strong><span class="origin-tag">${origin}</span></div><p class="mt-2 text-sm text-gray-800">${esc(signal.valor || 'Aún no aparece en la ficha.')}</p><p class="mt-2 text-xs leading-relaxed text-gray-600">${esc(signal.criterio)}</p></article>`;
+      }).join('') || '<p class="text-sm text-gray-600">No hay señales registradas para mostrar. Puedes continuar con supuestos propios.</p>';
+      const climate = c.referencias.filter((reference) => reference.codigo_indicador.startsWith('clima.'));
+      document.querySelector('#climate')?.classList.toggle('hidden', !climate.length);
+      document.querySelector('#climate-list')!.innerHTML = climate.slice(0, 4).map(card).join('');
+    }
+
+    function tabs() {
+      document.querySelector('#scenarios')!.innerHTML = Object.entries(defs).map(([key, definition]) => `<button type="button" data-scenario="${key}" aria-pressed="${key === active}" class="scenario-tab ${key === active ? 'is-selected' : ''}">${definition.label}</button>`).join('');
+      document.querySelectorAll<HTMLButtonElement>('[data-scenario]').forEach((button) => button.addEventListener('click', () => {
+        active = button.dataset.scenario || active;
+        tabs(); fields();
+      }));
+      const helpText: Record<string, string> = {
+        turismo: 'El cálculo combina tarifa, ocupación y número de unidades para estimar ingresos y costos anuales.',
+        agricola: 'El cálculo combina área, rendimiento y precio por unidad para estimar ingresos de producción.',
+        ganaderia: 'El cálculo relaciona el número de animales, el valor de venta y la duración y costo del ciclo.',
+        arriendo: 'El cálculo estima el canon anual según los meses ocupados y los costos de administración.',
+        valorizacion: 'El cálculo compara el valor supuesto a futuro con el valor actual y los gastos de cierre trasladados.',
+      };
+      document.querySelector('#scenario-help')!.textContent = helpText[active] || '';
+    }
+
+    const referenceMap: Record<string, [string, (number: number) => number]> = {
+      'agro.eva.rendimiento': ['produccion', (number) => number * 1000],
+      'agro.primer_mercado.precio': ['precioKg', (number) => number],
+      'agro.sipsa.precio_mayorista': ['precioKg', (number) => number],
+      'turismo.ema.tarifa_promedio': ['tarifa', (number) => number],
+      'turismo.ema.ocupacion': ['ocupacion', (number) => number],
+    };
+    const compatible = (reference: R) => {
+      const unit = (reference.unidad || '').toLowerCase().replace(/\s/g, '');
+      if (reference.codigo_indicador === 'agro.eva.rendimiento') return ['t/ha', 'ton/ha', 'toneladas/ha'].includes(unit);
+      if (reference.codigo_indicador.includes('precio')) return ['cop/kg', '$/kg'].includes(unit);
+      if (reference.codigo_indicador === 'turismo.ema.ocupacion') return ['%', 'porcentaje'].includes(unit);
+      if (reference.codigo_indicador === 'turismo.ema.tarifa_promedio') return ['cop/noche', 'cop'].includes(unit);
+      return false;
+    };
+    const originLabel = (key: string) => ({
+      verificado: 'Revisado en la ficha VAP', ficha: 'Dato publicado en la ficha', autoevaluacion: 'Declarado por ti · sin verificar',
+      externo: 'Referencia territorial · editable', supuesto: 'Supuesto tuyo · editable', vacio: 'Sin dato · ingresa un supuesto',
+    }[origins[key]] || 'Sin dato');
+
+    function fields() {
+      document.querySelector('#fields')!.innerHTML = defs[active].fields.map(([key, label, optional]) => `
+        <label class="field">${label}${optional ? ' (opcional)' : ''}<input data-field="${key}" value="${esc(values[key] || '')}" inputmode="${money.has(key) ? 'numeric' : 'decimal'}" placeholder="${optional ? 'Puedes dejarlo vacío' : 'Escribe un valor'}" class="mt-1 w-full rounded-xl border border-[#dfe5dc] px-3 py-3 text-sm font-normal">
+          <span data-origin="${key}" class="mt-1 block text-xs font-normal text-gray-600">${originLabel(key)}</span>
+        </label>`).join('');
+      document.querySelectorAll<HTMLInputElement>('[data-field]').forEach((input) => input.addEventListener('input', () => {
+        const key = input.dataset.field || '';
+        values[key] = input.value;
+        origins[key] = input.value ? 'supuesto' : 'vacio';
+        const origin = document.querySelector<HTMLElement>(`[data-origin="${key}"]`);
+        if (origin) origin.textContent = originLabel(key);
+      }));
+      const keys = new Set(defs[active].fields.map(([key]) => key));
+      const refs = c.referencias.filter((reference) => referenceMap[reference.codigo_indicador] && keys.has(referenceMap[reference.codigo_indicador][0]) && compatible(reference));
+      document.querySelector('#applicable')?.classList.toggle('hidden', !refs.length);
+      document.querySelector('#refs')!.innerHTML = refs.map((reference, index) => `${card(reference)}<button type="button" data-reference="${index}" class="min-h-11 text-left text-sm font-bold text-[#1B4332] underline">Usar como supuesto editable</button>`).join('');
+      document.querySelectorAll<HTMLButtonElement>('[data-reference]').forEach((button) => button.addEventListener('click', () => {
+        const reference = refs[Number(button.dataset.reference)];
+        const mapped = referenceMap[reference.codigo_indicador];
+        if (reference.valor_numerico != null) {
+          values[mapped[0]] = String(mapped[1](reference.valor_numerico));
+          origins[mapped[0]] = 'externo';
+          fields();
+        }
+      }));
+    }
+
+    function calculate() {
+      const numbers: Record<string, number> = {};
+      let invalid = false;
+      defs[active].fields.forEach(([key, , optional]) => {
+        const number = parse(values[key] || '', key);
+        if (!Number.isFinite(number) && !(optional && !values[key])) invalid = true;
+        numbers[key] = number;
+      });
+      if (['ocupacion', 'costoPct', 'adminPct'].some((key) => Number.isFinite(numbers[key]) && (numbers[key] < 0 || numbers[key] > 100))) invalid = true;
+      const error = document.querySelector<HTMLElement>('#error')!;
+      if (invalid) {
+        error.textContent = 'Revisa que los datos sean números válidos y que los porcentajes estén entre 0 y 100.';
+        error.classList.remove('hidden');
+        return false;
+      }
+      error.classList.add('hidden');
+      const [income, costs] = defs[active].calc(numbers);
+      const options = [['Prudente', income * .9, costs * 1.1], ['Base', income, costs], ['Favorable', income * 1.1, costs]] as const;
+      const requiredKeys = defs[active].fields.filter(([, , optional]) => !optional).map(([key]) => key);
+      const verifiedCount = requiredKeys.filter((key) => origins[key] === 'verificado').length;
+      const declaredCount = requiredKeys.filter((key) => origins[key] === 'autoevaluacion' || origins[key] === 'ficha').length;
+      const assumedCount = requiredKeys.filter((key) => origins[key] === 'supuesto' || origins[key] === 'externo').length;
+      const appreciation = active === 'valorizacion';
+      document.querySelector('#results')!.innerHTML = options.map(([name, amount, cost]) => `<article class="result-card ${name === 'Base' ? 'is-base' : ''}">
+        <h3 class="font-bold text-[#1B4332]">${name}</h3><p class="mt-3 text-xs text-gray-600">${appreciation ? 'Valor futuro supuesto' : 'Ingreso anual estimado'}</p><strong class="text-lg">${cop(amount)}</strong>
+        <p class="mt-2 text-xs text-gray-600">${appreciation ? 'Valor inicial y gastos considerados' : 'Costos incluidos'}</p><strong>${cop(cost)}</strong>
+        <p class="mt-2 text-xs text-gray-600">${appreciation ? 'Diferencia simple' : 'Diferencia estimada'}</p><p class="text-xl font-bold text-[#2d6a4f]">${cop(amount - cost)}</p>
+      </article>`).join('');
+      document.querySelector('#result-source-summary')!.innerHTML = `Este resultado usa <strong>${verifiedCount}</strong> dato${verifiedCount === 1 ? '' : 's'} revisado${verifiedCount === 1 ? '' : 's'}, <strong>${declaredCount}</strong> dato${declaredCount === 1 ? '' : 's'} publicado${declaredCount === 1 ? '' : 's'} o declarado${declaredCount === 1 ? '' : 's'}, y <strong>${assumedCount}</strong> supuesto${assumedCount === 1 ? '' : 's'} o referencia${assumedCount === 1 ? '' : 's'}. El cálculo es una comparación de escenarios, no una valoración ni una promesa de rentabilidad.`;
+      return true;
+    }
+
+    const stepLabels = ['Elige un uso', 'Revisa condiciones', 'Ajusta supuestos', 'Resultado'];
+    const stepCaptions = ['Comienza por la actividad que te interesa', 'Mira la información disponible para ese uso', 'Completa o edita los valores que quieras comparar', 'Compara las tres lecturas'];
+    let currentStep = 1;
+    function goToStep(step: number, scroll = true) {
+      currentStep = Math.max(1, Math.min(4, step));
+      document.querySelector('#step-label')!.textContent = `Paso ${currentStep} de 4 · ${stepLabels[currentStep - 1]}`;
+      document.querySelector('#step-caption')!.textContent = stepCaptions[currentStep - 1];
+      const percent = Math.round(currentStep / 4 * 100);
+      const bar = document.querySelector<HTMLElement>('#step-bar')!;
+      bar.style.width = `${percent}%`;
+      bar.parentElement?.setAttribute('aria-valuenow', String(percent));
+      document.querySelectorAll<HTMLElement>('.wizard-panel').forEach((panel) => panel.classList.toggle('hidden', panel.id !== `step-${currentStep}`));
+      document.querySelectorAll<HTMLButtonElement>('[data-wizard-step]').forEach((button) => {
+        const target = Number(button.dataset.wizardStep);
+        button.disabled = target > currentStep;
+        button.classList.toggle('is-active', target === currentStep);
+        button.classList.toggle('is-done', target < currentStep);
+        button.setAttribute('aria-current', target === currentStep ? 'step' : 'false');
+      });
+      const back = document.querySelector<HTMLButtonElement>('#wizard-back')!;
+      const next = document.querySelector<HTMLButtonElement>('#wizard-next')!;
+      back.classList.toggle('invisible', currentStep === 1);
+      next.classList.toggle('hidden', currentStep === 3 || currentStep === 4);
+      next.textContent = currentStep === 1 ? 'Revisar condiciones →' : 'Ajustar supuestos →';
+      if (scroll) document.querySelector<HTMLElement>(`#step-${currentStep}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-wizard-step]').forEach((button) => button.addEventListener('click', () => {
+      const target = Number(button.dataset.wizardStep);
+      if (target < currentStep) goToStep(target);
+    }));
+    document.querySelector('#wizard-back')?.addEventListener('click', () => goToStep(currentStep - 1));
+    document.querySelector('#wizard-next')?.addEventListener('click', () => { if (currentStep < 3) goToStep(currentStep + 1); });
+    document.querySelector('#calculate')?.addEventListener('click', () => { if (calculate()) goToStep(4); });
+    document.querySelector('#edit-assumptions')?.addEventListener('click', () => goToStep(3));
+
+    renderVap();
+    uses();
+    potential();
+    tabs();
+    fields();
+    goToStep(1, false);
+  </script>
+  <style>
+    .panel{border:1px solid #dfe5dc;border-radius:1rem;background:#fff;padding:1.25rem}
+    .eyebrow{font-size:.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#6b755f}
+    .title{margin-top:.25rem;font-size:1.25rem;font-weight:700;color:#1B4332}
+    .copy{margin-top:.4rem;font-size:.875rem;line-height:1.55;color:#5f665e}
+    .badge{display:inline-flex;align-items:center;border-radius:9999px;background:#edf6ef;padding:.4rem .8rem;font-size:.75rem;font-weight:700;color:#1B4332}
+    .use-option{display:flex;min-height:5rem;flex-direction:column;align-items:flex-start;justify-content:center;gap:.35rem;border:1px solid #dfe5dc;border-radius:.9rem;background:#fff;padding:1rem;text-align:left;font-size:.9rem;font-weight:700;color:#1B4332;transition:border-color .2s,background-color .2s}
+    .use-option small{font-size:.72rem;font-weight:500;color:#59645b}
+    .use-option:hover,.use-option:focus-visible{border-color:#2d6a4f;background:#f5f7f1}
+    .use-option.is-selected{border-color:#1B4332;background:#edf6ef;box-shadow:inset 0 0 0 1px #1B4332}
+    .scenario-tab{min-height:2.75rem;flex-shrink:0;border:1px solid #dfe5dc;border-radius:9999px;background:#fff;padding:.6rem 1rem;font-size:.8rem;font-weight:700;color:#1B4332}
+    .scenario-tab.is-selected{border-color:#1B4332;background:#1B4332;color:#fff}
+    .field{display:block;font-size:.8rem;font-weight:700;color:#1B4332}
+    .field input{min-height:2.75rem}
+    .field input:focus{outline:3px solid rgb(82 183 136 / .25);border-color:#2d6a4f}
+    .origin-tag{border-radius:9999px;background:#f1f4ee;padding:.25rem .55rem;font-size:.65rem;font-weight:700;color:#59645b}
+    .wizard-step{display:flex;min-height:2.75rem;width:100%;align-items:center;justify-content:center;gap:.25rem;border-radius:.75rem;border:1px solid #dfe5dc;background:#fff;padding:.3rem;font-size:.7rem;color:#526052}
+    .wizard-step span{font-size:.6rem;font-weight:700;color:#697469}
+    .wizard-step.is-active{border-color:#1B4332;background:#1B4332;color:#fff}
+    .wizard-step.is-active span{color:#d5e9dc}
+    .wizard-step.is-done{border-color:#78b58e;color:#1B4332}
+    .wizard-step:disabled{cursor:default;opacity:.65}
+    .result-card{border:1px solid #dfe5dc;border-radius:1rem;background:#fff;padding:1rem}
+    .result-card.is-base{border-color:#52B788;background:#edf6ef}
+    @media(max-width:520px){.wizard-step{flex-direction:column;gap:.1rem;font-size:.62rem}.wizard-step span{font-size:.55rem}}
+    @media print{header,nav,footer,button{display:none!important}main{background:#fff!important;padding:0!important}.wizard-panel.hidden{display:none!important}.panel{box-shadow:none!important}}
+  </style>
+</BrandLayout>

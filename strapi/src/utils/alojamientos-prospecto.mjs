@@ -51,6 +51,13 @@ export function normalizarProspectoAlojamiento(input) {
   const interesCapa = input.interes_capa_secundaria || null;
   if (interesCapa !== null && !INTERESES_CAPA.has(interesCapa)) throw new Error('El interés en una capa secundaria no es válido.');
 
+  let cuentaPropietarioHash = null;
+  if (input.cuenta_propietario_hash !== undefined && input.cuenta_propietario_hash !== null && input.cuenta_propietario_hash !== '') {
+    const hashRaw = String(input.cuenta_propietario_hash).trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(hashRaw)) throw new Error('El hash de cuenta del propietario no es válido.');
+    cuentaPropietarioHash = hashRaw;
+  }
+
   return {
     folio,
     municipio,
@@ -60,6 +67,7 @@ export function normalizarProspectoAlojamiento(input) {
     interes_capa_secundaria: interesCapa,
     restricciones_propietario: listaPermitida(input.restricciones_propietario, RESTRICCIONES, 'Las restricciones'),
     capacidades_predio: listaPermitida(input.capacidades_predio, CAPACIDADES, 'Los recursos declarados'),
+    ...(cuentaPropietarioHash ? { cuenta_propietario_hash: cuentaPropietarioHash } : {}),
   };
 }
 

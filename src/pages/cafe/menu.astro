@@ -168,44 +168,33 @@ const hero = await getHeroBySlug('/cafe/menu');
 ---
 
 <BrandLayout brand="cafe" title="Menú · Café Iwagé" description="Cada producto tiene nombre, historia y proveedor. Café de origen, infusiones de flora nativa, panadería y signatures con miel de Angelita. Disponibilidad en tiempo real.">
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Café Iwagé"
-    />
-  ) : (
-    <header class="bg-dark-bg text-dark-text">
-      <div class="max-w-6xl mx-auto px-6 py-12 md:py-16 text-center">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-3">Café Iwagé</p>
-        <h1 class="text-3xl md:text-4xl font-bold tracking-tight font-display">Menú</h1>
-        <p class="mt-4 text-dark-text/60 max-w-xl mx-auto">
-          Cada producto es un personaje con nombre, historia y proveedor. Nada genérico.
-        </p>
-        <div class="mt-5 inline-flex items-center gap-3 bg-white/5 border border-white/10 rounded-full px-5 py-2 text-sm">
-          <span class="flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            {availableCount} disponibles hoy
-          </span>
-          {availableCount < totalItems && (
-            <span class="flex items-center gap-1.5 text-dark-text/50">
-              <span class="w-2 h-2 rounded-full bg-red-400"></span>
-              {totalItems - availableCount} agotados
-            </span>
-          )}
-        </div>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={hero?.titulo || 'Menú'}
+    subtitulo={hero?.subtitulo || 'Cada producto es un personaje con nombre, historia y proveedor. Nada genérico.'}
+    imagen={hero?.imagen || '/images/hero-cafe.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    label="Café Iwagé"
+  >
+    <div slot="extra" class="mt-6 inline-flex flex-wrap items-center justify-center gap-3 rounded-full border border-white/15 bg-white/10 px-5 py-2 text-sm text-white/90 backdrop-blur-sm">
+      <span class="flex items-center gap-1.5">
+        <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400" aria-hidden="true"></span>
+        {availableCount} disponibles hoy
+      </span>
+      {availableCount < totalItems && (
+        <span class="flex items-center gap-1.5 text-white/70">
+          <span class="h-2 w-2 rounded-full bg-red-400" aria-hidden="true"></span>
+          {totalItems - availableCount} agotados
+        </span>
+      )}
+    </div>
+  </Hero>
 
   <!-- Intro: pedidos en línea -->
   <Section bg="sunken" class="!py-8 md:!py-10">
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <div class="text-center">
         <p class="font-mono text-xs uppercase tracking-widest text-accent mb-3">Pedidos en línea</p>
         <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-text-primary font-display">
@@ -213,8 +202,8 @@ const hero = await getHeroBySlug('/cafe/menu');
         </h2>
         <p class="mt-3 text-sm md:text-base text-text-secondary leading-relaxed">
           Agrega los productos con el botón <strong class="text-brand">+</strong>, quedan guardados en tu
-          carrito y pagas todo junto al final: en línea con tarjeta o en el sitio con QR, BreB, efectivo o
-          transferencia. ¿Prefieres coordinar de otra forma? También tomamos pedidos por WhatsApp.
+          carrito y confirmas el pedido. Pagas en el sitio con tarjeta, QR, BreB, efectivo o transferencia.
+          ¿Prefieres coordinar de otra forma? También tomamos pedidos por WhatsApp.
         </p>
       </div>
       <div class="mt-6 grid sm:grid-cols-3 gap-3">
@@ -249,7 +238,7 @@ const hero = await getHeroBySlug('/cafe/menu');
   {combos.length > 0 && (
     <Section id="duos" bg="sunken" class="!py-12 scroll-mt-24">
       <ScrollReveal>
-        <div class="max-w-3xl mx-auto text-center mb-8">
+        <div class="max-w-7xl mx-auto text-center mb-8">
           <p class="font-mono text-xs uppercase tracking-widest text-accent mb-3">Arma tu combo</p>
           <h2 class="text-2xl md:text-3xl font-bold tracking-tight text-text-primary font-display">Dúos perfectos</h2>
           <p class="mt-3 text-sm text-text-secondary">
@@ -258,7 +247,7 @@ const hero = await getHeroBySlug('/cafe/menu');
           </p>
         </div>
       </ScrollReveal>
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto">
+      <div class="iwage-card-grid mx-auto max-w-7xl">
         {combos.map((combo, i) => (
           <ScrollReveal delay={i * 80}>
             <div class="bg-surface-raised rounded-2xl border border-border overflow-hidden flex flex-col h-full hover:border-accent/30 hover:shadow-md transition-all group">

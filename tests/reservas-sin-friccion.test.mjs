@@ -109,24 +109,25 @@ describe('widgets de disponibilidad sin fricción al agregar al carrito', () => 
     assert.ok(sw.includes('useState(false)') && sw.includes('showDirectForm'), 'StayBookingWidget debe iniciar showDirectForm en false');
     assert.ok(sw.includes('useGuestContact('), 'StayBookingWidget debe usar useGuestContact');
     assert.ok(sw.includes('<DirectReservationFields'), 'StayBookingWidget debe delegar campos directos a DirectReservationFields');
-    assert.ok(sw.includes('variant="gestion"'), 'StayBookingWidget debe usar la variante visual de gestión');
+    assert.ok(sw.includes('variant="hospeda"'), 'StayBookingWidget debe usar la variante visual de Hospeda');
     assert.ok(sw.includes('{!showDirectForm ? ('), 'StayBookingWidget debe ocultar DirectReservationFields detrás de showDirectForm');
     assert.ok(sw.includes('openUnifiedCart()'), 'StayBookingWidget debe permitir abrir el carrito tras agregar');
     assert.ok(!sw.includes('Nombre completo'), 'StayBookingWidget no debe renderizar Nombre completo fuera de DirectReservationFields');
     assert.ok(!sw.includes('Teléfono (WhatsApp)'), 'StayBookingWidget no debe renderizar Teléfono fuera de DirectReservationFields');
   });
 
-  it('AgendarVisita pone + Agregar al itinerario primero y colapsa el formulario directo', () => {
+  it('AgendarVisita guía una reserva en tres pasos y sincroniza los datos de contacto', () => {
     const av = lee('src/components/tierras/AgendarVisita.astro');
-    const idxAdd = av.indexOf('data-add-itinerario');
-    const idxOpenDirecto = av.indexOf('data-open-directo');
-    const idxPanel = av.indexOf('data-directo-panel');
-    const idxNombre = av.indexOf('data-nombre');
-
-    assert.ok(idxAdd > 0 && idxOpenDirecto > idxAdd, 'data-add-itinerario debe aparecer antes de data-open-directo');
-    assert.ok(idxPanel > idxOpenDirecto && idxNombre > idxPanel, 'los campos de contacto deben vivir dentro de data-directo-panel');
-    assert.match(av, /<div data-directo-panel class="hidden\b/, 'data-directo-panel debe iniciar oculto');
-    assert.ok(av.includes('data-ver-itinerario') && av.includes('openUnifiedCart()'), 'AgendarVisita debe ofrecer ir al carrito tras agregar');
+    for (const step of ['fecha', 'slots', 'form', 'ok', 'fallback']) {
+      assert.ok(av.includes(`data-step="${step}"`), `falta el paso ${step} del flujo`);
+    }
+    assert.ok(av.includes('data-open-agenda') && av.includes('dialog.showModal()'), 'el selector de disponibilidad debe abrirse de forma progresiva');
+    assert.ok(av.includes('/api/disponibilidad') && av.includes('/api/reservas'), 'el flujo debe consultar disponibilidad y registrar la visita');
+    assert.ok(av.includes('data-consentimiento'), 'la reserva directa debe pedir consentimiento');
+    assert.ok(av.includes('data-confirmar') && av.includes('tierras_property_visit_created'), 'la confirmación debe registrar la conversión');
+    assert.ok(av.includes('data-nombre') && av.includes('data-telefono'), 'el formulario debe pedir el contacto al confirmar la reserva');
+    assert.ok(av.includes('getGuestContact()') && av.includes('saveGuestContact('), 'AgendarVisita debe sincronizar datos con guest-contact');
+    assert.ok(av.includes('CONTACT_EVENT'), 'AgendarVisita debe escuchar cambios de contacto de otros widgets');
     assert.ok(av.includes("from '@/lib/guest-contact'"), 'AgendarVisita debe sincronizar datos con guest-contact');
   });
 

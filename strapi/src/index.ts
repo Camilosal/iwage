@@ -4,6 +4,10 @@
 // y los schemas no se separen.
 import { seedAlojamientosCatalogos } from './seed/alojamientos-catalogos';
 import { asegurarIndiceUnicoFolioValoracion } from './utils/alojamientos-prospecto-index';
+import { asegurarIndiceUnicoPropiedadEvaluacionVap } from './utils/evaluacion-vap-index';
+import { asegurarIndicesDatosExternos } from './utils/datos-externos/indices';
+import { seedCatalogoFuentesExternas } from './utils/datos-externos/catalogo-fuentes';
+import { registrarMiddlewareReservasProducto } from './api/reservas-sync';
 
 const PUBLIC_APIS = [
   'producto',
@@ -20,6 +24,7 @@ const PUBLIC_APIS = [
   'cafe-config',
   'configuracion-sitio',
   'propiedad',
+  'evaluacion-vap',
   'experiencia',
   'anfitrion',
   'paquete',
@@ -34,12 +39,16 @@ const PUBLIC_APIS = [
   'flujo-granja',
   'proyecto-experimental',
   'evidencia',
+  'regla-gasto-cierre',
 ];
 
 // These collections contain verification notes, owner rules, date blocks,
 // private mappings and anonymous demand. They are administered in Strapi and
 // are deliberately not granted to the Public role.
 const PRIVATE_APIS = [
+  'integracion-externa',
+  'dato-externo',
+  'ejecucion-sincronizacion-externa',
   'activo-intencion',
   'activo-senal',
   'activo-regla',
@@ -50,10 +59,14 @@ const PRIVATE_APIS = [
   'resena',
   'bolsa-poliza',
   'poliza-emitida',
+  'fuente-normativa-cierre',
+  'presupuesto-cierre',
 ];
 
 export default {
   register({ strapi }: { strapi: any }) {
+    registrarMiddlewareReservasProducto(strapi);
+
     // ─── PATCH: relations modal shows published records ──────────────────
     // Strapi v5's content-manager relations controller defaults to status='draft'
     // when no status query param is provided, which filters out records that only
@@ -80,6 +93,9 @@ export default {
   async bootstrap({ strapi }: { strapi: any }) {
     await seedAlojamientosCatalogos(strapi);
     await asegurarIndiceUnicoFolioValoracion(strapi);
+    await asegurarIndiceUnicoPropiedadEvaluacionVap(strapi);
+    await asegurarIndicesDatosExternos(strapi);
+    await seedCatalogoFuentesExternas(strapi);
 
     // ─── PATCH: content-manager defaults to status="published" ────────────
     // Strapi v5 admin panel calls the API without ?status=, which causes

@@ -62,12 +62,36 @@ async function enviar(tipo, canales, extra = {}) {
   return { response, body: await response.json(), registro };
 }
 
-test('acepta las dos solicitudes de servicio ofrecidas por el meliponario', async () => {
-  for (const tipo of ['meliponario', 'polinizacion']) {
-    const { response, registro } = await enviar(tipo, { mail: true, persistir: false });
-    assert.equal(response.status, 200, `debe aceptar ${tipo}`);
-    assert.equal(registro.mails.length, 1);
-  }
+test('acepta la consulta de meliponario y registra contexto de polinización', async () => {
+  const meliponario = await enviar('meliponario', { mail: true, persistir: false });
+  assert.equal(meliponario.response.status, 200);
+  assert.equal(meliponario.registro.mails.length, 1);
+
+  const polinizacion = await enviar('polinizacion', { mail: true, persistir: false }, {
+    municipio: 'La Ceja',
+    cultivo_consulta: 'Aguacate',
+    vereda_consulta: 'San Nicolás',
+    area_consulta: '2 hectáreas',
+    floracion_consulta: 'Marzo a mayo',
+    manejo_consulta: 'Manejo de prueba',
+  });
+  assert.equal(polinizacion.response.status, 200);
+  assert.equal(polinizacion.registro.mails.length, 1);
+  assert.match(polinizacion.registro.mails[0].texto, /Cultivo consultado: Aguacate/);
+  assert.match(polinizacion.registro.mails[0].texto, /Floración o fechas a revisar: Marzo a mayo/);
+});
+
+test('exige cultivo y municipio solo para consultas de polinización', async () => {
+  const sinCultivo = await enviar('polinizacion', { mail: true, persistir: true }, { municipio: 'La Ceja' });
+  assert.equal(sinCultivo.response.status, 400);
+  assert.equal(sinCultivo.registro.mails.length, 0);
+
+  const sinMunicipio = await enviar('polinizacion', { mail: true, persistir: true }, { cultivo_consulta: 'Aguacate' });
+  assert.equal(sinMunicipio.response.status, 400);
+  assert.equal(sinMunicipio.registro.mails.length, 0);
+
+  const consultaGeneral = await enviar('meliponario', { mail: true, persistir: false });
+  assert.equal(consultaGeneral.response.status, 200);
 });
 
 test('no confirma recepción cuando fallan los dos canales', async () => {

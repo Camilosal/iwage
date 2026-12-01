@@ -38,12 +38,14 @@ export type FilaCrudaDeBitacora = Omit<EntradaBitacora, 'imagen'> & { imagen?: u
 export function filasParaPlantilla(
   filas: readonly (FilaCrudaDeBitacora | null | undefined)[] | null | undefined
 ): EntradaBitacora[] {
-  return (filas ?? []).map(
-    (fila) => ({ ...fila, imagen: normalizarParaPlantilla(fila ?? {}).imagen } as EntradaBitacora),
-  );
+  return (filas ?? []).map((fila) => ({
+    ...fila,
+    ...(fila?.marca === 'gestion' ? { marca: 'hospeda' } : {}),
+    imagen: normalizarParaPlantilla(fila ?? {}).imagen,
+  } as EntradaBitacora));
 }
 
-const MARCAS: string[] = ['tierras', 'naturaleza', 'meliponas', 'cafe', 'gestion', 'granja'];
+const MARCAS: string[] = ['tierras', 'naturaleza', 'meliponas', 'cafe', 'hospeda', 'gestion', 'granja'];
 
 /**
  * Recibe filas YA ordenadas por fecha descendente y las agrupa: no vuelve a ordenar.

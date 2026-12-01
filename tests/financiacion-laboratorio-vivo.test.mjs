@@ -151,7 +151,7 @@ describe('formulario de interés por mecanismo', () => {
       'src/pages/meliponas/contacto/index.astro',
       'src/pages/tierras/contacto.astro',
       'src/pages/tierras/vender.astro',
-      'src/pages/gestion/contacto.astro',
+      'src/pages/hospeda/contacto.astro',
       'src/pages/naturaleza/contacto.astro',
       'src/pages/naturaleza/se-anfitrion.astro',
     ];

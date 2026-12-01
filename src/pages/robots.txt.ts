@@ -4,14 +4,21 @@
  */
 import type { APIRoute } from 'astro';
 import { SITE } from '@/config/site';
+import { marcaDesdeHost } from '@/lib/brand-domains';
+import { getBrand } from '@/config/brands';
 
-export const GET: APIRoute = () => {
-  const base = SITE.url.replace(/\/+$/, '');
+export const GET: APIRoute = ({ url }) => {
+  const brand = marcaDesdeHost(url.host);
+  const base = (brand ? `https://${brand}.iwage.co` : SITE.url).replace(/\/+$/, '');
+  const contentSignals = brand
+    ? getBrand(brand)?.geo.contentSignals
+    : undefined;
+  const signals = contentSignals ?? { aiTrain: 'yes', search: 'yes', aiInput: 'yes' };
   const body = `User-agent: *
 Allow: /
 
 # Content signals for AI agents (https://contentsignals.org)
-Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Content-Signal: ai-train=${signals.aiTrain}, search=${signals.search}, ai-input=${signals.aiInput}
 
 # Sitemap
 Sitemap: ${base}/sitemap.xml

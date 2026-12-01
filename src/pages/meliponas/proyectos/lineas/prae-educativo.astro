@@ -1,106 +1,72 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
 import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import StepTimeline from '@/components/StepTimeline.astro';
-import ProjectCard from '@/components/ProjectCard.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getProyectos, TIPO_LABELS } from '@/lib/proyectos';
-
-const proyectosRelacionados = (await getProyectos({ tipo: 'club' })).slice(0, 3);
+import FormacionMarcaBanner from '@/components/brand/FormacionMarcaBanner.astro';
 
 const beneficios = [
-  { icon: 'book-open', title: 'Currículo vivo', desc: 'Las colmenas se convierten en laboratorio de ciencias naturales, ética ambiental y pensamiento sistémico para todas las áreas.' },
-  { icon: 'shield-check', title: 'Seguridad total', desc: 'Meliponas sin aguijón (Tetragonisca angustula): cero riesgo de picadura. Aptas para niños desde preescolar.' },
-  { icon: 'file-text', title: 'Alineación PRAE', desc: 'Documentación lista para el Proyecto Ambiental Escolar: diagnóstico, plan de acción y evidencias de impacto.' },
-  { icon: 'users', title: 'Comunidad educativa', desc: 'Talleres para estudiantes, docentes y familias. Club de meliponicultores juveniles como semillero.' },
-  { icon: 'monitor-smartphone', title: 'Tecnología IoT', desc: 'Sensores de temperatura y humedad con datos en línea para proyectos de tecnología e informática.' },
-  { icon: 'feather', title: 'Componente ancestral', desc: 'Vinculación con sabedores locales: la relación de los pueblos Pijao con las abejas nativas del territorio.' },
+  { icon: 'book-open', title: 'Aula viva para el PRAE', desc: 'El meliponario da un punto de observación para trabajar polinización, flora local, biodiversidad y cuidado de las abejas nativas.' },
+  { icon: 'shield-check', title: 'Instalación pensada para el colegio', desc: 'Diseñamos ubicación, acceso y señalización para que la observación haga parte de la vida escolar con responsables definidos.' },
+  { icon: 'file-text', title: 'Material para aprender en campo', desc: 'La implementación puede integrar guías, estaciones de interpretación y actividades conectadas con los objetivos pedagógicos.' },
+  { icon: 'users', title: 'Docentes preparados para operar', desc: 'Acompañamos al equipo institucional en el manejo cotidiano, la lectura de las colonias y el desarrollo de las actividades.' },
 ];
 
 const pasos = [
-  { number: 1, title: 'Diagnóstico institucional', description: 'Visita al colegio, evaluación del espacio verde disponible, revisión del PRAE actual y definición de objetivos pedagógicos.' },
-  { number: 2, title: 'Diseño pedagógico', description: 'Plan de integración curricular por niveles, selección de colmenas y de la estructura de observación según los modelos del equipo de I+D, y calendario de talleres.' },
-  { number: 3, title: 'Instalación segura', description: 'Montaje de colmenas en zona protegida, señalética educativa, sendero interpretativo y protocolo de seguridad escolar.' },
-  { number: 4, title: 'Talleres y acompañamiento', description: 'Talleres presenciales por grado, material didáctico impreso y digital, club juvenil y reportes semestrales de impacto.' },
+  { number: 1, title: 'Diseño pedagógico', description: 'Alineamos el meliponario con los objetivos del PRAE, el espacio disponible y las edades que participarán.' },
+  { number: 2, title: 'Montaje del espacio', description: 'Instalamos las colonias, la señalización y los elementos de observación definidos para el colegio.' },
+  { number: 3, title: 'Formación y actividades', description: 'Preparamos a docentes y responsables para observar las colonias y realizar las actividades previstas.' },
+  { number: 4, title: 'Acompañamiento', description: 'Acordamos el cuidado del meliponario, el calendario de trabajo y los registros de aprendizaje.' },
 ];
 
 const incluye = [
-  'Diagnóstico y diseño del meliponario escolar',
-  'Colmenas INPA montadas a altura de observación, con tapa acrílica',
-  'Material didáctico por nivel (preescolar a media)',
-  'Talleres presenciales para estudiantes y docentes',
-  'Señalética educativa y sendero interpretativo',
-  'Acompañamiento técnico durante 6 meses',
-  'Reporte de impacto para evidencias PRAE',
-  'Opcional: monitoreo IoT con datos en línea',
+  'Diseño del meliponario y de su relación con los objetivos educativos del colegio.',
+  'Instalación y señalización para observar las colonias dentro del espacio definido.',
+  'Materiales y actividades ajustados a las edades y al calendario escolar.',
+  'Orientación a docentes y responsables para el cuidado y uso pedagógico del espacio.',
+  'Calendario, acompañamiento, responsabilidades y costo definidos para cada institución.',
 ];
 
 const faqs = [
-  { q: '¿Las abejas sin aguijón son seguras para niños?', a: 'Sí. Tetragonisca angustula (Angelita) no posee aguijón funcional. Es la especie recomendada mundialmente para entornos escolares. Instalamos además protocolos de seguridad y montamos las colmenas a altura controlada, sobre la estructura definida para cada colegio.' },
-  { q: '¿Cómo se integra con el PRAE existente?', a: 'Realizamos un diagnóstico del PRAE actual y diseñamos las actividades para aportar evidencias concretas a sus componentes: diagnóstico ambiental, plan de acción, seguimiento y evaluación.' },
-  { q: '¿Qué espacio se necesita?', a: 'Desde 20 m² de zona verde con sombra parcial. Las colmenas educativas requieren menos espacio que un apiario tradicional y se adaptan a patios arborizados.' },
-  { q: '¿Los docentes reciben capacitación?', a: 'Sí. Incluimos taller de formación docente y guías de aula para que el proyecto continúe con autonomía después del acompañamiento.' },
-  { q: '¿Cuánto cuesta un proyecto PRAE?', a: 'Depende del número de colmenas y talleres. Proyectos desde 4 colmenas con material didáctico inician alrededor de $1.200.000 COP. Ofrecemos opciones de convenio y fases progresivas.' },
+  { q: '¿Se puede garantizar que una actividad con colonias sea segura para niños?', a: 'No se debe asumir seguridad para un público o lugar en particular. Antes de proponer una actividad se deben revisar el sitio, las edades, el acceso, la evaluación de riesgos, los protocolos y las responsabilidades de la institución y del operador.' },
+  { q: '¿Cómo se relaciona con el PRAE existente?', a: 'La institución puede compartir el PRAE y sus objetivos para revisar si una propuesta tendría relación con ellos. No se presume alineación ni se garantizan evidencias de impacto.' },
+  { q: '¿Qué espacio se necesita?', a: 'No hay una medida universal publicada. La ubicación, el acceso, el público y las condiciones del espacio deben revisarse antes de definir si el proyecto puede avanzar.' },
+  { q: '¿Qué actividades o materiales incluye?', a: 'El alcance no está fijado de forma general. Actividades, materiales, edades participantes, calendario y costo se especifican en una propuesta antes de contratar.' },
+  { q: '¿Cuánto cuesta un proyecto PRAE?', a: 'No publicamos una tarifa general. El costo y las condiciones se deben especificar por escrito en una propuesta antes de aceptar el proyecto.' },
 ];
 ---
 
 <BrandLayout
-  title="PRAE Educativo con Meliponas · Iwagé Meliponario"
-  description="Proyectos ambientales escolares (PRAE) con colmenas de abejas sin aguijón como eje transversal. Material didáctico, talleres y acompañamiento en Ibagué y el Tolima."
+  title="Meliponarios educativos para PRAE · Iwagé Meliponario"
+  description="Diseño e implementación de meliponarios educativos para colegios: instalación, señalización, actividades de observación y acompañamiento docente vinculados al PRAE."
 >
-  <!-- Hero -->
-  <section class="bg-surface-sunken">
-    <div class="max-w-6xl mx-auto px-6 py-16 md:py-24">
-      <nav class="flex items-center gap-2 text-sm text-text-muted mb-8" aria-label="Breadcrumb">
-        <a href="/meliponas/proyectos" class="hover:text-brand transition-colors">Proyectos</a>
-        <span>/</span>
-        <span class="text-text-primary font-medium">PRAE Educativo</span>
-      </nav>
-      <div class="grid lg:grid-cols-2 gap-12 items-center">
-        <ScrollReveal>
-          <div class="w-16 h-16 rounded-2xl bg-brand-muted flex items-center justify-center text-brand mb-6">
-            <Icon name="graduation-cap" class="w-8 h-8" />
-          </div>
-          <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Línea · Educación ambiental</p>
-          <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-text-primary leading-tight mb-6">
-            PRAE Educativo
-          </h1>
-          <p class="text-lg text-text-secondary leading-relaxed mb-6">
-            Convierte tu colegio en un laboratorio vivo de biodiversidad. Colmenas de abejas sin aguijón como eje transversal del Proyecto Ambiental Escolar: ciencias, tecnología, ética y territorio en una sola experiencia.
-          </p>
-          <div class="flex flex-wrap gap-3">
-            <a href="/meliponas/contacto?tipo=meliponario" class="inline-flex items-center gap-2 bg-brand text-white rounded-full px-7 py-3.5 font-medium hover:bg-brand-light transition-all">
-              Solicitar diagnóstico
-              <Icon name="arrow-right" class="w-4 h-4" />
-            </a>
-            <a href="#como-funciona" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-7 py-3.5 font-medium hover:border-brand hover:text-brand transition-all">
-              Cómo funciona
-            </a>
-          </div>
-        </ScrollReveal>
-        <ScrollReveal delay={150}>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">650+</p>
-              <p class="text-xs text-text-muted mt-1">Estudiantes impactados</p>
-            </div>
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">10</p>
-              <p class="text-xs text-text-muted mt-1">Colmenas educativas</p>
-            </div>
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">2</p>
-              <p class="text-xs text-text-muted mt-1">Instituciones activas</p>
-            </div>
-            <div class="bg-surface-raised border border-border rounded-2xl p-5 text-center">
-              <p class="text-3xl font-bold text-brand">0</p>
-              <p class="text-xs text-text-muted mt-1">Riesgos de picadura</p>
-            </div>
-          </div>
-        </ScrollReveal>
-      </div>
+  <Hero
+    titulo="Meliponarios educativos para PRAE"
+    subtitulo="Diseñamos y ponemos en marcha meliponarios educativos que llevan la observación de abejas nativas al PRAE. El proyecto integra el lugar de instalación, la señalización, las actividades de campo y la preparación de docentes y responsables."
+    imagen="/images/hero-meliponas.webp"
+    label="Implementación · Educación ambiental"
+    cta_primario_texto="Diseñar un proyecto educativo"
+    cta_primario_url="/meliponas/contacto?tipo=meliponario"
+    cta_secundario_texto="Cómo funciona"
+    cta_secundario_url="#como-funciona"
+  >
+    <nav slot="breadcrumb" class="mb-3 flex items-center gap-2 text-sm text-white/70" aria-label="Migas de pan">
+      <a href="/meliponas/proyectos" class="hover:text-white underline-offset-4 hover:underline">Proyectos</a>
+      <span aria-hidden="true">/</span><span class="text-white">PRAE educativo</span>
+    </nav>
+  </Hero>
+
+  <section class="mx-auto max-w-7xl px-6 py-6" aria-label="Condiciones del proyecto educativo">
+    <div class="max-w-3xl rounded-2xl border border-border bg-surface-raised p-5">
+      <p class="text-sm font-semibold text-text-primary">Antes de preparar una propuesta</p>
+      <ul class="mt-3 grid gap-2 text-sm text-text-secondary sm:grid-cols-3">
+        <li>Revisar objetivos del PRAE y reglas institucionales.</li>
+        <li>Definir edades participantes, acceso y responsables.</li>
+        <li>Acordar riesgos, actividades, alcance y costo.</li>
+      </ul>
     </div>
   </section>
 
@@ -108,9 +74,9 @@ const faqs = [
   <Section>
     <div class="grid md:grid-cols-3 gap-6">
       {[
-        { icon: 'school', title: 'Colegios e instituciones educativas', desc: 'Que buscan fortalecer su PRAE con un proyecto tangible, medible y seguro para toda la comunidad.' },
-        { icon: 'sprout', title: 'Secretarías de educación y ambiente', desc: 'Que quieren replicar modelos de educación ambiental con impacto real en el territorio.' },
-        { icon: 'heart-handshake', title: 'Fundaciones y ONG', desc: 'Que financian proyectos educativos con componente ambiental y necesitan un operador técnico local.' },
+        { icon: 'school', title: 'Colegios e instituciones educativas', desc: 'Que desean revisar una posible iniciativa educativa relacionada con meliponarios y sus objetivos institucionales.' },
+        { icon: 'sprout', title: 'Secretarías de educación y ambiente', desc: 'Que exploran propuestas de educación ambiental sujetas a revisión institucional, operativa y presupuestal.' },
+        { icon: 'heart-handshake', title: 'Fundaciones y ONG', desc: 'Que desean conversar sobre alcance, roles, financiación y condiciones de una posible colaboración.' },
       ].map((item, i) => (
         <ScrollReveal delay={i * 80}>
           <div class="flex gap-4 p-6 bg-surface-raised border border-border rounded-2xl h-full">
@@ -128,9 +94,9 @@ const faqs = [
   </Section>
 
   <!-- Beneficios -->
-  <Section bg="sunken">
+    <Section bg="sunken">
     <ScrollReveal>
-      <SectionHeader label="Beneficios" title="¿Por qué meliponas en tu colegio?" align="center" />
+      <SectionHeader label="Criterios" title="Qué debe revisarse con la institución" align="center" />
     </ScrollReveal>
     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
       {beneficios.map((b, i) => (
@@ -153,8 +119,8 @@ const faqs = [
       <ScrollReveal>
         <SectionHeader
           label="Metodología"
-          title="Del diagnóstico al club juvenil"
-          subtitle="Un proceso de 4 etapas diseñado para que el proyecto sea sostenible en el tiempo, con autonomía docente y evidencias para el PRAE."
+          title="De la consulta a una propuesta"
+          subtitle="Viabilidad, riesgos, público, objetivos, alcance, costos y responsabilidades se revisan antes de acordar actividades."
         />
         <StepTimeline steps={pasos} />
       </ScrollReveal>
@@ -176,40 +142,12 @@ const faqs = [
     </div>
   </Section>
 
-  <!-- Proyectos relacionados -->
-  {proyectosRelacionados.length > 0 && (
-    <Section bg="sunken">
-      <ScrollReveal>
-        <SectionHeader label="Casos reales" title="Proyectos educativos activos" />
-      </ScrollReveal>
-      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {proyectosRelacionados.map((p, i) => (
-          <ScrollReveal delay={i * 80}>
-            <ProjectCard
-              title={p.nombre}
-              location={p.ubicacion ?? `${p.municipio ?? ''}, Tolima`}
-              type={TIPO_LABELS[p.tipo] ?? p.tipo}
-              status={p.estado}
-              description={p.descripcion_corta ?? p.descripcion ?? ''}
-              colmenas={p.colmenas ?? undefined}
-              image={p.imagen?.url}
-              imageAlt={p.imagen?.alt}
-              slug={p.slug}
-              iot={p.iot_activo}
-              trazabilidad={p.trazabilidad_qr}
-            />
-          </ScrollReveal>
-        ))}
-      </div>
-    </Section>
-  )}
-
   <!-- FAQ -->
   <Section>
     <ScrollReveal>
       <SectionHeader label="Preguntas frecuentes" title="Resolvemos tus dudas" align="center" />
     </ScrollReveal>
-    <div class="max-w-3xl mx-auto space-y-4">
+    <div class="max-w-7xl mx-auto space-y-4">
       {faqs.map((faq, i) => (
         <ScrollReveal delay={i * 50}>
           <details class="group bg-surface-raised border border-border rounded-2xl overflow-hidden">
@@ -229,10 +167,10 @@ const faqs = [
     <ScrollReveal>
       <div class="text-center max-w-2xl mx-auto">
         <h2 class="text-3xl font-bold text-dark-text mb-4">¿Tu colegio quiere un meliponario?</h2>
-        <p class="text-dark-text/60 mb-8">Agenda un diagnóstico gratuito. Evaluamos el espacio, el PRAE actual y te presentamos una propuesta pedagógica a la medida.</p>
+        <p class="text-dark-text/60 mb-8">Comparte el contexto institucional. La evaluación, la disponibilidad, el alcance y el costo se confirman antes de proponer una actividad o contratar.</p>
         <div class="flex flex-wrap justify-center gap-4">
           <a href="/meliponas/contacto?tipo=meliponario" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-8 py-4 font-medium hover:bg-accent-light transition-all">
-            Solicitar propuesta
+            Enviar consulta
             <Icon name="arrow-right" class="w-5 h-5" />
           </a>
           <a href="/meliponas/proyectos" class="inline-flex items-center gap-2 border border-dark-text/30 text-dark-text rounded-full px-8 py-4 font-medium hover:border-dark-text/60 transition-all">
@@ -242,4 +180,6 @@ const faqs = [
       </div>
     </ScrollReveal>
   </Section>
+
+  <FormacionMarcaBanner brandSlug="meliponas" />
 </BrandLayout>

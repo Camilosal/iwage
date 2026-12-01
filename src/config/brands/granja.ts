@@ -62,6 +62,25 @@ export const granja: BrandConfig = {
     defaultTitle: 'Iwagé Granja · Sistema autosustentable peri-urbano · Ibagué, Tolima',
     defaultDescription:
       'Granja autosustentable peri-urbana en construcción: agroecosistema, bio-refinería doméstica, gestión hídrica, solar off-grid y gemelo digital. Documentado subsistema por subsistema desde Ambalá, Ibagué.',
+    searchThemes: [
+      'granja autosustentable periurbana en Ibagué',
+      'agroecosistema y agricultura regenerativa',
+      'gestión hídrica y energía solar en una granja',
+      'visitas guiadas a una granja en Ambalá',
+    ],
+  },
+  geo: {
+    topics: ['agroecosistema', 'agricultura regenerativa', 'gestión hídrica', 'energía solar', 'compostaje', 'laboratorio vivo rural'],
+    areaServed: ['Ambalá, Ibagué, Tolima, Colombia'],
+    sourcePages: [
+      { path: '/granja', title: 'Iwagé Granja' },
+      { path: '/granja/nosotros', title: 'El proyecto de la granja' },
+      { path: '/granja/subsistemas', title: 'Subsistemas' },
+      { path: '/granja/experimentos', title: 'Experimentos' },
+      { path: '/granja/visitas', title: 'Visitas guiadas' },
+    ],
+    sameAs: ['https://www.instagram.com/iwage.co/'],
+    contentSignals: { aiTrain: 'yes', search: 'yes', aiInput: 'yes' },
   },
   whatsapp: '573026693366',
   instagram: '@iwage.co',

@@ -1,7 +1,8 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { getExperiencias, experienciaImagen, formatPrecioCOP, dificultadInfo } from '@/lib/naturaleza';
+import { getExperiencias, experienciaImagen, formatPrecioCOP, dificultadInfo, TIPOS_EXPERIENCIA } from '@/lib/naturaleza';
+import { consultarSlotsPorFecha, filtrarExperienciasPorDisponibilidad } from '@/lib/naturaleza-disponibilidad';
 import ExperienciasMap from '@/components/naturaleza/ExperienciasMap.astro';
 import ExperienceFilters from '@/components/naturaleza/ExperienceFilters.astro';
 import MapListToggle from '@/components/shared/MapListToggle.astro';
@@ -16,11 +17,17 @@ const search = url.searchParams.get('search') || '';
 const ubicacion = url.searchParams.get('ubicacion') || '';
 const precioMin = url.searchParams.get('precioMin') || '';
 const precioMax = url.searchParams.get('precioMax') || '';
+const rawFecha = url.searchParams.get('fecha') || '';
+const fecha = /^\d{4}-\d{2}-\d{2}$/.test(rawFecha) ? rawFecha : '';
+const rawPersonas = Number(url.searchParams.get('personas') || '');
+const personas = Number.isFinite(rawPersonas) && rawPersonas >= 1 ? Math.min(30, Math.floor(rawPersonas)) : undefined;
 const transporte = url.searchParams.get('transporte') === '1';
 const sort = url.searchParams.get('sort') || '';
 const page = Math.max(1, Number(url.searchParams.get('page')) || 1);
+const pageSize = 12;
+const usaFiltroDisponibilidad = Boolean(fecha || personas);
 
-const { data: experiencias, total, pageSize } = await getExperiencias({
+const { data: experienciasBase, total: totalBase } = await getExperiencias({
   categoria: categoria || undefined,
   dificultad,
   tipo: tipo || undefined,
@@ -30,12 +37,39 @@ const { data: experiencias, total, pageSize } = await getExperiencias({
   transporte: transporte || undefined,
   search: search || undefined,
   sort: sort || undefined,
-  page,
-  pageSize: 12,
+  page: usaFiltroDisponibilidad ? 1 : page,
+  pageSize: usaFiltroDisponibilidad ? 50 : pageSize,
 });
 
+let experiencias = experienciasBase;
+let total = totalBase;
+
+if (usaFiltroDisponibilidad) {
+  const slotsPorSlug = fecha
+    ? await consultarSlotsPorFecha(experienciasBase.map((e) => e.slug), fecha)
+    : {};
+  const filtradas = filtrarExperienciasPorDisponibilidad(experienciasBase, {
+    fecha: fecha || undefined,
+    personas,
+    slotsPorSlug,
+  });
+  total = filtradas.length;
+  experiencias = filtradas.slice((page - 1) * pageSize, page * pageSize);
+}
+
 const totalPages = Math.ceil(total / pageSize);
-const activeFilters = [categoria, dificultad?.toString(), tipo, search, ubicacion, precioMin, precioMax, transporte ? 'transporte' : ''].filter(Boolean).length;
+const activeFilters = [
+  categoria,
+  dificultad?.toString(),
+  tipo,
+  search,
+  ubicacion,
+  precioMin,
+  precioMax,
+  fecha,
+  personas?.toString(),
+  transporte ? 'transporte' : '',
+].filter(Boolean).length;
 const hasMapResults = experiencias.some((exp) => {
   const lat = Number(exp.ubicacion_latitud ?? exp.latitud);
   const lng = Number(exp.ubicacion_longitud ?? exp.longitud);
@@ -51,6 +85,8 @@ function experienciaHref(slug: string) {
     const value = url.searchParams.get(key);
     if (value) tracking.set(key, value);
   });
+  if (fecha) tracking.set('fecha', fecha);
+  if (personas) tracking.set('personas', String(personas));
   const query = tracking.toString();
   return `/naturaleza/experiencias/${slug}${query ? `?${query}` : ''}`;
 }
@@ -63,37 +99,89 @@ function buildUrl(overrides: Record<string, string>) {
   });
   return `/naturaleza/experiencias?${params.toString()}`;
 }
+
+const activeChips: Array<{ label: string; removeHref: string }> = [];
+if (search) {
+  activeChips.push({
+    label: `Búsqueda: "${search}"`,
+    removeHref: `${buildUrl({ search: '', page: '' })}#experiencias-resultados`,
+  });
+}
+if (categoria) {
+  activeChips.push({
+    label: `Categoría: ${categoria === 'Gastronomia' ? 'Gastronomía' : categoria}`,
+    removeHref: `${buildUrl({ categoria: '', page: '' })}#experiencias-resultados`,
+  });
+}
+if (ubicacion) {
+  activeChips.push({
+    label: `Zona: ${ubicacion}`,
+    removeHref: `${buildUrl({ ubicacion: '', page: '' })}#experiencias-resultados`,
+  });
+}
+if (tipo) {
+  activeChips.push({
+    label: `Anfitrión: ${TIPOS_EXPERIENCIA.find((t) => t.value === tipo)?.label || tipo}`,
+    removeHref: `${buildUrl({ tipo: '', page: '' })}#experiencias-resultados`,
+  });
+}
+if (dificultad !== undefined) {
+  activeChips.push({
+    label: `Nivel ≤ ${dificultad} (${dificultadInfo(dificultad).label})`,
+    removeHref: `${buildUrl({ dificultad: '', page: '' })}#experiencias-resultados`,
+  });
+}
+if (precioMin) {
+  activeChips.push({
+    label: `Desde ${formatPrecioCOP(Number(precioMin))}`,
+    removeHref: `${buildUrl({ precioMin: '', page: '' })}#experiencias-resultados`,
+  });
+}
+if (precioMax) {
+  activeChips.push({
+    label: `Hasta ${formatPrecioCOP(Number(precioMax))}`,
+    removeHref: `${buildUrl({ precioMax: '', page: '' })}#experiencias-resultados`,
+  });
+}
+if (fecha) {
+  activeChips.push({
+    label: `Fecha: ${fecha}`,
+    removeHref: `${buildUrl({ fecha: '', page: '' })}#experiencias-resultados`,
+  });
+}
+if (personas) {
+  activeChips.push({
+    label: `${personas} ${personas === 1 ? 'persona' : 'personas'}`,
+    removeHref: `${buildUrl({ personas: '', page: '' })}#experiencias-resultados`,
+  });
+}
+if (transporte) {
+  activeChips.push({
+    label: 'Transporte incluido',
+    removeHref: `${buildUrl({ transporte: '', page: '' })}#experiencias-resultados`,
+  });
+}
 ---
 
 <BrandLayout brand="naturaleza" title="Experiencias · Iwagé Naturaleza" description="Catálogo de experiencias de turismo regenerativo en el Tolima. Filtra por categoría, dificultad y ubicación.">
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto="Explorar experiencias"
-      cta_primario_url="#experiencias-resultados"
-      topRightLabel="Soy anfitrión"
-      topRightHref="/naturaleza/se-anfitrion"
-      label="Agencia de Turismo Rural · Tolima"
-    />
-  ) : (
-    <header class="relative bg-[#0e1a08] px-4 pb-8 pt-28">
-      <div class="max-w-6xl mx-auto text-center">
-        <h1 class="text-4xl lg:text-5xl font-light text-white mb-4">Experiencias</h1>
-        <p class="text-white/60 max-w-xl mx-auto">Caminatas, avistamiento, retiros y días de campo guiados por anfitriones locales.</p>
-        <a href="/naturaleza/se-anfitrion" class="absolute right-4 top-4 rounded-full border border-white/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white hover:text-[#1a3009]">Soy anfitrión</a>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={hero?.titulo || 'Experiencias'}
+    subtitulo={hero?.subtitulo || 'Caminatas, avistamiento, retiros y días de campo guiados por anfitriones locales.'}
+    imagen={hero?.imagen || '/images/hero-naturaleza.webp'}
+    cta_primario_texto="Explorar experiencias"
+    cta_primario_url="#experiencias-resultados"
+    topRightLabel="Soy anfitrión"
+    topRightHref="/naturaleza/se-anfitrion"
+    label="Agencia de Turismo Rural · Tolima"
+  />
 
   <!-- Results -->
   <section id="experiencias-resultados" class="min-h-[50vh] scroll-mt-20 bg-[#f8faf5] px-4 py-10">
     <div class="mx-auto max-w-7xl">
-      <div class="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <ExperienceFilters categoria={categoria} search={search} ubicacion={ubicacion} tipo={tipo} dificultad={dificultad?.toString() || ''} precioMin={precioMin} precioMax={precioMax} transporte={transporte} sort={sort} total={total} />
-      <div class="min-w-0">
-      <div class="flex items-center justify-between mb-6">
+      <div class="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-stretch">
+      <ExperienceFilters categoria={categoria} search={search} ubicacion={ubicacion} tipo={tipo} dificultad={dificultad?.toString() || ''} precioMin={precioMin} precioMax={precioMax} fecha={fecha} personas={personas?.toString() || ''} transporte={transporte} sort={sort} total={total} />
+      <div class="min-w-0 flex flex-col">
+      <div class="flex items-center justify-between mb-6 shrink-0">
         <div>
           <p class="text-sm text-gray-500">{total} experiencia{total !== 1 ? 's' : ''} encontrada{total !== 1 ? 's' : ''}</p>
           {activeFilters > 0 && <p class="mt-1 text-xs text-gray-500">{activeFilters} criterio{activeFilters === 1 ? '' : 's'} activo{activeFilters === 1 ? '' : 's'}</p>}
@@ -101,14 +189,37 @@ function buildUrl(overrides: Record<string, string>) {
         {hasMapResults && <MapListToggle listTarget="exp-list-view" mapTarget="exp-map-view" label="Vista de experiencias" />}
       </div>
 
-      <!-- Map View -->
-      {hasMapResults && <div id="exp-map-view" class="hidden mb-8">
-        <ExperienciasMap experiencias={experiencias} />
+      {activeChips.length > 0 && (
+        <div data-active-filter-chips aria-label="Filtros activos" class="mb-5 flex flex-wrap items-center gap-2 shrink-0">
+          {activeChips.map((chip) => (
+            <a
+              href={chip.removeHref}
+              aria-label={`Quitar filtro ${chip.label}`}
+              class="inline-flex items-center gap-1.5 rounded-full border border-[#4a7c23]/30 bg-white px-3 py-1 text-xs font-medium text-[#1a3009] hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition-colors"
+            >
+              <span>{chip.label}</span>
+              <span aria-hidden="true" class="font-bold">✕</span>
+            </a>
+          ))}
+          <a
+            href="/naturaleza/experiencias#experiencias-resultados"
+            class="text-xs font-semibold text-[#4a7c23] underline hover:text-[#2d5016] ml-1"
+          >
+            Limpiar todos
+          </a>
+        </div>
+      )}
+
+      <!-- Map View (hidden by default; stretches to match ExperienceFilters height on desktop) -->
+      {hasMapResults && <div id="exp-map-view" class="hidden flex-1 mb-8 lg:relative lg:min-h-[760px]">
+        <div class="h-full lg:absolute lg:inset-0">
+          <ExperienciasMap experiencias={experiencias} heightClass="h-[420px] sm:h-[540px] lg:h-full" />
+        </div>
       </div>}
 
       <div id="exp-list-view">
       {experiencias.length > 0 ? (
-        <div id="exp-grid-view"><div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+        <div id="exp-grid-view"><div class="iwage-card-grid">
           {experiencias.map((exp) => {
             const diff = dificultadInfo(exp.nivel_dificultad);
             const foto = experienciaImagen(exp);

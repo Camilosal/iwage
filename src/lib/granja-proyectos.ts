@@ -1,5 +1,6 @@
-import { strapiFetch, CACHE_TTL } from './strapi';
-import { mediaSrc, toMediaItem, toMediaList, type MediaItem } from './media';
+import { strapiFetch, CACHE_TTL } from './strapi.ts';
+import { mediaSrc, toMediaItem, toMediaList, type MediaItem } from './media.ts';
+import { esContenidoDemo } from '../config/demo-mode.ts';
 
 interface ArchivoProyecto {
   url: string;
@@ -49,7 +50,7 @@ export async function getProyectos(): Promise<{ data: ProyectoExperimental[]; fa
       ttl: CACHE_TTL.list, status: 'published', pagination: { pageSize: 100 }, sort: ['fase:asc', 'codigo:asc'],
       populate: ['imagen', 'galeria', 'subsistema_principal', 'subsistemas_relacionados', 'lineas_investigacion', 'experimentos', 'bitacoras_relacionadas', 'evidencias', 'evidencias.archivo', 'documentos_fuente', 'documentos_generados', 'enlaces_derivados'],
     });
-    return { data: (res.data ?? []).map(normalizarProyecto), fallo: false };
+    return { data: (res.data ?? []).filter((proyecto: any) => !esContenidoDemo(proyecto)).map(normalizarProyecto), fallo: false };
   } catch (error) {
     console.error('[granja] No se pudieron cargar los proyectos:', error);
     return { data: [], fallo: true };

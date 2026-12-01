@@ -8,7 +8,7 @@ import BannerApoyo from '@/components/granja/BannerApoyo.astro';
 import { costoDocumentado, ENLACE_APOYO_FICHA, getExperimentos } from '@/lib/granja-experimentos';
 import { obtenerCostoDocumentado } from '@/lib/costos-laboratorio';
 import { getSumaAportes, resolverAportesVerificados } from '@/lib/aportes';
-import { getExperimentoBySlug, getExperimentoResultBySlug, getExperimentosBySubsistema, ESTADO_EXPERIMENTO, SECTIONS, formatFecha, rutaExperimento } from '@/lib/granja-experimentos';
+import { getExperimentoBySlug, getExperimentoResultBySlug, getExperimentosBySubsistema, ESTADO_EXPERIMENTO, SECTIONS, formatFecha, rutaExperimento, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
 import type { Experimento } from '@/lib/granja-experimentos';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
@@ -36,7 +36,7 @@ if (!exp) {
 }
 const [cartera, subsistemasCMS, arbolExperimentos] = await Promise.all([getProyectos(), getSubsistemas(), getExperimentos({ pageSize: 100 })]);
 const proyectoPadre = exp.proyecto_experimental ? cartera.data.find(p => p.slug === exp.proyecto_experimental?.slug) : undefined;
-const arbol = subsistemasCMS.map(s => ({ nombre: s.nombre, href: `/granja/sistema/${s.slug}`, proyectos: cartera.data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: arbolExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
+const arbol = subsistemasCMS.map(s => ({ nombre: s.nombre, href: `/granja/sistema/${s.slug}`, proyectos: cartera.data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: arbolExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: urlPublicaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
 
 // Redirige solo cuando el proyecto destino ya está publicado y conserva un
 // enlace a la ficha íntegra en /granja/documentacion. La lectura legada sigue
@@ -167,7 +167,7 @@ const indiceFicha = [
           Documentación de soporte
           <span class="text-sm font-normal text-text-muted">({exp.bitacoras.length} {exp.bitacoras.length === 1 ? 'artículo' : 'artículos'})</span>
         </h2>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="iwage-card-grid">
           {exp.bitacoras.map(bit => (
             <article class="group relative">
               <a
@@ -252,14 +252,14 @@ const indiceFicha = [
         <h2 class="text-2xl font-bold text-text-primary mb-8">
           {subsistemaActual ? `Más experimentos de ${subsistemaActual.nombre}` : 'Experimentos relacionados'}
         </h2>
-        <div class="grid auto-rows-fr gap-6 md:grid-cols-3">
+        <div class="iwage-card-grid auto-rows-fr">
           {related.map(rel => {
             const relSub = rel.subsistema ? subsistemasCMS.find(s => s.slug === rel.subsistema) : undefined;
             const relEstado = rel.estado_experimento ? ESTADO_EXPERIMENTO[rel.estado_experimento] : null;
             const relImagen = rel.imagen?.url ?? relSub?.imagen?.url;
             return (
               <article class="granja-investigacion-card group min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised shadow-sm transition-all hover:border-brand/40 hover:shadow-md">
-                <a href={rutaExperimento(rel) ?? undefined} aria-label={`Abrir experimento: ${rel.titulo}`} class="granja-investigacion-card__imagen flex items-center justify-center">
+                <a href={urlPublicaExperimento(rel) ?? undefined} aria-label={`Abrir experimento: ${rel.titulo}`} class="granja-investigacion-card__imagen flex items-center justify-center">
                   {relImagen ? <img src={relImagen} alt={rel.imagen?.alt || relSub?.imagen?.alt || rel.titulo} class="transition-transform duration-300 group-hover:scale-105" loading="lazy" /> : <Icon name={relSub?.icon || 'flask-conical'} class="h-8 w-8 text-brand/50" />}
                 </a>
                 <div class="granja-investigacion-card__contenido">
@@ -274,7 +274,7 @@ const indiceFicha = [
                     )}
                   </div>
                   <h3 class="mt-2 line-clamp-3 text-sm font-semibold leading-snug text-text-primary group-hover:text-brand transition-colors">
-                    <a href={rutaExperimento(rel) ?? undefined} class="hover:underline">{rel.titulo}</a>
+                    <a href={urlPublicaExperimento(rel) ?? undefined} class="hover:underline">{rel.titulo}</a>
                   </h3>
                   {rel.proyecto_experimental && <a href={`/granja/proyectos/${rel.proyecto_experimental.slug}`} title={`Proyecto: ${rel.proyecto_experimental.titulo}`} class="mt-2 inline-flex max-w-full truncate self-start rounded-full bg-surface-sunken px-2.5 py-1 text-[10px] font-medium text-text-secondary hover:bg-brand-muted hover:text-brand">Proyecto · {rel.proyecto_experimental.titulo}</a>}
                   <p class="mt-2 line-clamp-2 text-xs text-text-muted">{rel.extracto}</p>
@@ -287,7 +287,7 @@ const indiceFicha = [
                       </>
                     )}
                   </div>
-                  <a href={rutaExperimento(rel) ?? undefined} class="mt-2 inline-flex min-h-8 items-center self-start text-xs font-semibold text-brand">Abrir experimento →</a>
+                  <a href={urlPublicaExperimento(rel) ?? undefined} class="mt-2 inline-flex min-h-8 items-center self-start text-xs font-semibold text-brand">Abrir experimento →</a>
                 </div>
               </article>
             );
@@ -298,7 +298,7 @@ const indiceFicha = [
   )}
 
   <section class="py-12">
-    <div class="mx-auto max-w-4xl rounded-2xl border border-border bg-surface-raised px-5 py-8 text-center sm:px-8">
+    <div class="mx-auto max-w-[64rem] rounded-2xl border border-border bg-surface-raised px-5 py-8 text-center sm:px-8">
       <h2 class="text-xl font-bold text-text-primary sm:text-2xl">Conoce, analiza y participa</h2>
       <p class="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">Visita el predio, revisa los registros y decide cómo acercarte a esta pregunta de investigación.</p>
       <div class="mt-5 flex flex-wrap justify-center gap-3">

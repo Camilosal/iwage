@@ -115,28 +115,17 @@ const personasHistorias = getHistorias('personas');
 ---
 
 <BrandLayout brand="cafe" title="Visitantes · Café Iwagé" description="Fauna, flora y personas reales que pasan por el café. Historias del corredor Ambalá que no aparecen en el menú.">
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Café Iwagé"
-    />
-  ) : (
-    <header class="bg-dark-bg text-dark-text">
-      <div class="max-w-6xl mx-auto px-6 py-12 md:py-16 text-center">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-3">Café Iwagé</p>
-        <h1 class="text-3xl md:text-4xl font-bold tracking-tight font-display">Visitantes</h1>
-        <p class="mt-4 text-dark-text/60 max-w-xl mx-auto">
-          El café no es solo lo que servimos. Es también quién pasa por aquí: los que vuelan, los que crecen y los que se sientan a la mesa.
-        </p>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={hero?.titulo || 'Visitantes'}
+    subtitulo={hero?.subtitulo || 'El café no es solo lo que servimos. Es también quién pasa por aquí: los que vuelan, los que crecen y los que se sientan a la mesa.'}
+    imagen={hero?.imagen || '/images/hero-cafe.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    label="Café Iwagé"
+    tituloEsHtml={Boolean(hero)}
+  />
 
   <!-- Fauna -->
   <Section>
@@ -149,7 +138,7 @@ const personasHistorias = getHistorias('personas');
         />
       </div>
     </ScrollReveal>
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="iwage-card-grid">
       {faunaHistorias.map((h, i) => (
         <ScrollReveal delay={i * 100}>
           <article id={historiaSlug(h)} class="bg-surface-raised rounded-2xl border border-border overflow-hidden hover:border-brand/30 transition-all scroll-mt-24 h-full flex flex-col">
@@ -185,7 +174,7 @@ const personasHistorias = getHistorias('personas');
         />
       </div>
     </ScrollReveal>
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="iwage-card-grid">
       {floraHistorias.map((h, i) => (
         <ScrollReveal delay={i * 100}>
           <article id={historiaSlug(h)} class="bg-surface-raised rounded-2xl border border-border overflow-hidden hover:border-brand/30 transition-all scroll-mt-24 h-full flex flex-col">
@@ -221,7 +210,7 @@ const personasHistorias = getHistorias('personas');
         />
       </div>
     </ScrollReveal>
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="iwage-card-grid">
       {personasHistorias.map((h, i) => (
         <ScrollReveal delay={i * 100}>
           <article id={historiaSlug(h)} class="bg-surface-raised rounded-2xl border border-border overflow-hidden hover:border-brand/30 transition-all scroll-mt-24 h-full flex flex-col">

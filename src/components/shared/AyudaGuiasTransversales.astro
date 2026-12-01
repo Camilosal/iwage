@@ -1,0 +1,248 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+import type { BrandAyudaSlug } from '@/components/shared/AyudaCuentaYPagos.astro';
+import {
+  CARRITO_SITIO_DOC,
+  CONTEXTO_MARCA_TRANSVERSAL,
+  MI_CUENTA_DOC,
+  PEDIDOS_PAGOS_DOC,
+  RESERVAS_EXPERIENCIAS_DOC,
+} from '@/data/guias-transversales';
+
+interface Props {
+  brand: BrandAyudaSlug;
+  roleAttr?: boolean;
+}
+
+const { brand, roleAttr = false } = Astro.props;
+const ctx = CONTEXTO_MARCA_TRANSVERSAL[brand];
+const PORTAL_BASE = import.meta.env.PUBLIC_RESERVAS_API || 'https://reservas.iwage.co';
+const rolData = roleAttr ? 'ambos' : undefined;
+---
+
+<section id="guia-reservas-experiencias" data-ayuda-article data-ayuda-rol={rolData} class="scroll-mt-24 space-y-6">
+  <div class="border-b border-border pb-4 flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Plataforma · {ctx.brandName}</p>
+      <h2 class="text-2xl font-bold text-text-primary">Reservas y experiencias</h2>
+      <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+        Cómo funciona la disponibilidad en tiempo real en {ctx.brandName} ({ctx.enfoqueReserva}) y cómo confirmar en 1 clic o reserva directa.
+      </p>
+    </div>
+    <a href={ctx.catalogoHref} class="text-xs font-bold text-brand hover:underline">
+      {ctx.catalogoLabel} →
+    </a>
+  </div>
+
+  <div class="grid sm:grid-cols-2 gap-4">
+    {RESERVAS_EXPERIENCIAS_DOC.modelos.map((m) => (
+      <div class="rounded-2xl border border-border bg-surface-raised p-5">
+        <p class="font-mono text-[11px] font-bold uppercase tracking-wider text-brand mb-1.5">{m.tipo}</p>
+        <p class="text-xs text-text-secondary leading-relaxed">{m.desc}</p>
+      </div>
+    ))}
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+      <h3 class="text-sm font-bold text-text-primary">Cómo reservar una experiencia o visita</h3>
+      <ol class="space-y-2 text-xs text-text-secondary list-decimal pl-5 leading-relaxed">
+        {RESERVAS_EXPERIENCIAS_DOC.pasosExperiencia.map((paso) => <li>{paso}</li>)}
+      </ol>
+    </div>
+    <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+      <h3 class="text-sm font-bold text-text-primary">Cómo reservar una estadía o rango de fechas</h3>
+      <ol class="space-y-2 text-xs text-text-secondary list-decimal pl-5 leading-relaxed">
+        {RESERVAS_EXPERIENCIAS_DOC.pasosEstadia.map((paso) => <li>{paso}</li>)}
+      </ol>
+    </div>
+  </div>
+
+  <div class="rounded-2xl bg-surface-sunken border border-border p-5 space-y-2.5">
+    <h3 class="text-sm font-bold text-text-primary">Pagos disponibles y seguimiento con código único</h3>
+    <ul class="space-y-1.5 text-xs text-text-secondary leading-relaxed">
+      {RESERVAS_EXPERIENCIAS_DOC.metodosYSeguimiento.map((item) => (
+        <li class="flex items-start gap-2">
+          <span class="text-brand font-bold shrink-0">✓</span>
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<section id="guia-carrito-sitio" data-ayuda-article data-ayuda-rol={rolData} class="scroll-mt-24 space-y-6">
+  <div class="border-b border-border pb-4">
+    <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Plataforma · {ctx.brandName}</p>
+    <h2 class="text-2xl font-bold text-text-primary">Carrito de compras por sitio</h2>
+    <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+      {CARRITO_SITIO_DOC.reglaSubdominio}
+    </p>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+      <h3 class="text-sm font-bold text-text-primary">Cómo agregar ítems sin fricción</h3>
+      <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+        {CARRITO_SITIO_DOC.comoAgregar.map((item) => <li>{item}</li>)}
+      </ul>
+    </div>
+    <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+      <h3 class="text-sm font-bold text-text-primary">Qué ves en el panel lateral del carrito</h3>
+      <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+        {CARRITO_SITIO_DOC.queMuestraDrawer.map((item) => <li>{item}</li>)}
+      </ul>
+    </div>
+  </div>
+
+  <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-3">
+    <h3 class="text-sm font-bold text-text-primary">Proceso de checkout paso a paso</h3>
+    <ol class="space-y-2 text-xs text-text-secondary list-decimal pl-5 leading-relaxed">
+      {CARRITO_SITIO_DOC.pasosCheckout.map((step) => <li>{step}</li>)}
+    </ol>
+  </div>
+
+  <div class="rounded-2xl bg-surface-sunken border border-border p-5 space-y-2">
+    <h3 class="text-sm font-bold text-text-primary">Persistencia e ítems especiales</h3>
+    <ul class="space-y-1.5 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+      {CARRITO_SITIO_DOC.itemsEspeciales.map((item) => <li>{item}</li>)}
+    </ul>
+  </div>
+</section>
+
+<section id="guia-mi-cuenta" data-ayuda-article data-ayuda-rol={rolData} class="scroll-mt-24 space-y-6">
+  <div class="border-b border-border pb-4 flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Portal transversal · reservas.iwage.co</p>
+      <h2 class="text-2xl font-bold text-text-primary">Mi Cuenta — Portal de usuario</h2>
+      <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+        {MI_CUENTA_DOC.descripcion}
+      </p>
+    </div>
+    <a
+      href={`${PORTAL_BASE}/mi-cuenta`}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-light transition-colors shrink-0"
+    >
+      Abrir Mi Cuenta <Icon name="external-link" class="w-3.5 h-3.5" />
+    </a>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+      <h3 class="text-sm font-bold text-text-primary">Registro, ingreso y recuperación</h3>
+      <ol class="space-y-2 text-xs text-text-secondary list-decimal pl-5 leading-relaxed">
+        {MI_CUENTA_DOC.acceso.map((item) => <li>{item}</li>)}
+      </ol>
+    </div>
+    <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+      <h3 class="text-sm font-bold text-text-primary">Roles dentro del portal</h3>
+      <div class="space-y-2 text-xs text-text-secondary leading-relaxed">
+        {MI_CUENTA_DOC.roles.map((r) => (
+          <div class="rounded-xl bg-surface-sunken p-3">
+            <strong class="block text-text-primary">{r.rol}</strong>
+            <span>{r.alcance}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <div class="rounded-2xl border border-border bg-surface-raised overflow-hidden">
+    <div class="px-5 py-3.5 bg-surface-sunken border-b border-border">
+      <h3 class="text-sm font-bold text-text-primary">Secciones disponibles en Mi Cuenta</h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs">
+        <thead>
+          <tr class="border-b border-border text-left text-[11px] uppercase text-text-muted">
+            <th class="px-4 py-2.5">Sección</th>
+            <th class="px-4 py-2.5">Para qué sirve</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border text-text-secondary">
+          {MI_CUENTA_DOC.secciones.map((row) => (
+            <tr>
+              <td class="px-4 py-2.5 font-mono font-semibold text-text-primary">{row.seccion}</td>
+              <td class="px-4 py-2.5">{row.desc}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="rounded-2xl bg-surface-sunken border border-border p-5 space-y-2">
+    <h3 class="text-sm font-bold text-text-primary">Seguridad de tu sesión y datos</h3>
+    <ul class="space-y-1.5 text-xs text-text-secondary leading-relaxed">
+      {MI_CUENTA_DOC.seguridad.map((sec) => (
+        <li class="flex items-start gap-2">
+          <span class="text-brand font-bold shrink-0">✓</span>
+          <span>{sec}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<section id="guia-pedidos-pagos" data-ayuda-article data-ayuda-rol={rolData} class="scroll-mt-24 space-y-6">
+  <div class="border-b border-border pb-4 flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <p class="text-[11px] font-bold uppercase tracking-widest text-brand mb-1">Plataforma · {ctx.brandName}</p>
+      <h2 class="text-2xl font-bold text-text-primary">Pedidos y pagos</h2>
+      <p class="text-sm text-text-secondary mt-1.5 leading-relaxed">
+        {PEDIDOS_PAGOS_DOC.generacion}
+      </p>
+    </div>
+    <button type="button" data-topic-link="politica-cancelaciones" class="text-xs font-bold text-brand hover:underline">
+      Ver política de cancelaciones →
+    </button>
+  </div>
+
+  <div class="rounded-2xl border border-border bg-surface-raised overflow-hidden">
+    <div class="px-5 py-3.5 bg-surface-sunken border-b border-border">
+      <h3 class="text-sm font-bold text-text-primary">Métodos de pago soportados</h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs">
+        <thead>
+          <tr class="border-b border-border text-left text-[11px] uppercase text-text-muted">
+            <th class="px-4 py-2.5">Método</th>
+            <th class="px-4 py-2.5">Cómo opera</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border text-text-secondary">
+          {PEDIDOS_PAGOS_DOC.metodos.map((m) => (
+            <tr>
+              <td class="px-4 py-2.5 font-semibold text-text-primary">{m.metodo}</td>
+              <td class="px-4 py-2.5">{m.detalle}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+      <h3 class="text-sm font-bold text-text-primary">Estados de una orden</h3>
+      <ul class="space-y-2 text-xs text-text-secondary leading-relaxed">
+        {PEDIDOS_PAGOS_DOC.estados.map((e) => (
+          <li>
+            <strong class="text-text-primary">{e.estado}:</strong> {e.desc}
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="rounded-2xl border border-border bg-surface-raised p-5 space-y-2.5">
+      <h3 class="text-sm font-bold text-text-primary">Fallback de pasarela y seguimiento</h3>
+      <ul class="space-y-2 text-xs text-text-secondary list-disc pl-4 leading-relaxed">
+        {PEDIDOS_PAGOS_DOC.respaldos.map((r) => <li>{r}</li>)}
+      </ul>
+      <a href={ctx.contactoHref} class="inline-flex items-center gap-1.5 text-xs font-bold text-brand hover:underline pt-1">
+        ¿Necesitas validar un pago en {ctx.brandName}? Contáctanos →
+      </a>
+    </div>
+  </div>
+</section>

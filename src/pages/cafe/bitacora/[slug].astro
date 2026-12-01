@@ -1,5 +1,7 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
+import Icon from '@/components/shared/Icon.astro';
 import { getBitacoraBySlug, getBitacoraByMarca, formatFecha } from '@/lib/bitacora';
 import { rutaDeLaMarcaDelArticulo } from '@/lib/bitacora-ruta';
 import { renderMarkdown } from '@/lib/render-markdown';
@@ -29,7 +31,7 @@ const { data: related } = await getBitacoraByMarca(BRAND as any, { pageSize: 4 }
 const relatedPosts = related.filter(a => a.slug !== slug).slice(0, 3);
 
 // Render content with full markdown support
-const htmlContent = article.contenido ? renderMarkdown(article.contenido, { registro: await obtenerRegistroDeEnlaces(), marca: BRAND }) : '';
+const htmlContent = article.contenido ? renderMarkdown(article.contenido, { registro: await obtenerRegistroDeEnlaces(), marca: BRAND, headingOffset: 1 }) : '';
 
 // Word count for reading metadata
 const wordCount = article.contenido ? article.contenido.split(/\s+/).length : 0;
@@ -48,61 +50,43 @@ const articleMeta = {
 ---
 
 <BrandLayout brand={BRAND} title={`${article.titulo} · ${BRAND_NAME}`} description={article.extracto || article.titulo} ogType="article" article={articleMeta} ogImage={article.imagen?.url ?? undefined}>
-  <article class="mx-auto max-w-6xl px-6 py-12 md:py-16">
-    <!-- Breadcrumb -->
-    <nav class="mb-8 flex items-center gap-2 text-sm text-text-muted">
-      <a href={`/${BRAND}/`} class="hover:text-brand transition-colors">Inicio</a>
-      <span>/</span>
-      <a href={`/${BRAND}/bitacora`} class="hover:text-brand transition-colors">Bitácora</a>
-      <span>/</span>
-      <span class="text-text-secondary truncate max-w-[200px]">{article.categoria}</span>
+  <Hero
+    titulo={article.titulo}
+    subtitulo={article.extracto}
+    imagen={article.imagen?.url || '/images/hero-cafe.webp'}
+    imagenAlt={article.imagen?.url ? (article.imagen.alt || article.titulo) : undefined}
+    label={article.categoria || 'Bitácora'}
+    tituloEsHtml={false}
+    align="left"
+  >
+    <nav slot="breadcrumb" aria-label="Ruta de navegación" class="mb-3 flex flex-wrap items-center gap-2 text-xs text-white/75">
+      <a href={`/${BRAND}/`} class="hover:text-white">Inicio</a>
+      <span aria-hidden="true">/</span>
+      <a href={`/${BRAND}/bitacora`} class="hover:text-white">Bitácora</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page" class="truncate">{article.categoria || article.titulo}</span>
     </nav>
+  </Hero>
 
-    <!-- Header -->
+  <article class="mx-auto max-w-6xl px-6 py-8 md:py-12">
     <header class="mb-10">
-      {article.categoria && (
-        <span class="inline-block bg-brand-muted text-brand text-xs font-semibold rounded-full px-3.5 py-1.5 mb-5 uppercase tracking-wide">
-          {article.categoria}
-        </span>
-      )}
-      <h1 class="text-3xl md:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-text-primary leading-tight mb-5">
-        {article.titulo}
-      </h1>
-      {article.extracto && (
-        <p class="text-lg text-text-secondary leading-relaxed mb-6">{article.extracto}</p>
-      )}
-      <div class="flex flex-wrap items-center gap-4 text-sm text-text-muted pb-6 border-b border-border">
+      <div class="flex flex-wrap items-center gap-4 border-b border-border pb-6 text-sm text-text-muted">
         <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full bg-brand-muted flex items-center justify-center text-sm">{ICON}</div>
+          <span class="grid h-8 w-8 place-items-center rounded-full bg-brand-muted"><Icon name={ICON} class="h-4 w-4 text-brand" /></span>
           <span class="font-medium text-text-secondary">{AUTHOR}</span>
         </div>
-        <span class="w-1 h-1 rounded-full bg-text-muted"></span>
+        <span class="h-1 w-1 rounded-full bg-text-muted" aria-hidden="true"></span>
         <time>{formatFecha(article.fecha)}</time>
         {article.tiempo_lectura && (
           <>
-            <span class="w-1 h-1 rounded-full bg-text-muted"></span>
+            <span class="h-1 w-1 rounded-full bg-text-muted" aria-hidden="true"></span>
             <span>{article.tiempo_lectura} min lectura</span>
           </>
         )}
-        <span class="w-1 h-1 rounded-full bg-text-muted"></span>
+        <span class="h-1 w-1 rounded-full bg-text-muted" aria-hidden="true"></span>
         <span>{wordCount.toLocaleString('es-CO')} palabras</span>
       </div>
     </header>
-
-    <!-- Hero Image -->
-    {article.imagen ? (
-      <figure class="mb-10 -mx-6 md:mx-0">
-        <img
-          src={article.imagen.url}
-          alt={article.imagen.alt || article.titulo}
-          class="w-full h-64 md:h-80 object-cover rounded-none md:rounded-2xl shadow-sm"
-        />
-      </figure>
-    ) : (
-      <div class="mb-10 -mx-6 md:mx-0 h-48 md:h-56 rounded-none md:rounded-2xl bg-gradient-to-br from-brand-muted via-brand/10 to-brand/5 flex items-center justify-center">
-        <span class="text-6xl opacity-40">{ICON}</span>
-      </div>
-    )}
 
     <!-- Article Content (full markdown rendering) -->
     {htmlContent ? (
@@ -145,9 +129,9 @@ const articleMeta = {
   <!-- Related Articles -->
   {relatedPosts.length > 0 && (
     <section class="bg-surface-sunken py-16">
-      <div class="max-w-6xl mx-auto px-6">
+      <div class="max-w-7xl mx-auto px-6">
         <h2 class="text-2xl font-bold text-text-primary mb-8">Sigue leyendo</h2>
-        <div class="grid md:grid-cols-3 gap-6">
+        <div class="iwage-card-grid">
           {relatedPosts.map(post => (
             <a href={`/${BRAND}/bitacora/${post.slug}`} class="group block bg-surface-raised rounded-xl border border-border overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
               <div class="h-32 bg-gradient-to-br from-brand-muted via-brand/10 to-transparent flex items-center justify-center">

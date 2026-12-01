@@ -1,6 +1,7 @@
 ---
 export const prerender = true;
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
 
 const VALUES = [
@@ -24,26 +25,16 @@ const MILESTONES = [
 
 <BrandLayout brand="tierras" title="Sobre Nosotros · Iwagé" description="Conoce al equipo detrás de Iwagé: tecnología con propósito al servicio del campo tolimense. Nuestra historia, misión y valores.">
 
-  <!-- Hero -->
-  <section class="bg-[#1A1E18] text-white py-20 md:py-28 relative overflow-hidden">
-    <div class="absolute top-0 right-0 w-96 h-96 bg-[#C8933E]/5 rounded-full blur-3xl -mr-48 -mt-48"></div>
-    <div class="max-w-5xl mx-auto px-6 relative z-10">
-      <div class="flex items-center gap-3 mb-6">
-        <span class="w-12 h-[1px] bg-[#C8933E]"></span>
-        <span class="text-[#C8933E] text-xs font-bold uppercase tracking-[0.4em]">Quiénes Somos</span>
-      </div>
-      <h1 class="text-4xl md:text-6xl font-serif leading-tight mb-6">
-        Tecnología con <span class="italic text-[#C8933E]">raíces</span>
-      </h1>
-      <p class="text-xl text-white/60 font-light max-w-2xl leading-relaxed">
-        Iwagé conecta tecnología, conocimiento territorial y servicios para quienes buscan comprar o comercializar tierra rural.
-      </p>
-    </div>
-  </section>
+  <Hero
+    titulo={'Tecnología con <span class="font-serif italic text-[#52B788]">raíces</span>'}
+    subtitulo="Iwagé conecta tecnología, conocimiento territorial y servicios para quienes buscan comprar o comercializar tierra rural."
+    imagen="/images/hero-tierras.webp"
+    label="Iwagé Tierras · Quiénes somos"
+  />
 
   <!-- Ecosistema Iwagé -->
   <section class="py-12 px-6 bg-white">
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <div class="bg-[#FAF8F3] rounded-2xl border border-[#EDE5D4]/50 p-8">
         <p class="text-xs font-bold uppercase tracking-[0.3em] text-[#C8933E] mb-4">Ecosistema Iwagé</p>
         <p class="text-gray-600 leading-relaxed">
@@ -114,9 +105,9 @@ const MILESTONES = [
 
   <!-- Values -->
   <section class="py-16 px-6 bg-[#FAF8F5]">
-    <div class="max-w-6xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <h2 class="font-serif text-2xl md:text-3xl text-[#1A1E18] mb-10 text-center">Lo que nos define</h2>
-      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="iwage-card-grid">
         {VALUES.map((v) => (
           <div class="bg-white rounded-2xl p-6 text-center border border-[#EDE5D4]">
             <span class="block mb-4"><Icon name={v.icon} class="w-8 h-8 mx-auto text-[#52B788]" /></span>
@@ -166,7 +157,7 @@ const MILESTONES = [
 
   <!-- CTA -->
   <section class="py-16 px-6 bg-white text-center">
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <h2 class="font-serif text-2xl md:text-3xl text-[#1A1E18] mb-4">¿Quieres ser parte?</h2>
       <p class="text-gray-500 mb-8">Ya sea como vendedor, comprador, anfitrión o aliado estratégico — hay espacio para ti en Iwagé.</p>
       <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -182,30 +173,30 @@ const MILESTONES = [
 
   <!-- Enlaces cruzados del ecosistema -->
   <section class="py-12 px-6 bg-[#FAF8F5]">
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <p class="text-xs font-bold uppercase tracking-[0.3em] text-[#C8933E] mb-6 text-center">Explora el ecosistema Iwagé</p>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
-        <a href="/meliponas/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">
+      <div class="iwage-card-grid">
+        <a href="https://meliponas.iwage.co/meliponas/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">
           <span class="text-2xl">🐝</span>
           <span class="text-sm font-semibold text-[#1A1E18] group-hover:text-[#C8933E] transition-colors">Meliponario</span>
           <span class="text-xs text-gray-500">Abejas nativas</span>
         </a>
-        <a href="/cafe/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">
+        <a href="https://cafe.iwage.co/cafe/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">
           <span class="text-2xl">☕</span>
           <span class="text-sm font-semibold text-[#1A1E18] group-hover:text-[#C8933E] transition-colors">Café</span>
           <span class="text-xs text-gray-500">Café de especialidad</span>
         </a>
-        <a href="/naturaleza/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">
+        <a href="https://naturaleza.iwage.co/naturaleza/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">
           <span class="text-2xl">🌿</span>
           <span class="text-sm font-semibold text-[#1A1E18] group-hover:text-[#C8933E] transition-colors">Naturaleza</span>
           <span class="text-xs text-gray-500">Turismo regenerativo</span>
         </a>
-        <a href="/gestion/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">
+        <a href="https://hospeda.iwage.co/hospeda/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">
           <span class="text-2xl">🏡</span>
-          <span class="text-sm font-semibold text-[#1A1E18] group-hover:text-[#C8933E] transition-colors">Alojamientos</span>
-          <span class="text-xs text-gray-500">Gestión de propiedades</span>
+          <span class="text-sm font-semibold text-[#1A1E18] group-hover:text-[#C8933E] transition-colors">Hospeda</span>
+          <span class="text-xs text-gray-500">Estancias y operación rural</span>
         </a>
-        <a href="/granja/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">
+        <a href="https://granja.iwage.co/granja/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-[#EDE5D4] hover:border-[#C8933E] hover:bg-white transition-all text-center">
           <span class="text-2xl">🚜</span>
           <span class="text-sm font-semibold text-[#1A1E18] group-hover:text-[#C8933E] transition-colors">Granja</span>
           <span class="text-xs text-gray-500">Sistema autosustentable</span>

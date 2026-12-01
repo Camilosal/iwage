@@ -119,9 +119,9 @@ describe('esquemas Strapi aditivos y paridad con plugin Staging', () => {
 describe('helpers y normalizadores en src/lib/gestion.ts', () => {
   it('traducirModeloAlianzaHuesped explica operación compartida en lenguaje de huésped', () => {
     const tr = traducirModeloAlianzaHuesped('operacion_compartida');
-    assert.match(tr.resumen, /Iwagé Gestión/);
+    assert.match(tr.resumen, /Iwagé Hospeda/);
     assert.match(tr.resumen, /propietario aliado/i);
-    assert.match(traducirModeloAlianzaHuesped('gestion_pura').resumen, /Iwagé Gestión/);
+    assert.match(traducirModeloAlianzaHuesped('gestion_pura').resumen, /Iwagé Hospeda/);
     assert.match(traducirModeloAlianzaHuesped('co_inversion').resumen, /co-inversión/i);
   });
 
@@ -201,8 +201,8 @@ describe('helpers y normalizadores en src/lib/gestion.ts', () => {
 
 describe('componentes y ficha pública evolutiva', () => {
   it('elimina ★ sin reseñas y protege coordenadas exactas en JSON-LD de [slug].astro y AlojamientoCard.astro', () => {
-    const slugPage = lee('src/pages/gestion/alojamientos/[slug].astro');
-    const card = lee('src/components/gestion/AlojamientoCard.astro');
+    const slugPage = lee('src/pages/hospeda/alojamientos/[slug].astro');
+    const card = lee('src/components/hospeda/AlojamientoCard.astro');
 
     assert.ok(!slugPage.includes('★'), '[slug].astro no debe renderizar estrellas vacías sin calificación');
     assert.ok(!card.includes('★'), 'AlojamientoCard.astro no debe renderizar estrellas vacías sin calificación');

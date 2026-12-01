@@ -9,8 +9,8 @@
  * (ese fue el C1, y la bitácora vivió así 112 filas).
  *
  * `tests/normalizar-medio.test.mjs` ya cierra ese hueco para la bitácora, que es el carril por
- * el que entró el defecto. Este archivo cierra los otros once módulos: la regla es la misma,
- * aplicada a las 46 llamadas que hay en el repo, leídas sobre el código SIN comentarios para
+ * el que entró el defecto. Este archivo cierra los otros módulos: la regla es la misma,
+ * aplicada a las 57 llamadas que hay ahora en el repo, leídas sobre el código SIN comentarios para
  * que la prosa no las satisfaga (la lección del mutante MT4).
  *
  * Qué NO intenta hacer, y por qué. La tentación era derivar «qué lee cada llamada» buscando los
@@ -21,9 +21,10 @@
  * qué se pobla está escrita a mano, fila por fila, y lo mecánico es el contraste contra el
  * esquema: una clave que deja de existir, o que se pide por la vía equivocada, revienta acá.
  *
- * Alcance medido el 2026-10-04: 46 llamadas `strapiFetch(` en `src/**` (32 estaban en el
- * barrido original de `populate-sweep.mjs`, que solo recorría `src/lib/*.ts` a profundidad 1 y
- * por eso se perdió las 7 del índice RAG, las 2 de `seo-landings` y el envase de `llms.txt`).
+ * Alcance actualizado el 2026-11-18: 57 llamadas `strapiFetch(` en `src/**`; el recuento
+ * anterior de 46 correspondía al árbol del 2026-10-04 y cambió al crecer o moverse los lectores.
+ * La guarda clasifica los sitios fuente y el endpoint transparente de `llms.txt` ya no se cuenta
+ * como llamada adicional porque el wrapper dejó de usarlo.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -105,6 +106,7 @@ const TIPO_DE = {
   'subsistemas': 'subsistema',
   'flujo-granjas': 'flujo-granja',
   'propiedades': 'propiedad',
+  'reglas-gastos-cierre': 'regla-gasto-cierre',
   'propiedades-gestion': 'propiedad-gestion',
   'proveedors': 'proveedor',
   'proyecto-meliponarios': 'proyecto-meliponario',
@@ -133,6 +135,10 @@ const CONTRATOS = {
     { ep: 'item-menus', poblar: ['imagen'] },
     { ep: 'proveedors', poblar: ['foto'] },
     { ep: 'historia-visitantes', poblar: ['imagen'] },
+  ],
+  'src/lib/datos-externos.ts': [
+    { ep: 'datos-externos/indicadores', poblar: [], motivo: 'la respuesta normalizada contiene valores y procedencia, no relaciones media' },
+    { ep: 'datos-externos/fuentes', poblar: [], motivo: 'el catálogo expone metadatos de fuentes, sin atributos media' },
   ],
   'src/lib/enlaces-registro.ts': [
     { ep: 'productos', poblar: [], motivo: 'el registro de enlaces solo lee `slug` y `marca` para reparar hrefs' },
@@ -199,14 +205,16 @@ const CONTRATOS = {
     { ep: 'productos', poblar: ['galeria', 'imagen'] },
     { ep: 'productos', poblar: ['galeria', 'imagen'] },
   ],
+  'src/lib/tierras-gastos-cierre-data.ts': [
+    { ep: 'reglas-gastos-cierre', poblar: [], motivo: 'lee reglas activas y su fuente normativa; el tipo no contiene media' },
+  ],
   'src/lib/tierras.ts': [
     { ep: 'propiedades', poblar: ['imagen_principal', 'imagenes'] },
     { ep: 'propiedades', poblar: ['imagen_principal', 'imagenes'] },
     { ep: 'propiedades', poblar: [], motivo: 'getAllPropiedadSlugs solo devuelve slugs' },
   ],
   'src/pages/llms.txt.ts': [
-    { ep: '«endpoint»', envase: true, motivo: 'total(endpoint) cuenta filas, no pinta media' },
-    { ep: 'bitacoras', poblar: [], motivo: 'filasDeBitacora arma texto con `titulo` y `extracto`' },
+    { ep: 'bitacoras', poblar: [], motivo: 'filasDeBitacora arma texto con título, slug y marca' },
   ],
   'src/pages/tierras/landing/[slug].astro': [
     { ep: 'seo-landings', poblar: [], motivo: 'no hay content-type `seo-landing`: la ruta es una sombra (teste 5)' },
@@ -313,7 +321,7 @@ test('las llamadas a Strapi del repo están clasificadas, ni una más ni una men
         'Una llamada nueva sin contrato es exactamente el C1 esperando a pasar.',
     );
   }
-  assert.equal(total, 55, `se esperaban 55 llamadas en todo src/ y hay ${total}`);
+  assert.equal(total, 57, `se esperaban 57 llamadas en todo src/ y hay ${total}`);
 });
 
 // ── 2. C1: lo que la fila consume está pedido ────────────────────────────────

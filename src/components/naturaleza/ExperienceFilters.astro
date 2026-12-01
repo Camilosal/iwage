@@ -1,6 +1,7 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
 import { CATEGORIAS, TIPOS_EXPERIENCIA } from '@/lib/naturaleza';
+import { fechaHoyColombia } from '@/lib/naturaleza-disponibilidad';
 
 interface Props {
   categoria?: string;
@@ -10,14 +11,17 @@ interface Props {
   dificultad?: string;
   precioMin?: string;
   precioMax?: string;
+  fecha?: string;
+  personas?: string;
   transporte?: boolean;
   sort?: string;
   total: number;
 }
 const {
   categoria = '', search = '', ubicacion = '', tipo = '', dificultad = '',
-  precioMin = '', precioMax = '', transporte = false, sort = '', total,
+  precioMin = '', precioMax = '', fecha = '', personas = '', transporte = false, sort = '', total,
 } = Astro.props;
+const todayIso = fechaHoyColombia();
 const trackingKeys = ['origen', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid'];
 const tracking = trackingKeys.map((key) => [key, Astro.url.searchParams.get(key)] as const).filter((entry): entry is readonly [string, string] => Boolean(entry[1]));
 ---
@@ -37,6 +41,16 @@ const tracking = trackingKeys.map((key) => [key, Astro.url.searchParams.get(key)
       <div>
         <label for="nature-filter-search" class="mb-1.5 block text-xs font-semibold text-gray-700">Buscar</label>
         <input id="nature-filter-search" name="search" type="search" value={search} placeholder="Nombre o tema" class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-800 focus:border-[#4a7c23] focus:ring-1 focus:ring-[#4a7c23]" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label for="nature-filter-date" class="mb-1.5 block text-xs font-semibold text-gray-700">Fecha</label>
+          <input id="nature-filter-date" name="fecha" type="date" min={todayIso} value={fecha} class="w-full min-w-0 rounded-lg border border-gray-300 px-2.5 py-2 text-xs text-gray-800 focus:border-[#4a7c23] focus:ring-1 focus:ring-[#4a7c23]" />
+        </div>
+        <div>
+          <label for="nature-filter-guests" class="mb-1.5 block text-xs font-semibold text-gray-700">Personas</label>
+          <input id="nature-filter-guests" name="personas" type="number" min="1" max="30" value={personas} placeholder="Cualquiera" class="w-full min-w-0 rounded-lg border border-gray-300 px-2.5 py-2 text-sm text-gray-800 focus:border-[#4a7c23] focus:ring-1 focus:ring-[#4a7c23]" />
+        </div>
       </div>
       <div>
         <label for="nature-filter-category" class="mb-1.5 block text-xs font-semibold text-gray-700">¿Qué te interesa?</label>

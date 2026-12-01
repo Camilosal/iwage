@@ -1,8 +1,14 @@
 # Lote DEMO de integración de Alojamientos
 
 **Identificador:** `IWAGE-DEMO-ALOJAMIENTOS-2026-11`  
-**Estado:** temporal, sembrado en producción para validación interna.  
+**Estado:** retirado de Strapi de producción el 19 de noviembre de 2026, tras autorización de Camilo Saldarriaga.
 **Fecha del lote:** 17 de noviembre de 2026.
+
+## Limpieza ejecutada · 19 de noviembre de 2026
+
+El modo `--dry-run` confirmó que seguía presente `demo-finca-viva-ambala-coincidencias`. El modo `--clean` eliminó esa ficha y sus 8 aptitudes, 19 mediciones, 3 reglas, relación de paquete, paquete, complemento, proveedor y experiencia. En Reservas quedaron retiradas y pausadas las proyecciones de la ficha y de la experiencia para conservar historial; no se borraron esas filas. La ruta pública de la ficha respondió `302` al listado. La evidencia sintética `public/demo/evidencia-alojamiento-coincidencias-2026-11.html` se quitó del repositorio y del artefacto servido en producción; su URL pública respondió `404`.
+
+Las cuatro fichas originales de muestra siguen `publicado=true`, `estado=activa` y `es_demo=true`. Camilo aprobó activarlas y confirmó que están listas; indicó que enviará los datos operativos. El CMS aún no registra para ninguna el número/estado/fecha de RNT ni la vigencia de póliza. Mantener la exclusión demo y no abrir reservas ni publicidad comercial hasta cargar y verificar esos datos y conciliar los precios/capacidades de cada ficha.
 
 ## Alcance
 
@@ -89,6 +95,6 @@ docker exec -i -e ALLOW_PRODUCTION_DEMO_SEED=1 -e DEMO_ALLY_DOCUMENT_ID=ID_DEL_A
 
 La cuenta solo ve el recurso DEMO, que queda pausado, sin precio y sin disponibilidad. No activar el recurso durante las pruebas del portal.
 
-La limpieza retira de la oferta el recurso sincronizado con la quinta ficha, y borra sus relaciones hijas y esa ficha DEMO. Por seguridad, los recursos de Reservas quedan pausados para conservar cualquier historial que pudiera haberse generado; si se hicieron pruebas de reservas, revisar y depurar primero ese historial. El script no borra las cuatro fichas de muestra anteriores ni los dos recursos huérfanos ya pausados: conciliarlos y actualizarlos a datos reales aprobados o retirarlos antes del lanzamiento.
+La limpieza retira de la oferta el recurso sincronizado con la quinta ficha y borra sus relaciones hijas y esa ficha DEMO. Por seguridad, los recursos de Reservas quedan pausados para conservar cualquier historial que pudiera haberse generado; si se hicieron pruebas de reservas, revisar y depurar primero ese historial. El script no borra las cuatro fichas de muestra anteriores ni los dos recursos huérfanos ya pausados. La activación autorizada de las cuatro fichas originales queda pendiente de los datos de RNT/póliza y la conciliación de sus datos comerciales.
 
-Luego retirar `public/demo/evidencia-alojamiento-coincidencias-2026-11.html`, vaciar `DEMO_ACCOMMODATION_SLUGS` y poner `DEMO_MODE` en `false` en `src/config/demo-mode.ts`, regenerar el sitemap y publicar. No desactivar `DEMO_MODE` antes de retirar o reemplazar las fichas y la evidencia sintética.
+La evidencia sintética ya se retiró del origen y del contenedor activo; el siguiente build que se apruebe mantendrá esa eliminación en la imagen. La entrada borrada se quitó de `DEMO_ACCOMMODATION_SLUGS`. `DEMO_MODE` y los cuatro slugs originales permanecen activos hasta verificar los datos legales/operativos y cerrar la revisión de Hospeda.

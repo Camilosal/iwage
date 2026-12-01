@@ -40,11 +40,28 @@ export interface NotificacionEmail {
   replyTo?: string;
 }
 
-/**
- * Envía una notificación al correo de administración (NOTIFY_EMAIL).
- * Devuelve true si el envío fue exitoso, false en cualquier otro caso.
- */
-export async function enviarNotificacion({ asunto, html, texto, replyTo }: NotificacionEmail): Promise<boolean> {
+export interface NotificacionEmailDestinatario extends NotificacionEmail {
+  para: string;
+  nombreRemitente?: string;
+}
+
+const EMAIL_BASICO_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function dispatchEmail({
+  to,
+  fromName,
+  asunto,
+  html,
+  texto,
+  replyTo,
+}: {
+  to: string;
+  fromName: string;
+  asunto: string;
+  html: string;
+  texto?: string;
+  replyTo?: string;
+}): Promise<boolean> {
   const transport = getTransporter();
   if (!transport) {
     console.warn('[mailer] SMTP no configurado (faltan SMTP_HOST/SMTP_USER/SMTP_PASS); notificación omitida:', asunto);
@@ -52,19 +69,60 @@ export async function enviarNotificacion({ asunto, html, texto, replyTo }: Notif
   }
   try {
     const info = await transport.sendMail({
-      from: `"Iwagé Notificaciones" <${SMTP_FROM}>`,
-      to: NOTIFY_EMAIL,
+      from: `"${fromName}" <${SMTP_FROM}>`,
+      to,
       subject: asunto,
       html,
       text: texto,
       ...(replyTo ? { replyTo } : {}),
     });
-    console.log(`[mailer] Notificación enviada a ${NOTIFY_EMAIL}: "${asunto}" (${info.messageId})`);
+    console.log(`[mailer] Notificación enviada a ${to}: "${asunto}" (${info.messageId})`);
     return true;
   } catch (err: any) {
     console.error('[mailer] Error enviando notificación:', err.message);
     return false;
   }
+}
+
+/**
+ * Envía una notificación al correo de administración (NOTIFY_EMAIL).
+ * Devuelve true si el envío fue exitoso, false en cualquier otro caso.
+ */
+export async function enviarNotificacion({ asunto, html, texto, replyTo }: NotificacionEmail): Promise<boolean> {
+  return await dispatchEmail({
+    to: NOTIFY_EMAIL,
+    fromName: 'Iwagé Notificaciones',
+    asunto,
+    html,
+    texto,
+    replyTo,
+  });
+}
+
+/**
+ * Envía una notificación por correo a un destinatario externo específico (p. ej. propietario/gestor VAP).
+ * Envío best-effort: valida formato básico y devuelve false si SMTP no está disponible o falla.
+ */
+export async function enviarCorreoDestinatario({
+  para,
+  asunto,
+  html,
+  texto,
+  replyTo,
+  nombreRemitente = 'Iwagé Tierras',
+}: NotificacionEmailDestinatario): Promise<boolean> {
+  const destinatario = typeof para === 'string' ? para.trim() : '';
+  if (!EMAIL_BASICO_RE.test(destinatario)) {
+    return false;
+  }
+  return await dispatchEmail({
+    to: destinatario,
+    fromName: nombreRemitente,
+    asunto,
+    html,
+    texto,
+    replyTo,
+  });
 }
 
 /** Escapa HTML básico para incrustar datos de usuario en el correo. */

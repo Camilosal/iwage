@@ -156,7 +156,7 @@ const itemsJson = JSON.stringify(items).replace(/</g, '\\u003c');
     {items[0].render === 'img' ? (
       <img data-gal-img src={items[0].url} alt={items[0].alt || items[0].caption || ''} class="max-w-full max-h-full object-contain rounded-lg shadow-2xl" />
     ) : (
-      <div data-gal-img-placeholder class="w-full max-w-4xl aspect-video rounded-lg bg-surface-sunken"></div>
+      <div data-gal-img-placeholder class="w-full max-w-[64rem] aspect-video rounded-lg bg-surface-sunken"></div>
     )}
   </div>
 
@@ -233,7 +233,7 @@ const itemsJson = JSON.stringify(items).replace(/</g, '\\u003c');
         const frame = document.createElement('iframe');
         frame.src = item.embed;
         frame.title = item.alt || item.caption || 'Medio embebido';
-        frame.className = 'w-full max-w-4xl aspect-video rounded-lg shadow-2xl';
+        frame.className = 'w-full max-w-[64rem] aspect-video rounded-lg shadow-2xl';
         frame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
         frame.setAttribute('allowfullscreen', '');
         stage.appendChild(frame);

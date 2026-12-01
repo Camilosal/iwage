@@ -6,8 +6,10 @@ import { getProductoBySlug, getProductos, getProductosPorFamilia, CATEGORIAS, CA
 import { renderMarkdown } from '@/lib/render-markdown';
 import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
 import { getCatalogo, resolveRecurso } from '@/lib/catalogo';
+import { disponibilidadSchemaStockVenta, estadoStockVenta } from '@/lib/stock-venta.mjs';
 import { SITE } from '@/config/site';
 import { absUrl, type MediaItem } from '@/lib/media';
+import { urlMarca } from '@/lib/brand-domains';
 
 const { slug } = Astro.params;
 const producto = await getProductoBySlug(slug!);
@@ -17,6 +19,15 @@ if (!producto || (producto.marca ?? 'meliponas') !== 'granja') {
   return Astro.redirect('/granja/tienda');
 }
 
+// La experiencia tiene un selector de franja propio; no debe entrar al carrito
+// como producto inmediato sin `disponibilidad_id`.
+if (producto.categoria === 'experiencia') {
+  return Astro.redirect('/granja/visitas#booking-widget', 301);
+}
+
+const estadoStockInicial = estadoStockVenta(producto);
+const disponibilidadSchema = disponibilidadSchemaStockVenta(producto);
+const esExperienciaReservable = producto.categoria === 'experiencia';
 const catalogo = await getCatalogo();
 const rec = resolveRecurso(catalogo, producto.slug, producto.nombre);
 
@@ -42,8 +53,8 @@ const variacionesData = tieneVariaciones
         precio_comparativo: v.precio_comparativo,
         presentacion: v.presentacion,
         sku: v.sku,
-        stock_disponible: v.stock_disponible,
-        stock_cantidad: v.stock_cantidad,
+        marca: v.marca ?? 'granja',
+        estado_stock: estadoStockVenta(v),
         orden_minima: v.orden_minima,
         etiqueta: v.etiqueta_variacion ?? v.nombre,
         imagen: v.imagen?.url ?? null,
@@ -83,7 +94,7 @@ const productJsonLd: Record<string, any> = {
   name: producto.nombre,
   description: producto.descripcion_corta ?? producto.descripcion,
   sku: producto.sku,
-  url: `https://iwage.co/granja/tienda/${producto.slug}`,
+  url: urlMarca('granja', `/granja/tienda/${producto.slug}`),
   ...(producto.imagen && { image: absUrl(producto.imagen.url) }),
   brand: { '@type': 'Brand', name: 'Iwagé Granja' },
   ...(producto.categoria && { category: categoriaLabel }),
@@ -91,9 +102,9 @@ const productJsonLd: Record<string, any> = {
     '@type': 'Offer',
     price: producto.precio,
     priceCurrency: 'COP',
-    availability: producto.stock_disponible ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-    url: `https://iwage.co/granja/tienda/${producto.slug}`,
-    seller: { '@type': 'Organization', name: 'Iwagé Granja', url: 'https://iwage.co/granja/' },
+    ...(disponibilidadSchema && { availability: disponibilidadSchema }),
+    url: urlMarca('granja', `/granja/tienda/${producto.slug}`),
+    seller: { '@type': 'Organization', name: 'Iwagé Granja', url: urlMarca('granja', '/granja/') },
     ...(producto.envio_gratis && { shippingDetails: { '@type': 'OfferShippingDetails', shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'COP' } } }),
     ...(producto.tiempo_entrega && { deliveryLeadTime: { '@type': 'QuantitativeValue', value: producto.tiempo_entrega } }),
     ...(producto.precio_comparativo && { priceValidUntil: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0] }),
@@ -174,13 +185,14 @@ const registro = await obtenerRegistroDeEnlaces();
                     v.slug === producto.slug
                       ? 'border-brand bg-brand text-white shadow-sm'
                       : 'border-border bg-surface-raised text-text-secondary hover:border-brand hover:text-brand',
-                    !v.stock_disponible && 'opacity-60',
+                    v.estado_stock !== 'disponible' && 'opacity-60',
                   ]}
                   data-variacion={v.slug}
                   aria-pressed={v.slug === producto.slug ? 'true' : 'false'}
                 >
                   {v.etiqueta}
-                  {!v.stock_disponible && <span class="sr-only"> (agotado)</span>}
+                  {v.estado_stock === 'agotado' && <span class="sr-only"> (agotado)</span>}
+                  {v.estado_stock === 'por_confirmar' && <span class="sr-only"> (consulta disponibilidad)</span>}
                 </button>
               ))}
             </div>
@@ -195,13 +207,15 @@ const registro = await obtenerRegistroDeEnlaces();
 
         <!-- Estado de stock (se alterna dinámicamente entre variaciones) -->
         <div class="mb-6">
-          <p id="stock-disponible" class:list={['flex items-center gap-2 text-sm text-green-600 dark:text-green-400', !producto.stock_disponible && 'hidden']}>
+          <p id="stock-disponible" class:list={['flex items-center gap-2 text-sm text-green-600 dark:text-green-400', estadoStockInicial !== 'disponible' && 'hidden']}>
             <Icon name="check-circle" class="w-4 h-4" />
-            Disponible
-            <span id="stock-cantidad" class:list={['text-text-muted', !producto.stock_cantidad && 'hidden']}>{producto.stock_cantidad ? `(${producto.stock_cantidad} unidades)` : ''}</span>
+            {esExperienciaReservable ? 'Reserva sujeta a cupo por franja' : 'Disponible bajo pedido'}
           </p>
-          <p id="stock-agotado" class:list={['flex items-center gap-2 text-sm text-red-500', producto.stock_disponible && 'hidden']}>
+          <p id="stock-agotado" class:list={['flex items-center gap-2 text-sm text-red-500', estadoStockInicial !== 'agotado' && 'hidden']}>
             <Icon name="x-circle" class="w-4 h-4" /> Agotado temporalmente
+          </p>
+          <p id="stock-consulta" class:list={['flex items-center gap-2 text-sm text-amber-700 dark:text-amber-300', estadoStockInicial !== 'por_confirmar' && 'hidden']}>
+            <Icon name="help-circle" class="w-4 h-4" /> Disponibilidad por confirmar
           </p>
         </div>
 
@@ -255,10 +269,10 @@ const registro = await obtenerRegistroDeEnlaces();
 
         <!-- Sección de pedido -->
         <div class="border-t border-border pt-6 mt-auto">
-          <h3 class="text-sm font-semibold text-text-primary mb-4 uppercase tracking-wide">Hacer pedido</h3>
+          <h3 class="text-sm font-semibold text-text-primary mb-4 uppercase tracking-wide">{esExperienciaReservable ? 'Reservar experiencia' : 'Hacer pedido'}</h3>
 
           <!-- Formulario de pedido (visible si la variación seleccionada tiene stock) -->
-          <div id="pedido-form" class:list={['space-y-4', !producto.stock_disponible && 'hidden']}>
+          <div id="pedido-form" class:list={['space-y-4', estadoStockInicial !== 'disponible' && 'hidden']}>
             <!-- Selector de cantidad -->
             <div class="flex items-center gap-4">
               <label class="text-sm text-text-secondary">Cantidad:</label>
@@ -293,7 +307,7 @@ const registro = await obtenerRegistroDeEnlaces();
                 data-brand="granja"
               >
                 <Icon name="shopping-cart" class="w-5 h-5" />
-                Agregar pedido
+                {esExperienciaReservable ? 'Reservar' : 'Agregar pedido'}
               </button>
               <a
                 id="btn-whatsapp"
@@ -303,7 +317,7 @@ const registro = await obtenerRegistroDeEnlaces();
                 class="flex-1 border-2 border-green-500 text-green-600 dark:text-green-400 font-medium rounded-full px-6 py-3.5 hover:bg-green-500 hover:text-white transition-all flex items-center justify-center gap-2"
               >
                 <Icon name="message-circle" class="w-5 h-5" />
-                Pedir por WhatsApp
+                {esExperienciaReservable ? 'Consultar visita' : 'Pedir por WhatsApp'}
               </a>
             </div>
 
@@ -313,7 +327,7 @@ const registro = await obtenerRegistroDeEnlaces();
           </div>
 
           <!-- Aviso de agotado (visible si la variación seleccionada no tiene stock) -->
-          <div id="pedido-agotado" class:list={['bg-surface-sunken rounded-xl p-5 text-center', producto.stock_disponible && 'hidden']}>
+          <div id="pedido-agotado" class:list={['bg-surface-sunken rounded-xl p-5 text-center', estadoStockInicial !== 'agotado' && 'hidden']}>
             <p class="text-sm text-text-secondary mb-3">Este producto está agotado temporalmente.</p>
             <a
               id="btn-avisame"
@@ -324,6 +338,19 @@ const registro = await obtenerRegistroDeEnlaces();
             >
               <Icon name="bell" class="w-4 h-4" />
               Avísame cuando esté disponible
+            </a>
+          </div>
+          <div id="pedido-consulta" class:list={['bg-surface-sunken rounded-xl p-5 text-center', estadoStockInicial !== 'por_confirmar' && 'hidden']}>
+            <p class="text-sm text-text-secondary mb-3">La disponibilidad se confirma con el equipo antes de hacer el pedido.</p>
+            <a
+              id="btn-consultar-disponibilidad"
+              href={`https://wa.me/${SITE.whatsapp.replace(/\+/g, '')}?text=${encodeURIComponent(`Hola Iwagé Granja, quisiera confirmar la disponibilidad de "${producto.nombre}" antes de hacer un pedido.`)}`}
+              target="_blank"
+              rel="noopener"
+              class="inline-flex items-center gap-2 text-sm font-medium text-green-600 dark:text-green-400 hover:underline"
+            >
+              <Icon name="message-circle" class="w-4 h-4" />
+              Consultar disponibilidad
             </a>
           </div>
         </div>
@@ -394,7 +421,7 @@ const registro = await obtenerRegistroDeEnlaces();
     {faq.length > 0 && (
       <section class="mt-10 pt-8 border-t border-border">
         <h2 class="text-xl font-bold text-text-primary mb-6">Preguntas frecuentes</h2>
-        <div class="max-w-3xl space-y-3">
+        <div class="max-w-7xl space-y-3">
           {faq.map((f) => (
             <details class="group bg-surface-raised rounded-2xl border border-border overflow-hidden">
               <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer text-sm font-medium text-text-primary hover:bg-surface-sunken transition-colors [&::-webkit-details-marker]:hidden">
@@ -434,7 +461,7 @@ const registro = await obtenerRegistroDeEnlaces();
     {relacionados.length > 0 && (
       <section class="mt-10 pt-8 border-t border-border">
         <h2 class="text-xl font-bold text-text-primary mb-6">También en {categoriaLabel}</h2>
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="iwage-card-grid">
           {relacionados.map((p) => (
             <a href={`/granja/tienda/${p.slug}`} class="group bg-surface-raised rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300">
               <div class="aspect-video overflow-hidden bg-surface-sunken">
@@ -540,20 +567,18 @@ const registro = await obtenerRegistroDeEnlaces();
 
           // Estado de stock
           const dispEl = el('stock-disponible');
-          if (dispEl) dispEl.classList.toggle('hidden', !v.stock_disponible);
+          if (dispEl) dispEl.classList.toggle('hidden', v.estado_stock !== 'disponible');
           const agotIndEl = el('stock-agotado');
-          if (agotIndEl) agotIndEl.classList.toggle('hidden', v.stock_disponible);
-          const cantEl = el('stock-cantidad');
-          if (cantEl) {
-            cantEl.textContent = v.stock_cantidad ? `(${v.stock_cantidad} unidades)` : '';
-            cantEl.classList.toggle('hidden', !v.stock_cantidad);
-          }
-
+          if (agotIndEl) agotIndEl.classList.toggle('hidden', v.estado_stock !== 'agotado');
+          const consultaIndEl = el('stock-consulta');
+          if (consultaIndEl) consultaIndEl.classList.toggle('hidden', v.estado_stock !== 'por_confirmar');
           // Formulario de pedido vs. aviso de agotado
           const formEl = el('pedido-form');
-          if (formEl) formEl.classList.toggle('hidden', !v.stock_disponible);
+          if (formEl) formEl.classList.toggle('hidden', v.estado_stock !== 'disponible');
           const agotFormEl = el('pedido-agotado');
-          if (agotFormEl) agotFormEl.classList.toggle('hidden', v.stock_disponible);
+          if (agotFormEl) agotFormEl.classList.toggle('hidden', v.estado_stock !== 'agotado');
+          const consultaFormEl = el('pedido-consulta');
+          if (consultaFormEl) consultaFormEl.classList.toggle('hidden', v.estado_stock !== 'por_confirmar');
 
           // Mínimo por pedido
           const minEl = el('pedido-minimo');
@@ -578,6 +603,10 @@ const registro = await obtenerRegistroDeEnlaces();
           const avisameEl = el('btn-avisame');
           if (avisameEl) {
             avisameEl.href = waLink(`¡Hola Iwagé! ¿Cuándo estará disponible nuevamente "${v.nombre}"?`);
+          }
+          const consultaBtn = el('btn-consultar-disponibilidad');
+          if (consultaBtn) {
+            consultaBtn.href = waLink(`Hola Iwagé Granja, quisiera confirmar la disponibilidad de "${v.nombre}" antes de hacer un pedido.`);
           }
 
           // Imagen principal de la galería (si la variación tiene una propia).

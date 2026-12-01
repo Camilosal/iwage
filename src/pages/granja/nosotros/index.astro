@@ -1,5 +1,6 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
 import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
@@ -26,18 +27,12 @@ const timeline = [
   title="Quiénes somos · Iwagé Granja Autosustentable"
   description="La historia de la granja autosustentable Iwagé: un sistema peri-urbano en construcción en el corredor Ambalá, Ibagué, documentado en abierto por Camilo Saldarriaga."
 >
-  <!-- Hero -->
-  <section class="bg-surface">
-    <div class="max-w-4xl mx-auto px-6 py-16 md:py-24 text-center">
-      <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Nosotros</p>
-      <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-text-primary leading-tight mb-6">
-        Una vida diseñada<br />como un sistema
-      </h1>
-      <p class="text-lg text-text-secondary leading-relaxed max-w-2xl mx-auto">
-        La granja autosustentable Iwagé no es una finca de fin de semana: es el proyecto de construir, medir y documentar un modo de vida autosuficiente en el borde peri-urbano de Ibagué.
-      </p>
-    </div>
-  </section>
+  <Hero
+    titulo={'Una vida diseñada<br /><span class="text-[#52B788]">como un sistema</span>'}
+    subtitulo="La granja autosustentable Iwagé no es una finca de fin de semana: es el proyecto de construir, medir y documentar un modo de vida autosuficiente en el borde peri-urbano de Ibagué."
+    imagen="/images/hero-granja.webp"
+    label="Iwagé Granja · Nuestra historia"
+  />
 
   <!-- Story -->
   <Section bg="sunken">
@@ -81,7 +76,7 @@ const timeline = [
 
   <!-- Ecosistema Iwagé -->
   <Section bg="sunken">
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <ScrollReveal>
         <div class="bg-surface-raised rounded-2xl border border-border p-8">
           <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Ecosistema Iwagé</p>
@@ -101,7 +96,7 @@ const timeline = [
     <ScrollReveal>
       <SectionHeader label="Valores" title="Lo que nos guía" align="center" />
     </ScrollReveal>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+    <div class="iwage-card-grid">
       {valores.map((v, i) => (
         <ScrollReveal delay={i * 80}>
           <div class="bg-surface-raised rounded-2xl border border-border p-6 shadow-sm text-center h-full">
@@ -141,34 +136,34 @@ const timeline = [
 
   <!-- Enlaces cruzados del ecosistema -->
   <Section class="!py-12">
-    <div class="max-w-4xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <ScrollReveal>
         <p class="font-mono text-xs uppercase tracking-widest text-accent mb-6 text-center">Explora el ecosistema Iwagé</p>
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
-          <a href="/meliponas/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-accent hover:bg-surface-raised transition-all text-center">
+        <div class="iwage-card-grid">
+          <a href="https://meliponas.iwage.co/meliponas/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-accent hover:bg-surface-raised transition-all text-center">
             <Icon name="hexagon" class="w-6 h-6 text-brand" />
             <span class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Meliponario</span>
             <span class="text-xs text-text-muted">Abejas nativas</span>
           </a>
-          <a href="/cafe/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-accent hover:bg-surface-raised transition-all text-center">
+          <a href="https://cafe.iwage.co/cafe/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-accent hover:bg-surface-raised transition-all text-center">
             <Icon name="coffee" class="w-6 h-6 text-brand" />
             <span class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Café</span>
             <span class="text-xs text-text-muted">Café de especialidad</span>
           </a>
-          <a href="/tierras/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-accent hover:bg-surface-raised transition-all text-center">
+          <a href="https://tierras.iwage.co/tierras/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-accent hover:bg-surface-raised transition-all text-center">
             <Icon name="map-pin" class="w-6 h-6 text-brand" />
             <span class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Tierras</span>
             <span class="text-xs text-text-muted">Inmobiliaria rural</span>
           </a>
-          <a href="/naturaleza/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-accent hover:bg-surface-raised transition-all text-center">
+          <a href="https://naturaleza.iwage.co/naturaleza/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-accent hover:bg-surface-raised transition-all text-center">
             <Icon name="leaf" class="w-6 h-6 text-brand" />
             <span class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Naturaleza</span>
             <span class="text-xs text-text-muted">Turismo regenerativo</span>
           </a>
-          <a href="/gestion/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-accent hover:bg-surface-raised transition-all text-center">
+          <a href="https://hospeda.iwage.co/hospeda/nosotros" class="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border hover:border-accent hover:bg-surface-raised transition-all text-center">
             <Icon name="building-2" class="w-6 h-6 text-brand" />
-            <span class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Alojamientos</span>
-            <span class="text-xs text-text-muted">Gestión de propiedades</span>
+            <span class="text-sm font-semibold text-text-primary group-hover:text-accent transition-colors">Hospeda</span>
+            <span class="text-xs text-text-muted">Estancias y operación rural</span>
           </a>
         </div>
       </ScrollReveal>
@@ -177,7 +172,7 @@ const timeline = [
 
   <!-- Cierre: la carta de presentación termina en una acción -->
   <Section class="!pt-0">
-    <div class="max-w-3xl mx-auto text-center rounded-2xl border border-border bg-surface-raised p-8 md:p-10">
+    <div class="max-w-7xl mx-auto text-center rounded-2xl border border-border bg-surface-raised p-8 md:p-10">
       <h2 class="text-xl md:text-2xl font-bold text-text-primary mb-3">Conócenos en el predio</h2>
       <p class="text-text-secondary mb-6">
         Este escrito describe la granja; el predio se recorre. Agenda una visita o escríbenos si quieres replicar el modelo.

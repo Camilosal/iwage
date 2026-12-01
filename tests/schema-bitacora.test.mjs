@@ -24,8 +24,8 @@ test('blogDeBitacora: un BlogPosting por artículo, con URL absoluta y su fecha'
   assert.deepEqual(
     blog.blogPost.map((p) => p.url),
     [
-      'https://iwage.co/granja/bitacora/granja-peri-urbana',
-      'https://iwage.co/granja/bitacora/agua',
+      'https://granja.iwage.co/granja/bitacora/granja-peri-urbana',
+      'https://granja.iwage.co/granja/bitacora/agua',
     ],
   );
   assert.deepEqual(
@@ -43,7 +43,7 @@ test('blogDeBitacora: descarta las filas sin slug y no inventa URLs con undefine
   });
 
   assert.equal(blog.numberOfItems, 1);
-  assert.equal(blog.blogPost[0].url, 'https://iwage.co/meliponas/bitacora/polinizacion');
+  assert.equal(blog.blogPost[0].url, 'https://meliponas.iwage.co/meliponas/bitacora/polinizacion');
 });
 
 test('blogDeBitacora: ancla el nodo a la organización de la marca y al sitio', () => {
@@ -53,9 +53,9 @@ test('blogDeBitacora: ancla el nodo a la organización de la marca y al sitio', 
     articulos: [fila('a', { fecha: '2026-01-02' })],
   });
 
-  assert.equal(blog['@id'], 'https://iwage.co/granja/bitacora#blog');
-  assert.equal(blog.publisher['@id'], 'https://iwage.co/granja/#organization');
-  assert.equal(blog.isPartOf['@id'], 'https://iwage.co/#website');
+  assert.equal(blog['@id'], 'https://granja.iwage.co/granja/bitacora#blog');
+  assert.equal(blog.publisher['@id'], 'https://granja.iwage.co/#organization');
+  assert.equal(blog.isPartOf['@id'], 'https://granja.iwage.co/#website');
   assert.equal(blog.inLanguage, 'es');
   // fecha suelta del corpus: sale como fecha ISO válida, no como texto arbitrario
   assert.equal(blog.blogPost[0].datePublished, '2026-01-02');
@@ -78,6 +78,17 @@ test('webSiteSchema: un solo WebSite de iwage.co en español, publicado por la O
   assert.equal(sitio.url, 'https://iwage.co/');
   assert.equal(sitio.inLanguage, 'es');
   assert.equal(sitio.publisher['@id'], 'https://iwage.co/#organization');
+});
+
+test('webSiteSchema: admite el nombre y la descripción propios de una marca', () => {
+  const sitio = webSiteSchema('cafe', {
+    name: 'Iwagé Café',
+    description: 'Café de origen del Tolima.',
+  });
+
+  assert.equal(sitio['@id'], 'https://cafe.iwage.co/#website');
+  assert.equal(sitio.name, 'Iwagé Café');
+  assert.equal(sitio.description, 'Café de origen del Tolima.');
 });
 
 // El validador schema.org encontró la Organización madre declarada dos veces en la misma
@@ -140,5 +151,5 @@ test('softwareElGallinero: enlaza https://gallinero.iwage.co/#software con el ec
   assert.equal(sw.url, 'https://gallinero.iwage.co');
   assert.equal(sw.creator['@id'], organizacionMadre()['@id']);
   assert.equal(sw.author['@id'], founderPersona()['@id']);
-  assert.equal(sw.isPartOf['@id'], 'https://iwage.co/granja/#organization');
+  assert.equal(sw.isPartOf['@id'], 'https://granja.iwage.co/#website');
 });

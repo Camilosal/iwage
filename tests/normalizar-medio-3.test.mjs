@@ -439,8 +439,8 @@ function caminar(dir) {
 }
 
 function archivosDeLaRebanada() {
-  const dirs = ['src/pages/naturaleza', 'src/pages/gestion', 'src/components/gestion'];
-  // `ComplementosSection` vive en shared/ (lo comparten naturaleza y gestión) y las dos
+  const dirs = ['src/pages/naturaleza', 'src/pages/hospeda', 'src/components/hospeda'];
+  // `ComplementosSection` vive en shared/ (lo comparten naturaleza y Hospeda) y las dos
   // páginas de la rebanada se lo pasan: es consumidor directo de `Complemento.imagen`.
   const sueltos = ['src/components/shared/ComplementosSection.astro', 'src/components/naturaleza/ExperienciasMap.astro'];
   const lista = [...dirs.flatMap((d) => caminar(join(RAIZ, d))), ...sueltos.map((f) => join(RAIZ, f))];
@@ -564,7 +564,7 @@ function violacionesDeMedios(archivo) {
   return culpables;
 }
 
-test('el barrido tiene a quién mirar: las páginas de naturaleza/gestión y sus componentes están en la lista', () => {
+test('el barrido tiene a quién mirar: las páginas de naturaleza/Hospeda y sus componentes están en la lista', () => {
   const lista = archivosDeLaRebanada().map((f) => relative(RAIZ, f).replace(/\\/g, '/'));
   for (const ruta of [
     'src/pages/naturaleza/index.astro',
@@ -573,17 +573,17 @@ test('el barrido tiene a quién mirar: las páginas de naturaleza/gestión y sus
     'src/pages/naturaleza/experiencias/index.astro',
     'src/pages/naturaleza/programas/[slug].astro',
     'src/pages/naturaleza/programas/index.astro',
-    'src/pages/gestion/alojamientos/[slug].astro',
-    'src/pages/gestion/experiencias.astro',
-    'src/components/gestion/AlojamientoCard.astro',
-    'src/components/gestion/PropiedadGestionCard.astro',
+    'src/pages/hospeda/alojamientos/[slug].astro',
+    'src/pages/hospeda/experiencias.astro',
+    'src/components/hospeda/AlojamientoCard.astro',
+    'src/components/hospeda/PropiedadGestionCard.astro',
     'src/components/shared/ComplementosSection.astro',
   ]) {
     assert.ok(lista.includes(ruta), `falta ${ruta} del barrido`);
   }
 });
 
-test('ningún <img> de naturaleza/gestión pinta un MediaItem sin resolverlo, y el alt del admin baja', () => {
+test('ningún <img> de naturaleza/Hospeda pinta un MediaItem sin resolverlo, y el alt del admin baja', () => {
   const culpables = archivosDeLaRebanada().flatMap(violacionesDeMedios).join('\n');
   assert.equal(
     culpables,

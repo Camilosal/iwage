@@ -25,9 +25,10 @@ export interface CrearReservaInput {
     origen?: string;
   };
   cantidad_personas?: number;
+  anfitrion_slug?: string;
   notas?: string;
   origen_url?: string;
-  /** Canal de pago: 'online' (Bold) o 'en_sitio' (tarjeta, QR, BreB, efectivo o transferencia al llegar) */
+  /** Canal de pago: 'online' (Wompi) o 'en_sitio' (tarjeta, QR, BreB, efectivo o transferencia al llegar) */
   metodo_pago?: 'online' | 'en_sitio';
 }
 

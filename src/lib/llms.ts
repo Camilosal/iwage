@@ -17,7 +17,28 @@ export interface PublicacionLlms {
   titulo?: string;
 }
 
+export interface PerfilMarcaLlms {
+  description: string;
+  searchThemes: string[];
+  topics: string[];
+  sourcePages: Array<{ path: string; title: string }>;
+}
+
 const SITIO = 'https://iwage.co';
+const MARCA_HOSTS: Record<string, string> = {
+  meliponas: 'https://meliponas.iwage.co', cafe: 'https://cafe.iwage.co',
+  tierras: 'https://tierras.iwage.co', naturaleza: 'https://naturaleza.iwage.co',
+  hospeda: 'https://hospeda.iwage.co', granja: 'https://granja.iwage.co',
+};
+const MARCA_NOMBRES: Record<string, string> = {
+  meliponas: 'Meliponario', cafe: 'Café', tierras: 'Tierras',
+  naturaleza: 'Naturaleza', hospeda: 'Hospeda', granja: 'Granja',
+};
+
+export function marcaPublica(marca?: string): string | undefined {
+  if (!marca) return undefined;
+  return marca === 'gestion' ? 'hospeda' : marca;
+}
 
 const SIN_PUBLICACIONES = ['## Bitácora', '', '- 0 publicaciones: la lista vive en /sitemap.xml'].join('\n');
 
@@ -27,7 +48,9 @@ const SIN_PUBLICACIONES = ['## Bitácora', '', '- 0 publicaciones: la lista vive
  * artículos por el sitemap.
  */
 export function seccionBitacora(entradas: PublicacionLlms[]): string {
-  const validas = entradas.filter((e) => e.marca && e.slug);
+  const validas = entradas
+    .filter((e) => e.marca && e.slug)
+    .map((e) => ({ ...e, marca: marcaPublica(e.marca) }));
   if (validas.length === 0) return SIN_PUBLICACIONES;
 
   const porMarca = new Map<string, PublicacionLlms[]>();
@@ -43,16 +66,81 @@ export function seccionBitacora(entradas: PublicacionLlms[]): string {
 
   const lineas: string[] = ['## Bitácora', ''];
   for (const [marca, lista] of marcas) {
-    lineas.push(`### ${marca} — ${lista.length} ${lista.length === 1 ? 'publicación' : 'publicaciones'}`);
-    lineas.push(`Índice: ${SITIO}/${marca}/bitacora`);
+    const host = MARCA_HOSTS[marca] ?? SITIO;
+    const path = MARCA_HOSTS[marca] ? `/${marca}` : `/${marca}`;
+    const marcaNombre = MARCA_NOMBRES[marca] ?? marca;
+    lineas.push(`### Iwagé ${marcaNombre} — ${lista.length} ${lista.length === 1 ? 'publicación' : 'publicaciones'}`);
+    lineas.push(`Índice: ${host}${path}/bitacora`);
     for (const e of lista) {
       // El título va en una sola línea: es un archivo que se lee por línea.
       const titulo = (e.titulo ?? '').replace(/\s+/g, ' ').trim();
-      lineas.push(`- ${SITIO}/${marca}/bitacora/${e.slug}${titulo ? ` — ${titulo}` : ''}`);
+      lineas.push(`- ${host}${path}/bitacora/${e.slug}${titulo ? ` — ${titulo}` : ''}`);
     }
     lineas.push('');
   }
   return lineas.join('\n').trimEnd();
+}
+
+/** Versión de /llms.txt centrada en una marca; conserva enlaces al hub del ecosistema. */
+export function llmsDeMarca(
+  plantilla: string,
+  marca: string,
+  entradas: PublicacionLlms[],
+  perfil?: PerfilMarcaLlms,
+): string {
+  const nombre = MARCA_NOMBRES[marca] ?? marca;
+  const host = MARCA_HOSTS[marca] ?? SITIO;
+  const heading = `### Iwagé ${nombre} (`;
+  const start = plantilla.indexOf(heading);
+  const nextBrand = plantilla.indexOf('\n### Iwagé ', start + heading.length);
+  const nextSection = plantilla.indexOf('\n## ', start + heading.length);
+  const ends = [nextBrand, nextSection].filter((index) => index >= 0);
+  const section = start >= 0
+    ? plantilla.slice(start, ends.length ? Math.min(...ends) : undefined).trim()
+    : `### Iwagé ${nombre}`;
+  const pages = plantilla
+    .split('\n')
+    .filter((line) => line.startsWith(`- ${host}/`))
+    .join('\n');
+  const posts = seccionBitacora(entradas.filter((entry) => marcaPublica(entry.marca) === marca));
+  const profileSection = perfil
+    ? [
+        '## Perfil SEO/GEO de la marca',
+        perfil.description,
+        '',
+        '### Temas de búsqueda de partida',
+        ...perfil.searchThemes.map((theme) => `- ${theme}`),
+        '',
+        '### Temas documentados',
+        ...perfil.topics.map((topic) => `- ${topic}`),
+        '',
+        '### Fuentes propias',
+        ...perfil.sourcePages.map((page) => `- ${host}${page.path} — ${page.title}`),
+        `- ${host}/.well-known/entity.json — Perfil de entidad estructurada`,
+        '',
+        'Los temas de búsqueda son una hipótesis editorial basada en las páginas fuente; el rendimiento se confirma con Search Console.',
+      ].join('\n')
+    : '';
+
+  return [
+    `# Iwagé ${nombre}`,
+    '',
+    `Sitio oficial de Iwagé ${nombre}, parte del ecosistema rural Iwagé en el Tolima, Colombia.`,
+    '',
+    '## Páginas',
+    `- ${host}/ — Inicio de Iwagé ${nombre}`,
+    pages,
+    '',
+    profileSection,
+    '',
+    '## Información de la marca',
+    section,
+    '',
+    posts,
+    '',
+    '## Ecosistema Iwagé',
+    `- ${SITIO}/ — Hub y directorio de las seis marcas`,
+  ].filter(Boolean).join('\n');
 }
 
 export function aplicarConteos(plantilla: string, c: Partial<ConteosLlms>): string {

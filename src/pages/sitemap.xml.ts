@@ -7,18 +7,20 @@
  */
 import type { APIRoute } from 'astro';
 import { SITE } from '@/config/site';
-import { collectSitemapUrls, renderSitemapXml } from '@/lib/sitemap';
+import { collectSitemapUrls, renderSitemapXml, urlsSitemapDelSitio } from '@/lib/sitemap';
 import { claveSitemap } from '@/lib/sitemap-bitacora';
 import { cacheGet, cacheSet } from '@/lib/redis';
-import { DEMO_MODE } from '@/config/demo-mode';
+import { sitioPuedeIndexar } from '@/config/demo-mode';
+import { marcaDesdeHost, origenMarca } from '@/lib/brand-domains';
 
-const CACHE_KEY = claveSitemap();
 const CACHE_TTL_SECONDS = 3600;
 
-export const GET: APIRoute = async () => {
+export const GET: APIRoute = async ({ url }) => {
+  const brand = marcaDesdeHost(url.host);
+  const cacheKey = `${claveSitemap()}:${brand ?? 'hub'}`;
   // Mientras haya contenido de demostración publicado, evitar ofrecer URLs a buscadores.
   // Permitimos el rastreo para que los robots lean el meta noindex.
-  if (DEMO_MODE) {
+  if (!sitioPuedeIndexar(brand ?? 'matriz')) {
     return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>', {
       status: 200,
       headers: {
@@ -28,14 +30,15 @@ export const GET: APIRoute = async () => {
     });
   }
 
-  let xml = await cacheGet<string>(CACHE_KEY);
+  let xml = await cacheGet<string>(cacheKey);
 
   if (!xml) {
-    const { urls, failed } = await collectSitemapUrls();
-    xml = renderSitemapXml(SITE.url, urls);
+    const { urls: allUrls, failed } = await collectSitemapUrls();
+    const origin = (brand && origenMarca(brand)) || SITE.url;
+    xml = renderSitemapXml(origin, urlsSitemapDelSitio(allUrls, brand));
     // Si algún origen falló el sitemap sale incompleto: no conviene dejarlo
     // servido una hora entera, así que se cachea solo un minuto.
-    await cacheSet(CACHE_KEY, xml, failed.length > 0 ? 60 : CACHE_TTL_SECONDS);
+    await cacheSet(cacheKey, xml, failed.length > 0 ? 60 : CACHE_TTL_SECONDS);
     if (failed.length > 0) {
       console.error(`[sitemap] incompleto — colecciones fallidas: ${failed.join(', ')}`);
     }

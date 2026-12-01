@@ -6,6 +6,16 @@
  */
 
 const SITIO = 'https://iwage.co';
+const BRAND_HOSTS: Record<string, string> = {
+  meliponas: 'https://meliponas.iwage.co',
+  cafe: 'https://cafe.iwage.co',
+  tierras: 'https://tierras.iwage.co',
+  naturaleza: 'https://naturaleza.iwage.co',
+  hospeda: 'https://hospeda.iwage.co',
+  granja: 'https://granja.iwage.co',
+};
+
+const origenMarca = (brand: string) => BRAND_HOSTS[brand] ?? `${SITIO}/${brand}`;
 
 export interface FilaDeBlog {
   slug?: string;
@@ -106,7 +116,7 @@ export function founderPersona(): Record<string, unknown> {
     ],
     knowsAbout: [
       'Meliponicultura', 'Desarrollo rural', 'Turismo regenerativo',
-      'Café de especialidad', 'Inmobiliaria rural', 'Property management',
+      'Café de especialidad', 'Inmobiliaria rural', 'Hospeda y operación de alojamientos rurales',
       'Tetragonisca angustula', 'Corredor Ambalá',
     ],
   };
@@ -118,16 +128,22 @@ export function referenciaMadre(): Record<string, unknown> {
   return { '@id': `${SITIO}/#organization` };
 }
 
-export function webSiteSchema(): Record<string, unknown> {
+export function webSiteSchema(
+  brand?: string,
+  profile?: { name?: string; description?: string },
+): Record<string, unknown> {
+  const origin = brand ? origenMarca(brand) : SITIO;
+  const isBrandSite = Boolean(brand && BRAND_HOSTS[brand]);
+  const brandName = brand === 'cafe' ? 'Café' : brand === 'meliponas' ? 'Meliponas' : brand ? brand[0].toUpperCase() + brand.slice(1) : '';
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    '@id': `${SITIO}/#website`,
-    url: `${SITIO}/`,
-    name: 'Iwagé — Ecosistema de Desarrollo Rural',
-    description: 'Seis líneas de acción rurales en el corredor Ambalá, Ibagué: meliponicultura, café, tierra, turismo, gestión y granja.',
+    '@id': `${origin}/#website`,
+    url: `${origin}/`,
+    name: isBrandSite ? profile?.name ?? `Iwagé ${brandName}` : 'Iwagé — Ecosistema de Desarrollo Rural',
+    description: isBrandSite ? profile?.description ?? `Sitio oficial de Iwagé ${brandName}.` : 'Seis unidades de negocio independientes y conectadas en el corredor Ambalá, Ibagué: Meliponario, Café, Granja, Tierras, Naturaleza y Hospeda.',
     inLanguage: 'es',
-    publisher: { '@id': `${SITIO}/#organization` },
+    publisher: { '@id': isBrandSite ? `${origin}/#organization` : `${SITIO}/#organization` },
   };
 }
 
@@ -173,6 +189,7 @@ const AUTOR_URL = 'https://camilosaldarriaga.com';
  * una cadena.
  */
 export function articuloSchema({ brand, url, imagen, article }: OpcionesArticulo): Record<string, unknown> {
+  const origin = origenMarca(brand);
   const materias = [
     ...new Set([article.section, ...(article.keywords ?? [])].filter((x): x is string => Boolean(x))),
   ].slice(0, 8);
@@ -194,7 +211,7 @@ export function articuloSchema({ brand, url, imagen, article }: OpcionesArticulo
     },
     ...(materias.length && { about: materias.map((name) => ({ '@type': 'DefinedTerm', name })) }),
     ...(article.keywords?.length && { keywords: article.keywords.join(', ') }),
-    publisher: { '@id': `${SITIO}/${brand}/#organization` },
+    publisher: { '@id': `${origin}/#organization` },
     // Google exige image en Article; sin imagen en la fila vale la hero declarada en og:image
     image: article.image ?? imagen,
     ...(article.section && { articleSection: article.section }),
@@ -209,26 +226,28 @@ export function articuloSchema({ brand, url, imagen, article }: OpcionesArticulo
  * es el mismo criterio que el `noindex` de la fase 3.
  */
 export function blogDeBitacora({ brand, nombre, descripcion, articulos }: OpcionesBlog): Record<string, unknown> | null {
+  const origin = origenMarca(brand);
+  const brandPath = BRAND_HOSTS[brand] ? `/${brand}` : '';
   const filas = articulos.filter((a) => Boolean(a.slug));
   if (filas.length === 0) return null;
 
   return {
     '@context': 'https://schema.org',
     '@type': ['Blog', 'ItemList'],
-    '@id': `${SITIO}/${brand}/bitacora#blog`,
+    '@id': `${origin}${brandPath}/bitacora#blog`,
     name: `Bitácora · ${nombre}`,
     ...(descripcion ? { description: descripcion } : {}),
-    url: `${SITIO}/${brand}/bitacora`,
+    url: `${origin}${brandPath}/bitacora`,
     inLanguage: 'es',
-    isPartOf: { '@id': `${SITIO}/#website` },
-    publisher: { '@id': `${SITIO}/${brand}/#organization` },
+    isPartOf: { '@id': `${origin}/#website` },
+    publisher: { '@id': `${origin}/#organization` },
     numberOfItems: filas.length,
     blogPost: filas.map((a) => {
       const fecha = a.fecha || a.updatedAt;
       return {
         '@type': 'BlogPosting',
         headline: a.titulo || a.slug,
-        url: `${SITIO}/${brand}/bitacora/${a.slug}`,
+        url: `${origin}${brandPath}/bitacora/${a.slug}`,
         ...(fecha ? { datePublished: fecha } : {}),
         author: { '@id': `${SITIO}/#founder` },
       };
@@ -249,6 +268,6 @@ export function softwareElGallinero(): Record<string, unknown> {
     codeRepository: 'https://github.com/Camilosal/El-Gallinero',
     creator: { '@id': `${SITIO}/#organization` },
     author: { '@id': `${SITIO}/#founder` },
-    isPartOf: { '@id': `${SITIO}/granja/#organization` },
+    isPartOf: { '@id': `${origenMarca('granja')}/#website` },
   };
 }

@@ -55,6 +55,26 @@ export const meliponas: BrandConfig = {
     defaultTitle: 'Iwagé Meliponario · Miel Angelita y cajas para meliponas · Ibagué, Tolima',
     defaultDescription:
       'Miel de Tetragonisca angustula del corredor Ambalá. Cajas INPA/AF en nogal cafetero, polinización gestionada, proyectos e I+D. Ibagué, Tolima.',
+    searchThemes: [
+      'meliponicultura en Ibagué y Tolima',
+      'miel de abeja Angelita de Tetragonisca angustula',
+      'cajas INPA y AF para meliponarios',
+      'polinización gestionada con abejas nativas',
+    ],
+  },
+  geo: {
+    topics: ['meliponicultura', 'Tetragonisca angustula', 'miel de abeja Angelita', 'cajas INPA y AF', 'polinización gestionada', 'trazabilidad de miel'],
+    areaServed: ['Corredor Ambalá, Ibagué, Tolima, Colombia'],
+    sourcePages: [
+      { path: '/meliponas', title: 'Iwagé Meliponario' },
+      { path: '/meliponas/tienda', title: 'Tienda del meliponario' },
+      { path: '/meliponas/polinizacion', title: 'Polinización gestionada' },
+      { path: '/meliponas/proyectos', title: 'Proyectos' },
+      { path: '/meliponas/investigacion', title: 'Investigación y desarrollo' },
+      { path: '/meliponas/trazabilidad/miel', title: 'Trazabilidad de la miel' },
+    ],
+    sameAs: ['https://www.instagram.com/iwage.meliponario/'],
+    contentSignals: { aiTrain: 'yes', search: 'yes', aiInput: 'yes' },
   },
   whatsapp: '573026693366',
   instagram: '@iwage.meliponario',

@@ -1,3 +1,5 @@
+import { BRAND_SLUGS } from './brand-domains.ts';
+
 /**
  * Contrato único de medios del sitio.
  *
@@ -63,6 +65,8 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '0.0.0.0', '[::1]', '::1']);
 /** Hosts que en realidad son este mismo sitio dicho de otra manera. */
 function isSelfHost(host: string): boolean {
   if (host === 'iwage.co' || host === 'www.iwage.co' || host === 'iwage_strapi' || host === 'strapi_backend') return true;
+  const marca = host.endsWith('.iwage.co') ? host.slice(0, -'.iwage.co'.length) : '';
+  if (BRAND_SLUGS.includes(marca as (typeof BRAND_SLUGS)[number])) return true;
   // Importa por `esPintable`: si STRAPI_URL dice `127.0.0.1` y los uploads dicen `localhost`
   // —pase en cualquier dev— no reconocerlo borra TODAS las imágenes locales.
   if (LOOPBACK.has(host)) return true;

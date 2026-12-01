@@ -1,4 +1,5 @@
 ---
+import { condicionesNaturaleza } from '@/lib/politica-naturaleza.mjs';
 import type { BrandAyudaSlug } from './AyudaCuentaYPagos.astro';
 import Icon from '@/components/shared/Icon.astro';
 
@@ -29,42 +30,42 @@ interface BrandLegalProfile {
 const PORTAL_HOST = (import.meta.env.PUBLIC_RESERVAS_API || 'https://reservas.iwage.co').replace(/^https?:\/\//, '');
 
 const PROFILES: Record<BrandAyudaSlug, BrandLegalProfile> = {
-  gestion: {
-    brandName: 'Iwagé Alojamientos',
+  hospeda: {
+    brandName: 'Iwagé Hospeda',
     scopeTitle: 'Cancelaciones, reembolsos y reglas de estadía',
     scopeText:
-      'Aplica a reservas de fincas, cabañas, casas campestres, glampings y paquetes adicionales gestionados desde Iwagé Alojamientos.',
-    cancelTitle: 'Política de cancelaciones y reembolsos de estadías',
+      'Aplica a reservas de fincas, cabañas, casas campestres, glampings y paquetes adicionales gestionados desde Iwagé Hospeda.',
+    cancelTitle: 'Condiciones de cancelación y reembolso',
     cancelIntro:
-      'Antes de confirmar fechas ves las 12 reglas verificadas del predio y el desglose del monto. Para cancelar o reprogramar puedes escribir a info@iwage.co, usar WhatsApp oficial o gestionar desde Mi Cuenta con tu código de reserva.',
+      'La política de estadías de Iwagé usa estas ventanas: reembolso del 100% con más de 48 horas, 50% entre 24 y 48 horas y sin reembolso con menos de 24 horas o por inasistencia. Revisa antes de pagar las condiciones específicas que muestre el alojamiento.',
     cancelRows: [
-      { label: 'Más de 48 horas antes del check-in', rule: 'Reembolso del 100% o cambio de fecha sin penalidad (sujeto a disponibilidad).' },
-      { label: 'Entre 24 y 48 horas antes', rule: 'Reembolso del 50% o reprogramación gratuita por única vez según calendario del predio.' },
-      { label: 'Menos de 24 horas o no presentación', rule: 'Sin reembolso, salvo fuerza mayor acreditada o acuerdo explícito previo con el anfitrión.' },
-      { label: 'Clima extremo o cancelación del aliado', rule: 'Reembolso del 100% o reprogramación prioritaria sin costo adicional.' },
+      { label: 'Más de 48 horas antes', rule: 'Cancelación con reembolso del 100% del valor pagado.' },
+      { label: 'Entre 24 y 48 horas antes', rule: 'Reembolso del 50% o cambio de fecha sin costo, sujeto a disponibilidad.' },
+      { label: 'Menos de 24 horas o inasistencia', rule: 'No aplica reembolso; pueden evaluarse casos de fuerza mayor documentados.' },
+      { label: 'Cancelación por Iwagé o el aliado', rule: 'El huésped elige entre reembolso total o reprogramación sin costo.' },
     ],
     cancelNotes: [
-      'Los paquetes adicionales contratados por noche, por persona o tarifa fija siguen la misma ventana de anticipación que la reserva principal.',
-      'Si el predio exige depósito reembolsable por daños o cumplimiento de aforo, su monto y condición de devolución quedan visibles en la ficha antes de pagar.',
+      'Si un alojamiento tiene una condición específica, debe mostrarse antes de confirmar y prevalece sobre la tabla general para esa reserva.',
+      'Ante cancelación por clima, seguridad o fuerza mayor del operador, aplica reembolso total o reprogramación sin costo, a elección del huésped.',
     ],
     termsBullets: [
-      'Debes ser mayor de 18 años para realizar reservas, usar el carrito unificado o firmar acuerdos de alianza.',
-      'Las reseñas verificadas solo pueden publicarse por el titular después de completar el check-out y reflejan la coherencia entre la intención prometida y la estadía real.',
-      'El cumplimiento de aforo máximo, horario de silencio, fogatas, drones, visitantes externos y uso con mascotas o menores es obligatorio durante toda la estancia.',
+      'Lee las reglas publicadas para el alojamiento y consulta cualquier condición que no esté clara antes de pagar.',
+      'Las reseñas, señales y mediciones no se presentan como verificadas si la ficha no muestra su respaldo y fecha.',
+      'Las edades, el aforo, las mascotas, las fogatas y otras restricciones dependen de las reglas específicas publicadas para cada predio.',
     ],
     ownerTermsBullets: [
-      'La solicitud de valoración crea una ficha prospecto privada en estado hipótesis; nunca se publica ni recibe reservas comerciales sin visita técnica, acuerdo de modelo y firma.',
-      'Los propietarios aliados gestionan bloqueos de uso propio desde Mi Cuenta (Portal Aliado) con un aviso mínimo de 15 días calendario y sin reservas confirmadas o pendientes en el rango.',
-      'Las señales verificadas tienen una vigencia máxima de 12 meses desde su medición; vencido el plazo pasan a estado desactualizado hasta nueva revisión con evidencia.',
+      'La propuesta debe describir el alcance, las responsabilidades, los costos y las condiciones de publicación antes de que el propietario acepte.',
+      'El propietario puede solicitar bloqueos de uso propio con 15 días de anticipación; el servidor comprueba que no se crucen con reservas confirmadas o pendientes de pago.',
+      'La aptitud y las señales públicas requieren verificación, responsable, fecha y evidencia; las verificaciones dejan de calificar para descubrimiento público después de 12 meses.',
     ],
     dataRows: [
       { context: 'Reservas y check-in', details: 'Nombre, documento de identidad, correo, WhatsApp, número de huéspedes, fechas, paquetes elegidos y mensajes de llegada.' },
       { context: 'Valoración de predios', details: 'Datos de contacto del propietario (privados y nunca expuestos en fichas públicas), ubicación rural y características declaradas del inmueble.' },
-      { context: 'Sesión y carrito unificado', details: 'Preferencias de búsqueda, intención seleccionada durante la sesión e identificador de seguimiento en Mi Cuenta.' },
+      { context: 'Sesión y carrito del sitio', details: 'Preferencias de búsqueda e intención seleccionada durante la sesión en el sitio actual.' },
     ],
     dataRetentionNote:
       'Iwagé trata los datos personales bajo la Ley 1581 de 2012 y el Decreto 1377 de 2013. Ningún dato personal de propietarios en evaluación ni reportes agregados de demanda (anónimos por ventana de 90 días) se exponen públicamente.',
-    contactoHref: '/gestion/contacto',
+    contactoHref: '/hospeda/contacto',
     hasProducts: false,
   },
   naturaleza: {
@@ -72,34 +73,29 @@ const PROFILES: Record<BrandAyudaSlug, BrandLegalProfile> = {
     scopeTitle: 'Cancelaciones, seguridad en campo y acuerdos con anfitriones',
     scopeText:
       'Aplica a experiencias de turismo regenerativo, recorridos guiados, programas territoriales y alianzas con anfitriones locales.',
-    cancelTitle: 'Política de cancelaciones y reprogramaciones de salidas',
+    cancelTitle: 'Condiciones de cancelación y reprogramación',
     cancelIntro:
-      'Las salidas dependen de condiciones meteorológicas y disponibilidad del guía local certificado. Puedes cancelar o reprogramar indicando tu código de reserva.',
-    cancelRows: [
-      { label: 'Más de 48 horas antes de la salida', rule: 'Reembolso del 100% o cambio de fecha sin costo.' },
-      { label: 'Entre 24 y 48 horas antes', rule: 'Reembolso del 50% o reprogramación por única vez dentro de los 90 días siguientes.' },
-      { label: 'Menos de 24 horas o inasistencia', rule: 'Sin reembolso por logística y guía ya asignados en terreno.' },
-      { label: 'Lluvia intensa, alerta vial o cancelación del guía', rule: 'Reembolso del 100% o reprogramación inmediata sin penalidad.' },
-    ],
+      'Revisa las condiciones de cancelación y cambios de la actividad antes de pagar. Si ya reservaste, se aplican las condiciones informadas al contratar y los derechos del consumidor que correspondan.',
+    cancelRows: condicionesNaturaleza,
     cancelNotes: [
-      'Cada ficha especifica edad mínima recomendada, nivel de exigencia física (suave, moderada o exigente) e indumentaria obligatoria.',
-      'El anfitrión conserva autonomía de seguridad para ajustar o suspender un recorrido si las condiciones climáticas del corredor ponen en riesgo al grupo.',
+      'La ficha debe mostrar las condiciones particulares, la edad mínima, el recorrido, el equipo, las inclusiones y las restricciones antes de pagar.',
+      'El seguro de asistencia y la disponibilidad de guías dependen de lo que esté contratado y confirmado para cada actividad.',
     ],
     termsBullets: [
-      'Al reservar declaras haber revisado la dificultad física, duración y restricciones médicas o etarias de la experiencia.',
-      'En recorridos de avistamiento y senderos rurales está prohibido extraer fauna/flora, encender fuego o dejar residuos.',
-      'Los pagos digitales se procesan por Bold (PSE, tarjeta o Nequi) o por coordinación acordada en experiencias que indiquen pago en punto de encuentro.',
+      'Consulta los detalles y requisitos de cada actividad antes de pagar o desplazarte al punto de encuentro.',
+      'Sigue las normas de acceso y cuidado del lugar comunicadas para la actividad que solicites.',
+      'El canal de pago debe aparecer en las condiciones de la actividad antes de completar una operación.',
     ],
     ownerTermsBullets: [
-      'Los anfitriones participan bajo niveles transparentes del Escalafón (Semilla a Sabio Ancestral) y reciben liquidaciones detalladas según acuerdo.',
-      'Toda ficha debe mantener actualizada la información real de punto de encuentro, inclusiones, cupos y exclusiones.',
+      'El alcance, la remuneración, la formación, los seguros y las responsabilidades deben quedar definidos por escrito para cada colaboración.',
+      'La publicación de una actividad requiere información vigente sobre punto de encuentro, inclusiones, requisitos y disponibilidad.',
     ],
     dataRows: [
       { context: 'Reserva de experiencias', details: 'Nombre, documento para registro de seguro/asistencia cuando aplique, correo, WhatsApp y talla o restricciones declaradas.' },
       { context: 'Postulación de anfitriones', details: 'Datos de contacto, territorio propuesto, formación y reseñas verificadas de participantes.' },
     ],
     dataRetentionNote:
-      'Cumplimos la Ley 1581 de 2012 (Habeas Data). Tus datos solo se comparten con el anfitrión asignado para coordinar la salida y el seguro de asistencia.',
+      'Cumplimos la Ley 1581 de 2012 (Habeas Data). Tus datos se comparten con el anfitrión asignado para coordinar la actividad y, cuando aplique, el seguro de asistencia incluido en ella.',
     contactoHref: '/naturaleza/contacto',
     hasProducts: false,
   },
@@ -152,7 +148,7 @@ const PROFILES: Record<BrandAyudaSlug, BrandLegalProfile> = {
       'La miel de Tetragonisca angustula puede variar naturalmente en color, aroma floral y fluidez según cosecha estacional; esto refleja pureza de origen y no constituye defecto.',
     ],
     termsBullets: [
-      'Todos los precios se expresan en pesos colombianos (COP) e indican condiciones de envío nacional o entrega en Ibagué antes de confirmar el pago en Bold.',
+      'Todos los precios se expresan en pesos colombianos (COP) e indican condiciones de envío nacional o entrega en Ibagué antes de confirmar el pedido.',
       'Las guías técnicas, experimentación en colmenas y simulador financiero tienen propósito educativo e investigativo.',
     ],
     dataRows: [
@@ -179,11 +175,11 @@ const PROFILES: Record<BrandAyudaSlug, BrandLegalProfile> = {
       { label: 'Catas y visitas en sede Ambalá', rule: 'Reprogramación o reembolso del 100% cancelando con mínimo 24 horas de anticipación.' },
     ],
     cancelNotes: [
-      'Verifica siempre la selección de molienda (grano entero, espresso, prensa o filtrado) antes de confirmar tu orden en el carrito unificado.',
+      'Verifica siempre la selección de molienda (grano entero, espresso, prensa o filtrado) antes de confirmar tu orden en el carrito de Café.',
       'Los reembolsos aprobados se gestionan al medio de pago utilizado dentro de los plazos legales vigentes.',
     ],
     termsBullets: [
-      'Los pedidos combinados con miel, experiencias o alojamientos comparten una sola orden y liquidación segura en Bold.',
+      'Cada pedido reúne los productos o servicios agregados en el sitio donde se inicia el checkout. Las compras de otras unidades se confirman desde sus propios sitios.',
       'Los precios pueden actualizarse según cosecha o lote de productores aliados respetando siempre el valor vigente al momento de tu pago confirmado.',
     ],
     dataRows: [
@@ -298,9 +294,7 @@ const p = PROFILES[brand];
         {p.termsBullets.map((item) => (
           <li>{item}</li>
         ))}
-        <li>
-          Los pagos en línea se procesan a través de <strong>Bold</strong> (tarjetas, PSE y Nequi) bajo cifrado TLS. La confirmación definitiva se emite al validar la transacción o al confirmarse la coordinación acordada.
-        </li>
+        <li>Por ahora, confirma con el equipo los medios de pago disponibles antes de completar el pedido o reserva.</li>
       </ul>
     </div>
 
@@ -394,12 +388,12 @@ const p = PROFILES[brand];
         </thead>
         <tbody class="divide-y divide-border text-text-secondary">
           <tr>
-            <td class="px-4 py-3 font-mono text-xs text-text-primary">Carrito unificado</td>
+            <td class="px-4 py-3 font-mono text-xs text-text-primary">Carrito del sitio</td>
             <td class="px-4 py-3">Conservar los ítems, fechas y datos de contacto básicos entre pantallas para que no llenes formularios repetitivos.</td>
           </tr>
           <tr>
             <td class="px-4 py-3 font-mono text-xs text-text-primary">Sesión Mi Cuenta ({PORTAL_HOST})</td>
-            <td class="px-4 py-3">Mantener autenticada tu cuenta de Cliente{brand === 'gestion' || brand === 'naturaleza' ? ' o Aliado' : ''} al consultar reservas, pedidos o liquidaciones.</td>
+            <td class="px-4 py-3">Mantener autenticada tu cuenta de Cliente{brand === 'hospeda' || brand === 'naturaleza' ? ' o Aliado' : ''} al consultar reservas, pedidos o liquidaciones.</td>
           </tr>
           <tr>
             <td class="px-4 py-3 font-mono text-xs text-text-primary">Preferencias locales</td>

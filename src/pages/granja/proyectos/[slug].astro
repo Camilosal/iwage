@@ -1,7 +1,7 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
-import { rutaExperimento, formatFecha, getExperimentos } from '@/lib/granja-experimentos';
+import { urlPublicaExperimento, formatFecha, getExperimentos } from '@/lib/granja-experimentos';
 import { renderMarkdown } from '@/lib/render-markdown';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
@@ -18,7 +18,7 @@ const urlSegura = (url?: string) => !!url && (/^\/(?!\/)/.test(url) || /^https?:
 const enlacesDerivados = (proyecto.enlaces_derivados || []).filter(e => urlSegura(e.url));
 const subsistemaPrincipal = subsistemasInfo.find(s => s.slug === proyecto.subsistema_principal?.slug);
 const imagenProyecto = proyecto.imagen?.url || subsistemaPrincipal?.imagen?.url || '/images/hero-granja.webp';
-const arbol = subsistemasInfo.map(s => ({ nombre: s.nombre, href: s.href, proyectos: data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: resultadoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: rutaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
+const arbol = subsistemasInfo.map(s => ({ nombre: s.nombre, href: s.href, proyectos: data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: resultadoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: urlPublicaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
 const idLinea = (codigo: string) => `linea-${codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 const cantidadExperimentos = experimentos.length;
 const cantidadEvidencias = proyecto.evidencias?.length || 0;
@@ -80,10 +80,10 @@ const indiceProyecto = [
         return <section id={idLinea(linea.codigo)} class="mt-5 scroll-mt-24 rounded-xl border border-border p-5 md:p-6">
           <h3 class="text-xl font-semibold">{linea.titulo}</h3>
           <p class="mt-2 text-text-secondary">{linea.descripcion}</p>
-          {experimentosLinea.length > 0 ? <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">{experimentosLinea.map(e => <li>
+    {experimentosLinea.length > 0 ? <ul class="mt-4 iwage-card-grid auto-rows-fr">{experimentosLinea.map(e => <li>
             <article class="granja-investigacion-card group min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50">
-              <a class="granja-investigacion-card__imagen" href={rutaExperimento(e) || undefined} aria-label={`Abrir experimento: ${e.titulo}`}><img src={e.imagen?.url || proyecto.imagen?.url || subsistemaPrincipal?.imagen?.url || '/images/hero-granja.webp'} alt={e.imagen?.alt || proyecto.imagen?.alt || subsistemaPrincipal?.imagen?.alt || ''} width="320" height="420" loading="lazy" /></a>
-              <div class="granja-investigacion-card__contenido"><p class="truncate text-[10px] font-semibold uppercase tracking-wide text-text-muted">Experimento del proyecto</p><h3 class="mt-1 line-clamp-3 text-sm font-semibold leading-snug text-text-primary group-hover:text-brand"><a href={rutaExperimento(e) || undefined} class="hover:underline">{e.titulo}</a></h3><span class="mt-2 inline-block max-w-full truncate rounded-full bg-brand-muted px-2.5 py-1 text-[10px] font-medium text-brand">{estadosProyecto[e.estado || ''] || e.estado || 'Estado sin registrar'}</span><p class="mt-2 line-clamp-2 text-[10px] text-text-muted">{e.periodo || 'Período sin registrar'} · {(e.indicadores || []).length} indicadores</p>
+              <a class="granja-investigacion-card__imagen" href={urlPublicaExperimento(e) || undefined} aria-label={`Abrir experimento: ${e.titulo}`}><img src={e.imagen?.url || proyecto.imagen?.url || subsistemaPrincipal?.imagen?.url || '/images/hero-granja.webp'} alt={e.imagen?.alt || proyecto.imagen?.alt || subsistemaPrincipal?.imagen?.alt || ''} width="320" height="420" loading="lazy" /></a>
+              <div class="granja-investigacion-card__contenido"><p class="truncate text-[10px] font-semibold uppercase tracking-wide text-text-muted">Experimento del proyecto</p><h3 class="mt-1 line-clamp-3 text-sm font-semibold leading-snug text-text-primary group-hover:text-brand"><a href={urlPublicaExperimento(e) || undefined} class="hover:underline">{e.titulo}</a></h3><span class="mt-2 inline-block max-w-full truncate rounded-full bg-brand-muted px-2.5 py-1 text-[10px] font-medium text-brand">{estadosProyecto[e.estado || ''] || e.estado || 'Estado sin registrar'}</span><p class="mt-2 line-clamp-2 text-[10px] text-text-muted">{e.periodo || 'Período sin registrar'} · {(e.indicadores || []).length} indicadores</p>
               </div>
             </article>
           </li>)}</ul> : <p class="mt-4 text-sm text-text-muted">Aún no hay experimentos publicados en esta línea.</p>}

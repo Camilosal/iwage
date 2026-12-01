@@ -1,5 +1,6 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
+import { urlMarca } from '@/lib/brand-domains';
 
 interface Props {
   title: string;
@@ -29,7 +30,7 @@ const statusConfig: Record<string, { label: string; class: string }> = {
 const st = statusConfig[status] ?? statusConfig['en-proceso'];
 ---
 
-<a href={slug ? `/meliponas/proyectos/${slug}` : undefined} class="group block bg-surface-raised rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300">
+<a href={slug ? urlMarca('meliponas', `/meliponas/proyectos/${slug}`) : undefined} class="group block bg-surface-raised rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300">
   {image && (
     <div class="aspect-[16/10] overflow-hidden bg-surface-sunken">
       <img

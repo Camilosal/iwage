@@ -12,10 +12,10 @@ interface Props {
 const { sello, notaTransparencia, conclusionAuditor, fechaAprobacion, variant = 'card' } = Astro.props;
 
 const METALES: Record<string, { icono: string; label: string; color: string; bg: string; border: string; desc: string }> = {
-  oro: { icono: 'medal', label: 'VAP interna · Oro', color: '#B8860B', bg: 'bg-amber-50', border: 'border-amber-200', desc: 'Categoría interna de revisión. Consulta su alcance, los aspectos revisados y la fecha del registro. No certifica ausencia de riesgos.' },
-  plata: { icono: 'medal', label: 'VAP interna · Plata', color: '#6B7280', bg: 'bg-gray-50', border: 'border-gray-200', desc: 'Categoría interna de revisión. Consulta las observaciones y confirma la información con documentos actualizados.' },
-  bronce: { icono: 'medal', label: 'VAP interna · Bronce', color: '#92400E', bg: 'bg-orange-50', border: 'border-orange-200', desc: 'Categoría interna de revisión con aspectos por aclarar. Busca asesoría pertinente antes de negociar.' },
-  cuarentena: { icono: 'ban', label: 'VAP · En revisión', color: '#DC2626', bg: 'bg-red-50', border: 'border-red-200', desc: 'El registro señala aspectos que requieren aclaración. No avances basándote solo en esta ficha.' },
+  oro: { icono: 'medal', label: 'VAP · Resultado favorable', color: '#B8860B', bg: 'bg-amber-50', border: 'border-amber-200', desc: 'La revisión de Iwagé encontró soporte para los aspectos publicados según el alcance y la fecha del registro. No certifica ausencia de riesgos.' },
+  plata: { icono: 'medal', label: 'VAP · Observaciones puntuales', color: '#6B7280', bg: 'bg-gray-50', border: 'border-gray-200', desc: 'La revisión de Iwagé registró soportes y observaciones por eje. La ficha muestra las fuentes consultadas.' },
+  bronce: { icono: 'medal', label: 'VAP · Condiciones identificadas', color: '#92400E', bg: 'bg-orange-50', border: 'border-orange-200', desc: 'La revisión de Iwagé registró condiciones que inciden en la lectura del predio y de sus usos.' },
+  cuarentena: { icono: 'ban', label: 'VAP · Publicación en pausa', color: '#DC2626', bg: 'bg-red-50', border: 'border-red-200', desc: 'Iwagé identificó diferencias o vacíos que requieren aclaración antes de presentar la información como contrastada.' },
 };
 
 const metal = sello ? METALES[sello] : null;
@@ -29,7 +29,7 @@ const metal = sello ? METALES[sello] : null;
 
 {variant === 'badge' && !metal && (
   <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border bg-gray-50 border-gray-200 text-gray-400">
-    <Icon name="circle-dashed" class="w-4 h-4 inline align-[-2px]" /> VAP sin confirmar
+    <Icon name="circle-dashed" class="w-4 h-4 inline align-[-2px]" /> Sin revisión VAP publicada
   </span>
 )}
 
@@ -76,7 +76,7 @@ const metal = sello ? METALES[sello] : null;
       <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shrink-0 border border-gray-100"><Icon name="search" class="w-6 h-6 text-gray-400" /></div>
       <div>
         <h3 class="font-bold text-gray-700 text-sm">Sin registro de revisión VAP publicado</h3>
-        <p class="text-xs text-gray-500 mt-1">La ficha no muestra un registro completo de revisión. Solicita información actualizada y verifica cada aspecto relevante por tu cuenta.</p>
+        <p class="text-xs text-gray-500 mt-1">La ficha presenta datos reportados por el propietario. Iwagé aún no publica una revisión completa con soportes por eje.</p>
         <a href="/tierras/protocolo-vap" class="inline-block mt-3 text-xs font-bold text-[#52B788] hover:underline">Conocer el marco VAP <Icon name="arrow-right" class="w-3.5 h-3.5 inline" /></a>
       </div>
     </div>

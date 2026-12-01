@@ -25,12 +25,22 @@ export default defineConfig({
   // `mediaSrc()` y la resuelve nginx contra el mismo Strapi.
   security: {
     checkOrigin: true,
+    // Astro debe reconocer el host recibido desde Cloudflare para que las rutas
+    // dinámicas de robots.txt, sitemap.xml y llms.txt generen SEO por marca.
+    allowedDomains: [
+      { hostname: 'iwage.co' },
+      { hostname: '*.iwage.co' },
+    ],
   },
   vite: {
     plugins: [tailwindcss()],
     server: {
       host: true,
-      allowedHosts: ['hub.iwage.co', 'iwage.co', 'www.iwage.co'],
+      allowedHosts: [
+        'hub.iwage.co', 'iwage.co', 'www.iwage.co',
+        'cafe.iwage.co', 'granja.iwage.co', 'meliponas.iwage.co',
+        'tierras.iwage.co', 'naturaleza.iwage.co', 'hospeda.iwage.co',
+      ],
       proxy: {
         // Proxy /admin to Strapi in development
         '/admin': {

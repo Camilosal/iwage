@@ -1,5 +1,6 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import HerramientaIntro from '@/components/tierras/HerramientaIntro.astro';
 import { icons } from 'lucide';
 export const prerender = true;
 
@@ -47,33 +48,42 @@ const VAP_SVGS: Record<string, string> = {
 };
 ---
 
-<BrandLayout brand="tierras" title="Autoevaluación preliminar VAP · Iwagé Tierras" description="Lista interactiva para ordenar preguntas y datos iniciales sobre un predio rural. No es una auditoría, certificación ni concepto jurídico.">
+<BrandLayout brand="tierras" title="Autoevaluación preliminar VAP · Iwagé Tierras" description="Valora los aspectos de un predio con criterios propios según el auto-reporte de quien lo conoce. No es una revisión de Iwagé.">
 
   <section class="bg-[#0F120E] text-white py-12">
-    <div class="max-w-4xl mx-auto px-6 text-center">
-      <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#52B788] mb-2">Herramientas de Inversión</p>
-      <h1 class="text-3xl md:text-4xl font-bold">Autoevaluación <span class="text-[#52B788]">VAP</span></h1>
-      <p class="text-white/60 mt-3 max-w-xl mx-auto">Organiza preguntas y datos iniciales para una conversación posterior. El resultado es orientativo: no revisa documentos, no certifica el predio y no sustituye asesoría especializada.</p>
+    <div class="w-full max-w-[1800px] mx-auto px-4 text-center lg:px-8">
+      <div class="mx-auto max-w-4xl">
+        <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#52B788] mb-2">Estimación con tus respuestas</p>
+        <h1 class="text-3xl md:text-4xl font-bold">Autoevaluación preliminar <span class="text-[#52B788]">VAP</span></h1>
+        <p class="text-white/70 mt-3">Completa datos distintos en cada aspecto: titularidad, anotaciones, áreas, suelo, agua, servicios y acceso. La lectura se calcula con esos datos, no con una casilla común.</p>
+      </div>
     </div>
   </section>
 
   <div class="bg-[#FAFAF7] min-h-screen">
-    <div id="vap-app" class="max-w-4xl mx-auto px-4 py-10"></div>
+    <div class="w-full max-w-[1800px] mx-auto px-4 pt-6 lg:px-8">
+      <HerramientaIntro
+        proposito="Te ayuda a reconocer qué documentos, datos del terreno y gestiones ya tienes y cuáles faltan."
+        necesitas="Información básica del predio y tu mejor conocimiento de sus documentos, agua, acceso y entorno. No debes adjuntar archivos."
+        resultado="Una lectura preliminar por aspecto, las condiciones que requieren atención y una ruta de próximos pasos."
+      />
+    </div>
+    <div id="vap-app" class="w-full max-w-[1800px] mx-auto px-4 py-8 lg:px-8"></div>
   </div>
 
-  <!-- Cierre: la herramienta evalúa, pero quien termina quiere un siguiente paso -->
+  <!-- Cierre: alcance y flujo en dos etapas -->
   <section class="bg-[#0F120E] text-white py-12">
     <div class="max-w-3xl mx-auto px-6 text-center">
-      <h2 class="text-2xl font-bold mb-3">¿Y ahora qué hacemos con esta evaluación?</h2>
+      <h2 class="text-2xl font-bold mb-3">¿Qué sigue después de tu autoevaluación?</h2>
       <p class="text-white/60 text-sm mb-7 max-w-xl mx-auto leading-relaxed">
-        Este ejercicio no evalúa jurídicamente el predio. Úsalo para ordenar preguntas antes de solicitar información o decidir si quieres conversar sobre una posible comercialización.
+        Puedes conservar o imprimir tu estimación preliminar o radicarla en <strong>Etapa 1 (Ficha inicial del predio)</strong> junto con tus datos de contacto. Una vez validada la ficha inicial completa, se habilita la <strong>Etapa 2</strong> para carga documental y revisión imparcial por un validador independiente.
       </p>
       <div class="flex flex-wrap justify-center gap-3">
-        <a href="/tierras/contacto" class="inline-flex items-center gap-2 bg-[#C8933E] text-white rounded-full px-6 py-3 text-sm font-bold hover:bg-[#C8933E]/90 transition-all">
-          <span set:html={lucideSvg('message-circle', 'w-4 h-4')} /> Revisión con un asesor
+        <a href="/tierras/vender" class="inline-flex items-center gap-2 bg-[#C8933E] text-white rounded-full px-6 py-3 text-sm font-bold hover:bg-[#C8933E]/90 transition-all">
+          <span set:html={lucideSvg('file-text', 'w-4 h-4')} /> Proceso para vender un predio
         </a>
-        <a href="/tierras/vender" class="inline-flex items-center gap-2 border border-white/20 text-white rounded-full px-6 py-3 text-sm font-bold hover:border-[#52B788] hover:text-[#52B788] transition-all">
-          <span set:html={lucideSvg('file-text', 'w-4 h-4')} /> Radicar mi predio
+        <a href="/tierras/contacto" class="inline-flex items-center gap-2 border border-white/20 text-white rounded-full px-6 py-3 text-sm font-bold hover:border-[#52B788] hover:text-[#52B788] transition-all">
+          <span set:html={lucideSvg('message-circle', 'w-4 h-4')} /> Consultar sobre el proceso
         </a>
         <a href="/tierras/protocolo-vap" class="inline-flex items-center gap-2 text-white/60 text-sm font-bold hover:text-[#52B788] transition-colors">
           <span set:html={lucideSvg('book-open', 'w-4 h-4')} /> Alcance del marco VAP
@@ -85,86 +95,145 @@ const VAP_SVGS: Record<string, string> = {
   <script type="application/json" id="vap-icon-svgs" set:html={JSON.stringify(VAP_SVGS)}></script>
 
   <script>
+    import { CATEGORIAS_AUTOEVALUACION_VAP, CRITERIOS_AUTOEVALUACION_VAP, ESTADOS_AUTOEVALUACION_VAP, NIVELES_AUTOEVALUACION_VAP, estimarAutoevaluacionVap, sanitizarRespuestasAspectosVap } from '@/lib/tierras-vap-autoevaluacion';
+
     // ═══════════════════════════════════════════════════════════════════════════
     // VAP Evaluation Engine — 100% Client-Side (No Flask/API dependency)
     // ═══════════════════════════════════════════════════════════════════════════
 
-    const STORAGE_KEY = 'iwage-vap-evaluation';
+    const PROPERTY_QUERY = new URLSearchParams(window.location.search);
+    const PROPERTY_SLUG = PROPERTY_QUERY.get('slug') || '';
+    const STORAGE_KEY = `iwage-vap-preparation:${PROPERTY_SLUG || 'sin-predio'}`;
 
     // SVGs de Lucide pre-renderizados en build (sin librería de iconos en runtime)
     const ICONS: Record<string, string> = JSON.parse(document.getElementById('vap-icon-svgs')?.textContent || '{}');
 
-    // ── DATA: Universal Checklist (from backend verification.py) ──────────────
+    // ── Aspectos declarados por el usuario para una estimación preliminar ────
     const CHECKLIST = [
       // Phase 1: Documentación
-      { fase: 1, key: 'doc_titulo_propiedad', label: 'Título de propiedad o documento de posesión', tip: 'Escritura pública, acto administrativo (INCODER/ANT) o documento que pruebe la propiedad.', evidence: true },
-      { fase: 1, key: 'doc_certificado_libertad', label: 'Certificado de tradición y libertad actualizado', tip: 'Consulta el documento vigente y pide asesoría jurídica para interpretar sus anotaciones.', evidence: true },
-      { fase: 1, key: 'doc_predial', label: 'Información del impuesto predial', tip: 'Confirma estado y saldos con el municipio correspondiente.', evidence: true },
-      { fase: 1, key: 'doc_cedula_catastral', label: 'Información catastral y de área disponible', tip: 'Compara las fuentes y solicita aclaración si encuentras diferencias.', evidence: true },
-      { fase: 1, key: 'doc_estado_juridico', label: 'Situación de propiedad o posesión identificada', tip: 'La situación puede requerir revisión jurídica especializada.', evidence: false },
-      { fase: 1, key: 'doc_restricciones_ambientales', label: 'Consultas sobre uso del suelo y restricciones', tip: 'Confirma la normativa vigente con las autoridades competentes.', evidence: false },
+      { fase: 1, eje: 'titulos', key: 'doc_titulo_propiedad', label: 'Título de propiedad, tradición plena o falsa tradición', tip: 'Escritura pública registrada, falsa tradición, derechos y acciones u otro título disponible.', evidence: true },
+      { fase: 1, eje: 'titulos', key: 'doc_certificado_libertad', label: 'Certificado de tradición y libertad', tip: 'Indica si tienes el certificado vigente y qué anotaciones de gravámenes o tradición muestra.', evidence: true },
+      { fase: 1, eje: 'titulos', key: 'doc_predial', label: 'Información del impuesto predial', tip: 'Recibo, estado de cuenta o registro disponible del municipio.', evidence: true },
+      { fase: 1, eje: 'linderos', key: 'doc_cedula_catastral', label: 'Información catastral, cabida y linderos', tip: 'Ficha catastral, plano o documentos con áreas y linderos.', evidence: true },
+      { fase: 1, eje: 'titulos', key: 'doc_estado_juridico', label: 'Situación jurídica, falsa tradición y saneamiento', tip: 'Indica si hay tradición plena o si requiere saneamiento jurídico o aclaración de cabida.', evidence: false },
+      { fase: 1, eje: 'uso_suelo', key: 'doc_restricciones_ambientales', label: 'Zonificación POT/EOT, RUNAP, páramos, reservas y rondas hídricas (30 m)', tip: 'Afectaciones ambientales por rondas hídricas de 30 m, reservas forestales, páramos o protección POT/EOT/RUNAP.', evidence: false },
       // Phase 2: Visita & GPS
-      { fase: 2, key: 'campo_visita_realizada', label: 'Visita al predio realizada (fecha)', tip: 'Anota qué observaste y qué aspectos no pudiste comprobar.', evidence: false },
-      { fase: 2, key: 'campo_fotografias', label: 'Registro fotográfico georreferenciado', tip: 'Fotos del portón, linderos críticos, construcciones y fuentes de agua.', evidence: true },
-      { fase: 2, key: 'campo_gps_linderos', label: 'Levantamiento o información georreferenciada disponible', tip: 'Un registro GPS preliminar no equivale a un levantamiento topográfico profesional.', evidence: true },
-      { fase: 2, key: 'campo_verificacion_area', label: 'Cruce de áreas: GPS vs Escritura', tip: 'Si la diferencia es mayor al 10%, marcar como alerta amarilla.', evidence: false },
-      { fase: 2, key: 'campo_fuentes_agua', label: 'Fuentes de agua y documentos relacionados identificados', tip: 'Confirma derechos, vigencia y condiciones con la autoridad competente.', evidence: true },
-      { fase: 2, key: 'campo_acceso_vial', label: 'Evaluación de acceso vial', tip: 'Describir si entra automóvil, camioneta 4x4 o acceso peatonal/mular.', evidence: false },
-      { fase: 2, key: 'campo_colindantes', label: 'Verificación de colindantes y servidumbres', tip: 'Verificar invasiones, servidumbres no registradas o disputas.', evidence: false },
+      { fase: 2, eje: 'linderos', key: 'campo_visita_realizada', label: 'Visita al predio realizada', tip: 'Registro de fecha y observaciones de la visita.', evidence: false },
+      { fase: 2, eje: 'linderos', key: 'campo_fotografias', label: 'Registro fotográfico del predio', tip: 'Fotos de acceso, linderos, construcciones y fuentes de agua.', evidence: true },
+      { fase: 2, eje: 'linderos', key: 'campo_gps_linderos', label: 'Levantamiento o información georreferenciada', tip: 'Registro GPS, plano o levantamiento disponible.', evidence: true },
+      { fase: 2, eje: 'linderos', key: 'campo_verificacion_area', label: 'Cruce de cabida (escritura vs. catastro vs. campo) y área productiva neta', tip: 'Comparación de áreas brutas vs. franjas restringidas y posibles diferencias de cabida/linderos.', evidence: false },
+      { fase: 2, eje: 'uso_suelo', key: 'campo_suelo_agrologia', label: 'Clasificación agrológica IGAC (Clases I–VIII) y fisicoquímica del suelo', tip: 'Clases I–IV (alta mecanización/fertilidad) vs. V–VIII (limitaciones o vocación forestal/conservación) y análisis de suelo.', evidence: false },
+      { fase: 2, eje: 'aguas', key: 'campo_fuentes_agua', label: 'Recurso hídrico (nacimientos, quebradas, concesión CAR, distrito de riego)', tip: 'Fuentes permanentes y concesiones CAR vigentes que multiplican el potencial productivo frente a lote seco.', evidence: true },
+      { fase: 2, eje: 'aguas', key: 'campo_conectividad_servicios', label: 'Conectividad eléctrica y cobertura de telecomunicaciones', tip: 'Red eléctrica (convencional/trifásica/solar), señal móvil y conectividad satelital o internet.', evidence: false },
+      { fase: 2, eje: 'linderos', key: 'campo_acceso_vial', label: 'Localización (isócronas al casco urbano/acopio) y rodadura vial', tip: 'Minutos al casco urbano o centro de acopio más cercano y tipo de rodadura (pavimentada, placa huella, afirmado, trocha).', evidence: false },
+      { fase: 2, eje: 'linderos', key: 'campo_colindantes', label: 'Información sobre colindantes, servidumbres y franjas de ronda', tip: 'Planos, acuerdos o registros relacionados con linderos, servidumbres y rondas hídricas.', evidence: false },
       // Phase 3: Sello
-      { fase: 3, key: 'informe_diagnostico_juridico', label: 'Aspectos que requieren revisión jurídica identificados', tip: 'La herramienta no emite un concepto jurídico ni determina la titularidad.', evidence: false },
-      { fase: 3, key: 'informe_nota_transparencia', label: 'Observaciones y fuentes anotadas', tip: 'Describe qué se conoce, qué falta y de dónde proviene cada dato.', evidence: false },
-      { fase: 3, key: 'informe_sello_propuesto', label: 'Próximos pasos definidos', tip: 'Por ejemplo: solicitar documentos, consultar autoridad o contratar un especialista.', evidence: false },
+      { fase: 3, eje: 'sintesis', key: 'informe_diagnostico_juridico', label: 'Riesgo jurídico (falsa tradición/cabida) y costo de saneamiento definidos', tip: 'Registro de asuntos jurídicos o de linderos que generan descuento comercial o requieren saneamiento.', evidence: false },
+      { fase: 3, eje: 'sintesis', key: 'informe_nota_transparencia', label: 'Observaciones, restricciones, multiplicador hídrico y fuentes anotadas', tip: 'Resumen de lo que se conoce, qué falta y de dónde proviene cada dato técnico o ambiental.', evidence: false },
+      { fase: 3, eje: 'sintesis', key: 'informe_sello_propuesto', label: 'Próximos pasos definidos', tip: 'Registro de acciones pendientes para completar el expediente del predio.', evidence: false },
     ];
 
     const FASES = [
-      { num: 1, label: 'Documentación', desc: 'Recopilación y validación de documentos legales', icon: 'fase-1' },
-      { num: 2, label: 'Visita & GPS', desc: 'Inspección física, fotografías y georreferenciación', icon: 'fase-2' },
-      { num: 3, label: 'Síntesis', desc: 'Ordena la información, las preguntas pendientes y próximos pasos', icon: 'fase-3' },
+      { num: 1, label: 'Documentación', desc: 'Valora titularidad, registros, obligaciones y restricciones con criterios propios.', icon: 'fase-1' },
+      { num: 2, label: 'Información de campo', desc: 'Distingue condiciones favorables, limitaciones, trámites y datos faltantes.', icon: 'fase-2' },
+      { num: 3, label: 'Síntesis', desc: 'Interpreta riesgos, trazabilidad y próximos pasos según su importancia.', icon: 'fase-3' },
     ];
 
     const EJES = [
       { id: 'titulos', label: 'Documentos de propiedad', icon: 'eje-titulos' },
-      { id: 'linderos', label: 'Área y linderos', icon: 'eje-linderos' },
+      { id: 'linderos', label: 'Área, linderos y acceso', icon: 'eje-linderos' },
       { id: 'aguas', label: 'Agua y servicios', icon: 'eje-aguas' },
       { id: 'uso_suelo', label: 'Uso del suelo y restricciones', icon: 'eje-uso_suelo' },
+      { id: 'sintesis', label: 'Síntesis del expediente', icon: 'eje-titulos' },
     ];
-
-    const FLAG_STATES = [
-      { id: 'sin_datos', label: 'Sin revisar', desc: 'Aún no evaluado', color: '#94A3B8', bg: 'bg-slate-400' },
-      { id: 'verde', label: 'Información reunida', desc: 'Según tu revisión inicial', color: '#10B981', bg: 'bg-emerald-500' },
-      { id: 'amarilla', label: 'Por aclarar', desc: 'Solicita más información', color: '#F59E0B', bg: 'bg-amber-500' },
-      { id: 'roja', label: 'Atención prioritaria', desc: 'Consulta a un profesional', color: '#EF4444', bg: 'bg-red-500' },
-    ];
-
-    const METALES = {
-      oro: { icon: 'metal-oro', label: 'Información reunida', tagline: 'Autorreporte inicial', desc: 'Marcaste los cuatro ejes como revisados. Esto no significa que no existan riesgos ni valida los datos o documentos.', style: 'border-emerald-300 bg-emerald-50 text-emerald-900' },
-      plata: { icon: 'metal-plata', label: 'Hay puntos por aclarar', tagline: 'Autorreporte inicial', desc: 'Anota las preguntas pendientes y solicita información actualizada antes de tomar decisiones.', style: 'border-slate-300 bg-slate-50 text-slate-800' },
-      bronce: { icon: 'metal-bronce', label: 'Varios puntos por aclarar', tagline: 'Autorreporte inicial', desc: 'Hay varios aspectos pendientes. Busca la orientación profesional adecuada para cada uno.', style: 'border-orange-300 bg-orange-50 text-orange-900' },
-      cuarentena: { icon: 'metal-cuarentena', label: 'Atención prioritaria', tagline: 'Autorreporte inicial', desc: 'Marcaste uno o más aspectos como prioritarios. No avances basándote solo en esta herramienta; busca asesoría especializada.', style: 'border-red-300 bg-red-50 text-red-900' },
-      sin_datos: { icon: 'metal-cuarentena', label: 'Completa la autoevaluación', tagline: 'Aún no hay datos suficientes', desc: 'No se puede resumir el estado hasta que revises los ejes. Esto no es una evaluación del predio.', style: 'border-slate-300 bg-slate-50 text-slate-800' },
-    };
 
     // ── STATE ─────────────────────────────────────────────────────────────────
     let state = loadState();
 
+    function crearFolioUuid(): string {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/[x]/g, () =>
+        Math.floor(Math.random() * 16).toString(16)
+      );
+    }
+
+    function normalizarTipoPropiedadUi(raw: string): string {
+      if (raw === 'casa' || raw === 'casa_campestre') return 'casa_campestre';
+      if (raw === 'glamping' || raw === 'predio_rural') return 'predio_rural';
+      if (['finca', 'lote', 'terreno', 'otro'].includes(raw)) return raw;
+      return 'finca';
+    }
+
     function defaultState() {
+      const tipoQuery = PROPERTY_QUERY.get('tipo') || '';
+      const tipoPredio = normalizarTipoPropiedadUi(tipoQuery);
       return {
         step: 0, // 0=info, 1=fase1, 2=fase2, 3=fase3, 4=result
-        property: { nombre: '', ubicacion: '', area: '', tipo: 'finca' },
-        checklist: {}, // key → 'completado' | 'no_aplica' | 'pendiente'
-        banderas: {}, // eje_id → 'verde' | 'amarilla' | 'roja'
+        folioVap: crearFolioUuid(),
+        radicadoPor: 'propietario',
+        property: {
+          nombre: PROPERTY_QUERY.get('nombre') || '',
+          ubicacion: PROPERTY_QUERY.get('ubicacion') || '',
+          vereda: '',
+          area: PROPERTY_QUERY.get('area') || '',
+          area_unidad: 'hectareas',
+          tipo: tipoPredio,
+          operacion: 'venta',
+          precio: '',
+        },
+        checklist: {}, // Respuestas antiguas conservadas hasta que se completa el formato específico.
+        respuestasAspectos: {},
         notas: {}, // key → text
         notaTransparencia: '',
-        conclusionAuditor: '',
         costoSaneamiento: '',
+        radicacionEnvio: null as null | { folio_vap: string; codigo_vap?: string; etapa?: string },
+      };
+    }
+
+    function mergeSavedState(parsed) {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaultState();
+      const defaults = defaultState();
+      const validKeys = new Set(CHECKLIST.map((item) => item.key));
+      const validStatuses = new Set([
+        ...ESTADOS_AUTOEVALUACION_VAP.map((option) => option.id),
+        'completado', 'pendiente', 'sin_datos',
+      ]);
+      const savedChecklist = parsed.checklist && typeof parsed.checklist === 'object' && !Array.isArray(parsed.checklist) ? parsed.checklist : {};
+      const respuestasAspectos = sanitizarRespuestasAspectosVap(parsed.respuestasAspectos);
+      const savedNotes = parsed.notas && typeof parsed.notas === 'object' && !Array.isArray(parsed.notas) ? parsed.notas : {};
+      const mergedProperty = {
+        ...defaults.property,
+        ...(parsed.property && typeof parsed.property === 'object' ? parsed.property : {}),
+      };
+      mergedProperty.tipo = normalizarTipoPropiedadUi(String(mergedProperty.tipo || 'finca'));
+      const folioSaved = typeof parsed.folioVap === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parsed.folioVap)
+        ? parsed.folioVap
+        : defaults.folioVap;
+      return {
+        ...defaults,
+        ...parsed,
+        folioVap: folioSaved,
+        radicadoPor: parsed.radicadoPor === 'gestor' ? 'gestor' : 'propietario',
+        step: Number.isInteger(parsed.step) && parsed.step >= 0 && parsed.step <= 4 ? parsed.step : 0,
+        property: mergedProperty,
+        checklist: Object.fromEntries(Object.entries(savedChecklist).filter(([key, status]) => validKeys.has(key) && validStatuses.has(status))),
+        respuestasAspectos,
+        notas: Object.fromEntries(Object.entries(savedNotes).filter(([key, note]) => validKeys.has(key) && typeof note === 'string')),
+        radicacionEnvio: parsed.radicacionEnvio && typeof parsed.radicacionEnvio === 'object' ? parsed.radicacionEnvio : null,
       };
     }
 
     function loadState() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) return JSON.parse(saved);
+        if (saved) return mergeSavedState(JSON.parse(saved));
+        if (!PROPERTY_SLUG) {
+          const legacy = localStorage.getItem('iwage-vap-evaluation');
+          if (legacy) return mergeSavedState(JSON.parse(legacy));
+        }
       } catch(e) {}
       return defaultState();
     }
@@ -179,33 +248,45 @@ const VAP_SVGS: Record<string, string> = {
       render();
     }
 
-    // ── LOGIC: Calculate Seal ─────────────────────────────────────────────────
-    function calcularSello() {
-      const flags = EJES.map(e => state.banderas[e.id] || 'sin_datos');
-      if (flags.includes('sin_datos')) return 'sin_datos';
-      if (flags.includes('roja')) return 'cuarentena';
-      const amarillas = flags.filter(f => f === 'amarilla').length;
-      if (amarillas === 0) return 'oro';
-      if (amarillas <= 2) return 'plata';
-      return 'bronce';
+    function getProgress() {
+      return estimarAutoevaluacionVap(state.respuestasAspectos, CHECKLIST, state.notas, state.checklist);
     }
 
-    function getProgress() {
-      const total = CHECKLIST.length;
-      const done = CHECKLIST.filter(c => {
-        const s = state.checklist[c.key];
-        return s === 'completado' || s === 'no_aplica';
-      }).length;
-      return { done, total, pct: Math.round((done / total) * 100) };
+    function updateAnswerCount() {
+      const progress = getProgress();
+      const count = document.querySelector<HTMLElement>('[data-answer-count]');
+      if (count) count.textContent = `${progress.done}/${progress.total} aspectos valorados`;
     }
 
     function getFaseProgress(fase) {
       const items = CHECKLIST.filter(c => c.fase === fase);
-      const done = items.filter(c => {
-        const s = state.checklist[c.key];
-        return s === 'completado' || s === 'no_aplica';
-      }).length;
+      const done = estimarAutoevaluacionVap(state.respuestasAspectos, items, state.notas, state.checklist).done;
       return { done, total: items.length };
+    }
+
+    function renderVariable(aspectoKey, variable, valores) {
+      const raw = valores?.[variable.id];
+      const value = typeof raw === 'string' ? raw : '';
+      const common = `class="vap-variable-control" data-aspect-key="${aspectoKey}" data-variable="${variable.id}"`;
+      let control = '';
+      if (variable.tipo === 'select') {
+        control = `<select ${common}><option value="">Selecciona una opción</option>${(variable.opciones || []).map((option) => `<option value="${option.valor}" ${value === option.valor ? 'selected' : ''}>${option.etiqueta}</option>`).join('')}</select>`;
+      } else {
+        const type = variable.tipo === 'number' ? 'number' : variable.tipo;
+        const inputValue = value ? `value="${esc(value)}"` : '';
+        const step = variable.step ? `step="${variable.step}"` : '';
+        const min = variable.min !== undefined ? `min="${variable.min}"` : '';
+        const placeholder = variable.placeholder ? `placeholder="${variable.placeholder}"` : '';
+        control = `<input ${common} type="${type}" ${inputValue} ${step} ${min} ${placeholder} />`;
+      }
+      return `<label class="vap-variable-card"><span class="vap-variable-label">${variable.label}${variable.unidad ? `<span class="vap-variable-unit">${variable.unidad}</span>` : ''}</span><span class="vap-variable-help">${variable.ayuda}</span>${control}</label>`;
+    }
+
+    function resultadoClases(resultado) {
+      if (resultado === 'conforme') return 'vap-result-ok';
+      if (resultado === 'condicionado' || resultado === 'en_tramite') return 'vap-result-warning';
+      if (resultado === 'brecha') return 'vap-result-gap';
+      return 'vap-result-pending';
     }
 
     // ── RENDER ────────────────────────────────────────────────────────────────
@@ -214,45 +295,36 @@ const VAP_SVGS: Record<string, string> = {
       if (!app) return;
 
       const progress = getProgress();
-      const sello = calcularSello();
-
+      const stepTitles = ['Datos del predio', 'Documentos', 'Territorio', 'Síntesis', 'Resultado'];
+      const stepPercent = Math.round(((state.step + 1) / stepTitles.length) * 100);
       app.innerHTML = `
-        <!-- Progress Bar -->
-        <div class="mb-8">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Progreso de autoevaluación</span>
-            <span class="text-xs font-bold text-[#1B4332]">${progress.done}/${progress.total} ítems · ${progress.pct}%</span>
+        <section class="mb-6 rounded-2xl border border-[#dfe5dc] bg-white p-4 sm:p-5" aria-label="Avance de la autoevaluación">
+          <div class="mb-2 flex items-center justify-between gap-3 text-xs">
+            <span class="font-bold text-[#1B4332]" data-step-heading tabindex="-1">Paso ${state.step + 1} de ${stepTitles.length} · ${stepTitles[state.step]}</span>
+            <span data-answer-count class="text-gray-500">${progress.done}/${progress.total} aspectos valorados</span>
           </div>
-          <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div class="h-full bg-[#52B788] rounded-full transition-all duration-500" style="width:${progress.pct}%"></div>
+          <div class="h-2 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-label="Avance por pasos" aria-valuenow="${stepPercent}" aria-valuemin="0" aria-valuemax="100">
+            <div class="h-full rounded-full bg-[#52B788] transition-[width] duration-300" style="width:${stepPercent}%"></div>
           </div>
-        </div>
-
-        <!-- Phase Stepper -->
-        <div class="flex items-center gap-1 mb-8 overflow-x-auto pb-2">
-          <button data-step="0" class="step-btn ${state.step === 0 ? 'step-active' : ''}">${ICONS['step-info']} Info</button>
-          ${FASES.map(f => {
-            const fp = getFaseProgress(f.num);
-            const complete = fp.done === fp.total;
-            return `<button data-step="${f.num}" class="step-btn ${state.step === f.num ? 'step-active' : ''} ${complete ? 'step-complete' : ''}">${ICONS['step-' + f.num]} ${f.label} <span class="step-badge">${fp.done}/${fp.total}</span></button>`;
-          }).join('')}
-          <button data-step="4" class="step-btn ${state.step === 4 ? 'step-active' : ''}">${ICONS['step-4']} Resultado</button>
-        </div>
+          <div class="mt-3 grid grid-cols-5 gap-1 text-center">
+            ${stepTitles.map((title, index) => `<button data-step="${index}" ${index > state.step ? 'disabled' : ''} aria-current="${index === state.step ? 'step' : 'false'}" class="step-btn ${index === state.step ? 'step-active' : ''} ${index > state.step ? 'step-locked' : ''}"><span class="block text-[10px] opacity-75">0${index + 1}</span><span class="step-name">${title}</span></button>`).join('')}
+          </div>
+        </section>
 
         <!-- Content -->
-        <div class="vap-content">
+        <div class="vap-content" aria-live="polite">
           ${state.step === 0 ? renderInfo() : ''}
           ${state.step === 1 ? renderFase(1) : ''}
           ${state.step === 2 ? renderFase(2) : ''}
           ${state.step === 3 ? renderFase3() : ''}
-          ${state.step === 4 ? renderResult(sello) : ''}
+          ${state.step === 4 ? renderResult() : ''}
         </div>
 
         <!-- Navigation -->
-        <div class="flex items-center justify-between mt-8 pt-6 border-t border-gray-200">
-          <button id="btn-prev" class="px-5 py-2.5 rounded-xl text-sm font-medium text-gray-600 border border-gray-200 hover:bg-gray-100 transition-colors ${state.step === 0 ? 'invisible' : ''}">← Anterior</button>
-          <button id="btn-reset" class="px-4 py-2 rounded-xl text-xs font-medium text-red-500 hover:bg-red-50 transition-colors">Reiniciar</button>
-          <button id="btn-next" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#1B4332] hover:bg-[#52B788] transition-colors ${state.step === 4 ? 'invisible' : ''}">Siguiente →</button>
+        <div class="flex items-center justify-between mt-6 pt-5 border-t border-gray-200">
+          <button id="btn-prev" class="min-h-11 px-5 py-2.5 rounded-xl text-sm font-medium text-gray-600 border border-gray-200 hover:bg-gray-100 transition-colors ${state.step === 0 ? 'invisible' : ''}">← Anterior</button>
+          <button id="btn-reset" class="min-h-11 px-4 py-2 rounded-xl text-xs font-medium text-red-700 hover:bg-red-50 transition-colors">Reiniciar</button>
+          <button id="btn-next" class="min-h-11 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#1B4332] hover:bg-[#2d6a4f] transition-colors ${state.step === 4 ? 'invisible' : ''}">${state.step === 3 ? 'Ver mi estimación →' : 'Continuar →'}</button>
         </div>
       `;
 
@@ -260,259 +332,361 @@ const VAP_SVGS: Record<string, string> = {
       saveState();
     }
 
+    function validarCamposBasicosPredio() {
+      const p = state.property;
+      const faltantes: string[] = [];
+      if (!String(p.nombre || '').trim() || String(p.nombre || '').trim().length < 3) faltantes.push('nombre del predio');
+      if (!String(p.ubicacion || '').trim() || String(p.ubicacion || '').trim().length < 2) faltantes.push('municipio');
+      if (!String(p.tipo || '').trim()) faltantes.push('tipo de propiedad');
+      const areaNum = Number(String(p.area || '').replace(',', '.').trim());
+      if (!Number.isFinite(areaNum) || areaNum <= 0) faltantes.push('área aproximada (> 0)');
+      return faltantes;
+    }
+
     function renderInfo() {
       const p = state.property;
       return `
         <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-          <h2 class="text-xl font-bold text-[#1B4332] mb-1">Datos del Predio</h2>
-          <p class="text-sm text-gray-500 mb-6">Información básica para identificar el predio en tu lista personal.</p>
+          <p class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#52B788]">Identifica el predio</p>
+          <h2 class="text-xl font-bold text-[#1B4332] mb-1">Datos básicos del predio</h2>
+          <p class="text-sm leading-relaxed text-gray-600 mb-6">Primero identifica el predio. Después revisarás sus documentos y condiciones en el territorio. Tus respuestas se guardan en este navegador mientras avanzas.</p>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Nombre del predio</label>
+              <label for="inp-nombre" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Nombre o título del predio *</label>
               <input id="inp-nombre" type="text" value="${esc(p.nombre)}" placeholder="Finca El Mirador" class="vap-input" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Ubicación</label>
-              <input id="inp-ubicacion" type="text" value="${esc(p.ubicacion)}" placeholder="Ambalá, Ibagué — Tolima" class="vap-input" />
+              <label for="inp-ubicacion" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Municipio *</label>
+              <input id="inp-ubicacion" type="text" value="${esc(p.ubicacion)}" placeholder="Ibagué" class="vap-input" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Área (hectáreas)</label>
-              <input id="inp-area" type="text" value="${esc(p.area)}" placeholder="12.5" class="vap-input" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Tipo de propiedad</label>
+              <label for="inp-tipo" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Tipo de propiedad *</label>
               <select id="inp-tipo" class="vap-input">
-                <option value="finca" ${p.tipo==='finca'?'selected':''}>Finca productiva</option>
+                <option value="finca" ${p.tipo==='finca'?'selected':''}>Finca</option>
                 <option value="lote" ${p.tipo==='lote'?'selected':''}>Lote / Parcela</option>
-                <option value="casa" ${p.tipo==='casa'?'selected':''}>Casa campestre</option>
-                <option value="glamping" ${p.tipo==='glamping'?'selected':''}>Glamping / Turística</option>
+                <option value="casa_campestre" ${p.tipo==='casa_campestre'?'selected':''}>Casa campestre</option>
+                <option value="predio_rural" ${p.tipo==='predio_rural'?'selected':''}>Predio rural</option>
+                <option value="terreno" ${p.tipo==='terreno'?'selected':''}>Terreno</option>
+                <option value="otro" ${p.tipo==='otro'?'selected':''}>Otro</option>
               </select>
             </div>
+            <div>
+              <label for="inp-area" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Área aproximada *</label>
+              <div class="grid grid-cols-[1fr_auto] gap-2">
+                <input id="inp-area" type="text" value="${esc(p.area)}" placeholder="12.5" class="vap-input" />
+                <select id="inp-area-unidad" class="vap-input">
+                  <option value="hectareas" ${p.area_unidad==='hectareas'?'selected':''}>Hectáreas</option>
+                  <option value="m2" ${p.area_unidad==='m2'?'selected':''}>m²</option>
+                  <option value="fanegadas" ${p.area_unidad==='fanegadas'?'selected':''}>Fanegadas</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <div class="mt-6 p-4 bg-[#52B788]/5 border border-[#52B788]/20 rounded-xl">
-            <p class="text-xs text-[#1B4332] font-medium">${ICONS.tip} Esta autoevaluación se guarda solo en este navegador. No subas documentos ni datos sensibles: el resumen no verifica información ni constituye una certificación.</p>
+          <details class="mt-5 rounded-xl border border-gray-200 p-4">
+            <summary class="cursor-pointer text-sm font-semibold text-[#1B4332]">Agregar datos complementarios (opcionales)</summary>
+            <p class="mt-1 text-xs text-gray-600">Puedes omitirlos si no los tienes a mano.</p>
+            <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label for="inp-vereda" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Vereda o sector</label>
+              <input id="inp-vereda" type="text" value="${esc(p.vereda)}" placeholder="Vereda Ambalá" class="vap-input" />
+            </div>
+            <div>
+              <label for="inp-radicado-por" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Quién diligencia la ficha</label>
+              <select id="inp-radicado-por" class="vap-input">
+                <option value="propietario" ${state.radicadoPor==='propietario'?'selected':''}>Propietario(a) del predio</option>
+                <option value="gestor" ${state.radicadoPor==='gestor'?'selected':''}>Gestor / apoderado</option>
+              </select>
+            </div>
+            <div>
+              <label for="inp-operacion" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Operación prevista</label>
+              <select id="inp-operacion" class="vap-input">
+                <option value="venta" ${p.operacion==='venta'?'selected':''}>Venta</option>
+                <option value="arriendo" ${p.operacion==='arriendo'?'selected':''}>Arriendo</option>
+              </select>
+            </div>
+            <div>
+              <label for="inp-precio" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Precio de referencia COP (opcional)</label>
+              <input id="inp-precio" type="text" value="${esc(p.precio)}" placeholder="350000000" class="vap-input" />
+            </div>
+            </div>
+          </details>
+          <p id="vap-step-error" class="hidden mt-4 text-sm font-medium text-red-700" role="alert"></p>
+          <div class="mt-6 rounded-xl border border-[#dfe5dc] bg-[#f5f7f1] p-4">
+            <p class="text-sm font-semibold text-[#1B4332]">No necesitas subir documentos ahora</p>
+            <p class="mt-1 text-xs leading-relaxed text-gray-600">Cada aspecto te pide datos propios —por ejemplo, áreas comparables, estado registral o fuente de agua—. La herramienta aplica un criterio distinto a cada conjunto y solo interpreta lo que reportas.</p>
           </div>
         </div>
       `;
     }
 
     function renderFase(fase) {
-      const items = CHECKLIST.filter(c => c.fase === fase);
-      const meta = FASES.find(f => f.num === fase);
+      const items = CHECKLIST.filter((item) => item.fase === fase);
+      const meta = FASES[fase - 1];
+      if (!meta) return '';
+      const progress = getProgress();
       return `
-        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-          <div class="flex items-center gap-3 mb-6">
-            <span class="block text-[#52B788]">${ICONS[meta.icon]}</span>
-            <div>
-              <h2 class="text-xl font-bold text-[#1B4332]">Fase ${fase}: ${meta.label}</h2>
-              <p class="text-sm text-gray-500">${meta.desc}</p>
+        <section class="space-y-5">
+          <header class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#d8dfd4] bg-white px-5 py-4 shadow-sm sm:px-7">
+            <div class="flex items-center gap-4">
+              <span class="grid h-12 w-12 place-items-center rounded-xl bg-[#e8f2eb] text-[#2d6a4f]">${ICONS[meta.icon]}</span>
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#52B788]">Paso ${fase} · ${items.length} aspectos</p>
+                <h2 class="text-xl font-bold text-[#1B4332]">${meta.label}</h2>
+                <p class="text-sm text-gray-600">${fase === 1 ? 'Completa variables de documentos, titularidad y obligaciones.' : fase === 2 ? 'Registra datos propios del terreno, sus recursos y su acceso.' : 'Describe riesgos, fuentes y acciones abiertas.'}</p>
+              </div>
             </div>
-          </div>
-          <div class="space-y-3">
-            ${items.map(item => {
-              const status = state.checklist[item.key] || 'pendiente';
-              const nota = state.notas[item.key] || '';
+            <span class="rounded-full border border-[#dfe5dc] bg-[#fafaf7] px-3 py-1.5 text-xs font-semibold text-[#40564a]">${getFaseProgress(fase).done} de ${items.length} con datos</span>
+          </header>
+
+          <div class="grid grid-cols-1 gap-5 2xl:grid-cols-2">
+            ${items.map((item, index) => {
+              const valores = state.respuestasAspectos[item.key] || {};
+              const note = state.notas[item.key] || '';
+              const regla = CRITERIOS_AUTOEVALUACION_VAP[item.key];
+              const evaluado = progress.aspectosEvaluados.find((aspecto) => aspecto.key === item.key);
+              const legacy = state.checklist[item.key];
+              const legacyLabel = legacy === 'con_soporte' ? 'Tenía soporte, falta precisar qué demuestra.'
+                : legacy === 'sin_soporte' ? 'No había soporte, falta valorar el aspecto con sus datos propios.'
+                  : legacy === 'en_tramite' ? 'La respuesta anterior indicó un trámite; completa las variables para precisar su alcance.'
+                    : legacy === 'no_aplica' ? 'La respuesta anterior indicó “no aplica”; agrega el motivo o completa las variables.'
+                      : legacy ? 'Hay una respuesta anterior guardada; completa los datos específicos para interpretarla.' : '';
               return `
-                <div class="checklist-item ${status !== 'pendiente' ? 'checklist-done' : ''}" data-key="${item.key}">
-                  <div class="flex items-start gap-3">
-                    <div class="flex flex-col gap-1 pt-0.5">
-                      <button class="chk-btn ${status === 'completado' ? 'chk-active' : ''}" data-key="${item.key}" data-val="completado" title="Completado">✓</button>
-                      <button class="chk-btn chk-na ${status === 'no_aplica' ? 'chk-na-active' : ''}" data-key="${item.key}" data-val="no_aplica" title="No aplica">N/A</button>
+                <article class="vap-aspect-card" data-priority="${regla?.prioridad || 'media'}" data-aspect-card="${item.key}">
+                  <header class="vap-aspect-heading">
+                    <div>
+                      <p class="vap-aspect-kicker">Aspecto ${String(index + 1).padStart(2, '0')} · Fase ${fase}</p>
+                      <h3 class="vap-aspect-title">${item.label}</h3>
                     </div>
-                    <div class="flex-1 min-w-0">
-                      <div class="flex items-center gap-2">
-                        <p class="text-sm font-medium text-gray-800 ${status !== 'pendiente' ? 'line-through opacity-60' : ''}">${item.label}</p>
-                        ${item.evidence ? `<span class="shrink-0 inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded">${ICONS.evidencia} Evidencia</span>` : ''}
+                    <span class="vap-priority vap-priority-${regla?.prioridad || 'media'}">Prioridad ${regla?.prioridad || 'media'}</span>
+                  </header>
+                  <div class="vap-aspect-body">
+                    <p class="vap-aspect-intro">${item.tip}</p>
+                    <div class="vap-criterion-box"><strong>Criterio de este aspecto</strong><p>${regla?.criterio || 'Este aspecto aún no tiene un criterio configurado.'}</p></div>
+                    ${legacyLabel ? `<div class="vap-legacy-note"><strong>Respuesta guardada:</strong> ${legacyLabel}</div>` : ''}
+                    <fieldset class="vap-variables-fieldset">
+                      <legend>Variables específicas · ${regla?.variables.length || 0} datos</legend>
+                      <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        ${(regla?.variables || []).map((variable) => renderVariable(item.key, variable, valores)).join('')}
                       </div>
-                      <p class="text-xs text-gray-400 mt-0.5">${item.tip}</p>
-                      <input type="text" class="nota-input" data-key="${item.key}" value="${esc(nota)}" placeholder="Observación (opcional)..." />
+                    </fieldset>
+                    <div class="vap-outcome-row" role="status" aria-live="polite">
+                      <span class="vap-outcome-label">Lectura de las variables</span>
+                      <strong class="vap-result ${resultadoClases(evaluado?.resultado)}" data-result-for="${item.key}">${evaluado?.resultadoLabel || 'Sin datos todavía'}</strong>
                     </div>
+                    <label class="vap-note-field">
+                      <span>Fuente o contexto <small>Opcional · explica diferencias, trámites o por qué declaras que no aplica</small></span>
+                      <input type="text" class="nota-input" data-key="${item.key}" value="${esc(note)}" placeholder="Fuente consultada, fecha, diferencia o contexto" />
+                    </label>
+                    <p class="vap-next-step"><strong>Para avanzar:</strong> ${regla?.siguientePaso || ''}</p>
                   </div>
-                </div>
+                </article>
               `;
             }).join('')}
           </div>
-        </div>
+        </section>
       `;
     }
 
     function renderFase3() {
-      const meta = FASES[2];
       return `
         <div class="space-y-6">
-          <!-- Checklist Fase 3 -->
-          <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <div class="flex items-center gap-3 mb-6">
-              <span class="block text-[#52B788]">${ICONS[meta.icon]}</span>
-              <div>
-                <h2 class="text-xl font-bold text-[#1B4332]">Fase 3: ${meta.label}</h2>
-                <p class="text-sm text-gray-500">${meta.desc}</p>
-              </div>
-            </div>
-            <div class="space-y-3">
-              ${CHECKLIST.filter(c => c.fase === 3).map(item => {
-                const status = state.checklist[item.key] || 'pendiente';
-                const nota = state.notas[item.key] || '';
-                return `
-                  <div class="checklist-item ${status !== 'pendiente' ? 'checklist-done' : ''}" data-key="${item.key}">
-                    <div class="flex items-start gap-3">
-                      <div class="flex flex-col gap-1 pt-0.5">
-                        <button class="chk-btn ${status === 'completado' ? 'chk-active' : ''}" data-key="${item.key}" data-val="completado" title="Completado">✓</button>
-                        <button class="chk-btn chk-na ${status === 'no_aplica' ? 'chk-na-active' : ''}" data-key="${item.key}" data-val="no_aplica" title="No aplica">N/A</button>
-                      </div>
-                      <div class="flex-1 min-w-0">
-                        <p class="text-sm font-medium text-gray-800 ${status !== 'pendiente' ? 'line-through opacity-60' : ''}">${item.label}</p>
-                        <p class="text-xs text-gray-400 mt-0.5">${item.tip}</p>
-                        <input type="text" class="nota-input" data-key="${item.key}" value="${esc(nota)}" placeholder="Observación..." />
-                      </div>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <!-- Semáforo VAP -->
-          <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <h3 class="text-lg font-bold text-[#1B4332] mb-1">Estado según tu revisión inicial</h3>
-            <p class="text-sm text-gray-500 mb-5">Elige una opción para cada eje. Es un resumen personal y no una conclusión profesional.</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              ${EJES.map(eje => {
-                const current = state.banderas[eje.id] || 'sin_datos';
-                return `
-                  <div class="p-4 rounded-xl border ${current === 'sin_datos' ? 'border-slate-200 bg-slate-50' : current === 'verde' ? 'border-emerald-200 bg-emerald-50/50' : current === 'amarilla' ? 'border-amber-200 bg-amber-50/50' : 'border-red-200 bg-red-50/50'}">
-                    <div class="flex items-center gap-2 mb-3">
-                      <span class="block text-[#1B4332]">${ICONS[eje.icon]}</span>
-                      <span class="text-sm font-bold text-gray-800">${eje.label}</span>
-                    </div>
-                    <div class="flex gap-2">
-                      ${FLAG_STATES.map(fs => `
-                        <button class="flag-btn ${current === fs.id ? 'flag-active' : ''}" data-eje="${eje.id}" data-flag="${fs.id}" style="--flag-color:${fs.color}" title="${fs.label}: ${fs.desc}">
-                          <span class="flag-dot" style="background:${fs.color}"></span>
-                          <span class="text-[10px] font-bold">${fs.label}</span>
-                        </button>
-                      `).join('')}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <!-- Nota de Transparencia + Conclusión -->
-          <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <h3 class="text-lg font-bold text-[#1B4332] mb-4">Notas personales y próximos pasos</h3>
+          ${renderFase(3)}
+          <section class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+            <h2 class="text-lg font-bold text-[#1B4332] mb-4">Notas de la estimación</h2>
             <div class="space-y-4">
               <div>
-                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Observaciones</label>
-                <textarea id="inp-nota-transparencia" rows="3" class="vap-input resize-none" placeholder="¿Qué conoces, qué falta confirmar y de dónde proviene el dato?">${esc(state.notaTransparencia)}</textarea>
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Siguiente paso que quieres tomar</label>
-                <textarea id="inp-conclusion" rows="2" class="vap-input resize-none" placeholder="Por ejemplo: pedir un documento o consultar a un profesional...">${esc(state.conclusionAuditor)}</textarea>
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Costo estimado de saneamiento (COP)</label>
-                <input id="inp-costo" type="text" value="${esc(state.costoSaneamiento)}" placeholder="0 = no aplica" class="vap-input" />
+                <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5" for="inp-nota-transparencia">Observaciones personales</label>
+                <textarea id="inp-nota-transparencia" rows="3" class="vap-input resize-none" placeholder="Anota contexto que ayude a interpretar tus selecciones.">${esc(state.notaTransparencia)}</textarea>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       `;
     }
 
-    function renderResult(sello) {
-      const metal = METALES[sello];
+    function renderResult() {
       const progress = getProgress();
-      const flags = EJES.map(e => ({ ...e, estado: state.banderas[e.id] || 'verde' }));
-      const amarillas = flags.filter(f => f.estado === 'amarilla').length;
-      const rojas = flags.filter(f => f.estado === 'roja').length;
       const p = state.property;
+      const faltantesPredio = validarCamposBasicosPredio();
+      const enviado = state.radicacionEnvio;
+      const primeraPrioridad = progress.prioridades[0];
+      const tituloPrimeraPrioridad = primeraPrioridad
+        ? CHECKLIST.find((item) => item.key === primeraPrioridad.key)?.label || primeraPrioridad.key
+        : '';
 
       return `
         <div class="space-y-6">
-          <!-- Seal Card -->
-          <div class="rounded-2xl border-2 p-8 text-center ${metal.style} shadow-lg">
-            <span class="flex justify-center mb-3">${ICONS[metal.icon]}</span>
-            <h2 class="text-2xl font-bold">${metal.label}</h2>
-            <p class="text-xs font-bold uppercase tracking-[0.2em] opacity-60 mb-3">${metal.tagline}</p>
-            <p class="text-sm max-w-md mx-auto opacity-80">${metal.desc}</p>
-            ${p.nombre ? `<p class="mt-4 text-xs font-bold opacity-50 uppercase tracking-wider">Predio: ${esc(p.nombre)} ${p.area ? '· ' + esc(p.area) + ' ha' : ''}</p>` : ''}
-          </div>
+          <section class="rounded-2xl border-2 border-[#d9e5dc] bg-white p-6 sm:p-8">
+            <p class="text-xs font-bold uppercase tracking-wider text-[#52B788]">Lectura preliminar por criterios específicos</p>
+            <div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div class="rounded-xl bg-[#f5f7f1] p-5">
+                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Estado de preparación declarado</p>
+                <p class="mt-2 text-xl font-bold text-[#1B4332]">${progress.categoria}</p>
+                <p class="mt-2 text-xs leading-relaxed text-gray-600">${progress.categoriaDescripcion}</p>
+                <p class="mt-3 border-t border-[#dfe5dc] pt-3 text-[11px] leading-relaxed text-gray-500">${progress.nivelLabel}: ${progress.nivelDescripcion}</p>
+              </div>
+              <div class="rounded-xl bg-[#f5f7f1] p-5">
+                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">${primeraPrioridad ? 'Aspecto prioritario para atender' : 'Lectura de tus aspectos'}</p>
+                ${primeraPrioridad ? `
+                  <p class="mt-2 text-sm font-bold text-[#1B4332]">${tituloPrimeraPrioridad}</p>
+                  <p class="mt-2 text-xs leading-relaxed text-gray-600">${primeraPrioridad.resultadoLabel} · prioridad ${primeraPrioridad.prioridad}.</p>
+                  <p class="mt-2 text-xs leading-relaxed text-gray-700">Siguiente paso: ${primeraPrioridad.siguientePaso}</p>
+                ` : '<p class="mt-2 text-sm font-semibold text-[#1B4332]">No hay aspectos pendientes según lo declarado.</p>'}
+                <p class="mt-3 border-t border-[#dfe5dc] pt-3 text-[11px] leading-relaxed text-gray-500">Es una autoevaluación; no confirma documentos, condiciones del terreno ni un sello VAP.</p>
+              </div>
+            </div>
+            ${p.nombre ? `<p class="mt-4 text-xs font-semibold text-gray-500">Predio: ${esc(p.nombre)}${p.ubicacion ? ` · ${esc(p.ubicacion)}` : ''}${p.area ? ` · ${esc(p.area)} ${esc(p.area_unidad || 'hectareas')}` : ''}</p>` : ''}
+          </section>
 
-          <!-- Semaphore Summary -->
-          <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <h3 class="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">Resumen de tus respuestas</h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-              ${flags.map(f => {
-                const fs = FLAG_STATES.find(s => s.id === f.estado);
+          <details class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <summary class="cursor-pointer text-sm font-bold text-[#1B4332]">Cómo funciona la revisión VAP en dos etapas</summary>
+            <p class="mt-3 mb-4 text-sm leading-relaxed text-gray-600">La autoevaluación te ayuda a organizar la información. La verificación documental y el sello se tramitan después, en un proceso independiente.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="rounded-xl border border-[#52B788]/40 bg-[#f5f7f1] p-4">
+                <p class="text-xs font-bold uppercase tracking-wider text-[#1B4332]">Etapa 1 · Ficha inicial y autoevaluación (actual)</p>
+                <p class="mt-1.5 text-xs leading-relaxed text-gray-600">El propietario o gestor radica los datos básicos del predio, su autoevaluación VAP preliminar y sus datos de contacto. Se crea un Lead asociado con folio único y la carga de archivos permanece bloqueada hasta validar la ficha inicial.</p>
+              </div>
+              <div class="rounded-xl border border-gray-200 bg-[#fafaf7] p-4">
+                <p class="text-xs font-bold uppercase tracking-wider text-gray-700">Etapa 2 · Documentación y dictamen independiente</p>
+                <p class="mt-1.5 text-xs leading-relaxed text-gray-600">Al validarse la ficha inicial, se activa la carga de documentos VAP. Quien carga la documentación y los datos VAP no puede ser la misma persona que realiza la validación ni quien emite el sello VAP.</p>
+              </div>
+            </div>
+          </details>
+
+          <details class="rounded-2xl border border-[#dfe5dc] bg-white p-5 shadow-sm">
+            <summary class="cursor-pointer text-sm font-bold text-[#1B4332]">Solicitar la revisión inicial de mi predio</summary>
+            <p class="mt-2 text-sm leading-relaxed text-gray-600">Si quieres avanzar, puedes compartir tus datos de contacto para coordinar la revisión de la ficha inicial.</p>
+            <section class="mt-4 rounded-2xl border border-[#1B4332]/15 bg-white p-4 sm:p-6">
+            <h2 class="text-lg font-bold text-[#1B4332]">Iniciar el proceso de revisión</h2>
+            <p class="mt-1 text-sm text-gray-600">Tu contacto se guarda asociado al folio y a esta estimación preliminar. La ficha no se publica al radicarla.</p>
+
+            ${faltantesPredio.length > 0 ? `
+              <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-amber-900">Antes de solicitar la revisión inicial, completa la identificación del predio: <strong>${esc(faltantesPredio.join(', '))}</strong>.</p>
+                <button type="button" id="btn-ir-info" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-[#1B4332] text-white hover:bg-[#52B788] transition-colors">Completar ficha del predio</button>
+              </div>
+            ` : `
+              <div class="mt-4 rounded-xl bg-[#FAFAF7] border border-gray-200 p-3.5 text-xs text-gray-600">
+                <strong>Ficha inicial lista:</strong> ${esc(p.nombre)} · ${esc(p.ubicacion)} · ${esc(p.tipo)} · ${esc(p.area)} ${esc(p.area_unidad || 'hectareas')} (radica: ${esc(state.radicadoPor)})
+              </div>
+            `}
+
+            <form id="form-vap-etapa1" class="mt-5 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="vap-contacto-nombre" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Nombre de contacto *</label>
+                  <input id="vap-contacto-nombre" name="nombre" type="text" required placeholder="Tu nombre completo" class="vap-input" />
+                </div>
+                <div>
+                  <label for="vap-contacto-whatsapp" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">WhatsApp *</label>
+                  <input id="vap-contacto-whatsapp" name="whatsapp" type="tel" required placeholder="300 123 4567" class="vap-input" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="vap-contacto-email" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Correo electrónico (opcional)</label>
+                  <input id="vap-contacto-email" name="email" type="email" placeholder="tu@correo.com" class="vap-input" />
+                </div>
+                <div>
+                  <label for="vap-contacto-mensaje" class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Comentario para la revisión inicial (opcional)</label>
+                  <input id="vap-contacto-mensaje" name="mensaje" type="text" placeholder="Disponibilidad para validar ficha inicial o contexto del predio" class="vap-input" />
+                </div>
+              </div>
+              <div class="flex items-start gap-3">
+                <input id="vap-acepta-datos" name="acepta_datos" type="checkbox" value="si" required class="mt-1 h-4 w-4 shrink-0" />
+                <label for="vap-acepta-datos" class="text-xs text-gray-600 leading-relaxed">
+                  Autorizo el tratamiento de mis datos personales según la <a href="/legal/tratamiento-de-datos" target="_blank" rel="noopener" class="underline">Política de Tratamiento de Datos (Ley 1581 de 2012)</a>. *
+                </label>
+              </div>
+              <button type="submit" id="btn-radicar-vap" class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-bold text-white bg-[#1B4332] hover:bg-[#52B788] transition-colors">
+                Radicar Etapa 1 (Ficha inicial y autoevaluación)
+              </button>
+              <div id="vap-radicacion-status" class="${enviado ? 'mt-3 rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-900 space-y-2' : 'hidden'}">
+                ${enviado ? `<p><strong>Paso 1 radicado y Paso 2 habilitado automáticamente.</strong> Folio VAP: <code>${esc(enviado.folio_vap)}</code>${enviado.codigo_vap ? ` · Expediente: <code>${esc(enviado.codigo_vap)}</code>` : ''}.</p><p class="flex flex-wrap gap-3"><a href="/tierras/herramientas/expediente-vap?folio=${encodeURIComponent(enviado.folio_vap)}" class="inline-flex items-center gap-1.5 rounded-lg bg-[#1B4332] px-3.5 py-2 font-bold text-white no-underline hover:bg-[#52B788]">Continuar a la ficha completa (Paso 2) →</a><a href="https://reservas.iwage.co/mi-cuenta/predios" class="inline-flex items-center gap-1.5 font-bold underline text-[#1B4332]">Ver mis predios en Mi Cuenta →</a></p>` : ''}
+              </div>
+            </form>
+            </section>
+          </details>
+
+          <details class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <summary class="cursor-pointer text-sm font-bold text-[#1B4332]">Ver desglose de mis respuestas y las reglas de la estimación</summary>
+            <div class="mt-4 space-y-5">
+          <section class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+            <h2 class="text-sm font-bold text-gray-700 uppercase tracking-wider mb-4">Resultado por tipo de hallazgo</h2>
+            <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+              ${[
+                ['conforme', 'Conforme declarado', progress.counts.conforme, 'bg-emerald-50 text-emerald-800'],
+                ['condicionado', 'Condición identificada', progress.counts.condicionado, 'bg-amber-50 text-amber-900'],
+                ['en_tramite', 'En trámite', progress.counts.en_tramite, 'bg-sky-50 text-sky-800'],
+                ['brecha', 'Brecha declarada', progress.counts.brecha, 'bg-rose-50 text-rose-800'],
+                ['sin_informacion', 'Sin información', progress.counts.sin_informacion, 'bg-slate-100 text-slate-700'],
+                ['por_precisar', 'Respuesta por precisar', progress.counts.por_precisar, 'bg-orange-50 text-orange-900'],
+                ['no_aplica', 'No aplica con motivo', progress.counts.no_aplica, 'bg-stone-100 text-stone-700'],
+                ['sin_respuesta', 'Sin clasificar', progress.sinRespuesta, 'bg-stone-100 text-stone-600'],
+              ].map((item) => `
+                <div class="rounded-xl p-3 ${item[3]}">
+                  <p class="text-[10px] font-bold uppercase tracking-wide">${item[1]}</p>
+                  <p class="mt-1 text-2xl font-black">${item[2]}</p>
+                </div>
+              `).join('')}
+            </div>
+            <p class="mt-3 text-xs text-gray-500">${progress.done} de ${progress.total} aspectos valorados (${progress.pct}%). Este porcentaje solo cuenta respuestas y no determina la categoría. Cada aspecto tiene un criterio e importancia propios.</p>
+          </section>
+
+          <section class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+            <h2 class="text-sm font-bold text-gray-700 uppercase tracking-wider mb-4">Lectura por grupo de información</h2>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+              ${EJES.map((eje) => {
+                const items = CHECKLIST.filter((item) => item.eje === eje.id);
                 return `
-                  <div class="text-center p-3 rounded-xl bg-gray-50 border border-gray-100">
-                    <span class="block mb-1 text-[#1B4332]">${ICONS[f.icon + '-lg']}</span>
-                    <span class="text-[10px] font-bold text-gray-600 block mb-2">${f.label}</span>
-                    <span class="inline-block w-4 h-4 rounded-full shadow-sm" style="background:${fs.color}" title="${fs.label}"></span>
-                    <span class="text-[9px] font-bold block mt-1" style="color:${fs.color}">${fs.label}</span>
-                  </div>
+                  <article class="rounded-xl border border-gray-200 bg-[#fafaf7] p-4">
+                    <h3 class="text-sm font-bold text-[#1B4332]">${eje.label}</h3>
+                    <p class="mt-2 text-xs leading-relaxed text-gray-600">${items.filter((item) => progress.aspectosEvaluados.find((evaluado) => evaluado.key === item.key)?.resultado !== 'sin_respuesta').length} aspectos valorados de ${items.length}</p>
+                    <ul class="mt-3 space-y-1 border-t border-gray-200 pt-2">
+                      ${items.map((item) => {
+                        const evaluado = progress.aspectosEvaluados.find((aspecto) => aspecto.key === item.key);
+                        return `<li class="border-b border-gray-100 py-2 last:border-0"><div class="flex flex-wrap items-baseline justify-between gap-2 text-[11px]"><span class="font-medium text-gray-700">${item.label}</span><strong class="text-[#1B4332]">${evaluado?.resultadoLabel || 'Sin clasificar'} · ${evaluado?.prioridad || 'media'}</strong></div><details class="mt-1 text-[11px] text-gray-500"><summary class="cursor-pointer">Criterio y próximo paso</summary><p class="mt-1"><strong>Criterio:</strong> ${evaluado?.criterio || ''}</p><p class="mt-1"><strong>Acción:</strong> ${evaluado?.siguientePaso || ''}</p></details></li>`;
+                      }).join('')}
+                    </ul>
+                  </article>
                 `;
               }).join('')}
             </div>
-            <div class="mt-4 flex items-center justify-center gap-4 text-xs text-gray-500">
-              <span>${ICONS['count-verde']} ${flags.filter(f=>f.estado==='verde').length} con información reunida</span>
-              <span>${ICONS['count-amarilla']} ${amarillas} advertencias</span>
-              <span>${ICONS['count-roja']} ${rojas} críticos</span>
+          </section>
             </div>
-          </div>
-
-          <!-- Checklist Summary -->
-          <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <h3 class="text-sm font-bold text-gray-600 uppercase tracking-wider mb-4">Checklist (${progress.done}/${progress.total})</h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              ${FASES.map(f => {
-                const fp = getFaseProgress(f.num);
-                const pct = Math.round((fp.done / fp.total) * 100);
-                return `
-                  <div class="p-3 rounded-xl bg-gray-50 border border-gray-100">
-                    <div class="flex items-center gap-2 mb-2">
-                      <span class="block text-[#52B788]">${ICONS[f.icon + '-sm']}</span>
-                      <span class="text-xs font-bold text-gray-700">${f.label}</span>
-                    </div>
-                    <div class="h-1.5 bg-gray-200 rounded-full overflow-hidden mb-1">
-                      <div class="h-full rounded-full ${pct === 100 ? 'bg-emerald-500' : 'bg-amber-400'}" style="width:${pct}%"></div>
-                    </div>
-                    <span class="text-[10px] text-gray-500">${fp.done}/${fp.total} completados</span>
-                  </div>
-                `;
-              }).join('')}
+          <section class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+            <h2 class="text-sm font-bold text-gray-700 uppercase tracking-wider mb-3">Reglas de cálculo</h2>
+            <ul class="space-y-2 text-xs leading-relaxed text-gray-600">
+              ${NIVELES_AUTOEVALUACION_VAP.map((nivel) => `<li><strong>${nivel.label}:</strong> ${nivel.descripcion}</li>`).join('')}
+              <li>Los aspectos determinantes son titularidad, certificado registral, información catastral, situación jurídica, restricciones y cruce de áreas. Tienen más efecto sobre la lectura que una fotografía o una nota de síntesis.</li>
+              <li>Las respuestas antiguas “tengo soporte” y “no tengo soporte” se conservan como pendientes de precisión: no permiten inferir por sí solas si cada criterio se cumple.</li>
+              <li>“Conforme” significa que, según tu declaración, se satisface el criterio particular indicado. No significa que Iwagé haya revisado el soporte o validado el predio.</li>
+            </ul>
+            <div class="mt-4 border-t border-gray-100 pt-4">
+              <p class="mb-2 text-xs font-semibold text-gray-700">Categorías posibles</p>
+              <ul class="grid gap-2 sm:grid-cols-2">
+                ${CATEGORIAS_AUTOEVALUACION_VAP.map((categoria) => `<li class="text-xs leading-relaxed text-gray-600"><strong>${categoria.label}:</strong> ${categoria.descripcion}</li>`).join('')}
+              </ul>
+              <p class="mt-3 text-[11px] leading-relaxed text-gray-500">La categoría se define primero por brechas, condiciones o trámites de los aspectos determinantes; después considera los aspectos de prioridad alta y media. Las respuestas faltantes quedan como sin clasificar.</p>
             </div>
-          </div>
+          </section>
+          </details>
 
           ${state.notaTransparencia ? `
-          <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <h3 class="text-sm font-bold text-gray-600 uppercase tracking-wider mb-2">Nota de Transparencia</h3>
-            <p class="text-sm text-gray-700 italic border-l-3 border-[#52B788] pl-4">${esc(state.notaTransparencia)}</p>
-          </div>` : ''}
+          <section class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+            <h2 class="text-sm font-bold text-gray-600 uppercase tracking-wider mb-2">Tus observaciones</h2>
+            <p class="text-sm text-gray-700">${esc(state.notaTransparencia)}</p>
+          </section>` : ''}
 
-          ${state.conclusionAuditor ? `
-          <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <h3 class="text-sm font-bold text-gray-600 uppercase tracking-wider mb-2">Conclusión del Auditor</h3>
-            <p class="text-sm text-gray-700">${esc(state.conclusionAuditor)}</p>
-          </div>` : ''}
+          <details class="rounded-2xl border border-[#dfe5dc] bg-white p-5">
+            <summary class="cursor-pointer text-sm font-bold text-[#1B4332]">Qué significa este resultado y qué no significa</summary>
+            <p class="mt-3 text-sm leading-relaxed text-gray-600">Es una lectura preliminar de lo que declaraste. No confirma documentos, condiciones del predio ni emite el sello VAP. La revisión documental se activa después de validar la ficha inicial y la realiza una persona independiente.</p>
+          </details>
 
-          <!-- Rules explanation -->
-          <div class="bg-[#1B4332] rounded-2xl p-6 text-white">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-[#52B788] mb-3">Cómo interpretar este resumen</h3>
-            <ul class="space-y-2 text-xs text-white/70">
-              <li>El resumen refleja únicamente las opciones que seleccionaste.</li>
-              <li>“Información reunida” no confirma que el dato sea correcto ni que no haya riesgos.</li>
-              <li>“Por aclarar” y “Atención prioritaria” son señales para pedir documentos o asesoría.</li>
-              <li>No compartas este resumen como certificado, aval o garantía del predio.</li>
-            </ul>
-          </div>
-
-          <!-- Actions -->
           <div class="flex flex-col sm:flex-row gap-3">
-            <button id="btn-print" class="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white bg-[#1B4332] hover:bg-[#52B788] transition-colors">${ICONS.print} Imprimir Reporte</button>
-            <button id="btn-reset-final" class="flex-1 py-3 rounded-xl text-sm font-bold text-gray-600 border border-gray-200 hover:bg-gray-100 transition-colors">Nueva Evaluación</button>
+            <a href="/tierras/herramientas/explorador-escenarios${PROPERTY_SLUG ? '?slug=' + encodeURIComponent(PROPERTY_SLUG) : ''}" class="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-[#0F120E] bg-[#52B788] hover:bg-white border border-[#52B788] transition-colors">Usar en el Explorador</a>
+            <button id="btn-print" class="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white bg-[#1B4332] hover:bg-[#52B788] transition-colors">${ICONS.print} Imprimir estimación preliminar</button>
+            <button id="btn-reset-final" class="flex-1 py-3 rounded-xl text-sm font-bold text-gray-600 border border-gray-200 hover:bg-gray-100 transition-colors">Nueva estimación</button>
           </div>
         </div>
       `;
@@ -521,8 +695,8 @@ const VAP_SVGS: Record<string, string> = {
     // ── EVENTS ────────────────────────────────────────────────────────────────
     function bindEvents() {
       // Step navigation
-      document.querySelectorAll('.step-btn').forEach(btn => {
-        btn.addEventListener('click', () => { state.step = parseInt(btn.dataset.step); render(); });
+      document.querySelectorAll<HTMLButtonElement>('.step-btn:not(:disabled)').forEach(btn => {
+        btn.addEventListener('click', () => { state.step = parseInt(btn.dataset.step || '0'); render(); });
       });
 
       const prev = document.getElementById('btn-prev');
@@ -530,56 +704,198 @@ const VAP_SVGS: Record<string, string> = {
       const reset = document.getElementById('btn-reset');
 
       if (prev) prev.addEventListener('click', () => { if (state.step > 0) { state.step--; render(); } });
-      if (next) next.addEventListener('click', () => { if (state.step < 4) { state.step++; render(); } });
+      if (next) next.addEventListener('click', () => {
+        if (state.step === 0) {
+          const missing = validarCamposBasicosPredio();
+          const feedback = document.getElementById('vap-step-error');
+          if (missing.length) {
+            if (feedback) { feedback.textContent = `Completa para continuar: ${missing.join(', ')}.`; feedback.classList.remove('hidden'); }
+            return;
+          }
+        }
+        if (state.step < 4) { state.step++; render(); document.querySelector<HTMLElement>('[data-step-heading]')?.focus({ preventScroll: true }); }
+      });
       if (reset) reset.addEventListener('click', () => { if (confirm('¿Reiniciar toda la evaluación?')) resetState(); });
 
-      // Checklist buttons
-      document.querySelectorAll('.chk-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const key = btn.dataset.key;
-          const val = btn.dataset.val;
-          const current = state.checklist[key];
-          state.checklist[key] = (current === val) ? 'pendiente' : val;
-          render();
-        });
+      // Cada aspecto guarda sus propios datos; el criterio interpreta la combinación específica.
+      document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.vap-variable-control').forEach((control) => {
+        const guardarVariable = () => {
+          const aspecto = control.dataset.aspectKey;
+          const variable = control.dataset.variable;
+          if (!aspecto || !variable) return;
+          const valor = control.value.trim();
+          state.respuestasAspectos[aspecto] ||= {};
+          if (valor) state.respuestasAspectos[aspecto][variable] = valor;
+          else delete state.respuestasAspectos[aspecto][variable];
+          if (Object.keys(state.respuestasAspectos[aspecto]).length === 0) delete state.respuestasAspectos[aspecto];
+          // La respuesta general antigua queda reemplazada cuando se aporta el primer dato concreto.
+          delete state.checklist[aspecto];
+          saveState();
+          updateAnswerCount();
+          actualizarLecturasAspecto();
+        };
+        control.addEventListener(control instanceof HTMLSelectElement ? 'change' : 'input', guardarVariable);
       });
 
       // Notes
       document.querySelectorAll('.nota-input').forEach(inp => {
-        inp.addEventListener('change', () => { state.notas[inp.dataset.key] = inp.value; saveState(); });
-      });
-
-      // Flags
-      document.querySelectorAll('.flag-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.banderas[btn.dataset.eje] = btn.dataset.flag;
-          render();
-        });
+        inp.addEventListener('change', () => { state.notas[inp.dataset.key] = inp.value; saveState(); updateAnswerCount(); actualizarLecturasAspecto(); });
       });
 
       // Property info
-      const nombre = document.getElementById('inp-nombre');
-      const ubicacion = document.getElementById('inp-ubicacion');
-      const area = document.getElementById('inp-area');
-      const tipo = document.getElementById('inp-tipo');
-      if (nombre) nombre.addEventListener('change', () => { state.property.nombre = nombre.value; saveState(); });
-      if (ubicacion) ubicacion.addEventListener('change', () => { state.property.ubicacion = ubicacion.value; saveState(); });
-      if (area) area.addEventListener('change', () => { state.property.area = area.value; saveState(); });
-      if (tipo) tipo.addEventListener('change', () => { state.property.tipo = tipo.value; saveState(); });
+      const bindPropInput = (id: string, field: string) => {
+        const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
+        if (el) el.addEventListener('change', () => { state.property[field] = el.value; saveState(); });
+      };
+      bindPropInput('inp-nombre', 'nombre');
+      bindPropInput('inp-ubicacion', 'ubicacion');
+      bindPropInput('inp-vereda', 'vereda');
+      bindPropInput('inp-area', 'area');
+      bindPropInput('inp-area-unidad', 'area_unidad');
+      bindPropInput('inp-tipo', 'tipo');
+      bindPropInput('inp-operacion', 'operacion');
+      bindPropInput('inp-precio', 'precio');
+
+      const radicadoPorEl = document.getElementById('inp-radicado-por') as HTMLSelectElement | null;
+      if (radicadoPorEl) {
+        radicadoPorEl.addEventListener('change', () => {
+          state.radicadoPor = radicadoPorEl.value === 'gestor' ? 'gestor' : 'propietario';
+          saveState();
+        });
+      }
+
+      const btnIrInfo = document.getElementById('btn-ir-info');
+      if (btnIrInfo) btnIrInfo.addEventListener('click', () => { state.step = 0; render(); });
+
+      // Stage 1 Form (Lead + Ficha Inicial VAP)
+      const formEtapa1 = document.getElementById('form-vap-etapa1') as HTMLFormElement | null;
+      if (formEtapa1) {
+        formEtapa1.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const statusEl = document.getElementById('vap-radicacion-status');
+          const submitBtn = document.getElementById('btn-radicar-vap') as HTMLButtonElement | null;
+          const faltantes = validarCamposBasicosPredio();
+          if (faltantes.length > 0) {
+            if (statusEl) {
+              statusEl.className = 'mt-3 rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-900 font-medium';
+              statusEl.textContent = `Completa primero la identificación del predio: ${faltantes.join(', ')}.`;
+            }
+            return;
+          }
+
+          const fd = new FormData(formEtapa1);
+          const progress = getProgress();
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Radicando Etapa 1...';
+          }
+          if (statusEl) {
+            statusEl.className = 'mt-3 rounded-xl bg-gray-50 border border-gray-200 p-4 text-xs text-gray-600';
+            statusEl.textContent = 'Registrando contacto y ficha inicial del predio...';
+          }
+
+          try {
+            const response = await fetch('/api/contacto', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                marca: 'tierras',
+                tipo_proyecto: 'evaluacion_vap',
+                folio_vap: state.folioVap,
+                radicado_por: state.radicadoPor,
+                nombre: fd.get('nombre'),
+                whatsapp: fd.get('whatsapp'),
+                email: fd.get('email'),
+                mensaje: fd.get('mensaje'),
+                acepta_datos: fd.get('acepta_datos'),
+                titulo_predio: state.property.nombre,
+                municipio: state.property.ubicacion,
+                vereda: state.property.vereda,
+                tipo_propiedad: state.property.tipo,
+                operacion: state.property.operacion,
+                area: state.property.area,
+                area_unidad: state.property.area_unidad,
+                precio: state.property.precio,
+                autoevaluacion_vap: {
+                  origen: 'evaluacion-vap',
+                  checklist: state.checklist,
+                  respuestas_aspectos: state.respuestasAspectos,
+                  notas: state.notaTransparencia,
+                  notas_aspecto: state.notas,
+                  nivel: progress.nivel,
+                  categoria: progress.categoria,
+                },
+              }),
+            });
+            const json = await response.json();
+            if (response.ok) {
+              state.radicacionEnvio = json.vap_etapa1_activa === false
+                ? null
+                : {
+                    folio_vap: json.folio_vap || state.folioVap,
+                    codigo_vap: json.codigo_vap,
+                    etapa: json.etapa || 'etapa_1_ficha_inicial',
+                  };
+              saveState();
+              if (statusEl) {
+                statusEl.className = 'mt-3 rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-900 space-y-2';
+                if (state.radicacionEnvio) {
+                  try {
+                    localStorage.setItem(
+                      `iwage-vap-meta:${state.radicacionEnvio.folio_vap}`,
+                      JSON.stringify({
+                        nombre: String(fd.get('nombre') || '').trim(),
+                        email: String(fd.get('email') || '').trim(),
+                      }),
+                    );
+                  } catch {
+                    // ignore storage errors
+                  }
+                  const urlPaso2 = `/tierras/herramientas/expediente-vap?folio=${encodeURIComponent(state.radicacionEnvio.folio_vap)}`;
+                  statusEl.innerHTML = `<p><strong>Paso 1 radicado y Paso 2 habilitado automáticamente.</strong> Folio VAP: <code>${esc(state.radicacionEnvio.folio_vap)}</code>${state.radicacionEnvio.codigo_vap ? ` · Expediente: <code>${esc(state.radicacionEnvio.codigo_vap)}</code>` : ''}. Abriendo tu ficha completa guiada...</p><p class="flex flex-wrap gap-3"><a href="${urlPaso2}" class="inline-flex items-center gap-1.5 rounded-lg bg-[#1B4332] px-3.5 py-2 font-bold text-white no-underline hover:bg-[#52B788]">Continuar a la ficha completa (Paso 2) →</a><a href="https://reservas.iwage.co/mi-cuenta/predios" class="inline-flex items-center gap-1.5 font-bold underline text-[#1B4332]">Ver mis predios en Mi Cuenta →</a></p>`;
+                  setTimeout(() => {
+                    window.location.href = urlPaso2;
+                  }, 1500);
+                } else {
+                  statusEl.textContent = 'Contacto y autoevaluación recibidos. Nuestro equipo te contactará para coordinar el expediente del predio.';
+                }
+              }
+            } else if (statusEl) {
+              statusEl.className = 'mt-3 rounded-xl bg-red-50 border border-red-200 p-4 text-xs text-red-700 font-medium';
+              statusEl.textContent = json.error || 'No se pudo radicar la Etapa 1. Revisa los datos e intenta de nuevo.';
+            }
+          } catch {
+            if (statusEl) {
+              statusEl.className = 'mt-3 rounded-xl bg-red-50 border border-red-200 p-4 text-xs text-red-700 font-medium';
+              statusEl.textContent = 'Error de conexión al radicar la Etapa 1.';
+            }
+          } finally {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Radicar Etapa 1 (Ficha inicial y autoevaluación)';
+            }
+          }
+        });
+      }
 
       // Fase 3 textareas
       const notaT = document.getElementById('inp-nota-transparencia');
-      const concl = document.getElementById('inp-conclusion');
-      const costo = document.getElementById('inp-costo');
       if (notaT) notaT.addEventListener('change', () => { state.notaTransparencia = notaT.value; saveState(); });
-      if (concl) concl.addEventListener('change', () => { state.conclusionAuditor = concl.value; saveState(); });
-      if (costo) costo.addEventListener('change', () => { state.costoSaneamiento = costo.value; saveState(); });
 
       // Result actions
       const printBtn = document.getElementById('btn-print');
       const resetFinal = document.getElementById('btn-reset-final');
       if (printBtn) printBtn.addEventListener('click', () => window.print());
       if (resetFinal) resetFinal.addEventListener('click', () => { if (confirm('¿Iniciar una nueva evaluación?')) resetState(); });
+    }
+
+    function actualizarLecturasAspecto() {
+      const evaluacion = getProgress();
+      document.querySelectorAll<HTMLElement>('[data-result-for]').forEach((element) => {
+        const aspecto = evaluacion.aspectosEvaluados.find((item) => item.key === element.dataset.resultFor);
+        element.textContent = aspecto?.resultadoLabel || 'Sin datos todavía';
+        element.className = `vap-result ${resultadoClases(aspecto?.resultado)}`;
+      });
     }
 
     function esc(str) {
@@ -591,28 +907,65 @@ const VAP_SVGS: Record<string, string> = {
     render();
   </script>
 
-  <style>
-    .step-btn { padding: 0.5rem 0.75rem; border-radius: 0.75rem; font-size: 0.75rem; font-weight: 700; color: #6b7280; border: 1px solid #e5e7eb; background: #fff; white-space: nowrap; transition: all 0.2s; cursor: pointer; }
-    .step-btn:hover { background: #f9fafb; }
-    .step-active { background: #1B4332; color: #fff; border-color: #1B4332; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
-    .step-complete { border-color: #6ee7b7; color: #047857; }
-    .step-badge { margin-left: 0.25rem; font-size: 9px; opacity: 0.6; }
+  <style is:global>
+    .vap-content { width: 100%; }
+    .vap-aspect-card { display:flex; min-width:0; flex-direction:column; overflow:hidden; border:1px solid #dce4da; border-left:5px solid #52b788; border-radius:1.25rem; background:#fff; box-shadow:0 8px 24px rgb(25 54 36 / .07); }
+    .vap-aspect-card[data-priority="determinante"] { border-left-color:#9b4d35; }
+    .vap-aspect-card[data-priority="alta"] { border-left-color:#c8933e; }
+    .vap-aspect-heading { display:flex; min-height:6rem; align-items:flex-start; justify-content:space-between; gap:1rem; border-bottom:1px solid #dce4da; background:linear-gradient(110deg,#edf4ed 0%,#f8faf6 74%); padding:1.25rem 1.4rem; }
+    .vap-aspect-kicker { margin:0 0 .35rem; color:#47715a; font-size:.66rem; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+    .vap-aspect-title { margin:0; color:#173c2d; font-size:1.12rem; font-weight:750; line-height:1.35; }
+    .vap-priority { flex:0 0 auto; border:1px solid #d5dfd5; border-radius:999px; background:#fff; padding:.38rem .65rem; color:#526052; font-size:.65rem; font-weight:750; white-space:nowrap; }
+    .vap-priority-determinante { border-color:#e4c5b9; background:#fff6f2; color:#8a3f2d; }
+    .vap-priority-alta { border-color:#ead7b7; background:#fffaf1; color:#795720; }
+    .vap-priority-media { border-color:#d5e4d9; background:#f4faf5; color:#356448; }
+    .vap-aspect-body { display:flex; flex:1; flex-direction:column; gap:1rem; padding:1.25rem 1.4rem 1.4rem; }
+    .vap-aspect-intro { margin:0; color:#475569; font-size:.88rem; line-height:1.55; }
+    .vap-criterion-box { border:1px solid #cbdccf; border-radius:.9rem; background:#f1f7f1; padding:.85rem 1rem; }
+    .vap-criterion-box strong { display:block; color:#22513a; font-size:.69rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+    .vap-criterion-box p { margin:.35rem 0 0; color:#334b3c; font-size:.84rem; line-height:1.5; }
+    .vap-legacy-note { border:1px solid #ead7b7; border-radius:.8rem; background:#fffbf3; padding:.75rem .9rem; color:#6b4b1f; font-size:.78rem; line-height:1.45; }
+    .vap-variables-fieldset { min-width:0; margin:0; border:1px solid #cbd5ca; border-radius:1rem; background:#f7f8f5; padding:1rem; }
+    .vap-variables-fieldset legend { padding:0 .45rem; color:#243f30; font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+    .vap-variable-card { display:flex; min-width:0; flex-direction:column; gap:.4rem; border:1px solid #dce2d8; border-radius:.8rem; background:#fff; padding:.8rem; box-shadow:0 1px 2px rgb(15 23 42 / .035); }
+    .vap-variable-label { display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; color:#1f3427; font-size:.8rem; font-weight:750; line-height:1.35; }
+    .vap-variable-unit { flex:0 0 auto; color:#647466; font-size:.68rem; font-weight:650; }
+    .vap-variable-help { color:#64748b; font-size:.7rem; line-height:1.4; }
+    .vap-variable-control { width:100%; min-height:2.8rem; border:1px solid #b9c7b9; border-radius:.65rem; background:#fff; padding:.55rem .7rem; color:#1f2937; font-size:.86rem; outline:none; }
+    .vap-variable-control:focus { border-color:#2d8a5e; box-shadow:0 0 0 3px rgb(82 183 136 / .19); }
+    .vap-outcome-row { display:flex; align-items:center; justify-content:space-between; gap:.75rem; border:1px solid #e0e5dd; border-radius:.8rem; background:#fbfcfa; padding:.75rem .9rem; }
+    .vap-outcome-label { color:#59665a; font-size:.72rem; font-weight:700; }
+    .vap-result { display:inline-flex; align-items:center; border-radius:999px; padding:.38rem .65rem; font-size:.7rem; font-weight:800; line-height:1.25; text-align:right; }
+    .vap-result-ok { background:#e6f4ea; color:#17633c; }
+    .vap-result-warning { background:#fff2d8; color:#875617; }
+    .vap-result-gap { background:#fce8e3; color:#9b3423; }
+    .vap-result-pending { background:#edf0ed; color:#59645b; }
+    .vap-note-field { display:flex; flex-direction:column; gap:.4rem; color:#304735; font-size:.78rem; font-weight:750; }
+    .vap-note-field small { display:block; margin-top:.15rem; color:#737f75; font-size:.68rem; font-weight:450; }
+    .vap-note-field input { min-height:2.7rem; border:1px solid #d2d9d1; border-radius:.7rem; background:#fff; padding:.55rem .75rem; color:#374151; font-size:.8rem; outline:none; }
+    .vap-note-field input:focus { border-color:#52b788; box-shadow:0 0 0 3px rgb(82 183 136 / .14); }
+    .vap-next-step { margin:0; border-top:1px dashed #d5ddd4; padding-top:.8rem; color:#5c685d; font-size:.76rem; line-height:1.45; }
+    .vap-next-step strong { color:#345640; }
+    .step-btn { display:flex; min-height:2.75rem; width:100%; flex-direction:column; align-items:center; justify-content:center; gap:.1rem; border-radius:.75rem; border:1px solid #dfe5dc; background:#fff; padding:.35rem .2rem; color:#526052; font-size:.7rem; line-height:1.15; white-space:normal; transition:background-color .2s,border-color .2s,color .2s; cursor:pointer; }
+    .step-btn:hover:not(:disabled) { background:#f5f7f1; }
+    .step-btn:focus-visible { outline:3px solid rgb(82 183 136 / .35); outline-offset:2px; }
+    .step-btn:disabled { cursor:default; opacity:.65; }
+    .step-active { background:#1B4332; color:#fff; border-color:#1B4332; }
+    .step-active:hover:not(:disabled) { background:#1B4332; color:#fff; }
+    .step-locked { background:#fafaf7; }
     .vap-input { width: 100%; padding: 0.625rem 1rem; border-radius: 0.75rem; border: 1px solid #e5e7eb; font-size: 0.875rem; color: #1f2937; background: #fff; transition: all 0.2s; outline: none; }
     .vap-input:focus { border-color: #52B788; box-shadow: 0 0 0 3px rgb(82 183 136 / 0.15); }
-    .checklist-item { padding: 1rem; border-radius: 0.75rem; border: 1px solid #f3f4f6; background: rgb(249 250 251 / 0.5); transition: all 0.2s; }
-    .checklist-done { background: rgb(236 253 245 / 0.5); border-color: #d1fae5; }
-    .chk-btn { width: 1.75rem; height: 1.75rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; background: #fff; font-size: 0.75rem; font-weight: 700; color: #9ca3af; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
-    .chk-btn:hover { border-color: #34d399; color: #059669; }
-    .chk-active { background: #10b981; border-color: #10b981; color: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
-    .chk-na { font-size: 9px; }
-    .chk-na-active { background: #9ca3af; border-color: #9ca3af; color: #fff; }
     .nota-input { margin-top: 0.5rem; width: 100%; padding: 0.375rem 0.75rem; border-radius: 0.5rem; border: 1px solid #f3f4f6; font-size: 0.75rem; color: #4b5563; background: rgb(255 255 255 / 0.8); outline: none; transition: all 0.2s; }
     .nota-input:focus { box-shadow: 0 0 0 2px rgb(82 183 136 / 0.15); }
-    .flag-btn { display: flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.625rem; border-radius: 0.5rem; border: 1px solid #e5e7eb; background: #fff; color: #6b7280; cursor: pointer; transition: all 0.2s; }
-    .flag-btn:hover { box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
-    .flag-active { border-color: var(--flag-color); color: var(--flag-color); font-weight: 700; box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
-    .flag-dot { width: 0.625rem; height: 0.625rem; border-radius: 9999px; opacity: 0.4; }
-    .flag-active .flag-dot { opacity: 1; box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }
+
+    @media (max-width: 520px) {
+      .step-name { font-size:.58rem; }
+      .step-btn { min-height:3rem; }
+      .vap-aspect-heading { flex-direction:column; gap:.65rem; padding:1rem; }
+      .vap-aspect-body { gap:.85rem; padding:1rem; }
+      .vap-variables-fieldset { padding:.75rem; }
+      .vap-outcome-row { align-items:flex-start; flex-direction:column; }
+    }
 
     @media print {
       header, footer, .step-btn, #btn-prev, #btn-next, #btn-reset, #btn-print, #btn-reset-final { display: none !important; }

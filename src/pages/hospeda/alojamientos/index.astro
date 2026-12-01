@@ -1,0 +1,27 @@
+---
+import HospedaLandingPage from '@/components/hospeda/HospedaLandingPage.astro';
+import FuentesDatosExternos from '@/components/shared/FuentesDatosExternos.astro';
+import IndicadoresExternos from '@/components/shared/IndicadoresExternos.astro';
+
+export const prerender = false;
+---
+
+<HospedaLandingPage
+  mode="catalogo"
+  rutaBase="/hospeda/alojamientos"
+  heroSlug="/hospeda"
+  title="Alojamientos Rurales en el Tolima · Iwagé Hospeda"
+  description="Consulta alojamientos rurales publicados por Iwagé Hospeda en el Tolima. Confirma disponibilidad, precio y condiciones en cada ficha antes de solicitar una reserva."
+  analyticsLocation="catalogo_alojamientos"
+/>
+
+<div class="bg-[#f8fafb] py-8">
+  <div class="mb-4">
+    <IndicadoresExternos
+      aplicacion="hospeda"
+      indicadores={['turismo.ema.ocupacion', 'turismo.ema.tarifa_sencilla', 'turismo.ema.tarifa_doble', 'turismo.mincit.flujo_visitantes', 'turismo.mincit.visitas_parques', 'clima.ideam.precipitacion_normal', 'clima.ideam.temperatura_media_normal', 'conectividad.mintic.cobertura_movil']}
+      titulo="Ver referencias turísticas y climáticas sincronizadas"
+    />
+  </div>
+  <FuentesDatosExternos aplicacion="hospeda" titulo="Referencias del mercado turístico y el territorio" />
+</div>

@@ -7,6 +7,8 @@
 import { strapiFetch, CACHE_TTL } from './strapi.ts';
 import { type MediaItem } from './media.ts';
 import { normalizarParaPlantilla } from './normalizar-medio.ts';
+import { esContenidoDemo } from '../config/demo-mode.ts';
+import { urlMarca } from './brand-domains.ts';
 
 // ── Types ──────────────────────────────────────────────
 // El único tipo de galería del sitio es `MediaItem` (./media.ts). Se re-exporta desde
@@ -113,12 +115,19 @@ export const CATEGORIAS_GRANJA: { id: CategoriaSlug; label: string }[] = [
 /**
  * El hub de una marca se escribe CON barra final: esa es la forma que declara el sitemap y a
  * la que nginx normaliza desde 2026-10-29. La `url` de las conexiones de ecosistema es texto
- * libre de Strapi (nueve dicen `/gestion` sin barra), así que se corrige en la lectura y no en
+ * libre de Strapi (nueve dicen `/hospeda` sin barra), así que se corrige en la lectura y no en
  * el panel: así el próximo editor que escriba la forma corta no reabre el duplicado.
  */
 const HUB_SIN_BARRA = /^\/(granja|meliponas|tierras|cafe|gestion|naturaleza)$/;
 function conBarraDeHub(url: string): string {
   return HUB_SIN_BARRA.test(url) ? `${url}/` : url;
+}
+
+function urlPublicaDeEcosistema(url: string): string {
+  const match = url.match(/^\/(meliponas|cafe|tierras|naturaleza|hospeda|granja)(?=\/|[?#]|$)/i);
+  if (!match) return conBarraDeHub(url);
+  const marca = match[1].toLowerCase();
+  return urlMarca(marca, conBarraDeHub(url));
 }
 
 export function normalizeProducto(raw: any): Producto {
@@ -158,7 +167,7 @@ export function normalizeProducto(raw: any): Producto {
     guia_uso: Array.isArray(raw.guia_uso) ? raw.guia_uso.filter((g: any) => g?.titulo).slice(0, 4) : null,
     faq: Array.isArray(raw.faq) ? raw.faq.filter((f: any) => f?.pregunta && f?.respuesta) : null,
     ecosistema: Array.isArray(raw.ecosistema)
-      ? raw.ecosistema.filter((e: any) => e?.titulo && e?.url).map((e: any) => ({ ...e, url: conBarraDeHub(e.url) }))
+      ? raw.ecosistema.filter((e: any) => e?.titulo && e?.url).map((e: any) => ({ ...e, url: urlPublicaDeEcosistema(e.url) }))
       : null,
     meta_title: raw.meta_title ?? null,
     meta_description: raw.meta_description ?? null,
@@ -197,7 +206,7 @@ export async function getProductos(opts?: {
       pagination: { pageSize: 100 },
     });
 
-    return (res.data ?? []).map(normalizeProducto);
+    return (res.data ?? []).filter((producto: any) => !esContenidoDemo(producto)).map(normalizeProducto);
   } catch {
     // Con Strapi caído no hay catálogo que mostrar: [] y la card pinta el mosaico
     // Icon. Un seed aquí inventaría existencias y precios que nadie verificó.
@@ -216,7 +225,7 @@ export async function getProductoBySlug(slug: string): Promise<Producto | null> 
     });
 
     const first = res.data?.[0];
-    return first ? normalizeProducto(first) : null;
+    return first && !esContenidoDemo(first) ? normalizeProducto(first) : null;
   } catch {
     return null;
   }
@@ -256,7 +265,7 @@ export async function getProductosPorFamilia(familia: string | null): Promise<Pr
       populate: ['imagen', 'galeria'],
       pagination: { pageSize: 50 },
     });
-    return (res.data ?? []).map(normalizeProducto);
+    return (res.data ?? []).filter((producto: any) => !esContenidoDemo(producto)).map(normalizeProducto);
   } catch {
     return [];
   }

@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Convertir la web actual en una cartera de seis sitios operativos bajo subdominios —`granja.iwage.co`, `meliponas.iwage.co`, `cafe.iwage.co`, `tierras.iwage.co`, `naturaleza.iwage.co` y `gestion.iwage.co`—, con `iwage.co` como portal de la marca matriz. Cada unidad conservará su operación, oferta, medición y estrategia SEO/GEO; las relaciones comerciales y de conocimiento entre ellas quedarán explícitas.
+Convertir la web actual en una cartera de seis sitios operativos bajo subdominios —`granja.iwage.co`, `meliponas.iwage.co`, `cafe.iwage.co`, `tierras.iwage.co`, `naturaleza.iwage.co` y `hospeda.iwage.co`—, con `iwage.co` como portal de la marca matriz. Cada unidad conservará su operación, oferta, medición y estrategia SEO/GEO; las relaciones comerciales y de conocimiento entre ellas quedarán explícitas.
 
 ## Arquitectura objetivo
 

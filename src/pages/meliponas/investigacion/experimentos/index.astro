@@ -5,6 +5,7 @@ import BrandLayout from '@/layouts/BrandLayout.astro';
 import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import Icon from '@/components/shared/Icon.astro';
+import Hero from '@/components/Hero.astro';
 import CicloConocimiento from '@/components/meliponas/CicloConocimiento.astro';
 import ExperimentoCard from '@/components/meliponas/ExperimentoCard.astro';
 import { ESTADO_CARTERA_EXPERIMENTO, getExperimentos, PROYECTO_MELIPONARIO_SLUG } from '@/lib/granja-experimentos';
@@ -36,24 +37,27 @@ const urlPagina = (numero: number) => {
 ---
 
 <BrandLayout brand="meliponas" title={`Experimentos del proyecto · ${proyecto?.titulo ?? 'Iwagé Meliponario'}`} description="Ensayos publicados del proyecto experimental de meliponicultura Iwagé, con sus líneas, métodos y aprendizajes.">
-  <header class="relative overflow-hidden bg-dark-bg text-dark-text">
-    <div class="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand/35 blur-3xl" aria-hidden="true"></div>
-    <div class="relative mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-[1.2fr_.8fr] md:items-center md:py-20">
+  <Hero
+    titulo="Experimentos del proyecto"
+    subtitulo="Cada ficha pertenece al proyecto Meliponario Iwagé y declara las líneas de investigación a las que aporta. Aquí aparecen ensayos publicados, sin mezclar antecedentes documentales ni propuestas."
+    imagen="/images/hero-meliponas.webp"
+    label="I+D · Meliponario"
+    cta_primario_texto="Explorar fichas"
+    cta_primario_url="#explorar"
+    cta_secundario_texto="Consultar un servicio"
+    cta_secundario_url="/meliponas/contacto?tipo=meliponario"
+    tituloEsHtml={false}
+  />
+
+  <section class="border-b border-border bg-surface-raised px-6 py-5">
+    <div class="mx-auto grid max-w-7xl gap-5 rounded-2xl border border-border bg-surface p-5 md:grid-cols-[minmax(0,1fr)_minmax(20rem,0.9fr)] md:items-center md:p-6">
+      <a href="/meliponas/investigacion" class="inline-flex items-center font-mono text-xs uppercase tracking-[.18em] text-brand hover:underline">{proyecto?.codigo ?? 'Proyecto experimental'} · {proyecto?.titulo ?? 'Meliponario Iwagé'} <Icon name="arrow-up-right" class="ml-1 h-3.5 w-3.5" /></a>
       <div>
-        <a href="/meliponas/investigacion" class="mb-4 inline-flex font-mono text-xs uppercase tracking-[.18em] text-accent hover:underline">{proyecto?.codigo ?? 'Proyecto experimental'} · {proyecto?.titulo ?? 'Meliponario Iwagé'} <Icon name="arrow-up-right" class="ml-1 h-3.5 w-3.5" /></a>
-        <h1 class="max-w-3xl text-4xl font-bold leading-tight tracking-tight md:text-6xl">Experimentos del proyecto</h1>
-        <p class="mt-5 max-w-2xl text-base leading-relaxed text-dark-text/75 md:text-lg">Cada ficha pertenece al proyecto Meliponario Iwagé y declara las líneas de investigación a las que aporta. Aquí aparecen ensayos publicados, sin mezclar antecedentes documentales ni propuestas.</p>
-        <div class="mt-7 flex flex-wrap gap-3">
-          <a href="#explorar" class="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white transition hover:translate-y-[-1px] hover:bg-accent-light">Explorar fichas <Icon name="arrow-down" class="h-4 w-4" /></a>
-          <a href="/meliponas/contacto?tipo=meliponario" class="inline-flex items-center gap-2 rounded-full border border-white/30 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">Consultar un servicio <Icon name="arrow-up-right" class="h-4 w-4" /></a>
-        </div>
-      </div>
-      <div class="rounded-3xl border border-white/10 bg-white/[.06] p-5 backdrop-blur-sm md:p-7">
-        <p class="mb-4 text-xs font-semibold uppercase tracking-widest text-dark-text/55">Del trabajo al aprendizaje abierto</p>
-        <CicloConocimiento />
+        <p class="text-xs font-semibold uppercase tracking-widest text-text-muted">Del trabajo al aprendizaje abierto</p>
+        <CicloConocimiento compacto />
       </div>
     </div>
-  </header>
+  </section>
 
   <Section id="explorar" bg="sunken">
     <SectionHeader label={proyecto?.codigo ?? 'Archivo del proyecto'} title="Buscar en los experimentos" subtitle="El proyecto y sus líneas forman el contexto de cada ficha. Puedes buscar por tema o filtrar por estado." />
@@ -74,7 +78,7 @@ const urlPagina = (numero: number) => {
     ) : resultado.data.length > 0 ? (
       <>
         <p class="mb-4 text-sm text-text-muted" aria-live="polite">{resultado.total} {resultado.total === 1 ? 'ficha publicada' : 'fichas publicadas'}</p>
-        <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{resultado.data.map((exp) => <ExperimentoCard experimento={exp} />)}</div>
+        <div class="iwage-card-grid">{resultado.data.map((exp) => <ExperimentoCard experimento={exp} />)}</div>
         {totalPaginas > 1 && <nav class="mt-9 flex items-center justify-center gap-3" aria-label="Paginación de experimentos"><a aria-disabled={page <= 1} class:list={['rounded-full border border-border px-4 py-2 text-sm', page <= 1 ? 'pointer-events-none opacity-40' : 'hover:border-brand hover:text-brand']} href={urlPagina(page - 1)}>Anterior</a><span class="text-sm text-text-muted">Página {page} de {totalPaginas}</span><a aria-disabled={page >= totalPaginas} class:list={['rounded-full border border-border px-4 py-2 text-sm', page >= totalPaginas ? 'pointer-events-none opacity-40' : 'hover:border-brand hover:text-brand']} href={urlPagina(page + 1)}>Siguiente</a></nav>}
       </>
     ) : (

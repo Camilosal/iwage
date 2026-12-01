@@ -8,6 +8,7 @@ type ValoracionProspecto = {
   interes_capa_secundaria?: string;
   restricciones_propietario?: string[];
   capacidades_predio?: string[];
+  cuenta_propietario_hash?: string;
 };
 
 /** Sends only non-identifying property declarations to the private Strapi bridge. */

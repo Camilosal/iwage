@@ -19,12 +19,30 @@ export const TALLER = {
   precioCOP: 60000,
   cupo: 15,
   whatsapp: '573026693366',
-  url: '/granja/servicios/taller-meliponicultura-basica',
-  contacto: '/granja/contacto?tipo=taller',
-  experimento: '/granja/proyectos/meliponario-iwage',
-  modulo1: '/meliponas/bitacora/modulo-1-que-son-las-abejas-meliponas',
-  modulo2: '/meliponas/bitacora/modulo-2-c2-b7-especies-de-meliponas-en-colombia-region-central',
+  url: 'https://granja.iwage.co/granja/servicios/taller-meliponicultura-basica',
+  contacto: 'https://granja.iwage.co/granja/contacto?tipo=taller',
+  experimento: 'https://granja.iwage.co/granja/proyectos/meliponario-iwage',
+  modulo1: 'https://meliponas.iwage.co/meliponas/bitacora/modulo-1-que-son-las-abejas-meliponas',
+  modulo2: 'https://meliponas.iwage.co/meliponas/bitacora/modulo-2-c2-b7-especies-de-meliponas-en-colombia-region-central',
+  urlFormacion: 'https://formacion.iwage.co/p/taller-meliponicultura-basica',
 } as const;
+
+export async function fetchTallerDesdeFormacion(): Promise<{
+  precio_cop: number | null;
+  ediciones: Array<{ codigo: string; horario_texto?: string; ubicacion_o_url?: string; cupo_maximo?: number; estado: string }>;
+} | null> {
+  const base = (process.env.FORMACION_API_URL || 'http://formacion_app:80').replace(/\/+$/, '');
+  try {
+    const res = await fetch(`${base}/api/public/programas/${TALLER.slug}`, {
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return null;
+    const json: any = await res.json();
+    return json?.data || null;
+  } catch {
+    return null;
+  }
+}
 
 export const precioFormateado = `$${TALLER.precioCOP.toLocaleString('es-CO')}`;
 

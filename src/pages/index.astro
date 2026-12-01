@@ -6,14 +6,16 @@ import SearchOverlay from '@/components/SearchOverlay.astro';
 import UnifiedCart from '@/components/cart/UnifiedCart';
 import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
-import { SITE_METRICS } from '@/config/site-metrics';
 import { getHeroBySlug } from '@/lib/heroes';
 import { getResumenBitacora, conteoDe } from '@/lib/bitacora';
 import BannerApoyo from '@/components/granja/BannerApoyo.astro';
 import { TALLER, precioFormateado, tallerVigente } from '@/lib/taller-meliponicultura';
 import { founderPersona, organizacionMadre, webSiteSchema } from '@/lib/schema-bitacora';
+import { organizacionesSubordinadas } from '@/lib/geo-entity';
 import { cardPhotoStyle } from '@/lib/media';
-import { DEMO_MODE } from '@/config/demo-mode';
+import { sitioPuedeIndexar } from '@/config/demo-mode';
+import { urlMarca } from '@/lib/brand-domains';
+import { ANALYTICS_PUBLIC_HOSTS, analyticsHostIsPublic } from '@/lib/analytics-host';
 
 const hero = await getHeroBySlug('/');
 const resumen = await getResumenBitacora();
@@ -23,26 +25,15 @@ const hayTaller = tallerVigente();
 const portadas = resumen.recientes.filter((e) => e.imagen?.url).slice(0, 4);
 
 const title = 'Iwagé · Ecosistema de Desarrollo Rural · Tolima, Colombia';
-const description = 'Seis líneas de acción, un solo territorio. Meliponicultura, café de origen, inmobiliaria rural, turismo regenerativo, property management y granja autosustentable en el corredor Ambalá, Ibagué.';
+const description = 'Seis unidades de negocio independientes conectadas por Iwagé en Ambalá, Ibagué: café, granja, meliponario, tierras, naturaleza y Hospeda.';
 const PORTAL_URL = `${import.meta.env.PUBLIC_RESERVAS_API || 'https://reservas.iwage.co'}/mi-cuenta`;
-
-const stats = [
-  { value: String(SITE_METRICS.lineasAccion), label: 'Líneas de acción' },
-  { value: `${SITE_METRICS.colmenasActivas}+`, label: SITE_METRICS.colmenasActivasLabel },
-  { value: SITE_METRICS.propiedadesGestionadas, label: 'Propiedades gestionadas' },
-  { value: SITE_METRICS.kmCorredorBiologico, label: 'Corredor biológico' },
-];
+const analyticsHostPublico = analyticsHostIsPublic(Astro.url.hostname);
 
 // La Organización y el Fundador se declaran una sola vez en todo el sitio: salen del
 // módulo. Acá solo se agrega el subOrganization, que es propio de la home.
 const jsonLd = {
   ...organizacionMadre(),
-  "subOrganization": brandList.map((b) => ({
-    "@type": "Organization",
-    "name": b.name,
-    "url": `https://iwage.co/${b.slug}/`,
-    "description": b.seo.defaultDescription,
-  })),
+  "subOrganization": organizacionesSubordinadas(brandList),
 };
 
 const founderJsonLd = founderPersona();
@@ -56,7 +47,7 @@ const founderJsonLd = founderPersona();
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href="https://iwage.co/" />
-    <meta name="robots" content={DEMO_MODE ? 'noindex, follow' : 'index, follow'} />
+    <meta name="robots" content={sitioPuedeIndexar('matriz') ? 'index, follow' : 'noindex, follow'} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
@@ -124,66 +115,29 @@ const founderJsonLd = founderPersona();
     </a>
 
     <!-- Hero -->
-    {hero ? (
-      <Hero
-        titulo={hero.titulo}
-        subtitulo={hero.subtitulo}
-        imagen={hero.imagen}
-        cta_primario_texto={hero.cta_primario_texto}
-        cta_primario_url={hero.cta_primario_url}
-        cta_secundario_texto={hero.cta_secundario_texto}
-        cta_secundario_url={hero.cta_secundario_url}
-        label="Corredor Ambalá · Ibagué, Tolima"
-      />
-    ) : (
-      <header class="relative overflow-hidden">
-        <img
-          src="/images/hero-ecosistema.webp"
-          alt=""
-          aria-hidden="true"
-          class="absolute inset-0 h-full w-full object-cover"
-        />
-        <div class="absolute inset-0 bg-gradient-to-b from-surface/70 via-surface/75 to-surface"></div>
-        <div class="relative mx-auto max-w-5xl px-6 py-14 md:py-28 text-center">
-          <p class="font-mono text-xs uppercase tracking-[0.3em] text-accent mb-6">
-            Corredor Ambalá · Ibagué, Tolima
-          </p>
-          <h1 class="text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tight leading-tight">
-            Ecosistema<br />
-            <span class="text-brand">Iwagé</span>
-          </h1>
-          <p class="mt-6 text-lg md:text-xl text-text-secondary leading-relaxed max-w-2xl mx-auto">
-            Seis líneas de acción, un solo territorio. Agricultura regenerativa,
-            café de origen, tierra, turismo, gestión y granja autosustentable — conectados por la misma visión.
-          </p>
-        </div>
-      </header>
-    )}
-
-    <!-- Stats bar -->
-    <section class="border-y border-border bg-surface-raised/50">
-      <div class="mx-auto max-w-5xl px-6 py-10 grid grid-cols-2 md:grid-cols-4 gap-8">
-        {stats.map((s) => (
-          <div class="text-center">
-            <div class="text-3xl font-bold text-brand">{s.value}</div>
-            <div class="mt-1 text-xs uppercase tracking-wider text-text-muted">{s.label}</div>
-          </div>
-        ))}
-      </div>
-    </section>
+    <Hero
+      titulo={hero?.titulo ?? 'Ecosistema<br /><span class="text-[#52B788]">Iwagé</span>'}
+      subtitulo={hero?.subtitulo ?? 'Seis unidades de negocio independientes, conectadas por Iwagé y el territorio de Ambalá: Café, Granja, Meliponario, Tierras, Naturaleza y Hospeda.'}
+      imagen={hero?.imagen || '/images/hero-ecosistema.webp'}
+      cta_primario_texto={hero?.cta_primario_texto}
+      cta_primario_url={hero?.cta_primario_url}
+      cta_secundario_texto={hero?.cta_secundario_texto}
+      cta_secundario_url={hero?.cta_secundario_url}
+      label="Corredor Ambalá · Ibagué, Tolima"
+    />
 
     <!-- Brand cards -->
-    <main class="flex-1 mx-auto max-w-6xl px-6 py-14">
+    <main class="flex-1 mx-auto max-w-7xl px-6 py-14">
       <h2 class="text-center text-sm font-mono uppercase tracking-widest text-accent mb-10">
-        Nuestras líneas de acción
+        Unidades de negocio
       </h2>
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="iwage-card-grid">
         <!-- Tarjetas de marca: fondo difuminado (.card-photo) como las del meliponario -->
         {brandList.map((brand) => {
           const fondo = cardPhotoStyle(`/images/linea-${brand.slug}.webp`);
           return (
             <a
-              href={`/${brand.slug}/`}
+              href={urlMarca(brand.slug)}
               style={fondo}
               class={`group block h-full bg-surface-raised rounded-2xl border border-border p-5 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-brand/40 transition-all duration-300${fondo ? ' card-photo' : ''}`}
             >
@@ -221,7 +175,7 @@ const founderJsonLd = founderPersona();
             {resumen.recientes.slice(0, 5).map((art) => (
               <li>
                 <a
-                  href={`/${art.marca}/bitacora/${art.slug}`}
+                  href={urlMarca(art.marca, `/${art.marca}/bitacora/${art.slug}`)}
                   class="flex items-start gap-3 py-2.5 group/item"
                 >
                   <span class="text-[10px] font-mono uppercase tracking-wider text-accent mt-0.5 shrink-0">{art.marca}</span>
@@ -230,7 +184,7 @@ const founderJsonLd = founderPersona();
               </li>
             ))}
           </ul>
-          <a href="/meliponas/bitacora" class="inline-flex items-center gap-1 mt-4 text-sm font-medium text-brand group-hover:gap-2 transition-all">
+          <a href={urlMarca('meliponas', '/meliponas/bitacora')} class="inline-flex items-center gap-1 mt-4 text-sm font-medium text-brand group-hover:gap-2 transition-all">
             Ver todos los artículos <Icon name="arrow-right" class="w-4 h-4" />
           </a>
         </div>
@@ -259,19 +213,19 @@ const founderJsonLd = founderPersona();
               </li>
             )}
             <li>
-              <a href="/granja/visitas" class="flex flex-col py-2.5 group/item">
+              <a href={urlMarca('granja', '/granja/visitas')} class="flex flex-col py-2.5 group/item">
                 <span class="text-sm font-medium text-text-primary group-hover/item:text-brand transition-colors">Visitas a la granja</span>
                 <span class="text-xs text-text-muted mt-0.5">Recorridos por el meliponario y la granja regenerativa</span>
               </a>
             </li>
             <li>
-              <a href="/meliponas/investigacion" class="flex flex-col py-2.5 group/item">
+              <a href={urlMarca('meliponas', '/meliponas/investigacion')} class="flex flex-col py-2.5 group/item">
                 <span class="text-sm font-medium text-text-primary group-hover/item:text-brand transition-colors">Experimentos abiertos</span>
                 <span class="text-xs text-text-muted mt-0.5">Seguimiento en vivo de los proyectos del corredor</span>
               </a>
             </li>
           </ul>
-          <a href="/granja/visitas" class="inline-flex items-center gap-1 mt-4 text-sm font-medium text-brand group-hover:gap-2 transition-all">
+          <a href={urlMarca('granja', '/granja/visitas')} class="inline-flex items-center gap-1 mt-4 text-sm font-medium text-brand group-hover:gap-2 transition-all">
             Ver la agenda <Icon name="arrow-right" class="w-4 h-4" />
           </a>
         </div>
@@ -284,13 +238,13 @@ const founderJsonLd = founderPersona();
           Ver el sistema funcionando, invertir en el territorio o escribirnos con tu proyecto.
         </p>
         <div class="flex flex-wrap justify-center gap-3">
-          <a href="/granja/visitas" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-accent-light transition-all">
+          <a href={urlMarca('granja', '/granja/visitas')} class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-accent-light transition-all">
             <Icon name="calendar-check" class="w-4 h-4" /> Visitar la granja
           </a>
-          <a href="/tierras/comprar" class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">
+          <a href={urlMarca('tierras', '/tierras/comprar')} class="inline-flex items-center gap-2 border border-border text-text-primary rounded-full px-6 py-3 text-sm font-medium hover:border-accent hover:text-accent transition-all">
             <Icon name="arrow-right" class="w-4 h-4" /> Invertir en el corredor
           </a>
-          <a href="/meliponas/contacto" class="inline-flex items-center gap-2 text-text-muted text-sm font-medium hover:text-accent transition-colors">
+          <a href={urlMarca('meliponas', '/meliponas/contacto')} class="inline-flex items-center gap-2 text-text-muted text-sm font-medium hover:text-accent transition-colors">
             <Icon name="message-circle" class="w-4 h-4" /> Escribirnos
           </a>
         </div>
@@ -301,16 +255,16 @@ const founderJsonLd = founderPersona();
 
     <!-- Cómo se conecta el ecosistema -->
     <section class="border-t border-border bg-surface-raised/30 py-14 px-6">
-      <div class="mx-auto max-w-5xl">
+      <div class="mx-auto max-w-7xl">
         <p class="text-center font-mono text-xs uppercase tracking-widest text-accent mb-2">Cómo se conecta el ecosistema</p>
         <p class="text-center text-sm text-text-secondary mb-10 max-w-2xl mx-auto">Cada línea nació de la anterior: un ciclo que se retroalimenta en el territorio.</p>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="iwage-card-grid">
           {[
             { slug: 'meliponas', label: 'Origen', detail: 'La miel necesitó un lugar' },
             { slug: 'cafe', label: 'Refugio', detail: 'El café le dio ese lugar' },
             { slug: 'naturaleza', label: 'Atracción', detail: 'Los visitantes llegaron por el café' },
-            { slug: 'gestion', label: 'Permanencia', detail: 'Quisieron quedarse a vivir' },
+            { slug: 'hospeda', label: 'Permanencia', detail: 'Quisieron quedarse a vivir' },
             { slug: 'tierras', label: 'Territorio', detail: 'Algunos compraron tierra' },
             { slug: 'granja', label: 'Documentación', detail: 'El proceso se volvió su propia línea' },
           ].map((paso, i) => {
@@ -319,7 +273,7 @@ const founderJsonLd = founderPersona();
             return (
               <div class="relative group">
                 <a
-                  href={`/${brand.slug}/`}
+                  href={urlMarca(brand.slug)}
                   class="flex items-start gap-4 p-5 rounded-2xl border border-border bg-surface-raised hover:border-brand/40 hover:shadow-md transition-all h-full"
                 >
                   <div class="w-11 h-11 rounded-xl bg-brand-muted flex items-center justify-center text-brand shrink-0 group-hover:bg-brand group-hover:text-white transition-colors">
@@ -387,12 +341,18 @@ const founderJsonLd = founderPersona();
             {' '}· Taller de carpintería a medida en Ibagué
           </p>
         </div>
-        <div class="flex gap-6 text-sm text-text-muted">
-          {brandList.map((b) => (
-            <a href={`/${b.slug}/`} class="hover:text-brand transition-colors">
-              <Icon name={b.icon} class="w-4 h-4 inline" /> {b.slug}
-            </a>
-          ))}
+        <div class="flex flex-col items-center gap-4 md:items-end">
+          <nav aria-label="Marcas Iwagé" class="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-text-muted md:justify-end">
+            {brandList.map((b) => (
+              <a href={urlMarca(b.slug)} class="hover:text-brand transition-colors">
+                <Icon name={b.icon} class="w-4 h-4 inline" /> {b.slug}
+              </a>
+            ))}
+          </nav>
+          <nav aria-label="Ayuda y documentos legales" class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-text-secondary md:justify-end">
+            <a href="/ayuda/" class="rounded-sm hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">Centro de Ayuda</a>
+            <a href="/legal/" class="rounded-sm hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">Legal y políticas</a>
+          </nav>
         </div>
       </div>
     </footer>
@@ -414,19 +374,27 @@ const founderJsonLd = founderPersona();
     <!-- Swetrix Analytics (self-hosted) -->
     {ANALYTICS_ENABLED.swetrix && (
       <>
-        <script src={SWETRIX.scriptSrc} defer></script>
-        <script is:inline define:vars={{ projectId: SWETRIX.projectId, apiURL: SWETRIX.apiURL }}>
-          document.addEventListener('DOMContentLoaded', function() {
-            swetrix.init(projectId, { apiURL: apiURL })
-            swetrix.trackViews()
-          })
+        <script is:inline define:vars={{ publicAnalyticsHosts: ANALYTICS_PUBLIC_HOSTS }}>
+          window.iwageAnalyticsHostAllowed = function () {
+            return publicAnalyticsHosts.indexOf(window.location.hostname.toLowerCase()) !== -1;
+          };
+        </script>
+        <script is:inline define:vars={{ projectId: SWETRIX.projectId, apiURL: SWETRIX.apiURL, scriptSrc: SWETRIX.scriptSrc }}>
+          if (window.iwageAnalyticsHostAllowed?.()) {
+            var swetrixScript = document.createElement('script');
+            swetrixScript.src = scriptSrc;
+            swetrixScript.defer = true;
+            swetrixScript.addEventListener('load', function () {
+              if (typeof window.swetrix !== 'undefined') {
+                window.swetrix.init(projectId, { apiURL: apiURL });
+                window.swetrix.trackViews();
+              }
+            });
+            document.head.appendChild(swetrixScript);
+          }
         </script>
         <noscript>
-          <img
-            src={SWETRIX.noscriptURL}
-            alt=""
-            referrerpolicy="no-referrer-when-downgrade"
-          />
+          {analyticsHostPublico && <img src={SWETRIX.noscriptURL} alt="" referrerpolicy="no-referrer-when-downgrade" />}
         </noscript>
       </>
     )}

@@ -5,16 +5,13 @@ import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import ProductCard from '@/components/ProductCard.astro';
 import Icon from '@/components/shared/Icon.astro';
+import Hero from '@/components/Hero.astro';
 import { SEO } from '@/config/site';
 import { getProductos, agruparPorFamilia, CATEGORIAS } from '@/lib/tienda';
 import { getCatalogo, resolveRecurso } from '@/lib/catalogo';
-import Hero from '@/components/Hero.astro';
-import { getHeroBySlug } from '@/lib/heroes';
 
 const productos = await getProductos({ canal: 'online', marca: 'meliponas' });
 const catalogo = await getCatalogo();
-
-const hero = await getHeroBySlug('/meliponas/tienda');
 
 // Una card por familia: las variaciones (presentaciones/tamaños) se eligen en la ficha
 const agrupados = agruparPorFamilia(productos);
@@ -33,38 +30,22 @@ const ASISTENCIA = [
 ---
 
 <BrandLayout title={SEO.tienda.title} description={SEO.tienda.description}>
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Biotecnología Nativa · Tolima"
-    />
-  ) : (
-    <header class="bg-surface pt-12 pb-8">
-      <div class="max-w-6xl mx-auto px-6">
-        <SectionHeader
-          label="Tienda"
-          title="Productos del meliponario"
-          subtitle={agrupados.length > 0
-            ? 'Miel con trazabilidad por lote, cajas en nogal cafetero y kits para empezar tu meliponario.'
-            : undefined}
-        />
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo="Productos del meliponario"
+    subtitulo={agrupados.length > 0
+      ? 'Consulta la presentación, el precio y la disponibilidad de cada producto. Confirma las condiciones de entrega y pago antes de finalizar el pedido.'
+      : 'Conoce los productos de meliponicultura, miel de Angelita y herramientas para el cuidado de las colonias.'}
+    imagen="/images/hero-meliponas.webp"
+    label="Tienda · Iwagé Meliponario"
+  />
 
-  <!-- Condiciones de compra: solo con catálogo publicado, para no prometer envíos de nada -->
+  <!-- Condiciones por confirmar para cada destino y producto -->
   {agrupados.length > 0 && (
-    <div class="max-w-6xl mx-auto px-6 mb-8">
+    <div class="max-w-6xl mx-auto mt-6 px-6 mb-8 md:mt-8">
       <div class="bg-accent-muted rounded-xl px-5 py-3 flex items-center gap-3">
-        <Icon name="truck" class="w-5 h-5 text-accent shrink-0" />
+        <Icon name="clipboard-list" class="w-5 h-5 text-accent shrink-0" />
         <p class="text-sm text-text-secondary">
-          Envío a todo Colombia · Pago contra entrega disponible en Ibagué · Empaque refrigerado para miel
+          Confirma cobertura, costo y fecha de entrega, además de la forma de pago, antes de finalizar el pedido.
         </p>
       </div>
     </div>
@@ -96,7 +77,7 @@ const ASISTENCIA = [
           ))}
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6" id="grid-productos">
+        <div class="iwage-card-grid" id="grid-productos">
           {agrupados.map((g, i) => {
             const p = g.producto;
             const rec = resolveRecurso(catalogo, p.slug, p.nombre);
@@ -105,7 +86,7 @@ const ASISTENCIA = [
               <ScrollReveal delay={i * 60} class="h-full">
                 <ProductCard
                   name={g.nombre}
-                  description={p.descripcion_corta ?? p.descripcion ?? ''}
+                  description={p.descripcion_corta || p.descripcion?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 170) || p.presentacion || p.nombre}
                   price={g.precioDesde}
                   presentation={g.numVariaciones > 1 ? g.etiquetas.join(' · ') : p.presentacion ?? undefined}
                   image={p.imagen?.url}
@@ -113,14 +94,15 @@ const ASISTENCIA = [
                   destacado={p.destacado}
                   slug={p.slug}
                   precioComparativo={g.numVariaciones > 1 ? undefined : p.precio_comparativo}
-                  envioGratis={p.envio_gratis}
                   stockDisponible={p.stock_disponible}
+                  stockCantidad={p.stock_cantidad}
                   recursoSlug={rec?.slug ?? `meliponas-${p.slug}`}
                   tipo={rec?.tipo ?? 'producto'}
                   tipoDisponibilidad={rec?.tipo_disponibilidad ?? 'inmediato'}
                   requierePago={rec?.requiere_pago ?? true}
                   origen={rec?.origen ?? 'iwage_meliponas'}
                   brand="meliponas"
+                  categoria={p.categoria}
                   categoriaLabel={categoriaLabel.get(p.categoria)}
                   variaciones={g.numVariaciones}
                   ejeVariacion={g.eje}

@@ -16,29 +16,17 @@ const hero = await getHeroBySlug('/cafe/proveedores');
 ---
 
 <BrandLayout brand="cafe" title="Proveedores · Café Iwagé" description="Conoce a los productores y proveedores del Café Iwagé, sus productos, ubicación y las experiencias que ofrecen en el territorio.">
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Café Iwagé"
-    />
-  ) : (
-    <header class="bg-dark-bg text-dark-text">
-      <div class="max-w-6xl mx-auto px-6 py-12 md:py-16 text-center">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-3">Café Iwagé</p>
-        <h1 class="text-3xl md:text-4xl font-bold tracking-tight font-display">Proveedores</h1>
-        <p class="mt-4 text-dark-text/60 max-w-xl mx-auto">
-          Conoce a los productores, sus productos y el origen que podemos documentar.
-          Algunos proveedores son también anfitriones y abren sus fincas a experiencias.
-        </p>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={hero?.titulo || 'Proveedores'}
+    subtitulo={hero?.subtitulo || 'Conoce a los productores, sus productos y el origen que podemos documentar. Algunos proveedores son también anfitriones y abren sus fincas a experiencias.'}
+    imagen={hero?.imagen || '/images/hero-cafe.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    label="Café Iwagé"
+    tituloEsHtml={Boolean(hero)}
+  />
 
   <!-- Supplier cards — estilo ficha con imagen -->
   <Section>
@@ -49,7 +37,7 @@ const hero = await getHeroBySlug('/cafe/proveedores');
         subtitle="Consulta qué aporta cada proveedor y dónde se encuentra. La distancia se muestra cuando está registrada."
       />
     </ScrollReveal>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <div class="iwage-card-grid">
       {proveedores.map((p, i) => {
         const foto = proveedorFoto(p);
         const icono = proveedorIcono(p);

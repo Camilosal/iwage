@@ -4,17 +4,30 @@ import Icon from '@/components/shared/Icon.astro';
 import FichaTecnica from '@/components/tierras/FichaTecnica.astro';
 import SelloVAP from '@/components/tierras/SelloVAP.astro';
 import VAPHub from '@/components/tierras/VAPHub.astro';
-import BusinessInsights from '@/components/tierras/BusinessInsights.astro';
-import Storytelling from '@/components/tierras/Storytelling.astro';
+import AnalisisPotencial from '@/components/tierras/AnalisisPotencial.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
-import GaleriaRecorrido from '@/components/gestion/GaleriaRecorrido';
+import GaleriaRecorrido from '@/components/hospeda/GaleriaRecorrido';
 import GaleriaHeroVacio from '@/components/shared/GaleriaHeroVacio.astro';
 import AgendarVisita from '@/components/tierras/AgendarVisita.astro';
 import PropertiesMap from '@/components/tierras/PropertiesMap.astro';
 import { construirGaleriaCategorizada, extraerMediosNoImagen } from '@/lib/gestion-galeria';
-import { getPropiedadBySlug, getAllPropiedadSlugs, formatPrecio, formatArea, propiedadGaleria, propiedadTieneRegistroVAPPublicable, SELLOS_VAP } from '@/lib/tierras';
+import {
+  getPropiedadBySlug,
+  getAllPropiedadSlugs,
+  formatPrecio,
+  formatArea,
+  propiedadGaleria,
+  propiedadTieneRegistroVAPPublicable,
+  extraerInsumosUnificadosPredio,
+  extraerInsumosValoracionDesdeVap,
+} from '@/lib/tierras';
+import { CLAVES_CARACTERISTICAS_ABSORBIDAS, estadoFittoALabel } from '@/lib/tierras-propiedad-bloques';
+import { getReglasGastosCierreActivas } from '@/lib/tierras-gastos-cierre-data';
+import { seleccionarReglasGastosCierre, itemDesdeRegla, calcularTotalesGastosCierre, type DatosOperacionCierre } from '@/lib/tierras-gastos-cierre';
+import { consultarIndicadoresExternos, type IndicadorExterno } from '@/lib/datos-externos';
 import { getBrand } from '@/config/brands';
 import { proveedorSlug } from '@/lib/cafe';
+import { urlMarca } from '@/lib/brand-domains';
 
 const { slug } = Astro.params;
 const prop = await getPropiedadBySlug(slug!);
@@ -24,6 +37,15 @@ if (!prop) {
 }
 const revisionVapCompleta = propiedadTieneRegistroVAPPublicable(prop);
 const selloVapPublico = revisionVapCompleta ? prop.sello_vap : null;
+const codigoVap = revisionVapCompleta ? prop.verificacion_vap?.codigo || null : null;
+const soportesTitulos = revisionVapCompleta
+  ? (prop.verificacion_vap?.reporte_banderas?.find((eje) => eje.id === 'titulos')?.soportes || [])
+      .map((s) => `${s.tipo} (${s.referencia})`)
+      .join(', ') || null
+  : null;
+const estadoContrastadoTip = revisionVapCompleta && codigoVap
+  ? `Contrastado en el expediente independiente ${codigoVap}.`
+  : 'Dato reportado en la ficha; aún no se contrasta mediante un expediente VAP publicado.';
 
 // La galería ya sale normalizada del módulo (`propiedadGaleria`): `MediaItem[]` con la
 // portada delante, las rutas reducidas a `/uploads/...` y `alt` del `alternativeText` del
@@ -40,66 +62,350 @@ const galeriaCategorizada = construirGaleriaCategorizada({
 const mediosAudiovisuales = extraerMediosNoImagen(images);
 const operacionLabel = prop.operacion === 'venta' ? 'En venta' : 'En arriendo';
 const tipoPredioLabel = (prop.tipo_propiedad || 'Propiedad rural').replace(/_/g, ' ');
+const precioFicha = prop.precio == null
+  ? null
+  : prop.precio > 0
+    ? formatPrecio(prop.precio, prop.moneda)
+    : `${prop.precio.toLocaleString('es-CO')} ${prop.moneda} (valor registrado)`;
 
 // Build Ficha Técnica sections
 const dr = prop.detalle_rural;
+const jsonValue = (value: unknown): string | null => {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'boolean') return value ? 'Sí' : 'No';
+  return String(value);
+};
+const labelCaracteristica = (key: string) => key
+  .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+  .replace(/[_-]/g, ' ')
+  .replace(/\b\w/g, (letter) => letter.toUpperCase());
+function expandirCaracteristica(label: string, value: unknown): Array<{ label: string; value: string | null }> {
+  if (Array.isArray(value)) {
+    return value.length
+      ? value.flatMap((item, index) => expandirCaracteristica(`${label} · ${index + 1}`, item))
+      : [{ label, value: null }];
+  }
+  if (value && typeof value === 'object') {
+    const fields = Object.entries(value as Record<string, unknown>);
+    return fields.length
+      ? fields.flatMap(([key, nested]) => expandirCaracteristica(`${label} · ${labelCaracteristica(key)}`, nested))
+      : [{ label, value: null }];
+  }
+  return [{ label, value: jsonValue(value) }];
+}
+const caracteristicasItems = Object.entries(prop.caracteristicas || {})
+  .filter(([key]) => !CLAVES_CARACTERISTICAS_ABSORBIDAS.has(key.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))
+  .flatMap(([key, value]) => expandirCaracteristica(labelCaracteristica(key), value));
+const fb = prop.ficha_bloques;
+const b1 = fb?.identificacion_y_cabida;
+const b2 = Array.isArray(fb?.construcciones_anexos) ? fb.construcciones_anexos : [];
+const b3 = fb?.uso_actual_y_productivo;
+const b4 = fb?.acceso_predio;
+const b5 = fb?.agua_servicios;
+const cob = b3?.coberturas_ha;
+const coberturasText = cob && cob.total_coberturas_ha > 0
+  ? [
+      cob.agricola_ha > 0 ? `Agrícola ${cob.agricola_ha.toLocaleString('es-CO', { maximumFractionDigits: 3 })} ha` : null,
+      cob.pastos_forrajes_ha > 0 ? `Pastos/forrajes ${cob.pastos_forrajes_ha.toLocaleString('es-CO', { maximumFractionDigits: 3 })} ha` : null,
+      cob.bosque_conservacion_ha > 0 ? `Bosque/conservación ${cob.bosque_conservacion_ha.toLocaleString('es-CO', { maximumFractionDigits: 3 })} ha` : null,
+      cob.infraestructura_ha > 0 ? `Infraestructura ${cob.infraestructura_ha.toLocaleString('es-CO', { maximumFractionDigits: 3 })} ha` : null,
+    ].filter(Boolean).join(' · ')
+  : null;
+const formatEnum = (value: string | null | undefined): string | null => {
+  if (!value) return null;
+  const clean = value.replace(/_/g, ' ').trim();
+  if (!clean) return null;
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+};
+const formatHa = (ha: number | null | undefined): string | null =>
+  ha != null ? `${ha.toLocaleString('es-CO', { maximumFractionDigits: 3 })} ha` : null;
+
+const tipoViaNorm = (prop.tipo_via || '').replace(/_/g, ' ').trim().toLowerCase();
+const tipoAccesoNorm = (dr?.tipo_via_acceso || '').replace(/_/g, ' ').trim().toLowerCase();
+const mostrarTipoAccesoDistinto = Boolean(dr?.tipo_via_acceso && tipoAccesoNorm !== tipoViaNorm);
+const tipoSaneamiento = b5?.saneamiento_tipo
+  ? formatEnum(b5.saneamiento_tipo)
+  : prop.sistema_saneamiento
+    ? formatEnum(prop.sistema_saneamiento)
+    : null;
+const estanciasPublicables = prop.propiedades_gestion?.filter((stay) => stay.publicado && stay.estado === 'activa' && !stay.es_demo && (stay.precio_noche || stay.precio_mensual)) || [];
+const estanciasText = estanciasPublicables.map((stay) => [
+  stay.titulo,
+  stay.precio_noche ? `${formatPrecio(stay.precio_noche, stay.moneda)} / noche` : null,
+  stay.precio_mensual ? `${formatPrecio(stay.precio_mensual, stay.moneda)} / mes` : null,
+].filter(Boolean).join(' · ')).join(' | ');
+
+const coverageBarSegments = cob && cob.total_coberturas_ha > 0
+  ? [
+      { label: 'Agrícola', valueHa: cob.agricola_ha, colorClass: 'bg-[#2E7D32]' },
+      { label: 'Pastos y forrajes', valueHa: cob.pastos_forrajes_ha, colorClass: 'bg-[#74C69D]' },
+      { label: 'Bosque y conservación', valueHa: cob.bosque_conservacion_ha, colorClass: 'bg-[#1B4332]' },
+      { label: 'Infraestructura', valueHa: cob.infraestructura_ha, colorClass: 'bg-[#C8933E]' },
+    ]
+      .filter((seg) => seg.valueHa > 0)
+      .map((seg) => ({
+        ...seg,
+        pct: Math.max(2, Math.round((seg.valueHa / cob.total_coberturas_ha) * 1000) / 10),
+      }))
+  : [];
+
+const construccionesCards = b2.map((mejora) => ({
+  title: mejora.nombre,
+  subtitle: `${formatEnum(mejora.tipo_mejora) || 'Construcción'} · ${mejora.cantidad_siu.toLocaleString('es-CO')} ${mejora.unidad_siu}`,
+  badge: estadoFittoALabel(mejora.estado_fitto) || `Estado ${mejora.estado_fitto}`,
+  specs: [
+    {
+      label: 'Sistema estructural',
+      value: mejora.sistema_estructural === 'concreto_acero_100a'
+        ? 'Concreto / acero (100 años)'
+        : mejora.sistema_estructural === 'patrimonial_reproduccion'
+          ? 'Patrimonial / reproducción (70 años)'
+          : 'Muros tradicionales (70 años)',
+    },
+    { label: 'Acabados', value: formatEnum(mejora.nivel_acabados) || 'Estándar' },
+    { label: 'Situación licencia', value: formatEnum(mejora.situacion_licencia) || 'Sin dato' },
+    ...(mejora.anno_construccion ? [{ label: 'Año construcción', value: String(mejora.anno_construccion) }] : []),
+    ...(mejora.anno_remodelacion ? [{ label: 'Última remodelación', value: String(mejora.anno_remodelacion) }] : []),
+    ...(mejora.habitaciones != null ? [{ label: 'Habitaciones', value: String(mejora.habitaciones) }] : []),
+    ...(mejora.banos != null ? [{ label: 'Baños', value: String(mejora.banos) }] : []),
+    ...(mejora.observacion ? [{ label: 'Observación', value: mejora.observacion }] : []),
+  ],
+}));
+
+// Solo campos agronómicos y operativos públicos (nunca precios ni costos privados por cultivo)
+const cultivosCards = (prop.cultivos || []).map((cultivo) => ({
+  title: cultivo.nombre,
+  subtitle: [formatEnum(cultivo.tipo_actividad), cultivo.variedad ? `Var. ${cultivo.variedad}` : null].filter(Boolean).join(' · ') || null,
+  badge: cultivo.area_hectareas != null ? formatHa(cultivo.area_hectareas) : null,
+  specs: [
+    ...(cultivo.etapa ? [{ label: 'Etapa', value: formatEnum(cultivo.etapa) || cultivo.etapa }] : []),
+    ...(cultivo.edad_anios != null ? [{ label: 'Edad', value: `${cultivo.edad_anios} años` }] : []),
+    ...(cultivo.vida_util_remanente_anios != null ? [{ label: 'Vida útil remanente', value: `${cultivo.vida_util_remanente_anios} años` }] : []),
+    ...(cultivo.estado_fitosanitario ? [{ label: 'Estado fitosanitario', value: formatEnum(cultivo.estado_fitosanitario) || cultivo.estado_fitosanitario }] : []),
+    ...(cultivo.produccion_anual_kg != null ? [{ label: 'Producción anual', value: `${cultivo.produccion_anual_kg.toLocaleString('es-CO')} kg` }] : []),
+    ...(cultivo.capacidad_carga_ugg_ha != null ? [{ label: 'Carga animal', value: `${cultivo.capacidad_carga_ugg_ha} UGG/ha` }] : []),
+    ...(cultivo.observacion ? [{ label: 'Observación', value: cultivo.observacion }] : []),
+  ],
+}));
+
+const veredaMostrar = prop.vereda || b1?.vereda || null;
+const fuentesAguaB5 = b5?.fuentes_agua?.length
+  ? b5.fuentes_agua.map((f) => formatEnum(f)).filter(Boolean).join(' · ')
+  : null;
+const aguaPrincipalMostrar = fuentesAguaB5 || prop.disponibilidad_agua || (dr?.tiene_concesion_agua === true ? 'Concesión marcada en la ficha' : null);
+const energiaPrincipalMostrar = b5?.energia_tipo
+  ? formatEnum(b5.energia_tipo)
+  : dr?.tiene_energia_trifasica
+    ? 'Trifásica reportada'
+    : prop.energia_electrica == null
+      ? null
+      : prop.energia_electrica
+        ? 'Disponible'
+        : 'Sin energía';
+const tiempoCascoMostrar = b4?.tiempo_casco_urbano_min ?? dr?.distancia_casco_urbano_min ?? null;
+const rodaduraMostrar = formatEnum(b4?.rodadura_ultimo_tramo || prop.tipo_via);
+const velocidadInternetMostrar = b5?.velocidad_internet_mbps ?? dr?.velocidad_internet_mbps ?? null;
+const divipolaMostrar = b1?.codigo_divipola_municipio || prop.codigo_divipola_municipio || null;
+
+const radiografiaKpis = [
+  {
+    icon: 'maximize-2',
+    label: 'Cabida y área',
+    value: formatArea(prop),
+    detail: b1?.alerta_diferencia_cabida
+      ? `Diferencia de cabida ${b1.diferencia_cabida_pct ?? ''}% (en contraste)`
+      : b1?.fuente_cabida_principal
+        ? `Fuente: ${formatEnum(b1.fuente_cabida_principal)}`
+        : tipoPredioLabel,
+  },
+  {
+    icon: 'home',
+    label: 'Construcciones (SIU)',
+    value: b2.length > 0
+      ? `${b2.length} ${b2.length === 1 ? 'estructura' : 'estructuras'}`
+      : prop.area_construida != null
+        ? `${prop.area_construida.toLocaleString('es-CO')} m²`
+        : 'Sin edificaciones',
+    detail: [
+      prop.area_construida != null ? `${prop.area_construida.toLocaleString('es-CO')} m² totales` : null,
+      prop.numero_habitaciones != null ? `${prop.numero_habitaciones} hab.` : null,
+      prop.numero_banos != null ? `${prop.numero_banos} baños` : null,
+    ].filter(Boolean).join(' · ') || 'Solo terreno / mejoras productivas',
+  },
+  {
+    icon: 'droplets',
+    label: 'Agua y servicios',
+    value: aguaPrincipalMostrar || 'Por confirmar en visita',
+    detail: [
+      energiaPrincipalMostrar ? `Energía: ${energiaPrincipalMostrar}` : null,
+      velocidadInternetMostrar != null ? `Internet ${velocidadInternetMostrar} Mbps` : b5?.conectividad_tipo ? formatEnum(b5.conectividad_tipo) : null,
+    ].filter(Boolean).join(' · ') || 'Servicios por detallar',
+  },
+  {
+    icon: 'route',
+    label: 'Acceso y ubicación',
+    value: tiempoCascoMostrar != null ? `${tiempoCascoMostrar} min al casco urbano` : (rodaduraMostrar || prop.ubicacion_municipio || prop.ubicacion_departamento || 'Acceso por confirmar'),
+    detail: [
+      veredaMostrar ? `Vereda ${veredaMostrar}` : prop.ubicacion_municipio,
+      rodaduraMostrar,
+    ].filter(Boolean).join(' · ') || 'Acceso rural registrado',
+  },
+];
+
 const fichaSections = [
   {
-    id: 'general',
-    title: 'General',
-    icon: 'home',
-    items: [
-      { label: 'Área total', value: prop.area_total ? `${prop.area_total.toLocaleString('es-CO')} m²` : null, tip: 'Dato reportado en la ficha. Contrástalo con documentos y levantamientos vigentes.' },
-      { label: 'Hectáreas', value: prop.area_hectareas ? `${prop.area_hectareas.toLocaleString('es-CO', { maximumFractionDigits: 3 })} ha` : null, tip: 'Dato reportado. Contrástalo con documentos y levantamientos vigentes.' },
-      { label: 'Área Construida', value: prop.area_construida ? `${prop.area_construida.toLocaleString('es-CO')} m²` : null, tip: 'Área construida reportada para el predio; confirma su soporte y alcance.' },
-      { label: 'Habitaciones', value: prop.numero_habitaciones?.toString() || null },
-      { label: 'Baños', value: prop.numero_banos?.toString() || null },
-      { label: 'Garajes', value: prop.numero_garajes?.toString() || null },
-      { label: 'Año de construcción', value: prop.anno_construccion?.toString() || null, tip: 'Dato reportado. Confirma el año, el estado de la construcción y los soportes disponibles.' },
-      { label: 'Tipo', value: prop.tipo_propiedad ? prop.tipo_propiedad.replace(/_/g, ' ') : null },
-      { label: 'Operación', value: prop.operacion === 'venta' ? 'Venta' : 'Arriendo' },
-    ],
-  },
-  {
-    id: 'ubicacion',
-    title: 'Ubicación & Acceso',
+    id: 'b1-identificacion',
+    badge: 'B1',
+    shortTitle: 'Cabida y ubicación',
+    title: 'Identificación, Cabida y Topografía',
+    subtitle: 'Localización oficial, comparación de cabidas registrales vs. campo y relieve',
     icon: 'map-pin',
+    defaultOpen: true,
     items: [
-      { label: 'Municipio', value: prop.ubicacion_municipio },
+      { label: 'Municipio', value: b1?.ubicacion_municipio || prop.ubicacion_municipio },
+      { label: 'Código DIVIPOLA', value: divipolaMostrar },
+      { label: 'Vereda o sector', value: veredaMostrar },
       { label: 'Departamento', value: prop.ubicacion_departamento },
-      { label: 'Dirección', value: prop.ubicacion_direccion },
-      { label: 'Vía de acceso reportada', value: dr?.tipo_via_acceso ? dr.tipo_via_acceso.replace(/_/g, ' ') : prop.tipo_via, tip: 'Confirma el estado de la vía y las condiciones de acceso durante una visita.' },
-      { label: 'Al casco urbano', value: dr?.distancia_casco_urbano_min ? `${dr.distancia_casco_urbano_min} min (dato de ficha)` : prop.distancia_centro_poblado ? `${prop.distancia_centro_poblado} km (dato de ficha)` : null },
-      { label: 'Coordenadas', value: prop.ubicacion_latitud && prop.ubicacion_longitud ? `${prop.ubicacion_latitud.toFixed(4)}, ${prop.ubicacion_longitud.toFixed(4)}` : null },
+      { label: 'Municipio de referencia', value: dr?.municipio_referencia || null },
+      { label: 'Dirección / referencia', value: prop.ubicacion_direccion },
+      { label: 'Coordenadas', value: prop.ubicacion_latitud != null && prop.ubicacion_longitud != null ? `${prop.ubicacion_latitud.toFixed(4)}, ${prop.ubicacion_longitud.toFixed(4)}` : null },
+      { label: 'Área total publicada', value: prop.area_total != null ? `${prop.area_total.toLocaleString('es-CO')} m²` : null, tip: estadoContrastadoTip },
+      { label: 'Hectáreas declaradas', value: formatHa(prop.area_hectareas), tip: estadoContrastadoTip },
+      { label: 'Área en escritura', value: formatHa(b1?.area_escritura_ha) },
+      { label: 'Área catastral (IGAC)', value: formatHa(b1?.area_catastral_ha) },
+      { label: 'Área medida en campo', value: formatHa(b1?.area_medicion_ha) },
+      { label: 'Fuente principal de cabida', value: formatEnum(b1?.fuente_cabida_principal) },
+      { label: 'Diferencia entre cabidas', value: b1?.diferencia_cabida_pct != null ? `${b1.diferencia_cabida_pct.toLocaleString('es-CO', { maximumFractionDigits: 2 })}%${b1.alerta_diferencia_cabida ? ' (requiere revisión técnica)' : ''}` : null },
+      { label: 'Topografía reportada', value: formatEnum(dr?.inclinacion_topografica), tip: 'Describe el relieve predominante registrado; no reemplaza levantamiento topográfico.' },
+      { label: 'Área plana aproximada', value: dr?.porcentaje_area_plana != null ? `${dr.porcentaje_area_plana}%` : null },
+      { label: 'Levantamiento topográfico', value: dr?.tiene_levantamiento_topografico == null ? null : dr.tiene_levantamiento_topografico ? 'Sí' : 'No' },
+      { label: 'Vista panorámica', value: prop.tiene_vista_panoramica == null ? null : prop.tiene_vista_panoramica ? 'Sí' : 'No' },
+      { label: 'Descripción de la vista', value: prop.descripcion_vista },
+      { label: 'Mirador natural', value: dr?.tiene_mirador_natural == null ? null : dr.tiene_mirador_natural ? 'Sí' : 'No' },
     ],
   },
   {
-    id: 'rural',
-    title: 'Detalle Rural',
-    icon: 'sprout',
+    id: 'b2-construcciones',
+    badge: 'B2',
+    shortTitle: 'Construcciones',
+    title: 'Construcciones y Anexos (SIU)',
+    subtitle: 'Edificaciones, beneficiaderos o mejoras registradas en unidades estándar SIU, Fitto y licencias',
+    icon: 'home',
+    defaultOpen: false,
+    cards: construccionesCards,
     items: [
-      { label: 'Agua reportada', value: prop.disponibilidad_agua || (dr?.tiene_concesion_agua ? 'Campo de concesión marcado en la ficha' : null), tip: 'Confirma fuente, disponibilidad, derechos de uso, vigencia y condiciones con la autoridad correspondiente.' },
-      { label: 'Tipo concesión', value: dr?.tipo_concesion_agua ? dr.tipo_concesion_agua.replace(/_/g, ' ') : null, tip: 'Revisa la resolución, titularidad, vigencia y condiciones con la autoridad correspondiente.' },
-      { label: 'Caudal autorizado', value: dr?.caudal_autorizado_ls ? `${dr.caudal_autorizado_ls} L/s` : null, tip: 'Dato reportado. Confirma su vigencia, punto de captación y condiciones de uso.' },
-      { label: 'Energía eléctrica reportada', value: prop.energia_electrica ? 'Disponible según la ficha' : null, tip: 'Confirma conexión, capacidad, continuidad y costos con el prestador y durante una visita.' },
-      { label: 'Energía trifásica reportada', value: dr?.tiene_energia_trifasica ? 'Marcada en la ficha' : null, tip: 'Confirma disponibilidad y capacidad en el punto exacto con el prestador.' },
-      { label: 'Internet', value: dr?.velocidad_internet_mbps ? `${dr.velocidad_internet_mbps} Mbps (dato reportado)` : null, tip: 'Confirma cobertura y velocidad en la ubicación exacta con el prestador.' },
-      { label: 'Cobertura satelital reportada', value: dr?.cobertura_starlink_verificada ? 'Registrada en la ficha' : null, tip: 'La disponibilidad depende de la ubicación, el equipo y el servicio. Confírmala en sitio con el prestador.' },
-      { label: 'Topografía reportada', value: dr?.inclinacion_topografica ? dr.inclinacion_topografica.replace(/_/g, ' ') : null, tip: 'Confirma la fuente del dato y solicita información técnica adecuada al uso que consideras.' },
-      { label: 'Área plana reportada', value: dr?.porcentaje_area_plana != null ? `${dr.porcentaje_area_plana}%` : null, tip: 'Dato de ficha. Confirma fuente, ubicación y método de medición; no determina por sí solo un uso o valor.' },
-      { label: 'Uso turístico señalado en ficha', value: dr?.apta_glamping_agroturismo ? 'Referencia orientativa, no concepto de viabilidad' : null, tip: 'No confirma permisos, demanda, servicios ni viabilidad técnica o económica del proyecto.' },
-      { label: 'Revisión turística reportada', value: dr?.pre_viabilidad_turistica || null, tip: 'Descripción orientativa. Confirma usos, permisos, restricciones, infraestructura y costos para el predio.' },
-      { label: 'Uso del suelo reportado', value: dr?.vocacion_suelo_pbot ? dr.vocacion_suelo_pbot.replace(/_/g, ' ') : null, tip: 'Dato reportado sobre uso del suelo; consulta el instrumento vigente y confirma los usos permitidos con la autoridad.' },
+      { label: 'Área construida consolidada', value: prop.area_construida != null ? `${prop.area_construida.toLocaleString('es-CO')} m²` : null, tip: 'Suma consolidada de áreas construidas registradas.' },
+      { label: 'Total de estructuras SIU', value: b2.length > 0 ? `${b2.length} ${b2.length === 1 ? 'estructura registrada' : 'estructuras registradas'}` : null },
+      { label: 'Habitaciones', value: prop.numero_habitaciones != null ? String(prop.numero_habitaciones) : null },
+      { label: 'Baños', value: prop.numero_banos != null ? String(prop.numero_banos) : null },
+      { label: 'Garajes / parqueaderos', value: prop.numero_garajes != null ? String(prop.numero_garajes) : null },
+      { label: 'Año de construcción base', value: prop.anno_construccion?.toString() || null },
+      { label: 'Conservación general', value: prop.estado_conservacion_construccion },
     ],
   },
   {
-    id: 'legal',
-    title: 'Estado Legal',
-    icon: 'scale',
+    id: 'b3-uso-produccion',
+    badge: 'B3',
+    shortTitle: 'Uso y cultivos',
+    title: 'Uso Actual, Coberturas y Producción',
+    subtitle: 'Distribución del suelo en hectáreas, unidades productivas activas y potencial turístico',
+    icon: 'wheat',
+    defaultOpen: false,
+    coverageBar: coverageBarSegments,
+    cards: cultivosCards,
     items: [
-      { label: 'Estado legal reportado', value: dr?.estado_legal ? dr.estado_legal.replace(/_/g, ' ') : null, tip: 'Este dato no sustituye el estudio de los documentos vigentes ni una revisión jurídica independiente.' },
-      { label: 'Información del sector', value: dr?.seguridad_sector ? dr.seguridad_sector.replace(/_/g, ' ') : null, tip: 'Dato orientativo. Consulta fuentes locales y conoce el sector durante una visita.' },
-      { label: 'Análisis PBOT', value: dr?.analisis_pbot_realizado ? '✓ Realizado' : null, highlight: dr?.analisis_pbot_realizado },
+      { label: 'Coberturas consolidadas', value: coberturasText },
+      { label: 'Arriendo productivo vigente', value: b3?.rentas_activas?.arriendo_vigente ? 'Sí' : null },
+      { label: 'Pago por servicios ambientales (PSA)', value: b3?.rentas_activas?.psa_vigente ? 'Sí' : null },
+      {
+        label: 'Maquinaria fija registrada',
+        value: b3?.maquinaria_fija?.length
+          ? b3.maquinaria_fija.map((m) => [m.nombre, m.tipo, m.estado ? `estado ${m.estado}` : null].filter(Boolean).join(' · ')).join(' | ')
+          : null,
+      },
+      { label: 'Potencial glamping / agroturismo', value: dr?.apta_glamping_agroturismo == null ? null : dr.apta_glamping_agroturismo ? 'Señalado como apto en ficha' : 'No señalado', tip: 'Es el registro inicial de la ficha; la viabilidad real depende de normas y demanda.' },
+      { label: 'Revisión turística reportada', value: dr?.pre_viabilidad_turistica || null },
+      { label: 'Referencia turística estimada', value: dr?.roi_estimado_glamping_pct != null ? `${dr.roi_estimado_glamping_pct}% (dato referencial reportado)` : null },
+    ],
+  },
+  {
+    id: 'b4-acceso',
+    badge: 'B4',
+    shortTitle: 'Acceso vial',
+    title: 'Acceso Vial y Conectividad Física',
+    subtitle: 'Distancias, tipo de rodadura del último tramo, vehículo requerido y servidumbres',
+    icon: 'route',
+    defaultOpen: false,
+    items: [
+      { label: 'Rodadura / vía de llegada', value: rodaduraMostrar },
+      ...(mostrarTipoAccesoDistinto ? [{ label: 'Tipo de acceso específico', value: formatEnum(dr!.tipo_via_acceso) }] : []),
+      { label: 'Estado del último tramo', value: formatEnum(b4?.estado_ultimo_tramo) },
+      { label: 'Vehículo mínimo requerido', value: formatEnum(b4?.transporte_minimo) },
+      { label: 'Derecho de paso declarado', value: formatEnum(b4?.derecho_de_paso) },
+      { label: 'Distancia a vía principal', value: (b4?.distancia_via_principal_m ?? prop.distancia_via_principal_m) != null ? `${b4?.distancia_via_principal_m ?? prop.distancia_via_principal_m} m` : null },
+      { label: 'Tiempo al casco urbano', value: tiempoCascoMostrar != null ? `${tiempoCascoMostrar} min` : null },
+      { label: 'Distancia al casco urbano', value: b4?.distancia_casco_urbano_km != null ? `${b4.distancia_casco_urbano_km} km` : prop.distancia_centro_poblado != null ? `${prop.distancia_centro_poblado} km` : null },
+    ],
+  },
+  {
+    id: 'b5-agua-legal',
+    badge: 'B5',
+    shortTitle: 'Agua y legal',
+    title: 'Agua, Servicios y Situación Legal',
+    subtitle: 'Disponibilidad hídrica, energía, telecomunicaciones, saneamiento, PBOT y títulos',
+    icon: 'droplets',
+    defaultOpen: false,
+    items: [
+      { label: 'Fuentes de agua', value: aguaPrincipalMostrar, tip: 'Fuente declarada en la ficha; la verificación de permisos se detalla en el módulo VAP.' },
+      { label: 'Permanencia hídrica', value: formatEnum(b5?.permanencia_agua) },
+      { label: 'Matrícula de acueducto', value: b5?.tiene_matricula_acueducto == null ? null : b5.tiene_matricula_acueducto ? 'Sí' : 'No' },
+      { label: 'Concesión de agua (CAR)', value: (b5?.tiene_concesion_car ?? dr?.tiene_concesion_agua) == null ? null : (b5?.tiene_concesion_car ?? dr?.tiene_concesion_agua) ? 'Sí' : 'No' },
+      { label: 'Tipo de concesión', value: formatEnum(dr?.tipo_concesion_agua) },
+      { label: 'Caudal autorizado', value: (b5?.caudal_concesion_ls ?? dr?.caudal_autorizado_ls) != null ? `${b5?.caudal_concesion_ls ?? dr?.caudal_autorizado_ls} L/s` : null, tip: estadoContrastadoTip },
+      { label: 'Autoridad ambiental', value: b5?.entidad_car || dr?.entidad_concesion || null },
+      { label: 'Cuenta con PUAA', value: dr?.tiene_puaa == null ? null : dr.tiene_puaa ? 'Sí' : 'No' },
+      { label: 'Energía eléctrica', value: energiaPrincipalMostrar },
+      { label: 'Conectividad / Internet', value: b5?.conectividad_tipo ? formatEnum(b5.conectividad_tipo) : prop.senal_telefonia || null },
+      { label: 'Velocidad reportada', value: velocidadInternetMostrar != null ? `${velocidadInternetMostrar} Mbps` : null },
+      { label: 'Operadores móviles', value: b5?.operadores_moviles || prop.operadores_telefonia },
+      { label: 'Cobertura satelital Starlink', value: dr?.cobertura_starlink_verificada == null ? null : dr.cobertura_starlink_verificada ? 'Sí' : 'No' },
+      { label: 'Sistema de saneamiento', value: tipoSaneamiento },
+      { label: 'Estado legal reportado', value: formatEnum(dr?.estado_legal), tip: estadoContrastadoTip },
+      { label: 'Análisis PBOT', value: dr?.analisis_pbot_realizado == null ? null : dr.analisis_pbot_realizado ? 'Sí' : 'No', highlight: dr?.analisis_pbot_realizado },
+      { label: 'Vocación de suelo PBOT', value: formatEnum(dr?.vocacion_suelo_pbot), tip: estadoContrastadoTip },
+      { label: 'Usos permitidos reportados', value: dr?.uso_suelo_permitido || null },
+      { label: 'Restricción fraccionamiento', value: dr?.restriccion_fraccionamiento_m2 != null ? `${dr.restriccion_fraccionamiento_m2.toLocaleString('es-CO')} m²` : null },
+      { label: 'Seguridad del sector', value: formatEnum(dr?.seguridad_sector) },
+      { label: 'Observaciones legales', value: dr?.observaciones_legales || null },
+      {
+        label: 'Soportes de títulos (VAP)',
+        value: soportesTitulos ? `${soportesTitulos}${codigoVap ? ` · Expediente ${codigoVap}` : ''}` : null,
+        tip: revisionVapCompleta ? 'Soportes consultados en el eje de documentos del expediente VAP.' : 'Pendiente de expediente VAP con soportes publicados.',
+      },
+    ],
+  },
+  {
+    id: 'extras-ecosistema',
+    badge: 'Extras',
+    shortTitle: 'Medios y extras',
+    title: 'Atributos Complementarios, Medios y Ecosistema',
+    subtitle: 'Operación comercial, galería audiovisual, estancias vinculadas y notas de la propiedad',
+    icon: 'list-checks',
+    defaultOpen: false,
+    items: [
+      { label: 'Operación comercial', value: prop.operacion === 'venta' ? 'Venta' : 'Arriendo' },
+      { label: 'Precio publicado', value: precioFicha },
+      { label: 'Tipo de propiedad', value: formatEnum(prop.tipo_propiedad) },
+      { label: 'Estado comercial', value: formatEnum(prop.estado) },
+      { label: 'Perfil comprador sugerido', value: formatEnum(prop.perfil_comprador) },
+      { label: 'Nombre del modelo sugerido', value: prop.modelo_sugerido?.titulo || null },
+      { label: 'Enfoque del modelo sugerido', value: prop.modelo_sugerido?.valor || null },
+      { label: 'Estancias activas vinculadas', value: estanciasText || null },
+      { label: 'Experiencias en naturaleza', value: prop.experiencias?.map((item) => item.titulo).join(', ') || null },
+      { label: 'Proveedores de café', value: prop.proveedores?.map((item) => item.nombre).join(', ') || null },
+      { label: 'Archivos en galería', value: images.length ? `${images.length} archivos` : null },
+      { label: 'Video / Tour 360° / Drone', value: [prop.video_url ? 'Video' : null, prop.tour_virtual_url ? 'Tour 360°' : null, prop.link_drone ? 'Video aéreo' : null].filter(Boolean).join(' · ') || null },
+      ...caracteristicasItems,
     ],
   },
 ];
@@ -112,31 +418,187 @@ const consultaPredioHref = `/tierras/contacto?${new URLSearchParams({
   referencia_titulo: prop.titulo,
   referencia_operacion: prop.operacion,
 })}`;
-const valorHerramientaQuery = prop.precio ? `?valor=${encodeURIComponent(String(prop.precio))}` : '';
-const gastosPredioHref = `/tierras/herramientas/calculadora-notarial${valorHerramientaQuery}`;
-const escenarioPredioHref = `/tierras/herramientas/roi-calculator${valorHerramientaQuery}`;
+const gastosPredioHref = `/tierras/herramientas/gastos-de-cierre?slug=${encodeURIComponent(prop.slug)}`;
+const escenarioPorPerfil: Record<string, string> = { productivo: 'agricola', campestre: 'arriendo', nomada: 'arriendo', turistico: 'turismo', patrimonial: 'valorizacion' };
+
+// Pre-cálculo real de los resúmenes para las 3 tarjetas de calculadoras (sin inventar cifras)
+const insumosVap = extraerInsumosValoracionDesdeVap(prop);
+let referenciasEscenario: IndicadorExterno[] = [];
+try {
+  const codigosRef = ['agro.eva.rendimiento', 'agro.primer_mercado.precio', 'agro.sipsa.precio_mayorista', 'turismo.ema.tarifa_promedio', 'turismo.ema.ocupacion'];
+  const geoRef = prop.ubicacion_municipio ? [prop.ubicacion_municipio, prop.ubicacion_departamento].filter(Boolean).join(', ') : '';
+  const divipolaRef = prop.codigo_divipola_municipio;
+  referenciasEscenario = (await Promise.all(codigosRef.map(async (codigo) => {
+    const exactas = await consultarIndicadoresExternos({ codigo_indicador: codigo, ...(divipolaRef ? { codigo_divipola: divipolaRef } : {}) }, { pageSize: 6 });
+    return exactas.length || !geoRef ? exactas : consultarIndicadoresExternos({ codigo_indicador: codigo, geografia: geoRef }, { pageSize: 6 });
+  }))).flat().filter((item) => item.vigente && item.valor_numerico !== null);
+} catch {
+  referenciasEscenario = [];
+}
+
+const insumosUnificadosPredio = extraerInsumosUnificadosPredio(prop, { incluirPrivados: false, referenciasExternas: referenciasEscenario });
+const estPredio = insumosUnificadosPredio.estimaciones_y_defaults;
+
+let totalesCierre: ReturnType<typeof calcularTotalesGastosCierre> | null = null;
+if (prop.operacion === 'venta' && prop.precio != null && prop.precio > 0) {
+  try {
+    const reglasCierre = await getReglasGastosCierreActivas();
+    if (reglasCierre.length > 0) {
+      const datosOperacion: DatosOperacionCierre = {
+        valor_negociacion: prop.precio,
+        avaluo_catastral: null,
+        cuantia_oficial: null,
+        monto_credito: null,
+        tipo_acto: 'compraventa',
+        fecha_cierre: new Date().toISOString().slice(0, 10),
+        codigo_divipola: prop.codigo_divipola_municipio || null,
+        tipo_comprador: 'natural',
+        tipo_vendedor: 'natural',
+        usa_financiacion: false,
+      };
+      const { seleccionadas } = seleccionarReglasGastosCierre(reglasCierre, datosOperacion);
+      if (seleccionadas.length > 0) {
+        const itemsCierre = seleccionadas.map((regla) => itemDesdeRegla(regla, datosOperacion));
+        totalesCierre = calcularTotalesGastosCierre(prop.precio, itemsCierre);
+      }
+    }
+  } catch {
+    totalesCierre = null;
+  }
+}
+
+const escenarioPrioritario = escenarioPorPerfil[prop.perfil_comprador] || 'agricola';
+const esOrigenReal = (origen: string | null | undefined) =>
+  origen === 'verificado' || origen === 'ficha' || origen === 'externo';
+
+const resumenEscenario = (() => {
+  const agrOk =
+    estPredio.agricola.hectareas != null &&
+    estPredio.agricola.produccion_kg_ha != null &&
+    estPredio.agricola.precio_cop_kg != null &&
+    esOrigenReal(estPredio.agricola.origen_hectareas) &&
+    esOrigenReal(estPredio.agricola.origen_produccion) &&
+    esOrigenReal(estPredio.agricola.origen_precio);
+  const ingAgr = agrOk
+    ? estPredio.agricola.hectareas! * estPredio.agricola.produccion_kg_ha! * estPredio.agricola.precio_cop_kg!
+    : null;
+
+  const turOk =
+    estPredio.turismo.tarifa_noche_cop != null &&
+    estPredio.turismo.ocupacion_pct != null &&
+    estPredio.turismo.unidades != null &&
+    esOrigenReal(estPredio.turismo.origen_tarifa) &&
+    esOrigenReal(estPredio.turismo.origen_ocupacion);
+  const ingTur = turOk
+    ? estPredio.turismo.tarifa_noche_cop! * (estPredio.turismo.ocupacion_pct! / 100) * 365 * estPredio.turismo.unidades!
+    : null;
+
+  const arrOk =
+    estPredio.arriendo.canon_mensual_cop != null &&
+    esOrigenReal(estPredio.arriendo.origen_canon);
+  const canonMesReal = arrOk ? estPredio.arriendo.canon_mensual_cop! : null;
+
+  if ((escenarioPrioritario === 'agricola' && ingAgr != null) || (ingAgr != null && ingTur == null && canonMesReal == null)) {
+    return {
+      etiqueta: 'Producción agrícola',
+      escenarioKey: 'agricola',
+      metricLabel: 'Ingreso bruto anual (Strapi / ref. externa)',
+      metricValue: formatPrecio(Math.round(ingAgr!), 'COP'),
+      secundario: `${estPredio.agricola.hectareas} ha · ${estPredio.agricola.produccion_kg_ha?.toLocaleString('es-CO')} kg/ha`,
+      nota: `Origen: ${estPredio.agricola.origen_hectareas} / ${estPredio.agricola.origen_produccion} / ${estPredio.agricola.origen_precio}. Costos según supuesto editable.`,
+    };
+  }
+  if ((escenarioPrioritario === 'turismo' && ingTur != null) || (ingTur != null && canonMesReal == null)) {
+    return {
+      etiqueta: 'Turismo rural',
+      escenarioKey: 'turismo',
+      metricLabel: 'Ingreso bruto anual (Strapi / ref. externa)',
+      metricValue: formatPrecio(Math.round(ingTur!), 'COP'),
+      secundario: `${estPredio.turismo.unidades} unid. · ${estPredio.turismo.ocupacion_pct}% ocupación`,
+      nota: `Origen tarifa/ocupación: ${estPredio.turismo.origen_tarifa} / ${estPredio.turismo.origen_ocupacion}. Ajusta costos en el explorador.`,
+    };
+  }
+  if ((escenarioPrioritario === 'arriendo' && canonMesReal != null) || canonMesReal != null) {
+    return {
+      etiqueta: 'Arriendo rural',
+      escenarioKey: 'arriendo',
+      metricLabel: 'Canon mensual publicado en Strapi',
+      metricValue: `${formatPrecio(Math.round(canonMesReal!), 'COP')}/mes`,
+      secundario: `Referencia 12 meses: ${formatPrecio(Math.round(canonMesReal! * 12), 'COP')}`,
+      nota: 'Dato real publicado en Strapi. Ajusta meses de ocupación y administración en el explorador.',
+    };
+  }
+  // Sin cifras completas de rendimiento/tarifa en Strapi ni en indicadores externos: informar hechos reales registrados en Strapi
+  const nombresCultivos = (prop.cultivos || []).map((c) => c.nombre).filter(Boolean);
+  if (nombresCultivos.length > 0 || estPredio.area_util_ha != null) {
+    return {
+      etiqueta: formatEnum(prop.perfil_comprador) || 'Escenario editable',
+      escenarioKey: escenarioPrioritario,
+      metricLabel: 'Insumos reales en Strapi',
+      metricValue: estPredio.area_util_ha != null
+        ? `${estPredio.area_util_ha.toLocaleString('es-CO', { maximumFractionDigits: 2 })} ha útiles`
+        : `${nombresCultivos.length} ${nombresCultivos.length === 1 ? 'cultivo' : 'cultivos'}`,
+      secundario: nombresCultivos.length > 0 ? nombresCultivos.join(' · ') : formatArea(prop),
+      nota: 'Strapi no tiene rendimiento/kg ni tarifas cargadas aún para este predio; abre el Explorador para simular tus propios supuestos.',
+    };
+  }
+  if (prop.precio != null && prop.precio > 0) {
+    return {
+      etiqueta: 'Valorización patrimonial',
+      escenarioKey: 'valorizacion',
+      metricLabel: 'Precio publicado en Strapi',
+      metricValue: formatPrecio(prop.precio, prop.moneda),
+      secundario: totalesCierre ? `+ ${formatPrecio(Math.round(totalesCierre.gastos_operacion), 'COP')} cierre est.` : formatArea(prop),
+      nota: 'Define tasa anual y horizonte en años dentro del Explorador de escenarios.',
+    };
+  }
+  return {
+    etiqueta: 'Escenario editable',
+    escenarioKey: escenarioPrioritario,
+    metricLabel: 'Estado del cálculo',
+    metricValue: 'Sin cifras de flujo en Strapi',
+    secundario: formatArea(prop),
+    nota: 'Abre el explorador para cargar tus parámetros productivos, turísticos o de arriendo.',
+  };
+})();
+
+const escenarioParams = new URLSearchParams({
+  slug: prop.slug,
+  escenario: resumenEscenario.escenarioKey,
+  perfil: prop.perfil_comprador,
+  ...(totalesCierre ? { gastosCierre: String(Math.round(totalesCierre.gastos_operacion)), capitalAdquisicion: String(Math.round(totalesCierre.capital_comprador)) } : {}),
+});
+const escenarioPredioHref = `/tierras/herramientas/explorador-escenarios?${escenarioParams.toString()}`;
+const evaluacionVapHref = `/tierras/herramientas/evaluacion-vap?${new URLSearchParams({
+  slug: prop.slug,
+  nombre: prop.titulo,
+  ubicacion: [prop.ubicacion_municipio, prop.ubicacion_departamento].filter(Boolean).join(', '),
+  ...(prop.area_hectareas != null ? { area: String(prop.area_hectareas) } : {}),
+  tipo: prop.tipo_propiedad,
+}).toString()}`;
 
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'RealEstateListing',
   name: prop.titulo,
   description: prop.seo_descripcion || prop.descripcion?.slice(0, 200),
-  url: `https://iwage.co/tierras/propiedades/${prop.slug}`,
-  offers: prop.precio ? { '@type': 'Offer', price: prop.precio, priceCurrency: prop.moneda } : undefined,
+  url: urlMarca('tierras', `/tierras/propiedades/${prop.slug}`),
+  offers: prop.precio != null && prop.precio > 0 ? { '@type': 'Offer', price: prop.precio, priceCurrency: prop.moneda } : undefined,
   address: { '@type': 'PostalAddress', addressLocality: prop.ubicacion_municipio, addressRegion: prop.ubicacion_departamento, addressCountry: 'CO' },
 };
 
 // Place schema with GeoCoordinates for "near me" searches
-const placeJsonLd = (prop.ubicacion_latitud && prop.ubicacion_longitud) ? {
+const ubicacionLocalLabel = [prop.ubicacion_municipio, prop.ubicacion_departamento].filter(Boolean).join(', ') || 'Colombia';
+const placeJsonLd = (prop.ubicacion_latitud != null && prop.ubicacion_longitud != null) ? {
   '@context': 'https://schema.org',
   '@type': 'Place',
-  name: `${prop.titulo} — ${prop.ubicacion_municipio || 'Tolima'}`,
-  description: prop.seo_descripcion || `Propiedad rural en ${prop.ubicacion_municipio}, ${prop.ubicacion_departamento || 'Tolima'}`,
+  name: `${prop.titulo} — ${prop.ubicacion_municipio || prop.ubicacion_departamento || 'Colombia'}`,
+  description: prop.seo_descripcion || `Propiedad rural en ${ubicacionLocalLabel}`,
   address: {
     '@type': 'PostalAddress',
     streetAddress: prop.ubicacion_direccion || undefined,
     addressLocality: prop.ubicacion_municipio,
-    addressRegion: prop.ubicacion_departamento || 'Tolima',
+    addressRegion: prop.ubicacion_departamento || undefined,
     addressCountry: 'CO',
   },
   geo: {
@@ -145,11 +607,11 @@ const placeJsonLd = (prop.ubicacion_latitud && prop.ubicacion_longitud) ? {
     longitude: prop.ubicacion_longitud,
   },
   ...(prop.area_hectareas && { maximumAttendeeCapacity: undefined }),
-  containedInPlace: { '@type': 'AdministrativeArea', name: prop.ubicacion_municipio || 'Ibagué' },
+  ...(prop.ubicacion_municipio ? { containedInPlace: { '@type': 'AdministrativeArea', name: prop.ubicacion_municipio } } : {}),
 } : null;
 ---
 
-<BrandLayout brand="tierras" title={`${prop.seo_titulo || prop.titulo} · Iwagé Tierras`} description={prop.seo_descripcion || prop.descripcion?.slice(0, 160) || `Propiedad rural en ${prop.ubicacion_municipio}, Tolima. Consulta la información disponible en esta ficha.`}>
+<BrandLayout brand="tierras" title={`${prop.seo_titulo || prop.titulo} · Iwagé Tierras`} description={prop.seo_descripcion || prop.descripcion?.slice(0, 160) || `Propiedad rural en ${ubicacionLocalLabel}. Consulta la información disponible en esta ficha.`}>
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   {placeJsonLd && <script type="application/ld+json" set:html={JSON.stringify(placeJsonLd)} />}
 
@@ -168,45 +630,47 @@ const placeJsonLd = (prop.ubicacion_latitud && prop.ubicacion_longitud) ? {
   <section id="fotos" class="bg-[#0F120E] text-white">
     <div class="max-w-7xl mx-auto px-6 pt-6 pb-8">
       <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#52B788] mb-2">
-        {operacionLabel} · {tipoPredioLabel} · {prop.ubicacion_municipio || 'Tolima'}{prop.ubicacion_departamento ? `, ${prop.ubicacion_departamento}` : ''}
+        {operacionLabel} · {tipoPredioLabel} · {[veredaMostrar ? `Vereda ${veredaMostrar}` : null, prop.ubicacion_municipio, prop.ubicacion_departamento].filter(Boolean).join(', ') || 'Ubicación por confirmar'}
       </p>
 
       <h1 class="text-3xl lg:text-4xl font-light text-white mb-2">{prop.titulo}</h1>
 
       <p class="text-sm text-white/80 flex flex-wrap items-center gap-x-2 gap-y-1 mb-4">
-        <span class="font-semibold text-[#52B788]">{prop.precio ? formatPrecio(prop.precio) : 'Consultar precio'}</span>
-        {(prop.area_hectareas || prop.area_total) && (
+        <span class="font-semibold text-[#52B788]">{prop.precio != null && prop.precio > 0 ? formatPrecio(prop.precio, prop.moneda) : 'Consultar precio'}</span>
+        {(prop.area_hectareas != null || prop.area_total != null) && (
           <>
             <span>·</span>
-            <span>
-              {prop.area_hectareas
-                ? `${prop.area_hectareas.toLocaleString('es-CO', { maximumFractionDigits: 3 })} ha`
-                : formatArea(prop.area_total, prop.area_hectareas)}
-            </span>
+            <span>{formatArea(prop)}</span>
           </>
         )}
-        {prop.numero_habitaciones && (
+        {prop.numero_habitaciones != null && (
           <>
             <span>·</span>
             <span>{prop.numero_habitaciones} {prop.numero_habitaciones === 1 ? 'habitación' : 'habitaciones'}</span>
           </>
         )}
-        {prop.numero_banos && (
+        {prop.numero_banos != null && (
           <>
             <span>·</span>
             <span>{prop.numero_banos} {prop.numero_banos === 1 ? 'baño' : 'baños'}</span>
           </>
         )}
-        {dr?.distancia_casco_urbano_min && (
+        {tiempoCascoMostrar != null && (
           <>
             <span>·</span>
-            <span>{dr.distancia_casco_urbano_min} min del casco urbano</span>
+            <span>{tiempoCascoMostrar} min del casco urbano</span>
           </>
         )}
       </p>
 
       <div class="flex flex-wrap items-center gap-2 mb-5">
-        <SelloVAP sello={selloVapPublico} variant="badge" />
+        <SelloVAP
+          sello={selloVapPublico}
+          notaTransparencia={revisionVapCompleta ? prop.verificacion_vap?.nota_transparencia : null}
+          conclusionAuditor={revisionVapCompleta ? prop.verificacion_vap?.conclusion_auditor : null}
+          fechaAprobacion={revisionVapCompleta ? prop.verificacion_vap?.fecha_aprobacion : null}
+          variant="badge"
+        />
         <span class="inline-flex items-center rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium capitalize text-white/90">
           {tipoPredioLabel}
         </span>
@@ -220,9 +684,9 @@ const placeJsonLd = (prop.ubicacion_latitud && prop.ubicacion_longitud) ? {
             <Icon name="scale" class="w-3.5 h-3.5" /> Análisis PBOT
           </span>
         )}
-        {prop.disponibilidad_agua && (
+        {aguaPrincipalMostrar && (
           <span class="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium text-white/90">
-            <Icon name="droplets" class="w-3.5 h-3.5 text-[#52B788]" /> Agua reportada
+            <Icon name="droplets" class="w-3.5 h-3.5 text-[#52B788]" /> {aguaPrincipalMostrar}
           </span>
         )}
       </div>
@@ -256,42 +720,100 @@ const placeJsonLd = (prop.ubicacion_latitud && prop.ubicacion_longitud) ? {
     </div>
   </section>
 
+  <!-- Barra de navegación rápida (sin scroll horizontal) -->
+  <nav aria-label="Navegación de la ficha" class="bg-white border-b border-gray-200/80">
+    <div class="max-w-7xl mx-auto px-6 py-2.5 flex flex-wrap items-center gap-2">
+      <a href="#resumen" class="inline-flex items-center gap-1.5 rounded-full bg-[#1B4332] text-white px-3 py-1 text-xs font-semibold transition-colors">
+        <Icon name="layout-grid" class="w-3.5 h-3.5 shrink-0" /> Radiografía
+      </a>
+      <a href="#ficha-tecnica" class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:border-[#52B788] hover:text-[#1B4332] transition-colors">
+        <Icon name="layers" class="w-3.5 h-3.5 text-[#52B788] shrink-0" /> Ficha por bloques (B1–B5)
+      </a>
+      <a href="#potencial-uso" class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:border-[#52B788] hover:text-[#1B4332] transition-colors">
+        <Icon name="compass" class="w-3.5 h-3.5 text-[#52B788] shrink-0" /> Orientación por uso
+      </a>
+      <a href="#verificacion-vap" class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:border-[#52B788] hover:text-[#1B4332] transition-colors">
+        <Icon name="shield-check" class="w-3.5 h-3.5 text-[#52B788] shrink-0" /> Verificación VAP
+      </a>
+      <a href="#calculadoras-resumen" class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:border-[#52B788] hover:text-[#1B4332] transition-colors">
+        <Icon name="calculator" class="w-3.5 h-3.5 text-[#52B788] shrink-0" /> Calculadoras
+      </a>
+      <a href="#ecosistema-iwage" class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:border-[#52B788] hover:text-[#1B4332] transition-colors">
+        <Icon name="network" class="w-3.5 h-3.5 text-[#52B788] shrink-0" /> Ecosistema
+      </a>
+      {prop.ubicacion_latitud && prop.ubicacion_longitud && (
+        <a href="#ubicacion-mapa" class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:border-[#52B788] hover:text-[#1B4332] transition-colors">
+          <Icon name="map-pin" class="w-3.5 h-3.5 text-[#52B788] shrink-0" /> Mapa
+        </a>
+      )}
+    </div>
+  </nav>
+
   <!-- Main Content -->
-  <section class="bg-[#FAFAF7] py-10">
-    <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-3 gap-10">
+  <section class="bg-[#FAFAF7] py-8">
+    <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-3 gap-8">
       <!-- Left: Details -->
-      <div class="lg:col-span-2 space-y-8">
+      <div class="lg:col-span-2 space-y-6">
 
-        <!-- Description -->
-        {prop.descripcion && (
-          <div class="bg-white rounded-2xl p-6 border border-gray-100">
-            <p class="text-gray-700 leading-relaxed whitespace-pre-line">{prop.descripcion}</p>
+        <!-- Radiografía rápida del predio + Descripción -->
+        <div id="resumen" class="scroll-mt-24 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {radiografiaKpis.map((kpi) => (
+              <div class="bg-white rounded-xl p-3.5 border border-gray-200/80">
+                <div class="flex items-center gap-2 text-[#1B4332] mb-1">
+                  <span class="w-6 h-6 rounded-md bg-[#eef5ef] flex items-center justify-center shrink-0">
+                    <Icon name={kpi.icon} class="w-3.5 h-3.5 text-[#2d8159]" />
+                  </span>
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-gray-500">{kpi.label}</p>
+                </div>
+                <p class="text-sm sm:text-base font-bold text-[#1B4332] leading-snug truncate">{kpi.value}</p>
+                {kpi.detail && <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">{kpi.detail}</p>}
+              </div>
+            ))}
           </div>
-        )}
 
-        <!-- Ficha Técnica (Accordion) -->
+          {prop.descripcion && (
+            <div class="bg-white rounded-2xl p-5 border border-gray-100">
+              <div class="flex items-center gap-2 mb-2">
+                <Icon name="file-text" class="w-4 h-4 text-[#2d8159] shrink-0" />
+                <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Descripción general</h2>
+              </div>
+              <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{prop.descripcion}</p>
+            </div>
+          )}
+        </div>
+
+        <!-- Ficha Técnica por Bloques Canónicos (B1-B5) -->
         <FichaTecnica sections={fichaSections} />
 
-        <!-- Business Insights (AI) -->
-        <BusinessInsights slug={prop.slug} />
-
-        <!-- Preguntas de revisión según el uso que se considera -->
-        <Storytelling />
+        <!-- Vista unificada: Radar / Índice de orientación por uso + Respuestas clave -->
+        <div id="potencial-uso" class="scroll-mt-24">
+          <AnalisisPotencial prop={prop} />
+        </div>
 
         <!-- VAP Hub (Full Verification Card) -->
-        <VAPHub
-          sello={selloVapPublico}
-          verificado={revisionVapCompleta}
-          fase={prop.verificacion_vap?.fase || 0}
-          fechaAuditoria={prop.verificacion_vap?.fecha_aprobacion}
-          auditor={prop.verificacion_vap?.auditor}
-          conclusionAuditor={prop.verificacion_vap?.conclusion_auditor}
-          itemsAprobados={prop.verificacion_vap?.items_aprobados || 0}
-          itemsTotal={prop.verificacion_vap?.items_total || 0}
-          notaTransparencia={prop.verificacion_vap?.nota_transparencia}
-          reporteBanderas={prop.verificacion_vap?.reporte_banderas || []}
-          fechaVencimiento={prop.verificacion_vap?.fecha_vencimiento}
-        />
+        <div id="verificacion-vap" class="scroll-mt-24">
+          <VAPHub
+            sello={selloVapPublico}
+            verificado={revisionVapCompleta}
+            codigo={revisionVapCompleta ? prop.verificacion_vap?.codigo : undefined}
+            fase={revisionVapCompleta ? prop.verificacion_vap?.fase || 0 : 0}
+            nivelCobertura={revisionVapCompleta ? prop.verificacion_vap?.nivel_cobertura : undefined}
+            fechaVisita={revisionVapCompleta ? prop.verificacion_vap?.fecha_visita : undefined}
+            fechaAuditoria={revisionVapCompleta ? prop.verificacion_vap?.fecha_aprobacion : undefined}
+            auditor={revisionVapCompleta ? prop.verificacion_vap?.auditor : undefined}
+            entidadRevisora={revisionVapCompleta ? prop.verificacion_vap?.entidad_revisora : undefined}
+            conclusionAuditor={revisionVapCompleta ? prop.verificacion_vap?.conclusion_auditor : undefined}
+            itemsAprobados={revisionVapCompleta ? prop.verificacion_vap?.items_aprobados || 0 : 0}
+            itemsTotal={revisionVapCompleta ? prop.verificacion_vap?.items_total || 0 : 0}
+            notaTransparencia={revisionVapCompleta ? prop.verificacion_vap?.nota_transparencia : undefined}
+            costoSaneamiento={revisionVapCompleta ? prop.verificacion_vap?.costo_estimado_saneamiento : undefined}
+            reporteBanderas={revisionVapCompleta ? prop.verificacion_vap?.reporte_banderas || [] : []}
+            contrastePredio={revisionVapCompleta ? prop.verificacion_vap?.contraste_predio || [] : []}
+            criteriosTecnicos={revisionVapCompleta ? prop.verificacion_vap?.criterios_tecnicos || null : null}
+            fechaVencimiento={revisionVapCompleta ? prop.verificacion_vap?.fecha_vencimiento : undefined}
+          />
+        </div>
 
         {mediosAudiovisuales.length > 0 && (
           <div class="bg-white rounded-2xl p-6 border border-gray-100">
@@ -299,23 +821,178 @@ const placeJsonLd = (prop.ubicacion_latitud && prop.ubicacion_longitud) ? {
           </div>
         )}
 
+        <!-- Resultados de calculadoras y herramientas (VAP · Escenarios · Gastos de cierre) -->
+        <section id="calculadoras-resumen" class="scroll-mt-24 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-[#eef5ef] flex items-center justify-center shrink-0">
+              <Icon name="calculator" class="w-4 h-4 text-[#2d8159]" />
+            </span>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-[#1B4332] leading-tight">Resumen de calculadoras del predio</h2>
+              <p class="text-[11px] text-gray-500">Cifras orientativas derivadas de la ficha y las reglas vigentes, en el orden de evaluación</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- 1. Estado VAP -->
+            <article class="flex flex-col justify-between rounded-2xl border border-[#d9e5dc] bg-white p-4 shadow-2xs">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                  <h3 class="flex items-center gap-2 text-sm font-bold text-[#1B4332]">
+                    <Icon name="shield-check" class="w-4 h-4 text-[#2d8159] shrink-0" />
+                    <span>Estado VAP</span>
+                  </h3>
+                  <span class:list={[
+                    'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase shrink-0',
+                    revisionVapCompleta ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-stone-100 text-stone-600',
+                  ]}>
+                    {revisionVapCompleta ? (selloVapPublico || 'Vigente') : 'Sin VAP'}
+                  </span>
+                </div>
+                {revisionVapCompleta && prop.verificacion_vap ? (
+                  <dl class="space-y-1.5 text-xs">
+                    <div>
+                      <dt class="text-[10px] text-gray-500">Expediente y avance</dt>
+                      <dd class="font-bold text-[#1B4332]">
+                        {codigoVap || 'Publicado'} · {prop.verificacion_vap.items_aprobados || 0}/{prop.verificacion_vap.items_total || 0} aspectos
+                      </dd>
+                    </div>
+                    {insumosVap && (
+                      <div>
+                        <dt class="text-[10px] text-gray-500">Certidumbre / Liquidez</dt>
+                        <dd class="font-semibold text-[#1B4332]">
+                          {formatEnum(insumosVap.certidumbre_juridica_y_normativa.nivel_liquidez)} ({insumosVap.certidumbre_juridica_y_normativa.f_liquidez_vap}x)
+                        </dd>
+                      </div>
+                    )}
+                    {insumosVap?.areas_siu.area_productiva_neta_ha != null && (
+                      <div>
+                        <dt class="text-[10px] text-gray-500">Área productiva neta SIU</dt>
+                        <dd class="font-semibold text-[#1B4332]">{insumosVap.areas_siu.area_productiva_neta_ha.toLocaleString('es-CO', { maximumFractionDigits: 2 })} ha</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt class="text-[10px] text-gray-500">Saneamiento estimado</dt>
+                      <dd class="font-semibold text-[#1B4332]">
+                        {prop.verificacion_vap.costo_estimado_saneamiento ? formatPrecio(prop.verificacion_vap.costo_estimado_saneamiento, 'COP') : 'Sin monto registrado'}
+                      </dd>
+                    </div>
+                  </dl>
+                ) : (
+                  <div class="space-y-1.5 text-xs">
+                    <p class="font-semibold text-[#1B4332]">Pendiente de revisión documental</p>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">
+                      Esta ficha muestra datos reportados sin contraste VAP publicado. Puedes iniciar la autoevaluación preliminar con los datos actuales.
+                    </p>
+                  </div>
+                )}
+              </div>
+              <a href={revisionVapCompleta ? '#verificacion-vap' : evaluacionVapHref} class="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#1B4332] hover:text-[#2d8159] transition-colors">
+                <span>{revisionVapCompleta ? 'Ver detalle del expediente' : 'Preparar datos para VAP'}</span>
+                <Icon name="arrow-right" class="w-3.5 h-3.5 shrink-0" />
+              </a>
+            </article>
+
+            <!-- 2. Usos y escenarios -->
+            <article class="flex flex-col justify-between rounded-2xl border border-[#d9e5dc] bg-white p-4 shadow-2xs">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                  <h3 class="flex items-center gap-2 text-sm font-bold text-[#1B4332]">
+                    <Icon name="bar-chart-3" class="w-4 h-4 text-[#2d8159] shrink-0" />
+                    <span>Usos y escenarios</span>
+                  </h3>
+                  <span class="rounded-full bg-[#eef5ef] px-2 py-0.5 text-[10px] font-bold text-[#1B4332] shrink-0">
+                    {resumenEscenario.etiqueta}
+                  </span>
+                </div>
+                <dl class="space-y-1.5 text-xs">
+                  <div>
+                    <dt class="text-[10px] text-gray-500">{resumenEscenario.metricLabel}</dt>
+                    <dd class="text-base font-bold text-[#1B4332]">{resumenEscenario.metricValue}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-[10px] text-gray-500">Base aplicada</dt>
+                    <dd class="font-semibold text-gray-700">{resumenEscenario.secundario}</dd>
+                  </div>
+                </dl>
+                <p class="mt-2 text-[11px] text-gray-500 leading-relaxed">{resumenEscenario.nota}</p>
+              </div>
+              <a href={escenarioPredioHref} class="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#1B4332] hover:text-[#2d8159] transition-colors">
+                <span>Ajustar en Explorador</span>
+                <Icon name="arrow-right" class="w-3.5 h-3.5 shrink-0" />
+              </a>
+            </article>
+
+            <!-- 3. Gastos de compraventa -->
+            <article class="flex flex-col justify-between rounded-2xl border border-[#d9e5dc] bg-white p-4 shadow-2xs">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                  <h3 class="flex items-center gap-2 text-sm font-bold text-[#1B4332]">
+                    <Icon name="receipt" class="w-4 h-4 text-[#2d8159] shrink-0" />
+                    <span>Gastos de cierre</span>
+                  </h3>
+                  <span class="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-gray-600 capitalize shrink-0">
+                    {totalesCierre ? totalesCierre.nivel_certeza : prop.operacion}
+                  </span>
+                </div>
+                {totalesCierre ? (
+                  <dl class="space-y-1.5 text-xs">
+                    <div>
+                      <dt class="text-[10px] text-gray-500">Capital est. comprador</dt>
+                      <dd class="text-base font-bold text-[#1B4332]">{formatPrecio(Math.round(totalesCierre.capital_comprador), 'COP')}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-[10px] text-gray-500">Neto est. vendedor</dt>
+                      <dd class="font-semibold text-[#1B4332]">{formatPrecio(Math.round(totalesCierre.neto_vendedor), 'COP')}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-[10px] text-gray-500">Gastos identificados ({totalesCierre.con_valor}/{totalesCierre.aplicables})</dt>
+                      <dd class="font-semibold text-gray-700">
+                        {formatPrecio(Math.round(totalesCierre.gastos_operacion), 'COP')} ({totalesCierre.pct_operacion.toFixed(2)}%)
+                      </dd>
+                    </div>
+                  </dl>
+                ) : (
+                  <div class="space-y-1.5 text-xs">
+                    <p class="font-semibold text-[#1B4332]">
+                      {prop.operacion !== 'venta' ? 'Operación en arriendo' : 'Presupuesto editable en línea'}
+                    </p>
+                    <p class="text-[11px] text-gray-500 leading-relaxed">
+                      {prop.operacion !== 'venta'
+                        ? 'Los gastos notariales de compraventa aplican únicamente cuando la negociación es de venta.'
+                        : 'Calcula escritura, boleta fiscal, registro y retenciones con tus datos en el planificador.'}
+                    </p>
+                  </div>
+                )}
+              </div>
+              <a href={gastosPredioHref} class="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#1B4332] hover:text-[#2d8159] transition-colors">
+                <span>Organizar gastos de cierre</span>
+                <Icon name="arrow-right" class="w-3.5 h-3.5 shrink-0" />
+              </a>
+            </article>
+          </div>
+        </section>
+
         <!-- Cross-brand Ecosystem -->
-        <div class="bg-white rounded-2xl p-6 border border-gray-100">
-          <h2 class="text-lg font-semibold text-[#1B4332] mb-4">Conectada al ecosistema Iwagé</h2>
+        <div id="ecosistema-iwage" class="scroll-mt-24 bg-white rounded-2xl p-6 border border-gray-100">
+          <h2 class="flex items-center gap-2 text-lg font-semibold text-[#1B4332] mb-4">
+            <Icon name="network" class="w-5 h-5 text-[#52B788] shrink-0" />
+            <span>Conectada al ecosistema Iwagé</span>
+          </h2>
           <div class="space-y-5">
               {prop.propiedades_gestion && prop.propiedades_gestion.length > 0 && (
                 <div>
-                  <h3 class="text-xs font-bold uppercase text-gray-400 mb-3"><Icon name="bed-double" class="w-3.5 h-3.5 inline" /> Estancia{prop.propiedades_gestion.length > 1 ? 's' : ''} vinculada{prop.propiedades_gestion.length > 1 ? 's' : ''}</h3>
-                  <div class="grid sm:grid-cols-2 gap-3">
+                  <h3 class="flex items-center gap-1.5 text-xs font-bold uppercase text-gray-400 mb-3"><Icon name="bed-double" class="w-3.5 h-3.5 shrink-0" /><span>Estancia{prop.propiedades_gestion.length > 1 ? 's' : ''} vinculada{prop.propiedades_gestion.length > 1 ? 's' : ''}</span></h3>
+                  <div class="grid min-w-0 sm:grid-cols-2 gap-3">
                     {prop.propiedades_gestion.map((stay) => (
                       <a
-                        href={`/gestion/alojamientos/${stay.slug}?origen=tierras`}
+                        href={urlMarca('hospeda', `/hospeda/alojamientos/${stay.slug}?origen=tierras`)}
                         data-iwage-event="tierras_stay_click"
                         data-iwage-front="tierras"
                         data-iwage-location="ficha_predio"
-                        data-iwage-destination={`/gestion/alojamientos/${stay.slug}`}
+                        data-iwage-destination={urlMarca('hospeda', `/hospeda/alojamientos/${stay.slug}`)}
                         data-iwage-label={stay.titulo}
-                        class="group flex items-center gap-3 p-4 rounded-xl border border-gray-100 hover:border-[#6b3fa0]/30 hover:shadow-md transition-all"
+                        class="group flex w-full min-w-0 items-center gap-3 p-4 rounded-xl border border-gray-100 hover:border-[#6b3fa0]/30 hover:shadow-md transition-all"
                       >
                         <div class="w-10 h-10 rounded-lg bg-[#6b3fa0]/10 flex items-center justify-center shrink-0"><Icon name="bed-double" class="w-5 h-5 text-[#6b3fa0]" /></div>
                         <div class="flex-1 min-w-0">
@@ -330,10 +1007,10 @@ const placeJsonLd = (prop.ubicacion_latitud && prop.ubicacion_longitud) ? {
               )}
               {prop.experiencias && prop.experiencias.length > 0 && (
                 <div>
-                  <h3 class="text-xs font-bold uppercase text-gray-400 mb-3"><Icon name="leaf" class="w-3.5 h-3.5 inline" /> Experiencia{prop.experiencias.length > 1 ? 's' : ''} en Naturaleza</h3>
-                  <div class="grid sm:grid-cols-2 gap-3">
+                  <h3 class="flex items-center gap-1.5 text-xs font-bold uppercase text-gray-400 mb-3"><Icon name="leaf" class="w-3.5 h-3.5 shrink-0" /><span>Experiencia{prop.experiencias.length > 1 ? 's' : ''} en Naturaleza</span></h3>
+                  <div class="grid min-w-0 sm:grid-cols-2 gap-3">
                     {prop.experiencias.map((exp) => (
-                      <a href={`/naturaleza/experiencias/${exp.slug}?origen=tierras`} class="group flex items-center gap-3 p-4 rounded-xl border border-gray-100 hover:border-[#2E7D32]/30 hover:shadow-md transition-all">
+                      <a href={urlMarca('naturaleza', `/naturaleza/experiencias/${exp.slug}?origen=tierras`)} class="group flex w-full min-w-0 items-center gap-3 p-4 rounded-xl border border-gray-100 hover:border-[#2E7D32]/30 hover:shadow-md transition-all">
                         <div class="w-10 h-10 rounded-lg bg-[#2E7D32]/10 flex items-center justify-center shrink-0"><Icon name="leaf" class="w-5 h-5 text-[#2E7D32]" /></div>
                         <div class="flex-1 min-w-0">
                           <h4 class="text-sm font-bold text-[#2E7D32] group-hover:text-[#52B788] transition-colors truncate">{exp.titulo}</h4>
@@ -347,10 +1024,10 @@ const placeJsonLd = (prop.ubicacion_latitud && prop.ubicacion_longitud) ? {
               )}
               {prop.proveedores && prop.proveedores.length > 0 && (
                 <div>
-                  <h3 class="text-xs font-bold uppercase text-gray-400 mb-3"><Icon name="coffee" class="w-3.5 h-3.5 inline" /> Proveedor{prop.proveedores.length > 1 ? 'es' : ''} de Café</h3>
-                  <div class="grid sm:grid-cols-2 gap-3">
+                  <h3 class="flex items-center gap-1.5 text-xs font-bold uppercase text-gray-400 mb-3"><Icon name="coffee" class="w-3.5 h-3.5 shrink-0" /><span>Proveedor{prop.proveedores.length > 1 ? 'es' : ''} de Café</span></h3>
+                  <div class="grid min-w-0 sm:grid-cols-2 gap-3">
                     {prop.proveedores.map((prov) => (
-                      <a href={`/cafe/proveedores?origen=tierras#${proveedorSlug(prov)}`} class="group flex items-center gap-3 p-4 rounded-xl border border-gray-100 hover:border-[#6D4C41]/30 hover:shadow-md transition-all">
+                      <a href={urlMarca('cafe', `/cafe/proveedores?origen=tierras#${proveedorSlug(prov)}`)} class="group flex w-full min-w-0 items-center gap-3 p-4 rounded-xl border border-gray-100 hover:border-[#6D4C41]/30 hover:shadow-md transition-all">
                         <div class="w-10 h-10 rounded-lg bg-[#6D4C41]/10 flex items-center justify-center shrink-0"><Icon name="coffee" class="w-5 h-5 text-[#6D4C41]" /></div>
                         <div class="flex-1 min-w-0">
                           <h4 class="text-sm font-bold text-[#6D4C41] group-hover:text-[#52B788] transition-colors truncate">{prov.nombre}</h4>
@@ -363,7 +1040,7 @@ const placeJsonLd = (prop.ubicacion_latitud && prop.ubicacion_longitud) ? {
                 </div>
               )}
               {(dr?.apta_glamping_agroturismo || ['agricola', 'agropecuario', 'agroforestal'].includes(dr?.vocacion_suelo_pbot || '')) && (
-                <a href="/meliponas/polinizacion?origen=tierras" class="group flex items-center gap-3 p-4 rounded-xl border border-gray-100 hover:border-[#C8933E]/40 hover:shadow-md transition-all">
+                <a href="https://meliponas.iwage.co/meliponas/polinizacion?origen=tierras" class="group flex w-full min-w-0 items-center gap-3 p-4 rounded-xl border border-gray-100 hover:border-[#C8933E]/40 hover:shadow-md transition-all">
                   <div class="w-10 h-10 rounded-lg bg-[#C8933E]/10 flex items-center justify-center shrink-0"><Icon name="hexagon" class="w-5 h-5 text-[#C8933E]" /></div>
                   <div class="flex-1 min-w-0">
                     <h4 class="text-sm font-bold text-[#8B6914] group-hover:text-[#52B788] transition-colors">Conoce el proyecto de polinización con meliponas</h4>
@@ -372,46 +1049,59 @@ const placeJsonLd = (prop.ubicacion_latitud && prop.ubicacion_longitud) ? {
                   <span class="text-[10px] font-bold text-[#52B788] shrink-0"><Icon name="arrow-right" class="w-3 h-3" /></span>
                 </a>
               )}
-              <a href="/gestion/propietarios?origen=tierras" data-iwage-event="tierras_gestion_click" data-iwage-front="tierras" data-iwage-location="ficha_predio" class="group flex items-center gap-3 p-4 rounded-xl border border-gray-100 hover:border-[#1e3a5f]/30 hover:shadow-md transition-all">
-                <div class="w-10 h-10 rounded-lg bg-[#1e3a5f]/10 flex items-center justify-center shrink-0"><Icon name="home" class="w-5 h-5 text-[#1e3a5f]" /></div>
-                <div class="flex-1 min-w-0">
-                    <h4 class="text-sm font-bold text-[#1e3a5f] group-hover:text-[#52B788] transition-colors">Explora modelos de gestión para un predio</h4>
-                    <p class="text-[11px] text-gray-400">Revisa las líneas de operación y consulta su alcance para tu caso.</p>
-                  </div>
-                  <span class="text-[10px] font-bold text-[#52B788] shrink-0"><Icon name="arrow-right" class="w-3 h-3" /></span>
-                </a>
-              </div>
-            </div>
+          </div>
         </div>
 
-      <!-- Right: Sidebar -->
-      <div class="space-y-6">
+        <!-- Llamado a la acción independiente: Modelos de gestión -->
+        <div class="rounded-2xl bg-gradient-to-br from-[#132a46] via-[#173640] to-[#1B4332] p-6 text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="min-w-0 space-y-1">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#52B788]">
+              <Icon name="building-2" class="w-3.5 h-3.5 shrink-0" />
+              <span>Iwagé Hospeda · Propietarios</span>
+            </span>
+            <h3 class="text-base sm:text-lg font-bold text-white leading-snug">Explora modelos de gestión para un predio</h3>
+            <p class="text-xs sm:text-sm text-white/80">Revisa las líneas de operación y consulta su alcance para tu caso.</p>
+          </div>
+          <a
+            href="https://hospeda.iwage.co/hospeda/propietarios?origen=tierras"
+            data-iwage-event="tierras_gestion_click"
+            data-iwage-front="tierras"
+            data-iwage-location="ficha_predio"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#52B788] px-5 py-3 text-xs sm:text-sm font-bold text-[#0F120E] hover:bg-[#52B788]/90 transition-all shrink-0 whitespace-nowrap"
+          >
+            <span>Explorar líneas de gestión</span>
+            <Icon name="arrow-right" class="w-4 h-4 shrink-0" />
+          </a>
+        </div>
+      </div>
+
+      <!-- Right: Sidebar completa fija -->
+      <aside class="space-y-4 lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto">
         <!-- CTA Card -->
-        <div class="bg-white rounded-2xl p-6 border border-gray-100 sticky top-24">
-          <p class="text-2xl font-bold text-[#1B4332] mb-1">{formatPrecio(prop.precio, prop.moneda)}</p>
-          <p class="text-xs text-gray-400 mb-6">{prop.operacion === 'venta' ? 'Venta' : 'Arriendo'} · {formatArea(prop)}</p>
+        <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-2xs">
+          <p class="text-2xl font-bold text-[#1B4332] mb-0.5">{formatPrecio(prop.precio, prop.moneda)}</p>
+          <p class="text-xs text-gray-400 mb-4">{prop.operacion === 'venta' ? 'Venta' : 'Arriendo'} · {formatArea(prop)}</p>
 
           <a href={consultaPredioHref}
             data-iwage-event="tierras_property_inquiry_click" data-iwage-front="tierras" data-iwage-location="ficha_predio"
-            class="block w-full bg-[#1B4332] text-white text-center py-3 rounded-xl font-bold text-sm hover:bg-[#153728] transition-all mb-3">
-            <Icon name="file-question" class="w-4 h-4 inline" /> Consultar este predio
+            class="flex items-center justify-center gap-2 w-full bg-[#1B4332] text-white py-2.5 rounded-xl font-bold text-sm hover:bg-[#153728] transition-all mb-2.5">
+            <Icon name="file-question" class="w-4 h-4 shrink-0" /> <span>Consultar este predio</span>
           </a>
           <a href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`Hola, me interesa la propiedad: ${prop.titulo} (${prop.slug}). ¿Podemos agendar una visita?`)}`}
             data-iwage-event="tierras_property_whatsapp_click" data-iwage-front="tierras" data-iwage-location={prop.slug}
             target="_blank" rel="noopener"
-            class="block w-full bg-[#52B788] text-[#0F120E] text-center py-3 rounded-xl font-bold text-sm hover:bg-[#52B788]/90 transition-all mb-3">
-            <Icon name="message-circle" class="w-4 h-4 inline" /> Coordinar por WhatsApp
+            class="flex items-center justify-center gap-2 w-full bg-[#52B788] text-[#0F120E] py-2.5 rounded-xl font-bold text-sm hover:bg-[#52B788]/90 transition-all mb-2">
+            <Icon name="message-circle" class="w-4 h-4 shrink-0" /> <span>Coordinar por WhatsApp</span>
           </a>
-          <a href={gastosPredioHref} class="block w-full text-center text-sm text-gray-400 hover:text-[#52B788] transition-colors py-2">
-            <Icon name="calculator" class="w-4 h-4 inline" /> Organizar gastos de compraventa <Icon name="arrow-right" class="w-3.5 h-3.5 inline" />
+          <a href={gastosPredioHref} class="flex items-center justify-center gap-1.5 w-full text-xs text-gray-500 hover:text-[#1B4332] transition-colors py-1.5">
+            <Icon name="calculator" class="w-3.5 h-3.5 shrink-0" /> <span>Organizar gastos de compraventa</span> <Icon name="arrow-right" class="w-3 h-3 shrink-0" />
           </a>
 
           {prop.modelo_sugerido && (
-            <div class="mt-4 p-4 bg-[#52B788]/5 rounded-xl border border-[#52B788]/20">
-              <p class="text-xs font-bold text-[#52B788] uppercase mb-1">Idea de uso incluida en la ficha</p>
-              <p class="text-sm font-medium text-[#1B4332]">{prop.modelo_sugerido.icono} {prop.modelo_sugerido.titulo}</p>
-              {prop.modelo_sugerido.valor && <p class="text-xs text-gray-500 mt-1">{prop.modelo_sugerido.valor}</p>}
-              <p class="text-[11px] text-gray-500 mt-2">Referencia orientativa; no confirma permisos ni aptitud del predio.</p>
+            <div class="mt-3 p-3.5 bg-[#52B788]/5 rounded-xl border border-[#52B788]/20">
+              <p class="text-[11px] font-bold text-[#2d8159] uppercase mb-1">Idea de uso incluida en la ficha</p>
+              <p class="text-xs sm:text-sm font-medium text-[#1B4332]">{prop.modelo_sugerido.icono} {prop.modelo_sugerido.titulo}</p>
+              {prop.modelo_sugerido.valor && <p class="text-[11px] text-gray-500 mt-1">{prop.modelo_sugerido.valor}</p>}
             </div>
           )}
         </div>
@@ -421,28 +1111,31 @@ const placeJsonLd = (prop.ubicacion_latitud && prop.ubicacion_longitud) ? {
 
         <!-- Mapa interactivo del predio -->
         {prop.ubicacion_latitud && prop.ubicacion_longitud && (
-          <div class="bg-white rounded-2xl overflow-hidden border border-gray-100 p-4 space-y-2.5 shadow-sm">
+          <div id="ubicacion-mapa" class="scroll-mt-24 bg-white rounded-2xl overflow-hidden border border-gray-100 p-4 space-y-2 shadow-sm">
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-semibold text-[#1B4332]">Ubicación en el mapa</h3>
+              <h3 class="flex items-center gap-1.5 text-sm font-semibold text-[#1B4332]">
+                <Icon name="map-pin" class="w-4 h-4 text-[#2d8159] shrink-0" />
+                <span>Ubicación en el mapa</span>
+              </h3>
               <span class="text-[11px] font-semibold text-[#2D5A27] bg-[#e7efe5] px-2.5 py-0.5 rounded-full">
-                {prop.ubicacion_municipio || 'Tolima'}
+                {prop.ubicacion_municipio || prop.ubicacion_departamento || 'Ubicación'}
               </span>
             </div>
-            <PropertiesMap properties={[prop]} mode="detail" mapId="tierras-ficha-map" heightClass="h-[260px] sm:h-[280px]" />
+            <PropertiesMap properties={[prop]} mode="detail" mapId="tierras-ficha-map" heightClass="h-[195px] sm:h-[210px]" />
             <p class="text-[11px] text-gray-500">Coordenadas: {prop.ubicacion_latitud.toFixed(4)}, {prop.ubicacion_longitud.toFixed(4)}</p>
           </div>
         )}
 
         <!-- Tools -->
-        <div class="bg-white rounded-2xl p-5 border border-gray-100">
-          <p class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">Herramientas</p>
-          <div class="space-y-2">
-            <a href={escenarioPredioHref} class="flex items-center gap-2 text-sm text-gray-600 hover:text-[#52B788] transition-colors"><Icon name="bar-chart-3" class="w-4 h-4 inline" /> Simulador de escenarios</a>
-            <a href={gastosPredioHref} class="flex items-center gap-2 text-sm text-gray-600 hover:text-[#52B788] transition-colors"><Icon name="clipboard-list" class="w-4 h-4 inline" /> Organizar gastos de compraventa</a>
-            <a href="/tierras/herramientas/evaluacion-vap" class="flex items-center gap-2 text-sm text-gray-600 hover:text-[#52B788] transition-colors"><Icon name="pencil" class="w-4 h-4 inline" /> Evaluar con VAP</a>
+        <div class="bg-white rounded-2xl p-4 border border-gray-100">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Herramientas</p>
+          <div class="flex flex-wrap gap-1.5">
+            <a href={evaluacionVapHref} class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-[#FAFAF7] px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:border-[#52B788] hover:text-[#1B4332] transition-colors"><Icon name="shield-check" class="w-3.5 h-3.5 shrink-0 text-[#52B788]" /> <span>VAP</span></a>
+            <a href={escenarioPredioHref} class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-[#FAFAF7] px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:border-[#52B788] hover:text-[#1B4332] transition-colors"><Icon name="bar-chart-3" class="w-3.5 h-3.5 shrink-0 text-[#52B788]" /> <span>Escenarios</span></a>
+            <a href={gastosPredioHref} class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-[#FAFAF7] px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:border-[#52B788] hover:text-[#1B4332] transition-colors"><Icon name="receipt" class="w-3.5 h-3.5 shrink-0 text-[#52B788]" /> <span>Gastos cierre</span></a>
           </div>
         </div>
-      </div>
+      </aside>
     </div>
   </section>
 </BrandLayout>

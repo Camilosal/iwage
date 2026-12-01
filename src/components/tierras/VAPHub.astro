@@ -1,5 +1,6 @@
 ---
 import Icon from '@/components/shared/Icon.astro';
+import type { CriteriosTecnicosVapCalculados } from '@/lib/tierras-vap-sistema';
 
 interface EjeVAP {
   id: string;
@@ -7,41 +8,64 @@ interface EjeVAP {
   icon: string;
   estado: 'verde' | 'amarilla' | 'roja';
   costo_saneamiento?: number;
+  soportes?: Array<{ tipo: string; referencia: string; fecha: string; entidad?: string }>;
+}
+
+interface ContrastePredio {
+  eje: string;
+  label: string;
+  dato_reportado: string;
+  estado_contraste: string;
+  detalle: string;
 }
 
 interface Props {
   sello: string | null;
   verificado: boolean;
+  codigo?: string;
   fase?: number;
+  nivelCobertura?: number;
+  fechaVisita?: string;
   fechaAuditoria?: string;
   auditor?: string;
+  entidadRevisora?: string;
   conclusionAuditor?: string;
   itemsAprobados?: number;
   itemsTotal?: number;
   notaTransparencia?: string;
+  costoSaneamiento?: number;
   reporteBanderas?: EjeVAP[];
+  contrastePredio?: ContrastePredio[];
+  criteriosTecnicos?: CriteriosTecnicosVapCalculados | null;
   fechaVencimiento?: string;
 }
 
 const {
   sello,
   verificado,
+  codigo,
   fase = 0,
+  nivelCobertura,
+  fechaVisita,
   fechaAuditoria,
   auditor,
+  entidadRevisora,
   conclusionAuditor,
   itemsAprobados = 0,
   itemsTotal = 0,
   notaTransparencia,
+  costoSaneamiento,
   reporteBanderas = [],
+  contrastePredio = [],
+  criteriosTecnicos = null,
   fechaVencimiento,
 } = Astro.props;
 
-const METALES: Record<string, { icon: string; label: string; bg: string; color: string; desc: string; comprador: string }> = {
-  oro: { icon: 'award', label: 'Categoría VAP Oro', bg: 'bg-gradient-to-br from-[#B8860B] to-[#8B6914]', color: 'text-yellow-200', desc: 'Categoría interna asignada al registro de revisión publicado.', comprador: 'Consulta el detalle y confirma los documentos vigentes.' },
-  plata: { icon: 'award', label: 'Categoría VAP Plata', bg: 'bg-gradient-to-br from-[#4A5568] to-[#2D3748]', color: 'text-gray-200', desc: 'Categoría interna asignada al registro de revisión publicado.', comprador: 'Consulta las observaciones y confirma los documentos vigentes.' },
-  bronce: { icon: 'award', label: 'Categoría VAP Bronce', bg: 'bg-gradient-to-br from-[#92400E] to-[#78350F]', color: 'text-orange-200', desc: 'Categoría interna asignada al registro de revisión publicado.', comprador: 'Aclara los puntos pendientes con asesoría pertinente.' },
-  cuarentena: { icon: 'alert-triangle', label: 'VAP · En revisión', bg: 'bg-gradient-to-br from-[#DC2626] to-[#991B1B]', color: 'text-red-200', desc: 'El registro señala aspectos que requieren aclaración.', comprador: 'No avances basándote solo en esta ficha.' },
+const METALES: Record<string, { icon: string; label: string; bg: string; color: string; desc: string }> = {
+  oro: { icon: 'award', label: 'Revisión VAP · resultado favorable', bg: 'bg-gradient-to-br from-[#1B4332] to-[#2d6a4f]', color: 'text-emerald-100', desc: 'Iwagé contrastó la información publicada con los soportes indicados en cada eje de revisión.' },
+  plata: { icon: 'award', label: 'Revisión VAP · observaciones puntuales', bg: 'bg-gradient-to-br from-[#36505c] to-[#243943]', color: 'text-sky-100', desc: 'La revisión de Iwagé registró soportes y observaciones para los ejes publicados.' },
+  bronce: { icon: 'award', label: 'Revisión VAP · condiciones identificadas', bg: 'bg-gradient-to-br from-[#80551f] to-[#633e18]', color: 'text-amber-100', desc: 'La revisión de Iwagé registró condiciones que inciden en la lectura del predio.' },
+  cuarentena: { icon: 'alert-triangle', label: 'Revisión VAP · publicación suspendida', bg: 'bg-gradient-to-br from-[#991B1B] to-[#7f1d1d]', color: 'text-red-100', desc: 'Iwagé identificó diferencias que impiden presentar el predio como validado.' },
 };
 
 const FLAG_COLORS: Record<string, string> = {
@@ -50,14 +74,23 @@ const FLAG_COLORS: Record<string, string> = {
   roja: 'bg-red-500',
 };
 const FLAG_LABELS: Record<string, string> = {
-  verde: 'Información reunida',
-  amarilla: 'Por aclarar',
-  roja: 'Atención prioritaria',
+  verde: 'Soporte contrastado',
+  amarilla: 'Dato con observación',
+  roja: 'Diferencia relevante',
+};
+const CONTRASTE_LABELS: Record<string, { label: string; classes: string }> = {
+  respaldado: { label: 'Respaldado', classes: 'bg-emerald-500/20 text-emerald-100 border-emerald-300/30' },
+  con_observacion: { label: 'Con observación', classes: 'bg-amber-500/20 text-amber-100 border-amber-300/30' },
+  contradiccion: { label: 'Diferencia', classes: 'bg-red-500/25 text-red-100 border-red-300/40' },
+  sin_contrastar: { label: 'Sin dato en ficha', classes: 'bg-white/10 text-white/80 border-white/20' },
 };
 
 const meta = sello ? METALES[sello] || null : null;
 const pctAprobados = itemsTotal > 0 ? Math.round((itemsAprobados / itemsTotal) * 100) : null;
+const fechaVisitaValida = fechaVisita && Number.isFinite(Date.parse(fechaVisita));
+const fechaAuditoriaValida = fechaAuditoria && Number.isFinite(Date.parse(fechaAuditoria));
 const fechaVencimientoValida = fechaVencimiento && Number.isFinite(Date.parse(fechaVencimiento));
+const mostrarCostoSaneamiento = typeof costoSaneamiento === 'number' && Number.isFinite(costoSaneamiento) && costoSaneamiento > 0;
 ---
 
 {!verificado || !meta ? (
@@ -69,15 +102,15 @@ const fechaVencimientoValida = fechaVencimiento && Number.isFinite(Date.parse(fe
         </svg>
       </div>
       <div>
-        <h3 class="text-base font-black text-gray-800 tracking-tight">Marco VAP</h3>
-        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Sin revisión publicada</p>
+        <h3 class="text-base font-black text-gray-800 tracking-tight">Sin revisión VAP publicada para este predio</h3>
+        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Datos reportados por el propietario · Pendiente de expediente VAP</p>
       </div>
     </div>
     <p class="text-xs text-gray-500 leading-relaxed mb-6 font-medium">
-      Esta ficha no muestra un registro completo de revisión VAP. Solicita los documentos disponibles y confirma cada aspecto relevante con profesionales de tu elección.
+      Las fichas solo muestran un resultado VAP cuando existe una evaluación independiente, completa y vigente asociada en exclusiva a este predio. Esta publicación presenta datos reportados y no incluye soportes contrastados por el sistema VAP.
     </p>
     <a href="/tierras/protocolo-vap" class="block w-full py-3 bg-gray-800 text-white rounded-xl text-[11px] font-black uppercase tracking-widest hover:bg-[#52B788] transition-all shadow-lg text-center">
-      <Icon name="target" class="w-4 h-4 inline" /> Conocer el marco VAP
+      <Icon name="target" class="w-4 h-4 inline" /> Conocer cómo funciona el sistema VAP
     </a>
   </div>
 ) : (
@@ -89,50 +122,161 @@ const fechaVencimientoValida = fechaVencimiento && Number.isFinite(Date.parse(fe
     <div class="relative z-10">
       <!-- Header -->
       <div class="flex items-center gap-4 mb-6">
-        <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-2xl ring-4 ring-white/20">
+        <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-2xl ring-4 ring-white/20 shrink-0 text-[#1B4332]">
           <Icon name={meta.icon} class="w-8 h-8" />
         </div>
-        <div>
+        <div class="min-w-0">
           <h3 class="text-lg font-black leading-tight tracking-tighter">{meta.label}</h3>
-          <div class="flex items-center gap-2 mt-0.5">
-            <span class={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-black/20 ${meta.color}`}>Categoría interna</span>
-            {fechaAuditoria && <span class="text-[10px] font-bold opacity-70">Fecha: {new Date(fechaAuditoria).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
-            {fechaVencimientoValida && <span class="text-[10px] font-bold opacity-70">Vigencia indicada hasta: {new Date(fechaVencimiento!).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+          <div class="flex flex-wrap items-center gap-2 mt-1">
+            <span class={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-black/20 ${meta.color}`}>Revisión independiente VAP</span>
+            {codigo && <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-black/20 text-white/90">Expediente {codigo}</span>}
+            {entidadRevisora && <span class="text-[10px] font-bold opacity-80">{entidadRevisora}</span>}
+            {fechaVisitaValida && <span class="text-[10px] font-bold opacity-75">Visita: {new Date(fechaVisita!).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+            {fechaAuditoriaValida && <span class="text-[10px] font-bold opacity-75">Emisión: {new Date(fechaAuditoria!).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+            {fechaVencimientoValida && <span class="text-[10px] font-bold opacity-75">Vigente hasta: {new Date(fechaVencimiento!).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
           </div>
         </div>
       </div>
 
       <!-- Stats -->
-      <div class="grid grid-cols-3 gap-3 mb-6">
+      <div class={`grid gap-3 mb-6 ${nivelCobertura != null ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
         <div class="bg-black/20 rounded-xl p-3 text-center">
           <p class="text-lg font-black">{fase || '—'}</p>
-          <p class="text-[9px] font-bold uppercase opacity-60">Fase registrada</p>
+          <p class="text-[9px] font-bold uppercase opacity-60">Fase completada</p>
         </div>
+        {nivelCobertura != null && (
+          <div class="bg-black/20 rounded-xl p-3 text-center">
+            <p class="text-lg font-black">{nivelCobertura}/4</p>
+            <p class="text-[9px] font-bold uppercase opacity-60">Nivel de cobertura</p>
+          </div>
+        )}
         <div class="bg-black/20 rounded-xl p-3 text-center">
           <p class="text-lg font-black">{pctAprobados === null ? '—' : `${pctAprobados}%`}</p>
-          <p class="text-[9px] font-bold uppercase opacity-60">Ítems marcados como aprobados</p>
+          <p class="text-[9px] font-bold uppercase opacity-60">Ítems favorables</p>
         </div>
         <div class="bg-black/20 rounded-xl p-3 text-center">
           <p class="text-lg font-black">{itemsAprobados}/{itemsTotal}</p>
-          <p class="text-[9px] font-bold uppercase opacity-60">Total de ítems revisados</p>
+          <p class="text-[9px] font-bold uppercase opacity-60">Aspectos contrastados</p>
         </div>
       </div>
 
       <!-- Semáforo VAP -->
       {reporteBanderas.length > 0 && (
         <div class="mb-6">
-          <p class="text-[10px] font-black uppercase tracking-widest text-white/70 mb-1">Aspectos registrados en la revisión:</p>
-          <p class="text-[10px] text-white/70 mb-3">Los estados reflejan el registro interno del responsable; no son una certificación independiente.</p>
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <p class="text-[10px] font-black uppercase tracking-widest text-white/70 mb-2">Resultado y soportes por eje:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {reporteBanderas.map((eje) => (
-              <div class="bg-black/20 backdrop-blur-sm border border-white/10 rounded-xl p-3 flex flex-col items-center text-center gap-1 hover:bg-black/30 transition-colors">
-                <Icon name={eje.icon} class="w-5 h-5" />
-                <span class="text-[9px] font-black uppercase tracking-tighter truncate w-full">{eje.label}</span>
-                <div class={`w-3 h-3 rounded-full shadow-sm mt-1 ${FLAG_COLORS[eje.estado] || 'bg-gray-400'}`} aria-label={FLAG_LABELS[eje.estado] || 'Estado registrado'}></div>
-                <span class="text-[9px] leading-tight text-white/75">{FLAG_LABELS[eje.estado] || 'Estado registrado'}</span>
+              <div class="bg-black/20 backdrop-blur-sm border border-white/10 rounded-xl p-3 hover:bg-black/30 transition-colors">
+                <div class="flex items-center gap-2">
+                  <Icon name={eje.icon} class="w-5 h-5 shrink-0" />
+                  <span class="text-[10px] font-black uppercase tracking-tight">{eje.label}</span>
+                  <span class={`ml-auto h-3 w-3 shrink-0 rounded-full shadow-sm ${FLAG_COLORS[eje.estado] || 'bg-gray-400'}`} aria-label={FLAG_LABELS[eje.estado] || 'Estado registrado'}></span>
+                </div>
+                <p class="mt-2 text-[10px] font-semibold text-white/85">{FLAG_LABELS[eje.estado] || 'Estado registrado'}</p>
+                {typeof eje.costo_saneamiento === 'number' && eje.costo_saneamiento > 0 && (
+                  <p class="mt-1 text-[10px] text-amber-200">Saneamiento estimado del eje: ${Math.round(eje.costo_saneamiento).toLocaleString('es-CO')} COP</p>
+                )}
+                {eje.soportes?.map((soporte) => (
+                  <p class="mt-1 text-[10px] leading-relaxed text-white/70">
+                    Soporte: {soporte.tipo} · {soporte.referencia}{soporte.entidad ? ` (${soporte.entidad})` : ''} · {new Date(soporte.fecha).toLocaleDateString('es-CO')}
+                  </p>
+                ))}
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      <!-- Contraste independiente con los datos de la ficha -->
+      {contrastePredio.length > 0 && (
+        <div class="mb-6">
+          <p class="text-[10px] font-black uppercase tracking-widest text-white/70 mb-2">Contraste imparcial frente a los datos de la ficha:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {contrastePredio.map((item) => {
+              const badge = CONTRASTE_LABELS[item.estado_contraste] || CONTRASTE_LABELS.sin_contrastar;
+              return (
+                <div class="bg-black/20 border border-white/10 rounded-xl p-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-black uppercase tracking-tight">{item.label}</span>
+                    <span class={`rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase ${badge.classes}`}>{badge.label}</span>
+                  </div>
+                  <p class="mt-1.5 text-[10px] text-white/80"><strong class="text-white/95">En ficha:</strong> {item.dato_reportado}</p>
+                  <p class="mt-1 text-[10px] leading-relaxed text-white/70">{item.detalle}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <!-- Criterios técnicos VAP (IGAC, Hídrico, Zonificación/Jurídico, Conectividad) -->
+      {criteriosTecnicos && (
+        <div class="mb-6">
+          <p class="text-[10px] font-black uppercase tracking-widest text-white/70 mb-2">Criterios técnicos del predio (IGAC · Agua · Restricciones · Conectividad):</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
+            <div class="bg-black/20 border border-white/10 rounded-xl p-3">
+              <span class="font-black uppercase tracking-tight block text-white/95">1. Suelo IGAC y fisicoquímica</span>
+              <p class="mt-1 text-white/80">
+                {criteriosTecnicos.suelo.resumen || 'Clase IGAC pendiente de asignar'}
+                {criteriosTecnicos.suelo.ph_suelo != null ? ` · pH ${criteriosTecnicos.suelo.ph_suelo}` : ''}
+                {criteriosTecnicos.suelo.materia_organica_pct != null ? ` · MO ${criteriosTecnicos.suelo.materia_organica_pct}%` : ''}
+                {criteriosTecnicos.suelo.fertilidad_suelo ? ` · Fertilidad ${criteriosTecnicos.suelo.fertilidad_suelo}` : ''}
+              </p>
+            </div>
+            <div class="bg-black/20 border border-white/10 rounded-xl p-3">
+              <span class="font-black uppercase tracking-tight block text-white/95">2. Recurso hídrico (multiplicador crítico)</span>
+              <p class="mt-1 text-white/80">
+                {criteriosTecnicos.hidrico.incremento_hidrico_pct > 0
+                  ? `+${criteriosTecnicos.hidrico.incremento_hidrico_pct}% (${criteriosTecnicos.hidrico.multiplicador_hidrico}x vs. lote seco en vereda)`
+                  : '0% · Sin fuente permanente o concesión verificada (referencia lote seco)'}
+              </p>
+            </div>
+            <div class="bg-black/20 border border-white/10 rounded-xl p-3">
+              <span class="font-black uppercase tracking-tight block text-white/95">3. Zonificación ambiental y riesgo jurídico</span>
+              <p class="mt-1 text-white/80">
+                {criteriosTecnicos.zonificacion_y_legal.area_productiva_neta_ha != null
+                  ? `Área productiva neta: ${criteriosTecnicos.zonificacion_y_legal.area_productiva_neta_ha} ha (${criteriosTecnicos.zonificacion_y_legal.porcentaje_area_protegida}% con restricción)`
+                  : `Restricción ambiental: ${criteriosTecnicos.zonificacion_y_legal.porcentaje_area_protegida}%`}
+                {criteriosTecnicos.zonificacion_y_legal.descuento_restriccion_ambiental_pct > 0
+                  ? ` · Castigo ambiental -${criteriosTecnicos.zonificacion_y_legal.descuento_restriccion_ambiental_pct}%`
+                  : ''}
+                {criteriosTecnicos.zonificacion_y_legal.situacion_tradicion
+                  ? ` · ${criteriosTecnicos.zonificacion_y_legal.situacion_tradicion.replace(/_/g, ' ')}`
+                  : ''}
+                {criteriosTecnicos.zonificacion_y_legal.descuento_riesgo_juridico_pct > 0
+                  ? ` (-${criteriosTecnicos.zonificacion_y_legal.descuento_riesgo_juridico_pct}% riesgo jurídico)`
+                  : ''}
+                {criteriosTecnicos.zonificacion_y_legal.nivel_liquidez
+                  ? ` · ${criteriosTecnicos.zonificacion_y_legal.nivel_liquidez.replace('_', ' ')} (${criteriosTecnicos.zonificacion_y_legal.f_liquidez_vap}x)`
+                  : ''}
+                {criteriosTecnicos.zonificacion_y_legal.conflicto_uso_normativo
+                  ? ' · Conflicto de uso normativo'
+                  : ''}
+                {criteriosTecnicos.zonificacion_y_legal.construcciones_sin_licencia
+                  ? ' · Construcciones sin licencia'
+                  : ''}
+              </p>
+            </div>
+            <div class="bg-black/20 border border-white/10 rounded-xl p-3">
+              <span class="font-black uppercase tracking-tight block text-white/95">4. Localización y conectividad</span>
+              <p class="mt-1 text-white/80">
+                {[
+                  criteriosTecnicos.conectividad.distancia_casco_urbano_min != null ? `Casco urbano: ${criteriosTecnicos.conectividad.distancia_casco_urbano_min} min` : null,
+                  criteriosTecnicos.conectividad.distancia_acopio_min != null ? `Acopio: ${criteriosTecnicos.conectividad.distancia_acopio_min} min` : null,
+                  criteriosTecnicos.conectividad.tipo_rodadura_vial ? `Vía: ${criteriosTecnicos.conectividad.tipo_rodadura_vial.replace(/_/g, ' ')}` : null,
+                  criteriosTecnicos.conectividad.conectividad_electrica ? criteriosTecnicos.conectividad.conectividad_electrica.replace(/_/g, ' ') : null,
+                  criteriosTecnicos.conectividad.cobertura_telecomunicaciones ? criteriosTecnicos.conectividad.cobertura_telecomunicaciones.replace(/_/g, ' ') : null,
+                ].filter(Boolean).join(' · ') || 'Sin registro de conectividad'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {mostrarCostoSaneamiento && (
+        <div class="mb-6 rounded-xl bg-black/20 border border-white/15 px-4 py-3 flex items-center justify-between gap-4">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-white/75">Costo estimado de saneamiento registrado</span>
+          <span class="text-sm font-black text-white">${Math.round(costoSaneamiento!).toLocaleString('es-CO')} COP</span>
         </div>
       )}
 
@@ -145,24 +289,24 @@ const fechaVencimientoValida = fechaVencimiento && Number.isFinite(Date.parse(fe
       )}
 
       <!-- Auditor info -->
-      {(auditor || fechaAuditoria) && (
-        <div class="flex items-center gap-4 text-[10px] font-bold opacity-60 mb-4">
+      {(auditor || fechaAuditoriaValida) && (
+        <div class="flex flex-wrap items-center gap-4 text-[10px] font-bold opacity-75 mb-4">
           {auditor && <span class="flex items-center gap-1"><Icon name="user" class="w-3 h-3" /> Responsable de revisión: {auditor}</span>}
-          {fechaAuditoria && <span class="flex items-center gap-1"><Icon name="calendar" class="w-3 h-3" /> {new Date(fechaAuditoria).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+          {fechaAuditoriaValida && <span class="flex items-center gap-1"><Icon name="calendar" class="w-3 h-3" /> {new Date(fechaAuditoria!).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
         </div>
       )}
 
       {conclusionAuditor && (
         <div class="mb-4 rounded-xl bg-white/10 border border-white/15 p-4">
-          <p class="text-[10px] font-black uppercase tracking-widest text-white/60 mb-1">Conclusión registrada</p>
+          <p class="text-[10px] font-black uppercase tracking-widest text-white/60 mb-1">Conclusión técnica registrada</p>
           <p class="text-sm leading-relaxed">{conclusionAuditor}</p>
         </div>
       )}
 
       <!-- CTA -->
-      <p class="text-xs leading-relaxed text-white/70 mb-4">El registro describe los aspectos documentados en una fecha determinada. No garantiza ausencia de riesgos ni sustituye la revisión independiente de documentos vigentes.</p>
+      <p class="text-xs leading-relaxed text-white/80 mb-4">El sello y el contraste por eje se calculan automáticamente a partir del expediente independiente asociado a esta propiedad. No certifica ausencia de riesgos futuros.</p>
       <a href="/tierras/protocolo-vap" class="block w-full py-4 bg-white text-gray-800 rounded-2xl text-[11px] font-black uppercase tracking-widest hover:bg-[#52B788] hover:text-[#0F120E] transition-all shadow-xl text-center">
-        <Icon name="folder-open" class="w-4 h-4 inline" /> Alcance y límites del marco VAP
+        <Icon name="folder-open" class="w-4 h-4 inline" /> Alcance, reglas y método VAP
       </a>
     </div>
   </div>

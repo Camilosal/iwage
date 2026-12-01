@@ -1,0 +1,22 @@
+fecha_utc,host,recurso,http,content_type,bytes,sitemap_url,sitemap_loc_count,llms_title,llms_home_host_ok,hosts_referenciados_llms,hosts_no_esperados,resultado,nota
+2026-11-18,iwage.co,/llms.txt,200,text/plain; charset=utf-8,17615,,,# Iwagé — Ecosistema de Desarrollo Rural,Sí,"cafe.iwage.co,granja.iwage.co,hospeda.iwage.co,intranet.iwage.co,meliponas.iwage.co,naturaleza.iwage.co,simulacion.iwage.co,tierras.iwage.co",,OK,documento no vacío y portada propia; hub enlaza seis marcas y dos herramientas declaradas
+2026-11-18,iwage.co,/robots.txt,200,text/plain; charset=utf-8,706,https://iwage.co/sitemap.xml,,,,,,OK,sitemap del mismo host; sitio público permitido; API/admin bloqueadas
+2026-11-18,iwage.co,/sitemap.xml,200,application/xml; charset=utf-8,107,,0,,,,,OK,urlset válido y vacío con indexación desactivada
+2026-11-18,cafe.iwage.co,/llms.txt,200,text/plain; charset=utf-8,1729,,,# Iwagé Café,Sí,cafe.iwage.co,,OK,documento no vacío y portada propia; sin referencias a otras marcas
+2026-11-18,cafe.iwage.co,/robots.txt,200,text/plain; charset=utf-8,711,https://cafe.iwage.co/sitemap.xml,,,,,,OK,sitemap del mismo host; sitio público permitido; API/admin bloqueadas
+2026-11-18,cafe.iwage.co,/sitemap.xml,200,application/xml; charset=utf-8,107,,0,,,,,OK,urlset válido y vacío con indexación desactivada
+2026-11-18,granja.iwage.co,/llms.txt,200,text/plain; charset=utf-8,6042,,,# Iwagé Granja,Sí,granja.iwage.co,,OK,documento no vacío y portada propia; sin referencias a otras marcas
+2026-11-18,granja.iwage.co,/robots.txt,200,text/plain; charset=utf-8,713,https://granja.iwage.co/sitemap.xml,,,,,,OK,sitemap del mismo host; sitio público permitido; API/admin bloqueadas
+2026-11-18,granja.iwage.co,/sitemap.xml,200,application/xml; charset=utf-8,107,,0,,,,,OK,urlset válido y vacío con indexación desactivada
+2026-11-18,meliponas.iwage.co,/llms.txt,200,text/plain; charset=utf-8,9402,,,# Iwagé Meliponario,Sí,meliponas.iwage.co,,OK,documento no vacío y portada propia; sin referencias a otras marcas
+2026-11-18,meliponas.iwage.co,/robots.txt,200,text/plain; charset=utf-8,716,https://meliponas.iwage.co/sitemap.xml,,,,,,OK,sitemap del mismo host; sitio público permitido; API/admin bloqueadas
+2026-11-18,meliponas.iwage.co,/sitemap.xml,200,application/xml; charset=utf-8,107,,0,,,,,OK,urlset válido y vacío con indexación desactivada
+2026-11-18,tierras.iwage.co,/llms.txt,200,text/plain; charset=utf-8,2093,,,# Iwagé Tierras,Sí,tierras.iwage.co,,OK,documento no vacío y portada propia; sin referencias a otras marcas
+2026-11-18,tierras.iwage.co,/robots.txt,200,text/plain; charset=utf-8,714,https://tierras.iwage.co/sitemap.xml,,,,,,OK,sitemap del mismo host; sitio público permitido; API/admin bloqueadas
+2026-11-18,tierras.iwage.co,/sitemap.xml,200,application/xml; charset=utf-8,107,,0,,,,,OK,urlset válido y vacío con indexación desactivada
+2026-11-18,naturaleza.iwage.co,/llms.txt,200,text/plain; charset=utf-8,2212,,,# Iwagé Naturaleza,Sí,naturaleza.iwage.co,,OK,documento no vacío y portada propia; sin referencias a otras marcas
+2026-11-18,naturaleza.iwage.co,/robots.txt,200,text/plain; charset=utf-8,717,https://naturaleza.iwage.co/sitemap.xml,,,,,,OK,sitemap del mismo host; sitio público permitido; API/admin bloqueadas
+2026-11-18,naturaleza.iwage.co,/sitemap.xml,200,application/xml; charset=utf-8,107,,0,,,,,OK,urlset válido y vacío con indexación desactivada
+2026-11-18,hospeda.iwage.co,/llms.txt,200,text/plain; charset=utf-8,2173,,,# Iwagé Hospeda,Sí,hospeda.iwage.co,,OK,documento no vacío y portada propia; sin referencias a otras marcas
+2026-11-18,hospeda.iwage.co,/robots.txt,200,text/plain; charset=utf-8,714,https://hospeda.iwage.co/sitemap.xml,,,,,,OK,sitemap del mismo host; sitio público permitido; API/admin bloqueadas
+2026-11-18,hospeda.iwage.co,/sitemap.xml,200,application/xml; charset=utf-8,107,,0,,,,,OK,urlset válido y vacío con indexación desactivada

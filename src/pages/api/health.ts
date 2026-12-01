@@ -31,7 +31,7 @@ export const GET: APIRoute = async () => {
       uptime_ms: uptime,
       checks,
       timestamp: new Date().toISOString(),
-      brands: ['meliponas', 'cafe', 'tierras', 'naturaleza', 'gestion'],
+      brands: ['granja', 'meliponas', 'cafe', 'tierras', 'naturaleza', 'hospeda'],
     }),
     {
       status: healthy ? 200 : 503,

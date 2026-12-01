@@ -37,6 +37,28 @@ export interface BrandNavGroup {
 export interface BrandSEO {
   defaultTitle: string;
   defaultDescription: string;
+  /** Temas de búsqueda de partida; no son volúmenes ni posiciones medidas. */
+  searchThemes: string[];
+}
+
+export type ContentSignal = 'yes' | 'no' | 'not-specified';
+
+export interface BrandGeoSource {
+  path: string;
+  title: string;
+}
+
+export interface BrandGeo {
+  /** Materias que la marca puede respaldar con sus páginas fuente. */
+  topics: string[];
+  areaServed: string[];
+  sourcePages: BrandGeoSource[];
+  sameAs: string[];
+  contentSignals: {
+    aiTrain: ContentSignal;
+    search: ContentSignal;
+    aiInput: ContentSignal;
+  };
 }
 
 export interface BrandConfig {
@@ -56,6 +78,8 @@ export interface BrandConfig {
   nav: BrandNavItem[];
   /** Default SEO metadata */
   seo: BrandSEO;
+  /** Identidad, fuentes y señales de descubrimiento propias de la marca. */
+  geo: BrandGeo;
   /** WhatsApp number (E.164 format without +) */
   whatsapp?: string;
   /** Instagram handle */

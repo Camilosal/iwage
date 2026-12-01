@@ -4,6 +4,13 @@ import { enviarNotificacion, tablaDatos, escapeHtml } from '@/lib/mailer';
 import { persistirContacto, registrarContacto, subscribirListmonk, type ContactoIwage } from '@/lib/contacts';
 import { getPropiedadBySlug, PERFILES_COMPRADOR } from '@/lib/tierras';
 import { registrarProspectoValoracion } from '@/lib/gestion-valoracion';
+import {
+  calcularCuentaHashVap,
+  normalizarInscripcionVap,
+  registrarFichaInicialVap,
+  type FichaInicialVapPayload,
+  type FichaInicialVapRespuesta,
+} from '../../lib/tierras-vap-bridge.ts';
 
 // Contact form submission endpoint
 // Validates, stores lead, sends notification, persists to centralized CRM + Listmonk
@@ -27,10 +34,12 @@ interface Lead {
 const TIPOS_VALIDOS = new Set([
   'visita', 'taller', 'replicar', 'tienda', 'b2b', 'menu', 'proveedores', 'otro', 'meliponario', 'polinizacion',
   'apadrinar', 'practicas', 'investigacion', 'voluntariado', 'alianza',
-  'comprar', 'arrendar', 'vender', 'vap', 'herramientas', 'radicacion_venta', 'gestion_consulta', 'gestion_valoracion',
+  'ser_anfitrion', 'presentar_espacio',
+  'comprar', 'arrendar', 'vender', 'vap', 'evaluacion_vap', 'herramientas', 'radicacion_venta', 'gestion_consulta', 'gestion_valoracion',
 ]);
-const ORIGENES_TIERRAS_VALIDOS = new Set(['cafe', 'naturaleza', 'experiencia', 'alojamiento', 'gestion', 'bitacora', 'aliado', 'granja', 'meliponas', 'tierras', 'publicidad', 'externo']);
-const MARCAS_VALIDAS = new Set(['cafe', 'naturaleza', 'gestion', 'tierras', 'meliponas', 'granja']);
+const ORIGENES_TIERRAS_VALIDOS = new Set(['matriz', 'cafe', 'naturaleza', 'experiencia', 'alojamiento', 'hospeda', 'bitacora', 'aliado', 'granja', 'meliponas', 'tierras', 'publicidad', 'externo']);
+const MARCAS_VALIDAS = new Set(['cafe', 'naturaleza', 'hospeda', 'tierras', 'meliponas', 'granja']);
+const MARCAS_ATRIBUCION_VALIDAS = new Set(['matriz', ...MARCAS_VALIDAS]);
 const MOMENTOS_DECISION_TIERRAS: Record<string, string> = {
   explorando: 'Conociendo el territorio',
   definiendo: 'Definiendo el uso y sus criterios',
@@ -70,7 +79,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   try {
     const body = await request.json();
-    const { nombre, email, whatsapp, telefono, municipio, tipo_proyecto, interes, mensaje, marca, monto, experimento, acepta_datos, acepta_tratamiento } = body;
+    const { nombre, email, whatsapp, telefono, municipio, tipo_proyecto, interes, mensaje, marca: marcaRecibida, monto, experimento, acepta_datos, acepta_tratamiento } = body;
+    // Mantiene formularios antiguos que todavía envían la marca anterior.
+    const marca = marcaRecibida === 'gestion' ? 'hospeda' : marcaRecibida;
 
     // Dos dialectos de formulario conviven en el sitio: los formularios de marca
     // envían (telefono, interes) y los de proyecto envían (whatsapp, tipo_proyecto).
@@ -102,6 +113,18 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     const consiente = acepta(consentimiento);
     if (!consiente) {
       return new Response(JSON.stringify({ error: 'Debes autorizar el tratamiento de datos para continuar.' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const cultivoConsulta = textoCorto(body.cultivo_consulta, 120);
+    const veredaConsulta = textoCorto(body.vereda_consulta, 120);
+    const areaConsulta = textoCorto(body.area_consulta, 80);
+    const floracionConsulta = textoCorto(body.floracion_consulta, 160);
+    const manejoConsulta = textoCorto(body.manejo_consulta, 600);
+    if (marca === 'meliponas' && motivo === 'polinizacion' && (!cultivoConsulta || typeof municipio !== 'string' || !municipio.trim())) {
+      return new Response(JSON.stringify({ error: 'Para revisar la consulta de polinización, indica el cultivo y el municipio del predio.' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
@@ -144,7 +167,11 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     const origenEntrada = origenEntradaRaw && ORIGENES_TIERRAS_VALIDOS.has(origenEntradaRaw) ? origenEntradaRaw : undefined;
     const origenUltimo = origenUltimoRaw && ORIGENES_TIERRAS_VALIDOS.has(origenUltimoRaw) ? origenUltimoRaw : undefined;
     const marcaEntradaRaw = textoCorto(body.marca_entrada, 40);
-    const marcaEntrada = marcaEntradaRaw && MARCAS_VALIDAS.has(marcaEntradaRaw) ? marcaEntradaRaw : undefined;
+    const marcaEntradaCanonica = marcaEntradaRaw === 'gestion' ? 'hospeda' : marcaEntradaRaw;
+    const marcaEntrada = marcaEntradaCanonica && MARCAS_ATRIBUCION_VALIDAS.has(marcaEntradaCanonica) ? marcaEntradaCanonica : undefined;
+    const marcaReferenteRaw = textoCorto(body.marca_referente, 40);
+    const marcaReferenteCanonica = marcaReferenteRaw === 'gestion' ? 'hospeda' : marcaReferenteRaw;
+    const marcaReferente = marcaReferenteCanonica && MARCAS_ATRIBUCION_VALIDAS.has(marcaReferenteCanonica) ? marcaReferenteCanonica : undefined;
     const paginaEntrada = textoCorto(body.pagina_entrada, 120)?.replace(/[^a-zA-Z0-9/_-]/g, '');
     const dominioReferente = textoCorto(body.dominio_referente, 120)?.replace(/[^a-zA-Z0-9.-]/g, '');
     const utm = {
@@ -165,7 +192,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     if (marca === 'granja' && aceptaNovedades && (typeof email !== 'string' || !email.includes('@'))) {
       return new Response(JSON.stringify({ error: 'Para recibir novedades, agrega un correo electrónico válido.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
     }
-    if (marca === 'gestion' && motivo === 'gestion_valoracion') {
+    if (marca === 'hospeda' && motivo === 'gestion_valoracion') {
       const areaValida = areaTexto && /^\d{1,5}(?:[.,]\d{1,2})?$/.test(areaTexto) && Number(areaTexto.replace(',', '.')) > 0;
       if (typeof municipio !== 'string' || !municipio.trim() || !areaValida || !areaUnidad || !objetivoGestion) {
         return new Response(JSON.stringify({ error: 'Indica la zona, un área aproximada con su unidad y el objetivo que buscas para tu predio.' }), {
@@ -278,8 +305,20 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       if (/^[a-z0-9][a-z0-9-]*$/.test(limpio)) expSlug = limpio;
     }
 
+    let folioAnfitrion: string | undefined;
+    if (motivo === 'ser_anfitrion' || motivo === 'presentar_espacio') {
+      const folioRecibido = typeof body.folio_anfitrion === 'string' ? body.folio_anfitrion.trim() : '';
+      if (folioRecibido && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(folioRecibido)) {
+        return new Response(JSON.stringify({ error: 'No pudimos validar el folio de postulación. Recarga la página e intenta de nuevo.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      folioAnfitrion = folioRecibido || randomUUID();
+    }
+
     let folioValoracion: string | undefined;
-    if (marca === 'gestion' && motivo === 'gestion_valoracion') {
+    if (marca === 'hospeda' && motivo === 'gestion_valoracion') {
       const folioRecibido = typeof body.folio_valoracion === 'string' ? body.folio_valoracion.trim() : '';
       if (folioRecibido && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(folioRecibido)) {
         return new Response(JSON.stringify({ error: 'No pudimos validar el folio de valoración. Recarga la página e intenta de nuevo.' }), {
@@ -290,12 +329,39 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       folioValoracion = folioRecibido || randomUUID();
     }
 
+    const esInscripcionVap =
+      marca === 'tierras' &&
+      (motivo === 'evaluacion_vap' ||
+        (motivo === 'radicacion_venta' &&
+          Boolean(body.autoevaluacion_vap || body.titulo_predio || body.tipo_propiedad || body.area || body.area_aproximada)));
+
+    let folioVap: string | undefined;
+    let inscripcionVap: FichaInicialVapPayload | undefined;
+    if (esInscripcionVap) {
+      const folioVapRecibido = typeof body.folio_vap === 'string' ? body.folio_vap.trim() : '';
+      if (folioVapRecibido && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(folioVapRecibido)) {
+        return new Response(JSON.stringify({ error: 'No pudimos validar el folio VAP. Recarga la página e intenta de nuevo.' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      folioVap = folioVapRecibido || randomUUID();
+      try {
+        inscripcionVap = normalizarInscripcionVap(body, folioVap);
+      } catch (err) {
+        return new Response(
+          JSON.stringify({ error: err instanceof Error ? err.message : 'Completa los datos básicos del predio para radicar la ficha inicial.' }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+    }
+
     // Build lead
     const lead: Lead = {
       nombre: nombre.trim().slice(0, 200),
       email: (typeof email === 'string' && email.includes('@')) ? email.trim().slice(0, 254) : undefined,
       whatsapp: numero.trim().slice(0, 30),
-      municipio: typeof municipio === 'string' ? municipio.trim().slice(0, 120) || undefined : undefined,
+      municipio: (typeof municipio === 'string' ? municipio.trim().slice(0, 120) : '') || inscripcionVap?.propiedad.ubicacion_municipio || undefined,
       tipo_proyecto: motivo,
       monto: montoNum,
       experimento: expSlug,
@@ -319,13 +385,19 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       momentoDecisionTierras ? `Momento de decisión: ${momentoDecisionTierras}` : undefined,
       escenarioUsoTierras ? `Escenario de uso: ${escenarioUsoTierras}` : undefined,
       perfilAsociadoPropiedad ? `Perfil de uso asociado a la ficha: ${perfilAsociadoPropiedad}` : undefined,
-      marca === 'gestion' && motivo === 'gestion_valoracion' ? `Objetivo principal del propietario: ${objetivoGestion}` : undefined,
-      marca === 'gestion' && motivo === 'gestion_valoracion' ? `Área aproximada: ${areaTexto} ${areaUnidad}` : undefined,
-      marca === 'gestion' && motivo === 'gestion_valoracion' && diasUso !== undefined ? `Uso del propietario: ${diasUso} días al mes` : undefined,
-      marca === 'gestion' && motivo === 'gestion_valoracion' && interesCapaSecundaria
+      marca === 'hospeda' && motivo === 'gestion_valoracion' ? `Objetivo principal del propietario: ${objetivoGestion}` : undefined,
+      marca === 'hospeda' && motivo === 'gestion_valoracion' ? `Área aproximada: ${areaTexto} ${areaUnidad}` : undefined,
+      marca === 'hospeda' && motivo === 'gestion_valoracion' && diasUso !== undefined ? `Uso del propietario: ${diasUso} días al mes` : undefined,
+      marca === 'hospeda' && motivo === 'gestion_valoracion' && interesCapaSecundaria
         ? `Interés en ofrecer el predio en periodos sin uso propio: ${interesCapaSecundaria}`
         : undefined,
       folioValoracion ? `Folio de valoración: ${folioValoracion}` : undefined,
+      folioAnfitrion ? `Folio de postulación anfitrión (${motivo}): ${folioAnfitrion}` : undefined,
+      folioVap ? `Folio VAP (Etapa 1 · ficha inicial): ${folioVap}` : undefined,
+      inscripcionVap ? `Predio declarado: ${inscripcionVap.propiedad.titulo} (${inscripcionVap.propiedad.tipo_propiedad}, ${inscripcionVap.propiedad.area} ${inscripcionVap.propiedad.area_unidad || 'hectareas'}) en ${inscripcionVap.propiedad.ubicacion_municipio}` : undefined,
+      inscripcionVap?.radicado_por ? `Radicado por: ${inscripcionVap.radicado_por}` : undefined,
+      inscripcionVap?.declaracion_inicial ? `Autoevaluación VAP preliminar: ${inscripcionVap.declaracion_inicial.nivel_label} — ${inscripcionVap.declaracion_inicial.categoria} (${inscripcionVap.declaracion_inicial.resumen})` : undefined,
+      inscripcionVap?.declaracion_inicial?.notas_declaradas ? `Notas declaradas en autoevaluación: ${inscripcionVap.declaracion_inicial.notas_declaradas}` : undefined,
       restriccionesGestion.length ? `Restricciones declaradas: ${restriccionesGestion.join(', ')}` : undefined,
       capacidadesGestion.length ? `Recursos declarados: ${capacidadesGestion.join(', ')}` : undefined,
       origenEntrada ? `Canal inicial: ${origenEntrada}` : undefined,
@@ -341,6 +413,11 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       expSlug ? `Experimento referido: ${expSlug}` : undefined,
       pregunta ? `Pregunta: ${pregunta}` : undefined,
       alcance ? `Alcance propuesto: ${alcance}` : undefined,
+      marca === 'meliponas' && motivo === 'polinizacion' ? `Cultivo consultado: ${cultivoConsulta}` : undefined,
+      marca === 'meliponas' && motivo === 'polinizacion' ? `Vereda o sector: ${veredaConsulta}` : undefined,
+      marca === 'meliponas' && motivo === 'polinizacion' ? `Área aproximada: ${areaConsulta}` : undefined,
+      marca === 'meliponas' && motivo === 'polinizacion' ? `Floración o fechas a revisar: ${floracionConsulta}` : undefined,
+      marca === 'meliponas' && motivo === 'polinizacion' ? `Manejo y productos utilizados: ${manejoConsulta}` : undefined,
       periodoPropuesto ? `Período propuesto: ${periodoPropuesto}` : undefined,
       habilidades ? `Habilidades: ${habilidades}` : undefined,
       disponibilidad ? `Disponibilidad: ${disponibilidad}` : undefined,
@@ -356,9 +433,10 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     const tipoLegible: Record<string, string> = {
       apadrinar: 'Consulta de apadrinamiento', practicas: 'Propuesta de práctica', investigacion: 'Propuesta de investigación',
       voluntariado: 'Interés en minga', alianza: 'Propuesta de alianza',
-      gestion_consulta: 'Consulta general de Alojamientos', gestion_valoracion: 'Solicitud de valoración de alojamiento',
+      ser_anfitrion: 'Naturaleza · Postulación de anfitrión', presentar_espacio: 'Naturaleza · Presentación de espacio',
+      gestion_consulta: 'Hospeda · Consulta general', gestion_valoracion: 'Hospeda · Solicitud de valoración',
       comprar: 'Consulta para comprar tierra', arrendar: 'Consulta para arrendar un predio', vender: 'Interés en vender una propiedad',
-      vap: 'Consulta sobre revisión VAP', herramientas: 'Consulta sobre herramientas de Tierras',
+      vap: 'Consulta sobre revisión VAP', evaluacion_vap: 'Tierras · Ficha inicial y autoevaluación VAP', herramientas: 'Consulta sobre herramientas de Tierras',
       radicacion_venta: 'Radicación de predio para venta',
     };
 
@@ -403,10 +481,12 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       momento_decision: momentoDecisionTierras,
       escenario_uso: escenarioUsoTierras,
       referencia_slug: referenciaTipo === 'propiedad' ? referenciaSlug : undefined,
+      folio_vap: folioVap,
       atribucion: {
         canal_inicial: origenEntrada,
         canal_reciente: origenUltimo,
         marca_entrada: marcaEntrada,
+        marca_referente: marcaReferente,
         pagina_entrada: paginaEntrada,
         dominio_referente: dominioReferente,
         utm_source: utm.source,
@@ -419,6 +499,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     };
 
     if (folioValoracion) {
+      const cuentaHashHospeda = lead.email ? calcularCuentaHashVap(lead.email) : null;
       try {
         await registrarProspectoValoracion({
           folio: folioValoracion,
@@ -430,6 +511,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
           interes_capa_secundaria: interesCapaSecundaria,
           restricciones_propietario: restriccionesGestion,
           capacidades_predio: capacidadesGestion,
+          ...(cuentaHashHospeda ? { cuenta_propietario_hash: cuentaHashHospeda } : {}),
         });
       } catch (error) {
         console.error('[gestion-valoracion] No se pudo guardar el prospecto privado:', error instanceof Error ? error.message : 'error desconocido');
@@ -437,6 +519,25 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
           status: 503,
           headers: { 'Content-Type': 'application/json' },
         });
+      }
+    }
+
+    let resultadoInscripcionVap: FichaInicialVapRespuesta | null = null;
+    if (inscripcionVap) {
+      if (!inscripcionVap.cuenta_propietario_hash && lead.email) {
+        const hashCuenta = calcularCuentaHashVap(lead.email);
+        if (hashCuenta) inscripcionVap.cuenta_propietario_hash = hashCuenta;
+      }
+      try {
+        resultadoInscripcionVap = await registrarFichaInicialVap(inscripcionVap);
+      } catch (error) {
+        console.error('[tierras-vap] No se pudo radicar la ficha inicial privada:', error instanceof Error ? error.message : 'error desconocido');
+        return new Response(
+          JSON.stringify({
+            error: 'No pudimos radicar la ficha inicial del predio de forma segura. Intenta de nuevo o escríbenos por WhatsApp.',
+          }),
+          { status: 503, headers: { 'Content-Type': 'application/json' } },
+        );
       }
     }
 
@@ -492,8 +593,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
           headers: { 'Content-Type': 'application/json' },
         });
       }
-    } else if (lead.marca === 'gestion') {
-      // Una consulta de Alojamientos se confirma cuando CRM o correo la recibe.
+    } else if (lead.marca === 'hospeda' || (lead.marca === 'naturaleza' && Boolean(folioAnfitrion))) {
+      // Una consulta de Hospeda o postulación de anfitrión se confirma cuando CRM o correo la recibe.
       const canales = await Promise.allSettled([
         enviarNotificacion(notificacion),
         persistirContacto(contacto),
@@ -512,10 +613,42 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
     console.log('[contacto] New lead:', lead.nombre, '-', lead.tipo_proyecto);
 
-    return new Response(JSON.stringify({ success: true, message: 'Mensaje recibido correctamente.', novedadesSuscritas }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    if (inscripcionVap && !resultadoInscripcionVap && motivo === 'evaluacion_vap') {
+      return new Response(
+        JSON.stringify({
+          error: 'El registro de expedientes VAP Etapa 1 no está activo en este servidor. Escríbenos por WhatsApp o intenta más tarde.',
+        }),
+        { status: 503, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: 'Mensaje recibido correctamente.',
+        novedadesSuscritas,
+        ...(folioAnfitrion
+          ? {
+              folio_anfitrion: folioAnfitrion,
+              modalidad_anfitrion: motivo,
+            }
+          : {}),
+        ...(folioVap
+          ? {
+              folio_vap: folioVap,
+              vap_etapa1_activa: Boolean(resultadoInscripcionVap),
+              etapa: resultadoInscripcionVap ? 'etapa_1_ficha_inicial' : 'contacto_pendiente_radicacion',
+              ...(resultadoInscripcionVap?.codigo_vap ? { codigo_vap: resultadoInscripcionVap.codigo_vap } : {}),
+              carga_documental_habilitada: resultadoInscripcionVap?.carga_documental_habilitada ?? false,
+              ...(resultadoInscripcionVap?.portal_etapa2 ? { portal_etapa2: resultadoInscripcionVap.portal_etapa2 } : {}),
+            }
+          : {}),
+      }),
+      {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
   } catch {
     return new Response(JSON.stringify({ error: 'Error al procesar la solicitud.' }), {
       status: 500,

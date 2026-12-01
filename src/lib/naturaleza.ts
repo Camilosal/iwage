@@ -5,6 +5,7 @@
 import { strapiFetch, CACHE_TTL } from './strapi.ts';
 import { toMediaItem, toMediaList, type MediaItem } from './media.ts';
 import { esPaquetePublicable, filtroPaquetePublicable } from './paquetes-publicables.mjs';
+import { esContenidoDemo } from '../config/demo-mode.ts';
 
 // ── Types ──────────────────────────────────────────────
 
@@ -236,6 +237,10 @@ export interface Paquete {
   categoria: string | null;
   duracion_dias: number;
   duracion_texto: string | null;
+  capacidad_maxima?: number;
+  dias_disponibilidad?: number[] | null;
+  hora_inicio?: string | null;
+  hora_fin?: string | null;
   precio_base: number | null;
   precio_por_persona: boolean;
   ubicacion: string | null;
@@ -250,6 +255,10 @@ export interface Paquete {
   activo: boolean;
   destacado: boolean;
   experiencias_data: Array<{ slug?: string; titulo?: string }> | null;
+  itinerario?: Array<{ dia?: number; hora?: string; titulo?: string; descripcion?: string; experiencia_slug?: string }> | null;
+  recomendaciones?: string[] | null;
+  seguridad?: { titulo?: string; descripcion?: string; aspectos?: string[] } | null;
+  faqs?: Array<{ pregunta?: string; respuesta?: string }> | null;
   anfitriones_data: Array<{ id?: string; nombre?: string; rol?: string }> | null;
   seo_titulo: string | null;
   seo_descripcion: string | null;
@@ -278,8 +287,8 @@ export const NIVELES_ESCALAFON: Record<number, { nombre: string; icono: string; 
 };
 
 export const TIPOS_EXPERIENCIA = [
-  { value: 'iwage-managed', label: 'Iwagé Gestionada' },
-  { value: 'local-partner', label: 'Partner Local' },
+  { value: 'iwage-managed', label: 'Operada por Iwagé' },
+  { value: 'local-partner', label: 'Aliado local' },
   { value: 'comunitario', label: 'Comunitario' },
 ] as const;
 
@@ -348,9 +357,11 @@ export async function getExperiencias(filters: ExperienciaFilters = {}): Promise
       pagination: { page, pageSize },
       cacheKey: `strapi:experiencias:${JSON.stringify({ ...filters })}`,
     });
+    const registros = res.data || [];
+    const elegibles = registros.filter((item: any) => !esContenidoDemo(item));
     return {
-      data: (res.data || []).map(experienciaParaPlantilla),
-      total: res.meta?.pagination?.total || 0,
+      data: elegibles.map(experienciaParaPlantilla),
+      total: Math.max(0, (res.meta?.pagination?.total || registros.length) - (registros.length - elegibles.length)),
       page: res.meta?.pagination?.page || page,
       pageSize: res.meta?.pagination?.pageSize || pageSize,
     };
@@ -364,11 +375,11 @@ export async function getExperienciaBySlug(slug: string): Promise<Experiencia | 
     const res = await strapiFetch<Experiencia>('experiencias', {
       ttl: CACHE_TTL.single,
       populate: POPULATE_EXP,
-      filters: { slug: { $eq: slug } },
+      filters: { slug: { $eq: slug }, publicado: { $eq: true } },
       pagination: { pageSize: 1 },
       cacheKey: `strapi:experiencia:${slug}`,
     });
-    return res.data?.[0] ? experienciaParaPlantilla(res.data[0]) : null;
+    return res.data?.[0] && !esContenidoDemo(res.data[0]) ? experienciaParaPlantilla(res.data[0]) : null;
   } catch {
     return null;
   }
@@ -391,7 +402,12 @@ export async function getAnfitriones(page = 1, pageSize = 20): Promise<{
       sort: 'nivel_escalafon:desc',
       pagination: { page, pageSize },
     });
-    return { data: (res.data || []).map(anfitrionParaPlantilla), total: res.meta?.pagination?.total || 0 };
+    const registros = res.data || [];
+    const elegibles = registros.filter((item: any) => !esContenidoDemo(item));
+    return {
+      data: elegibles.map(anfitrionParaPlantilla),
+      total: Math.max(0, (res.meta?.pagination?.total || registros.length) - (registros.length - elegibles.length)),
+    };
   } catch {
     return { data: [], total: 0 };
   }
@@ -402,11 +418,11 @@ export async function getAnfitrionBySlug(slug: string): Promise<Anfitrion | null
     const res = await strapiFetch<Anfitrion>('anfitriones', {
       ttl: CACHE_TTL.single,
       populate: POPULATE_HOST_DETAIL,
-      filters: { slug: { $eq: slug } },
+      filters: { slug: { $eq: slug }, publicado: { $eq: true } },
       pagination: { pageSize: 1 },
       cacheKey: `strapi:anfitrion:${slug}`,
     });
-    return res.data?.[0] ? anfitrionParaPlantilla(res.data[0]) : null;
+    return res.data?.[0] && !esContenidoDemo(res.data[0]) ? anfitrionParaPlantilla(res.data[0]) : null;
   } catch {
     return null;
   }
@@ -423,7 +439,7 @@ export async function getPaquetes(destacadoOnly = false): Promise<Paquete[]> {
       sort: 'destacado:desc',
       pagination: { pageSize: 50 },
     });
-    return (res.data || []).filter(esPaquetePublicable).map(paqueteParaPlantilla);
+    return (res.data || []).filter((item: any) => esPaquetePublicable(item) && !esContenidoDemo(item)).map(paqueteParaPlantilla);
   } catch {
     return [];
   }
@@ -438,7 +454,9 @@ export async function getPaqueteBySlug(slug: string): Promise<Paquete | null> {
       pagination: { pageSize: 1 },
       cacheKey: `strapi:paquete:${slug}`,
     });
-    return res.data?.[0] && esPaquetePublicable(res.data[0]) ? paqueteParaPlantilla(res.data[0]) : null;
+    return res.data?.[0] && esPaquetePublicable(res.data[0]) && !esContenidoDemo(res.data[0])
+      ? paqueteParaPlantilla(res.data[0])
+      : null;
   } catch {
     return null;
   }

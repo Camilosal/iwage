@@ -1,269 +1,180 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import Hero from '@/components/Hero.astro';
 import Section from '@/components/Section.astro';
 import SectionHeader from '@/components/SectionHeader.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import StepTimeline from '@/components/StepTimeline.astro';
-import SimulatorWidget from '@/components/SimulatorWidget.astro';
-import ProjectCard from '@/components/ProjectCard.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { SEO } from '@/config/site';
-import { getProyectos, TIPO_LABELS, type TipoProyecto } from '@/lib/proyectos';
-import { cardPhotoStyle } from '@/lib/media';
-import Hero from '@/components/Hero.astro';
-import { getHeroBySlug } from '@/lib/heroes';
-import { getExperimentos } from '@/lib/granja-experimentos';
-import ExperimentoCard from '@/components/meliponas/ExperimentoCard.astro';
+import { getProyectos, TIPO_LABELS, ESTADO_LABELS } from '@/lib/proyectos';
+import { mediaSrc } from '@/lib/media';
 
-const proyectosData = await getProyectos();
-const experimentosRelacionados = await getExperimentos({ ambito: 'meliponas', tipoContenido: 'experimento', aplicacion: 'proyectos', pageSize: 3 });
+import { PROYECTOS_CONFIRMADOS } from '@/lib/proyectos-confirmados';
 
-const hero = await getHeroBySlug('/meliponas/proyectos');
+const casos = (await getProyectos()).filter((proyecto) => PROYECTOS_CONFIRMADOS.has(proyecto.slug));
+const enOperacion = casos.filter((proyecto) => proyecto.estado === 'activo');
+const enDesarrollo = casos.filter((proyecto) => !['activo', 'finalizado', 'pausado'].includes(proyecto.estado));
+const concluidos = casos.filter((proyecto) => proyecto.estado === 'finalizado');
+const grupos = [
+  { titulo: 'En operación', texto: 'Meliponarios y experiencias que ya funcionan en su predio anfitrión.', proyectos: enOperacion },
+  { titulo: 'En desarrollo', texto: 'Instalaciones y propuestas que siguen en trabajo con sus comunidades anfitrionas.', proyectos: enDesarrollo },
+  { titulo: 'Concluidos', texto: 'Casos cerrados que conservan sus resultados y aprendizajes.', proyectos: concluidos },
+].filter((grupo) => grupo.proyectos.length > 0);
 
-// Build filter list from existing types
-const tiposPresentes = [...new Set(proyectosData.map((p) => p.tipo))];
-const filtros = ['todos', ...tiposPresentes];
-
-// Cada línea se retrata con la portada del primer proyecto real de su tipo (`getProyectos` viene
-// ordenado por orden:asc, nombre:asc). Sin proyecto portado, la tarjeta conserva su Icon tile.
-const retratoDeTipo = (tipo: TipoProyecto) => proyectosData.find((p) => p.tipo === tipo)?.imagen?.url ?? null;
-
-const aplicaciones: Array<{
-  icon: string;
-  title: string;
-  desc: string;
-  checks: string[];
-  href: string;
-  image: string | null;
-}> = [
-  { icon: 'graduation-cap', title: 'PRAE Educativo', desc: 'Proyectos ambientales escolares con meliponas como eje transversal.', checks: ['Material didáctico incluido', 'Talleres presenciales'], href: '/meliponas/proyectos/lineas/prae-educativo', image: retratoDeTipo('club') },
-  { icon: 'tractor', title: 'Fincas Productivas', desc: 'Polinización y producción de miel integrada al sistema agroforestal.', checks: ['Diagnóstico gratuito', 'Acompañamiento técnico'], href: '/meliponas/proyectos/lineas/fincas-productivas', image: retratoDeTipo('finca') },
-  { icon: 'palmtree', title: 'Turismo de Naturaleza', desc: 'Experiencias de observación y cata de miel para visitantes.', checks: ['Sendero interpretativo', 'Guía de experiencia'], href: '/meliponas/proyectos/lineas/turismo-naturaleza', image: retratoDeTipo('turismo') },
-  { icon: 'home', title: 'Paisajismo Residencial', desc: 'Colmenas ornamentales seguras para jardines y terrazas.', checks: ['Cajas con tapa acrílica', 'Sin riesgo de picadura'], href: '/meliponas/proyectos/lineas/paisajismo-residencial', image: retratoDeTipo('residencial') },
-];
-
-const ecosistema = [
-  { numero: 1, titulo: 'Abejas nativas', desc: 'Tetragonisca angustula y otras especies sin aguijón adaptadas al piedemonte tolimense.' },
-  { numero: 2, titulo: 'Flora melífera', desc: 'Guamo, café, arrayán, mano de oso y 8 especies más del corredor Ambalá.' },
-  { numero: 3, titulo: 'Comunidad', desc: 'Familias campesinas, colegios y emprendedores locales vinculados al proyecto.' },
+const lineas = [
+  {
+    icon: 'graduation-cap',
+    title: 'Espacios educativos',
+    desc: 'Diseñamos e implementamos meliponarios educativos con instalación, señalización, actividades de observación y materiales vinculados al PRAE de cada institución.',
+    href: '/meliponas/proyectos/lineas/prae-educativo',
+  },
+  {
+    icon: 'tractor',
+    title: 'Fincas productivas',
+    desc: 'Integramos colonias a fincas de café, aguacate y otros cultivos mediante diseño de ubicación, lectura de floración, manejo y seguimiento en campo.',
+    href: '/meliponas/proyectos/lineas/fincas-productivas',
+  },
+  {
+    icon: 'palmtree',
+    title: 'Turismo de naturaleza',
+    desc: 'Creamos recorridos y actividades de naturaleza alrededor de las meliponas: estaciones de observación, interpretación del territorio y preparación del equipo anfitrión.',
+    href: '/meliponas/proyectos/lineas/turismo-naturaleza',
+  },
+  {
+    icon: 'home',
+    title: 'Espacios residenciales',
+    desc: 'Diseñamos la integración de meliponarios a jardines y zonas comunes con ubicación, señalización, pautas de cuidado y comunicación para residentes.',
+    href: '/meliponas/proyectos/lineas/paisajismo-residencial',
+  },
 ];
 
 const etapas = [
-  { number: 1, title: 'Diagnóstico', description: 'Evaluación del espacio, flora disponible, condiciones climáticas y objetivos del proyecto.' },
-  { number: 2, title: 'Diseño', description: 'Plano de distribución, selección de especies, modelo de caja y calendario de instalación.' },
-  { number: 3, title: 'Instalación', description: 'Montaje de colmenas sobre su estructura, con los elementos y técnicas apropiados al sitio, señalética y flora complementaria si aplica.' },
-  { number: 4, title: 'Acompañamiento', description: 'Visitas de seguimiento, capacitación del equipo local y reportes de actividad.' },
+  { number: 1, title: 'Diseño del proyecto', description: 'Definimos el uso esperado, el espacio, la especie, las colonias y las personas responsables.' },
+  { number: 2, title: 'Implementación', description: 'Preparamos la instalación, los elementos de observación o las actividades previstas para esa línea de trabajo.' },
+  { number: 3, title: 'Acompañamiento', description: 'Acordamos manejo, formación, seguimiento e indicadores según el proyecto y el lugar.' },
 ];
 ---
 
 <BrandLayout title={SEO.proyectos.title} description={SEO.proyectos.description}>
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Biotecnología Nativa · Tolima"
-    />
-  ) : (
-    <header class="bg-surface">
-      <div class="max-w-6xl mx-auto px-6 py-16 md:py-24 text-center">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent mb-4">Proyectos</p>
-        <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-text-primary leading-tight mb-6">
-          Meliponarios a la medida
-        </h1>
-        <p class="text-lg text-text-secondary leading-relaxed max-w-2xl mx-auto">
-          Diseñamos, instalamos y acompañamos proyectos de meliponicultura para colegios, fincas, turismo y espacios residenciales.
-        </p>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo="Proyectos de meliponicultura en campo"
+    subtitulo="En el Tolima, las colonias se integran a un PRAE escolar, a cafetales y aguacatales, a una experiencia de hospedaje y a jardines residenciales. Cada ficha explica qué se instaló, qué servicio acompaña el lugar y en qué etapa está."
+    imagen="/images/hero-meliponas.webp"
+    label="Meliponario · Proyectos"
+  />
 
-  <!-- Aplicaciones -->
-  <Section bg="sunken">
+  <Section bg="sunken" width="full">
     <ScrollReveal>
-      <SectionHeader label="Líneas" title="Cuatro formas de empezar" align="center" />
+      <SectionHeader label="Cuatro líneas de implementación" title="¿Qué tipo de espacio tienes en mente?" subtitle="Iwagé diseña e implementa proyectos educativos, productivos, turísticos y residenciales con meliponas." align="center" />
     </ScrollReveal>
-    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {aplicaciones.map((a, i) => (
-        <ScrollReveal delay={i * 80}>
-          <a href={a.href} style={cardPhotoStyle(a.image ?? undefined)} class={`group/line block bg-surface-raised rounded-2xl border border-border p-6 shadow-sm h-full hover:shadow-md hover:-translate-y-1 hover:border-brand/40 transition-all duration-300${a.image ? ' card-photo' : ''}`}>
-            <div class="w-12 h-12 rounded-xl bg-brand-muted flex items-center justify-center text-brand mb-4">
-              <Icon name={a.icon} class="w-6 h-6" />
-            </div>
-            <h3 class="text-base font-semibold text-text-primary mb-2 group-hover/line:text-brand transition-colors">{a.title}</h3>
-            <p class="text-sm text-text-secondary leading-relaxed mb-4">{a.desc}</p>
-            <ul class="space-y-2 mb-4">
-              {a.checks.map((check) => (
-                <li class="flex items-center gap-2 text-xs text-text-muted">
-                  <Icon name="check-circle-2" class="w-3.5 h-3.5 text-brand shrink-0" />
-                  {check}
-                </li>
-              ))}
-            </ul>
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
-              Conocer esta línea
-              <Icon name="arrow-right" class="w-3.5 h-3.5 group-hover/line:translate-x-1 transition-transform" />
-            </span>
+    <div class="iwage-card-grid">
+      {lineas.map((linea) => (
+        <article class="rounded-2xl border border-border bg-surface-raised p-6">
+          <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-muted text-brand">
+            <Icon name={linea.icon} class="h-6 w-6" />
+          </div>
+          <h2 class="mb-2 text-lg font-semibold text-text-primary">{linea.title}</h2>
+          <p class="mb-5 text-sm leading-relaxed text-text-secondary">{linea.desc}</p>
+          <a href={linea.href} class="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline">
+            Conocer la implementación <Icon name="arrow-right" class="h-4 w-4" />
           </a>
-        </ScrollReveal>
+        </article>
       ))}
     </div>
   </Section>
 
-  <!-- Ecosistema -->
   <Section>
-    <div class="grid md:grid-cols-2 gap-12 items-center">
+    <div class="grid items-start gap-12 md:grid-cols-2">
       <ScrollReveal>
         <SectionHeader
-          label="Ecosistema"
-          title="Tres capas de impacto"
-          subtitle="Cada proyecto conecta abejas, flora y comunidad."
+          label="Qué muestran estos casos"
+          title="La caja es solo el comienzo"
+          subtitle="Un proyecto combina una especie de abeja, un lugar, un uso y un trabajo de cuidado concreto."
         />
-        <div class="space-y-6">
-          {ecosistema.map((e) => (
-            <div class="flex gap-4">
-              <div class="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center font-mono text-sm shrink-0">
-                {e.numero}
-              </div>
-              <div>
-                <p class="font-semibold text-text-primary">{e.titulo}</p>
-                <p class="text-sm text-text-secondary">{e.desc}</p>
-              </div>
-            </div>
+        <ul class="mt-6 space-y-3 text-sm text-text-secondary">
+          {['Qué se instala: especie, tipo de caja y número de colonias', 'Qué lo rodea: cultivo, sombra, flora melífera y calendario de floración', 'Qué se hace: monitoreo, cosecha, talleres o experiencia para visitantes', 'Qué se registra: etapa del proyecto, producción e indicadores disponibles'].map((item) => (
+            <li class="flex items-start gap-3">
+              <Icon name="check-circle-2" class="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+              <span>{item}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       </ScrollReveal>
-      <ScrollReveal delay={200}>
-        <SectionHeader label="Etapas" title="Del diagnóstico al acompañamiento" />
+      <ScrollReveal delay={150}>
+        <SectionHeader label="Proceso de implementación" title="Del diseño al acompañamiento" />
         <StepTimeline steps={etapas} />
       </ScrollReveal>
     </div>
   </Section>
 
-  <!-- Simulator -->
-  <Section bg="sunken">
-    <div class="grid md:grid-cols-2 gap-12 items-center">
-      <ScrollReveal>
-        <SectionHeader
-          label="Herramienta"
-          title="Simula tu proyecto"
-          subtitle="Selecciona tu tipo de espacio y área disponible para obtener una recomendación inicial."
-        />
-      </ScrollReveal>
-      <ScrollReveal delay={150}>
-        <SimulatorWidget />
-      </ScrollReveal>
+  <Section bg="sunken" width="full">
+    <div class="w-full">
+      <div class="mx-auto max-w-5xl text-center">
+      <p class="font-mono text-xs uppercase tracking-widest text-accent">Fichas de proyectos</p>
+      <h2 class="mt-3 text-2xl font-bold text-text-primary">Proyectos de Meliponario</h2>
+      <p class="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-text-secondary">
+        {casos.length} fichas describen colonias, cultivos, usos y trabajo asociado. Los proyectos en operación se separan de los que siguen en desarrollo para que puedas reconocer qué está funcionando y qué se está construyendo.
+      </p>
+      </div>
+      {grupos.map((grupo) => (
+        <section class="mt-10 text-left">
+          <div class="mb-4">
+            <h3 class="text-xl font-bold text-text-primary">{grupo.titulo}</h3>
+            <p class="mt-1 text-sm text-text-secondary">{grupo.texto}</p>
+          </div>
+          <ul class="iwage-card-grid">
+            {grupo.proyectos.map((proyecto) => {
+              const imageSrc = mediaSrc(proyecto.imagen);
+              return (
+                <li class="min-w-0">
+                  <a href={`/meliponas/proyectos/${proyecto.slug}`} class="group block h-full overflow-hidden rounded-2xl border border-border bg-surface-raised transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                    <div class="aspect-[16/10] overflow-hidden bg-surface-sunken">
+                      {imageSrc ? (
+                        <img src={imageSrc} alt={proyecto.imagen?.alt || proyecto.nombre} class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+                      ) : (
+                        <div class="flex h-full items-center justify-center bg-brand-muted text-brand"><Icon name="hexagon" class="h-10 w-10" /></div>
+                      )}
+                    </div>
+                    <div class="p-4">
+                      <span class="flex items-center justify-between gap-3 text-sm font-semibold text-brand">
+                        {proyecto.nombre}<Icon name="arrow-right" class="h-4 w-4 shrink-0" />
+                      </span>
+                      <span class="mt-2 block text-xs text-text-muted">
+                        {TIPO_LABELS[proyecto.tipo] || 'Proyecto'} · {ESTADO_LABELS[proyecto.estado]?.label || 'Activo'}
+                        {proyecto.colmenas != null ? ` · ${proyecto.colmenas} colonias` : ''}
+                        {proyecto.ubicacion ? ` · ${proyecto.ubicacion}` : ''}
+                      </span>
+                      {(proyecto.descripcion_corta || proyecto.descripcion) && (
+                        <span class="mt-3 block text-sm font-normal leading-relaxed text-text-secondary">
+                          {(proyecto.descripcion_corta || proyecto.descripcion || '').replace(/<[^>]*>/g, ' ').replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim()}
+                        </span>
+                      )}
+                      {proyecto.flora_melifera?.length ? (
+                        <span class="mt-4 flex flex-wrap gap-2">
+                          {proyecto.flora_melifera.slice(0, 3).map((flor) => <span class="rounded-full bg-brand-muted px-2.5 py-1 text-xs text-brand">{flor}</span>)}
+                        </span>
+                      ) : null}
+                    </div>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </div>
   </Section>
 
-  <!-- Projects grid -->
-  <Section>
-    {proyectosData.length > 0 ? (
-      <>
-        <ScrollReveal>
-          <SectionHeader label="Portafolio" title="Proyectos realizados" />
-        </ScrollReveal>
-        <!-- Filters -->
-        <div class="flex flex-wrap gap-2 mb-8" id="project-filters">
-          {filtros.map((f) => (
-            <button
-              type="button"
-              class="filter-btn rounded-full px-4 py-2 text-sm font-medium transition-all"
-              data-filter={f}
-            >
-              {f === 'todos' ? 'Todos' : (TIPO_LABELS[f as keyof typeof TIPO_LABELS] ?? f.charAt(0).toUpperCase() + f.slice(1))}
-            </button>
-          ))}
-        </div>
-        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" id="projects-grid">
-          {proyectosData.map((p) => (
-            <div class="project-item" data-type={p.tipo}>
-              <ProjectCard
-                title={p.nombre}
-                location={p.ubicacion ?? `${p.municipio ?? ''}, Tolima`}
-                type={TIPO_LABELS[p.tipo] ?? p.tipo}
-                status={p.estado}
-                description={p.descripcion_corta ?? p.descripcion ?? ''}
-                colmenas={p.colmenas ?? undefined}
-                image={p.imagen?.url}
-                imageAlt={p.imagen?.alt}
-                slug={p.slug}
-                iot={p.iot_activo}
-                trazabilidad={p.trazabilidad_qr}
-              />
-            </div>
-          ))}
-        </div>
-      </>
-    ) : (
-      <div class="rounded-2xl border border-border bg-surface-raised px-6 py-14 text-center">
-        <Icon name="folder-open" class="w-10 h-10 block mx-auto mb-4 text-brand/40" />
-        <h2 class="text-lg font-semibold text-text-primary mb-1">Aún no publicamos proyectos</h2>
-        <p class="text-sm text-text-secondary max-w-md mx-auto">
-          Próximamente mostraremos aquí los meliponarios que diseñemos y acompañemos.
-        </p>
-      </div>
-    )}
-  </Section>
-
-  {experimentosRelacionados.data.length > 0 && <Section bg="sunken">
-    <ScrollReveal><SectionHeader label="Aprendizaje aplicado" title="Lo que estamos documentando" subtitle="Fichas publicadas sobre la aplicación de meliponas en proyectos educativos, productivos y de territorio." /></ScrollReveal>
-    <div class="grid gap-5 md:grid-cols-3">{experimentosRelacionados.data.map((exp) => <ExperimentoCard experimento={exp} compacto />)}</div>
-    <div class="mt-6 text-center"><a href="/meliponas/investigacion/experimentos" class="inline-flex items-center gap-2 text-sm font-semibold text-brand">Ver los experimentos del proyecto Meliponario Iwagé <Icon name="arrow-right" class="h-4 w-4" /></a></div>
-  </Section>}
-
-  <!-- CTA -->
   <Section bg="dark" class="!py-14">
     <ScrollReveal>
-      <div class="text-center max-w-2xl mx-auto">
-        <h2 class="text-3xl font-bold text-dark-text mb-4">¿Tienes un espacio en mente?</h2>
-        <p class="text-dark-text/60 mb-8">Cuéntanos tu idea y diseñamos el meliponario perfecto para tu contexto.</p>
-        <a href="/meliponas/contacto?tipo=meliponario" data-iwage-event="meliponario_servicio_cta" data-iwage-front="proyectos" data-iwage-location="cierre_proyectos" class="inline-flex items-center gap-2 bg-accent text-white rounded-full px-8 py-4 font-medium hover:bg-accent-light transition-all">
-          Iniciar conversación
-          <Icon name="arrow-right" class="w-5 h-5" />
+      <div class="mx-auto max-w-2xl text-center">
+        <h2 class="mb-4 text-3xl font-bold text-dark-text">Diseñemos un proyecto para tu espacio</h2>
+        <p class="mb-8 text-dark-text/60">Cuéntanos si quieres implementar un meliponario educativo, productivo, turístico o residencial y qué función cumplirá en el lugar.</p>
+        <a href="/meliponas/contacto?tipo=meliponario" data-iwage-event="meliponario_servicio_cta" data-iwage-front="proyectos" data-iwage-location="cierre_proyectos" class="inline-flex items-center gap-2 rounded-full bg-accent px-8 py-4 font-medium text-white transition-all hover:bg-accent-light">
+          Iniciar conversación <Icon name="arrow-right" class="h-5 w-5" />
         </a>
       </div>
     </ScrollReveal>
   </Section>
 </BrandLayout>
-
-<style>
-  .filter-btn {
-    background: var(--color-surface-sunken);
-    color: var(--color-text-secondary);
-  }
-  .filter-btn.active {
-    background: var(--color-brand);
-    color: white;
-  }
-  .project-item.hidden-item {
-    display: none;
-  }
-</style>
-
-<script>
-  const filterBtns = document.querySelectorAll('.filter-btn');
-  const items = document.querySelectorAll('.project-item');
-
-  filterBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const filter = btn.getAttribute('data-filter');
-      filterBtns.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      items.forEach((item) => {
-        if (filter === 'todos' || item.getAttribute('data-type') === filter) {
-          item.classList.remove('hidden-item');
-        } else {
-          item.classList.add('hidden-item');
-        }
-      });
-    });
-  });
-
-  // Set default active
-  filterBtns[0]?.classList.add('active');
-</script>

@@ -5,6 +5,7 @@ import Section from '@/components/Section.astro';
 import ScrollReveal from '@/components/ScrollReveal.astro';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
+import { urlMarca } from '@/lib/brand-domains';
 
 const hero = await getHeroBySlug('/tierras/comprar');
 
@@ -23,7 +24,7 @@ const PASOS_COMPRA: PasoCompra[] = [
     icon: 'footprints',
     title: 'Conoce el territorio',
     desc: 'Empieza, si te sirve, con una experiencia guiada de pago para recorrer la zona y conocer a sus anfitriones. Cada ficha muestra precio, disponibilidad y condiciones; no te compromete a comprar.',
-    link: { href: '/naturaleza/experiencias?origen=tierras', label: 'Explorar experiencias y precios' },
+    link: { href: urlMarca('naturaleza', '/naturaleza/experiencias?origen=tierras'), label: 'Explorar experiencias y precios' },
     secondaryLink: { href: '/tierras/perfiles', label: 'Ya conozco la zona: definir mi búsqueda' },
   },
   {
@@ -93,28 +94,16 @@ const FAQS = [
 ---
 
 <BrandLayout brand="tierras" title="Guía de Compra · Iwagé Tierras" description="Explora propiedades rurales y conoce los pasos para evaluar la información antes de tomar una decisión de compra.">
-  {hero ? (
-    <Hero
-      titulo={hero.titulo}
-      subtitulo={hero.subtitulo}
-      imagen={hero.imagen}
-      cta_primario_texto={hero.cta_primario_texto}
-      cta_primario_url={hero.cta_primario_url}
-      cta_secundario_texto={hero.cta_secundario_texto}
-      cta_secundario_url={hero.cta_secundario_url}
-      label="Inmobiliaria Rural · Tolima"
-    />
-  ) : (
-    <header class="bg-[#0F120E] text-white py-14 md:py-20">
-      <div class="max-w-4xl mx-auto px-6 text-center">
-        <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#52B788] mb-4">Para Compradores</p>
-        <h1 class="text-3xl md:text-5xl font-bold mb-4">Compra tierra rural con <span class="text-[#52B788]">mejor información</span></h1>
-        <p class="text-white/70 text-lg max-w-2xl mx-auto">
-          Revisa qué se conoce del predio, qué información falta y qué especialistas pueden ayudarte a evaluar cada aspecto antes de negociar.
-        </p>
-      </div>
-    </header>
-  )}
+  <Hero
+    titulo={hero?.titulo ?? 'Compra tierra rural con <span class="text-[#52B788]">mejor información</span>'}
+    subtitulo={hero?.subtitulo ?? 'Revisa qué se conoce del predio, qué información falta y qué especialistas pueden ayudarte a evaluar cada aspecto antes de negociar.'}
+    imagen={hero?.imagen || '/images/hero-tierras.webp'}
+    cta_primario_texto={hero?.cta_primario_texto}
+    cta_primario_url={hero?.cta_primario_url}
+    cta_secundario_texto={hero?.cta_secundario_texto}
+    cta_secundario_url={hero?.cta_secundario_url}
+    label="Para compradores · Inmobiliaria rural"
+  />
 
   <!-- 5 Steps -->
   <Section class="bg-white">
@@ -146,7 +135,7 @@ const FAQS = [
 
   <!-- FAQ -->
   <Section class="bg-white">
-    <div class="max-w-3xl mx-auto">
+    <div class="max-w-7xl mx-auto">
       <h2 class="text-2xl font-bold text-[#1B4332] text-center mb-10">Preguntas frecuentes</h2>
       <div class="space-y-4">
         {FAQS.map((faq) => (

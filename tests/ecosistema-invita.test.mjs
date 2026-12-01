@@ -13,36 +13,43 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const lee = (p) => readFileSync(join(RAIZ, p), 'utf8');
 
-// Rutas verificadas con 200 el 2026-10-08. Nada fuera de esta lista.
+// Rutas internas configuradas por marca. El host destino sale de urlMarca().
 const RUTAS = new Set([
   '/naturaleza/experiencias',
-  '/gestion/experiencias',
-  '/gestion/alojamientos',
   '/cafe/menu',
   '/meliponas/tienda',
   '/meliponas/polinizacion',
   '/meliponas/proyectos',
   '/tierras/propiedades',
   '/tierras/perfiles/productivo',
-  '/granja/visitas',
-  '/granja/experimentos',
+  '/hospeda/alojamientos',
 ]);
 
 const COMP = lee('src/components/brand/EcosistemaInvita.astro');
 
+function rutaAstroExiste(href) {
+  const path = href.replace(/^\//, '');
+  const folder = join(RAIZ, 'src/pages', path);
+  const parent = join(RAIZ, 'src/pages', path.split('/').slice(0, -1).join('/'));
+  return existsSync(`${folder}.astro`)
+    || existsSync(join(folder, 'index.astro'))
+    || (existsSync(parent) && readdirSync(parent).some((name) => /^\[.+\]\.astro$/.test(name)));
+}
+
 describe('invitaciones sutiles al ecosistema', () => {
   it('todo destino existe y fue verificado', () => {
-    const hrefs = [...COMP.matchAll(/href:\s*'([^']+)'/g)].map((m) => m[1].split('?')[0]);
+    const hrefs = [...COMP.matchAll(/urlMarca\('\w+',\s*'([^']+)'\)/g)].map((m) => m[1].split('?')[0]);
     assert.ok(hrefs.length > 0, 'el mapa no trae destinos');
     for (const h of hrefs) {
       assert.ok(RUTAS.has(h), `destino sin verificar: ${h}`);
+      assert.ok(rutaAstroExiste(h), `no existe una página para ${h}`);
     }
   });
 
@@ -64,8 +71,8 @@ describe('invitaciones sutiles al ecosistema', () => {
     assert.ok(fichaExperimento.includes('<ModalFormasApoyo'), 'la ficha no ofrece la puerta común de colaboración');
     assert.ok(fichaExperimento.includes('<EcosistemaInvita') && fichaExperimento.includes('compacto'), 'los enlaces temáticos no se integran en el cierre');
     assert.equal((fichaExperimento.match(/Conoce, analiza y participa/g) || []).length, 1, 'la ficha tiene cierres duplicados');
-    for (const marca of ['café', 'gestión', 'meliponas', 'naturaleza', 'tierras']) {
-      const dir = { café: 'cafe', gestión: 'gestion' }[marca] || marca;
+    for (const marca of ['café', 'hospeda', 'meliponas', 'naturaleza', 'tierras']) {
+      const dir = { café: 'cafe' }[marca] || marca;
       const fuente = lee(`src/pages/${dir}/bitacora/[slug].astro`);
       assert.ok(fuente.includes('EcosistemaInvita'), `bitácora ${marca} no invita`);
     }

@@ -1,0 +1,87 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+import {
+  fetchProgramasMarcaFormacion,
+  formatModalidadFormacion,
+  urlFormacionMarca,
+  urlFormacionPrograma,
+} from '@/lib/formacion-hub';
+
+interface Props {
+  brandSlug: 'granja' | 'meliponas' | 'naturaleza' | 'cafe' | 'hospeda' | 'tierras';
+  titulo?: string;
+  descripcion?: string;
+}
+
+const {
+  brandSlug,
+  titulo = 'Formación certificable en el Portal del Hub',
+  descripcion = 'Rutas aplicadas, guías prácticas y talleres presenciales centralizados en formacion.iwage.co sin costo oculto ni registro duplicado.',
+} = Astro.props;
+
+const programas = await fetchProgramasMarcaFormacion(brandSlug, 4);
+const marcaUrl = urlFormacionMarca(brandSlug);
+---
+
+<section class="border-t border-border bg-brand-muted/40 py-14">
+  <div class="mx-auto max-w-7xl px-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      <div>
+        <p class="font-mono text-xs font-bold uppercase tracking-widest text-brand mb-2">
+          Formación Hub · Iwagé
+        </p>
+        <h2 class="text-2xl md:text-3xl font-bold text-text-primary">{titulo}</h2>
+        <p class="mt-2 text-sm text-text-secondary max-w-2xl">{descripcion}</p>
+      </div>
+      <a
+        href={marcaUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 rounded-full border border-brand px-5 py-2.5 text-xs font-bold text-brand hover:bg-brand hover:text-white transition-colors shrink-0"
+      >
+        Ver todos los procesos de formación
+        <Icon name="arrow-right" class="w-3.5 h-3.5" />
+      </a>
+    </div>
+
+    {programas.length > 0 && (
+      <div class="iwage-card-grid">
+        {programas.map((p) => (
+          <article class="rounded-2xl border border-border bg-white p-5 flex flex-col justify-between gap-4 shadow-xs">
+            <div>
+              <div class="flex items-center justify-between gap-2 text-[11px] mb-2">
+                <span class="rounded-full bg-brand-muted px-2.5 py-0.5 font-semibold text-brand">
+                  {formatModalidadFormacion(p.modalidad)}
+                </span>
+                <span class="font-semibold text-text-primary">
+                  {p.requiere_pago && p.precio_cop
+                    ? `$${Number(p.precio_cop).toLocaleString('es-CO')} ${p.moneda || 'COP'}`
+                    : 'Acceso gratuito'}
+                </span>
+              </div>
+              <h3 class="text-base font-bold text-text-primary">{p.titulo}</h3>
+              {p.descripcion_corta && (
+                <p class="mt-2 text-xs text-text-secondary line-clamp-3 leading-relaxed">
+                  {p.descripcion_corta}
+                </p>
+              )}
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-border/60 text-xs">
+              <span class="text-text-secondary">
+                {p.horas_certificadas ? `${p.horas_certificadas}h · Certificable` : 'Aula digital'}
+              </span>
+              <a
+                href={urlFormacionPrograma(p.slug)}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-bold text-brand hover:underline"
+              >
+                Ver programa ↗
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+  </div>
+</section>
