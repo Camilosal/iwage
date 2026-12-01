@@ -4,6 +4,7 @@ import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
 import { urlPublicaExperimento, formatFecha, getExperimentos } from '@/lib/granja-experimentos';
 import { renderMarkdown } from '@/lib/render-markdown';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
+import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
 import ModalFormasApoyo from '@/components/granja/ModalFormasApoyo.astro';
 import { getSubsistemas } from '@/lib/granja-sistema';
@@ -81,11 +82,18 @@ const indiceProyecto = [
           <h3 class="text-xl font-semibold">{linea.titulo}</h3>
           <p class="mt-2 text-text-secondary">{linea.descripcion}</p>
     {experimentosLinea.length > 0 ? <ul class="mt-4 iwage-card-grid auto-rows-fr">{experimentosLinea.map(e => <li>
-            <article class="granja-investigacion-card group min-w-0 overflow-hidden rounded-xl border border-border bg-surface-raised transition-colors hover:border-brand/50">
-              <a class="granja-investigacion-card__imagen" href={urlPublicaExperimento(e) || undefined} aria-label={`Abrir experimento: ${e.titulo}`}><img src={e.imagen?.url || proyecto.imagen?.url || subsistemaPrincipal?.imagen?.url || '/images/hero-granja.webp'} alt={e.imagen?.alt || proyecto.imagen?.alt || subsistemaPrincipal?.imagen?.alt || ''} width="320" height="420" loading="lazy" /></a>
-              <div class="granja-investigacion-card__contenido"><p class="truncate text-[10px] font-semibold uppercase tracking-wide text-text-muted">Experimento del proyecto</p><h3 class="mt-1 line-clamp-3 text-sm font-semibold leading-snug text-text-primary group-hover:text-brand"><a href={urlPublicaExperimento(e) || undefined} class="hover:underline">{e.titulo}</a></h3><span class="mt-2 inline-block max-w-full truncate rounded-full bg-brand-muted px-2.5 py-1 text-[10px] font-medium text-brand">{estadosProyecto[e.estado || ''] || e.estado || 'Estado sin registrar'}</span><p class="mt-2 line-clamp-2 text-[10px] text-text-muted">{e.periodo || 'Período sin registrar'} · {(e.indicadores || []).length} indicadores</p>
-              </div>
-            </article>
+            <CatalogCardFrame
+              title={e.titulo}
+              href={urlPublicaExperimento(e)}
+              image={e.imagen?.url || proyecto.imagen?.url || subsistemaPrincipal?.imagen?.url || '/images/hero-granja.webp'}
+              imageAlt={e.imagen?.alt || proyecto.imagen?.alt || subsistemaPrincipal?.imagen?.alt || e.titulo}
+              icon="flask-conical"
+              eyebrow="Experimento del proyecto"
+              status={estadosProyecto[e.estado || ''] || e.estado || 'Estado sin registrar'}
+              summary={e.extracto || e.pregunta}
+              metadata={`${e.periodo || 'Período sin registrar'} · ${(e.indicadores || []).length} indicadores`}
+              action="Abrir experimento"
+            />
           </li>)}</ul> : <p class="mt-4 text-sm text-text-muted">Aún no hay experimentos publicados en esta línea.</p>}
         </section>;
       })}

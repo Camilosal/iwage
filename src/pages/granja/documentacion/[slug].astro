@@ -16,6 +16,7 @@ import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
 import fichasHistoricas from '@/data/granja/fichas-publicadas-2026-11-10.json';
 import { mediaSrc } from '@/lib/media';
 import { destinoInicialReclasificado } from '@/lib/granja-experimentos-legado';
+import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 
 const BRAND = 'granja';
 const BRAND_NAME = 'Iwagé Granja';
@@ -379,46 +380,18 @@ const verificadoBarra = resolverAportesVerificados(exp, suma);
           {related.map(rel => {
             const relSub = rel.subsistema ? SUBSISTEMA_META[rel.subsistema] : null;
             const relEstado = rel.estado_experimento ? ESTADO_EXPERIMENTO[rel.estado_experimento] : null;
-            return (
-              <a href={urlPublicaExperimento(rel) ?? undefined} class="group block bg-surface-raised rounded-xl border border-border overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                {(rel.imagen?.url ?? (rel.subsistema ? IMAGEN_SUBSISTEMA[rel.subsistema] ?? null : null)) ? (
-                  <div class="h-32 overflow-hidden">
-                    <img src={rel.imagen?.url ?? IMAGEN_SUBSISTEMA[rel.subsistema!] ?? ''} alt={rel.titulo} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
-                  </div>
-                ) : (
-                  <div class="h-32 bg-surface-sunken flex items-center justify-center">
-                    <Icon name={relSub?.icon || 'flask-conical'} class="w-8 h-8 opacity-40 text-brand" />
-                  </div>
-                )}
-                <div class="p-5">
-                  <div class="flex items-center gap-2 mb-2 flex-wrap">
-                    {relSub && (
-                      <span class="inline-block bg-brand-muted text-brand text-[10px] font-semibold rounded-full px-2.5 py-0.5 uppercase tracking-wide">
-                        {relSub.label}
-                      </span>
-                    )}
-                    {relEstado && (
-                      <span class={`inline-block text-[9px] font-bold uppercase tracking-wide rounded-full px-2 py-0.5 ${relEstado.class}`}>
-                        {relEstado.label}
-                      </span>
-                    )}
-                  </div>
-                  <h3 class="text-sm font-semibold text-text-primary mb-2 group-hover:text-brand transition-colors line-clamp-2">
-                    {rel.titulo}
-                  </h3>
-                  <p class="text-xs text-text-muted line-clamp-2">{rel.extracto}</p>
-                  <div class="mt-3 flex items-center gap-2 text-[11px] text-text-muted">
-                    <span>{formatFecha(rel.fecha)}</span>
-                    {rel.tiempo_lectura && (
-                      <>
-                        <span class="w-0.5 h-0.5 rounded-full bg-text-muted"></span>
-                        <span>{rel.tiempo_lectura} min</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </a>
-            );
+            return <CatalogCardFrame
+              title={rel.titulo}
+              href={urlPublicaExperimento(rel)}
+              image={rel.imagen?.url ?? (rel.subsistema ? IMAGEN_SUBSISTEMA[rel.subsistema] ?? undefined : undefined)}
+              imageAlt={rel.imagen?.alt || rel.titulo}
+              icon={relSub?.icon || 'flask-conical'}
+              eyebrow={relSub?.label || 'Investigación aplicada'}
+              status={relEstado?.label}
+              summary={rel.extracto}
+              metadata={formatFecha(rel.fecha)}
+              action="Abrir experimento"
+            />;
           })}
         </div>
       </div>

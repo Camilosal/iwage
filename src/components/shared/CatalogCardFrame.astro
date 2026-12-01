@@ -1,0 +1,83 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+
+interface Relation {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  title: string;
+  href?: string | null;
+  image?: string | null;
+  imageAlt?: string;
+  icon?: string;
+  eyebrow?: string | null;
+  status?: string | null;
+  summary?: string | null;
+  metadata?: string | null;
+  relations?: Relation[];
+  featured?: boolean;
+  action?: string;
+}
+
+const {
+  title,
+  href,
+  image,
+  imageAlt,
+  icon = 'image',
+  eyebrow,
+  status,
+  summary,
+  metadata,
+  relations = [],
+  featured = false,
+  action = 'Ver ficha',
+} = Astro.props;
+---
+
+<article class="iwage-catalog-card group">
+  <div class="iwage-catalog-card__media">
+    {image ? (
+      <img src={image} alt={imageAlt || title} loading="lazy" decoding="async" width="640" height="400" />
+    ) : (
+      <div class="flex h-full w-full items-center justify-center bg-brand-muted/60 text-brand" aria-hidden="true">
+        <Icon name={icon} class="h-8 w-8" />
+      </div>
+    )}
+    {featured && <span class="absolute left-2 top-2 rounded-full bg-accent px-2 py-1 text-[9px] font-semibold text-white sm:left-3 sm:top-3 sm:text-[10px]">Destacado</span>}
+    {href && <a href={href} class="absolute inset-0 z-10" aria-label={`Abrir: ${title}`} tabindex="-1"></a>}
+  </div>
+
+  <div class="iwage-catalog-card__body">
+    {(eyebrow || status) && (
+      <div class="mb-1.5 flex min-w-0 items-center justify-between gap-2">
+        {eyebrow ? <span class="min-w-0 truncate text-[9px] font-semibold uppercase tracking-wide text-text-muted sm:text-[10px]">{eyebrow}</span> : <span></span>}
+        {status && <span class="max-w-[55%] shrink-0 truncate rounded-full bg-brand-muted px-2 py-0.5 text-[9px] font-semibold text-brand sm:text-[10px]">{status}</span>}
+      </div>
+    )}
+    <h3 class="line-clamp-2 text-sm font-semibold leading-snug text-text-primary transition-colors group-hover:text-brand sm:text-base">
+      {href ? <a href={href} class="focus-visible:underline">{title}</a> : title}
+    </h3>
+    {summary && <p class="mt-1.5 line-clamp-2 flex-1 text-[11px] leading-relaxed text-text-secondary sm:text-xs">{summary}</p>}
+    {relations.length > 0 && (
+      <div class="mt-2 flex min-w-0 flex-wrap gap-1.5">
+        {relations.slice(0, 2).map((relation) => (
+          relation.href ? (
+            <a href={relation.href} title={relation.label} class="max-w-full truncate rounded-full bg-surface-sunken px-2 py-1 text-[9px] font-medium text-text-secondary transition-colors hover:bg-brand-muted hover:text-brand sm:text-[10px]">{relation.label}</a>
+          ) : (
+            <span title={relation.label} class="max-w-full truncate rounded-full bg-surface-sunken px-2 py-1 text-[9px] font-medium text-text-secondary sm:text-[10px]">{relation.label}</span>
+          )
+        ))}
+        {relations.length > 2 && <span class="rounded-full bg-surface-sunken px-2 py-1 text-[9px] font-medium text-text-muted sm:text-[10px]">+{relations.length - 2}</span>}
+      </div>
+    )}
+    {(metadata || href) && (
+      <div class="mt-auto flex min-w-0 items-center justify-between gap-2 border-t border-border pt-2.5">
+        {metadata ? <span class="min-w-0 truncate text-[9px] text-text-muted sm:text-[10px]">{metadata}</span> : <span></span>}
+        {href && <a href={href} class="shrink-0 text-[10px] font-semibold text-brand sm:text-xs">{action} →</a>}
+      </div>
+    )}
+  </div>
+</article>

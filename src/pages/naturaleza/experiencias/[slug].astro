@@ -15,6 +15,7 @@ import GaleriaHeroVacio from '@/components/shared/GaleriaHeroVacio.astro';
 import { construirGaleriaCategorizada, extraerMediosNoImagen } from '@/lib/gestion-galeria';
 import { proveedorSlug } from '@/lib/cafe';
 import { urlMarca } from '@/lib/brand-domains';
+import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 import { paquetesUpsellPublicables } from '@/lib/paquetes-publicables.mjs';
 import { resumenFondoNaturaleza } from '@/lib/politica-naturaleza.mjs';
 
@@ -738,29 +739,17 @@ const jsonLd = {
                 <div class="grid sm:grid-cols-2 gap-4">
                   {alojamientosRecomendados.map((pg) => {
                     const tipo = pg.tipo_alojamiento ? tipoAlojamientoInfo(pg.tipo_alojamiento) : null;
-                    return (
-                      <a href={urlMarca('hospeda', `/hospeda/alojamientos/${pg.slug}`)} class="aloja-card block p-5 rounded-xl bg-white border border-gray-100 hover:border-[#4a7c23]/40 hover:shadow-md transition-all">
-                        <div class="flex items-center gap-2 mb-3">
-                          <span class="w-9 h-9 rounded-lg bg-[#4a7c23]/10 flex items-center justify-center shrink-0">
-                            <Icon name={tipo?.icon || 'bed-double'} class="w-4 h-4 text-[#4a7c23]" />
-                          </span>
-                          <span class="text-[9px] font-bold uppercase tracking-wider text-[#4a7c23] bg-[#4a7c23]/5 px-2 py-0.5 rounded-full">{tipo?.label || 'Alojamiento'}</span>
-                        </div>
-                        <h4 class="text-sm font-semibold text-[#1a3009] line-clamp-2">{pg.titulo}</h4>
-                        <div class="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[10px] text-gray-500">
-                          {pg.ubicacion_municipio && <span class="inline-flex items-center gap-1"><Icon name="map-pin" class="w-3 h-3" /> {pg.ubicacion_municipio}</span>}
-                          {pg.capacidad_huespedes && <span class="inline-flex items-center gap-1"><Icon name="users" class="w-3 h-3" /> Hasta {pg.capacidad_huespedes} huéspedes</span>}
-                        </div>
-                        <div class="flex items-center justify-between mt-3 pt-3 border-t border-gray-50">
-                          {pg.precio_noche ? (
-                            <span class="text-sm font-bold text-[#2d5016]">{formatPrecioCOP(pg.precio_noche)} <span class="text-[10px] font-normal text-gray-400">/ noche</span></span>
-                          ) : (
-                            <span class="text-[10px] text-gray-400">Tarifa a consultar</span>
-                          )}
-                          <span class="text-[10px] font-bold text-[#d4920a]">Reservar estadía →</span>
-                        </div>
-                      </a>
-                    );
+                    return <CatalogCardFrame
+                      title={pg.titulo}
+                      href={urlMarca('hospeda', `/hospeda/alojamientos/${pg.slug}`)}
+                      image={pg.imagen?.url}
+                      imageAlt={pg.imagen?.alt || pg.titulo}
+                      icon={tipo?.icon || 'bed-double'}
+                      eyebrow={tipo?.label || 'Alojamiento'}
+                      summary={`${pg.ubicacion_municipio || 'Tolima'}${pg.capacidad_huespedes ? ` · Hasta ${pg.capacidad_huespedes} huéspedes` : ''}`}
+                      metadata={pg.precio_noche ? `${formatPrecioCOP(pg.precio_noche)} / noche` : 'Tarifa a consultar'}
+                      action="Ver alojamiento"
+                    />;
                   })}
                 </div>
               </div>
@@ -777,44 +766,34 @@ const jsonLd = {
 
             <div class="iwage-card-grid">
               {/* Properties for sale (Tierras) */}
-              {exp.propiedades?.map((prop) => (
-                <a href={urlMarca('tierras', `/tierras/propiedades/${prop.slug}?origen=naturaleza`)} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#1B4332]/30 hover:shadow-md transition-all">
-                  <div class="flex items-center gap-2 mb-2">
-                    <span class="text-lg"><Icon name="home" class="w-5 h-5 text-[#1B4332]" /></span>
-                    <span class="text-[9px] font-bold uppercase tracking-wider text-[#1B4332] bg-[#1B4332]/5 px-2 py-0.5 rounded-full">En venta · Tierras</span>
-                  </div>
-                  <h3 class="text-sm font-semibold text-[#1a3009] line-clamp-2">{prop.titulo}</h3>
-                  {prop.ubicacion_municipio && <p class="text-[10px] text-gray-500 mt-1 inline-flex items-center gap-1"><Icon name="map-pin" class="w-3 h-3" /> {prop.ubicacion_municipio}</p>}
-                  {prop.precio && <p class="text-xs font-bold text-[#2d5016] mt-2">{formatPrecioCOP(prop.precio)}</p>}
-                  <span class="inline-block mt-2 text-[10px] font-bold text-[#4a7c23]">Ver propiedad →</span>
-                </a>
-              ))}
+              {exp.propiedades?.map((prop) => <CatalogCardFrame
+                title={prop.titulo}
+                href={urlMarca('tierras', `/tierras/propiedades/${prop.slug}?origen=naturaleza`)}
+                icon="home"
+                eyebrow="En venta · Tierras"
+                summary={prop.ubicacion_municipio}
+                metadata={prop.precio ? formatPrecioCOP(prop.precio) : undefined}
+                action="Ver propiedad"
+              />)}
               {/* Managed properties de Hospeda que no son alojamientos reservables */}
-              {otrasGestion.map((pg) => (
-                <a href={urlMarca('hospeda', `/hospeda/alojamientos/${pg.slug}`)} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#2d5a8f]/30 hover:shadow-md transition-all">
-                  <div class="flex items-center gap-2 mb-2">
-                    <span class="text-lg"><Icon name="key-round" class="w-5 h-5 text-[#2d5a8f]" /></span>
-                    <span class="text-[9px] font-bold uppercase tracking-wider text-[#2d5a8f] bg-[#2d5a8f]/5 px-2 py-0.5 rounded-full">Gestionada por Iwagé Hospeda</span>
-                  </div>
-                  <h3 class="text-sm font-semibold text-[#1a3009] line-clamp-2">{pg.titulo}</h3>
-                  {pg.ubicacion_municipio && <p class="text-[10px] text-gray-500 mt-1 inline-flex items-center gap-1"><Icon name="map-pin" class="w-3 h-3" /> {pg.ubicacion_municipio}</p>}
-                  {pg.tipo_gestion && <p class="text-[10px] text-gray-400 mt-1 capitalize">{pg.tipo_gestion.replace(/_/g, ' ')}</p>}
-                  <span class="inline-block mt-2 text-[10px] font-bold text-[#2d5a8f]">Ver gestión →</span>
-                </a>
-              ))}
+              {otrasGestion.map((pg) => <CatalogCardFrame
+                title={pg.titulo}
+                href={urlMarca('hospeda', `/hospeda/alojamientos/${pg.slug}`)}
+                icon="key-round"
+                eyebrow="Iwagé Hospeda"
+                summary={pg.ubicacion_municipio || (pg.tipo_gestion ? pg.tipo_gestion.replace(/_/g, ' ') : undefined)}
+                action="Ver gestión"
+              />)}
               {/* Café suppliers */}
-              {exp.proveedores?.map((prov) => (
-                <a href={urlMarca('cafe', `/cafe/proveedores#${proveedorSlug(prov)}`)} class="eco-card block p-4 rounded-xl bg-white border border-gray-100 hover:border-[#6F4E37]/30 hover:shadow-md transition-all">
-                  <div class="flex items-center gap-2 mb-2">
-                    <span class="text-lg"><Icon name="coffee" class="w-5 h-5 text-[#6F4E37]" /></span>
-                    <span class="text-[9px] font-bold uppercase tracking-wider text-[#6F4E37] bg-[#6F4E37]/5 px-2 py-0.5 rounded-full">Proveedor · Café</span>
-                  </div>
-                  <h3 class="text-sm font-semibold text-[#1a3009]">{prov.nombre}</h3>
-                  {prov.producto && <p class="text-[10px] text-gray-500 mt-1">{prov.producto}</p>}
-                  {prov.ubicacion && <p class="text-[10px] text-gray-400 mt-0.5 inline-flex items-center gap-1"><Icon name="map-pin" class="w-3 h-3" /> {prov.ubicacion}</p>}
-                  <span class="inline-block mt-2 text-[10px] font-bold text-[#6F4E37]">Conocer proveedor →</span>
-                </a>
-              ))}
+              {exp.proveedores?.map((prov) => <CatalogCardFrame
+                title={prov.nombre}
+                href={urlMarca('cafe', `/cafe/proveedores#${proveedorSlug(prov)}`)}
+                icon="coffee"
+                eyebrow="Proveedor · Café"
+                summary={prov.producto}
+                metadata={prov.ubicacion}
+                action="Conocer proveedor"
+              />)}
             </div>
           </div>
         </details>
@@ -990,31 +969,19 @@ const jsonLd = {
       <div class="iwage-card-grid">
         {related.map((rel) => {
           const portadaRel = experienciaImagen(rel);
-          return (
-          <a href={`/naturaleza/experiencias/${rel.slug}`} class="group block">
-            <div class="rounded-2xl border border-gray-100 overflow-hidden bg-white shadow-sm hover:shadow-md transition-all h-full flex flex-col">
-              <div class="relative h-40 overflow-hidden">
-                {portadaRel ? (
-                  <img src={portadaRel.url} alt={portadaRel.alt || rel.titulo} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" />
-                ) : (
-                  <div class="w-full h-full flex items-center justify-center bg-[#4a7c23]/10" role="img" aria-label={`Sin foto de ${rel.titulo}`}>
-                    <Icon name="leaf" class="w-10 h-10 text-[#4a7c23]/40" />
-                  </div>
-                )}
-                <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
-                <span class="absolute top-3 left-3 bg-white/90 text-[#1a3009] text-[9px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">{rel.categoria}</span>
-              </div>
-              <div class="p-4 flex flex-col flex-grow">
-                {rel.ubicacion && <p class="text-[9px] font-bold uppercase tracking-wider text-[#d4920a] mb-1 inline-flex items-center gap-1"><Icon name="map-pin" class="w-3 h-3" /> {rel.ubicacion}</p>}
-                <h3 class="font-semibold text-[#1a3009] group-hover:text-[#4a7c23] transition-colors">{rel.titulo}</h3>
-                <div class="mt-auto pt-3 border-t border-gray-50 flex items-center gap-2 text-[10px] text-gray-400">
-                  {rel.tiempo_desde_ciudad && <span class="inline-flex items-center gap-1"><Icon name="timer" class="w-3 h-3" /> {rel.tiempo_desde_ciudad}</span>}
-                  {rel.precio_desde && <span class="ml-auto font-bold text-[#2d5016]">{formatPrecioCOP(rel.precio_desde)}</span>}
-                </div>
-              </div>
-            </div>
-          </a>
-          );
+          const dificultad = dificultadInfo(rel.nivel_dificultad);
+          return <CatalogCardFrame
+            title={rel.titulo}
+            href={`/naturaleza/experiencias/${rel.slug}`}
+            image={portadaRel?.url}
+            imageAlt={portadaRel?.alt || rel.titulo}
+            icon="leaf"
+            eyebrow={rel.categoria || 'Experiencia'}
+            status={dificultad.label}
+            summary={rel.resumen}
+            metadata={`${rel.ubicacion || 'Tolima'}${rel.tiempo_desde_ciudad ? ` · ${rel.tiempo_desde_ciudad}` : ''}${rel.precio_desde ? ` · ${formatPrecioCOP(rel.precio_desde)}` : ''}`}
+            action="Ver experiencia"
+          />;
         })}
       </div>
     </section>

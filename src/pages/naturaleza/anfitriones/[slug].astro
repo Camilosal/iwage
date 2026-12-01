@@ -8,6 +8,7 @@ import { construirGaleriaCategorizada, extraerMediosNoImagen } from '@/lib/gesti
 import { getAnfitrionBySlug, anfitrionFoto, formatPrecioCOP, dificultadInfo } from '@/lib/naturaleza';
 import { mediaSrc, absUrl } from '@/lib/media';
 import { getBrand } from '@/config/brands';
+import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 
 const { slug } = Astro.params;
 const host = await getAnfitrionBySlug(slug!);
@@ -282,20 +283,18 @@ const jsonLd = {
             const diff = dificultadInfo(exp.nivel_dificultad);
             const precio = precioPorHost(exp) ?? exp.precio_desde;
             const junction = exp.anfitriones_data?.find((d: any) => d.anfitrion_id === host.slug);
-            return (
-              <a href={`/naturaleza/experiencias/${exp.slug}?anfitrion=${encodeURIComponent(host.slug)}`} class="group p-5 rounded-2xl bg-white border border-gray-100 hover:border-[#4a7c23]/40 hover:shadow-md transition-all">
-                <div class="flex items-center gap-2 mb-2">
-                  <span class="px-2 py-0.5 rounded-full bg-[#4a7c23]/10 text-[9px] font-bold text-[#4a7c23] uppercase">{exp.categoria}</span>
-                  <span class="text-[10px] text-gray-400">{diff.label}</span>
-                </div>
-                <h3 class="font-semibold text-sm text-[#1a3009] group-hover:text-[#4a7c23] transition-colors mb-1">{exp.titulo}</h3>
-                <p class="text-xs text-gray-500 mb-2">{exp.duracion || '4-5 horas'}</p>
-                {junction?.superpoder_en_esta_ruta && (
-                  <p class="text-[11px] text-gray-500 font-serif italic mb-2">"{junction.superpoder_en_esta_ruta}"</p>
-                )}
-                {precio && <span class="text-sm font-bold text-[#2d5016]">{formatPrecioCOP(precio)}</span>}
-              </a>
-            );
+            return <CatalogCardFrame
+              title={exp.titulo}
+              href={`/naturaleza/experiencias/${exp.slug}?anfitrion=${encodeURIComponent(host.slug)}`}
+              image={exp.imagen?.url}
+              imageAlt={exp.imagen?.alt || exp.titulo}
+              icon="leaf"
+              eyebrow={exp.categoria || 'Experiencia'}
+              status={diff.label}
+              summary={junction?.superpoder_en_esta_ruta || exp.resumen}
+              metadata={`${exp.duracion || '4-5 horas'}${precio ? ` · ${formatPrecioCOP(precio)}` : ''}`}
+              action="Ver experiencia"
+            />;
           })}
         </div>
       </section>

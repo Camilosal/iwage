@@ -1,5 +1,6 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
+import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { getProductoBySlug, getProductos, getProductosPorFamilia, CATEGORIAS, CATEGORIAS_GRANJA } from '@/lib/tienda';
@@ -462,23 +463,17 @@ const registro = await obtenerRegistroDeEnlaces();
       <section class="mt-10 pt-8 border-t border-border">
         <h2 class="text-xl font-bold text-text-primary mb-6">También en {categoriaLabel}</h2>
         <div class="iwage-card-grid">
-          {relacionados.map((p) => (
-            <a href={`/granja/tienda/${p.slug}`} class="group bg-surface-raised rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300">
-              <div class="aspect-video overflow-hidden bg-surface-sunken">
-                {p.imagen ? (
-                  <img src={p.imagen.url} alt={p.imagen.alt || p.nombre} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
-                ) : (
-                  <div class="w-full h-full flex items-center justify-center text-text-muted">
-                    <Icon name="package" class="w-8 h-8" />
-                  </div>
-                )}
-              </div>
-              <div class="p-4">
-                <h3 class="text-sm font-semibold text-text-primary group-hover:text-brand transition-colors line-clamp-1">{p.nombre}</h3>
-                <p class="text-sm font-bold text-brand mt-1">{fmt.format(p.precio)}</p>
-              </div>
-            </a>
-          ))}
+          {relacionados.map((p) => <CatalogCardFrame
+            title={p.nombre}
+            href={`/granja/tienda/${p.slug}`}
+            image={p.imagen?.url}
+            imageAlt={p.imagen?.alt || p.nombre}
+            icon="package"
+            eyebrow={categoriaLabel}
+            summary={p.descripcion || p.presentacion}
+            metadata={fmt.format(p.precio)}
+            action="Ver producto"
+          />)}
         </div>
       </section>
     )}

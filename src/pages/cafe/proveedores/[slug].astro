@@ -5,6 +5,7 @@ import ScrollReveal from '@/components/ScrollReveal.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { getProveedores, proveedorFoto, proveedorIcono, proveedorSlug, slugify } from '@/lib/cafe';
 import { urlMarca } from '@/lib/brand-domains';
+import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 
 const proveedores = await getProveedores();
 
@@ -362,19 +363,17 @@ const gestionLabel: Record<string, string> = {
             const opFoto = proveedorFoto(op);
             const opIcono = proveedorIcono(op);
             const opSlug = proveedorSlug(op);
-            return (
-              <a href={`/cafe/proveedores/${opSlug}`} class="group bg-surface-raised rounded-xl border border-border p-4 text-center hover:border-brand/40 hover:shadow-md transition-all">
-                {opFoto ? (
-                  <img src={opFoto} alt={op.nombre} class="w-10 h-10 rounded-lg object-cover mx-auto mb-2" loading="lazy" />
-                ) : (
-                  <div class="w-10 h-10 rounded-lg bg-brand-muted/40 flex items-center justify-center mx-auto mb-2">
-                    <Icon name={opIcono} class="w-5 h-5 text-brand/40" />
-                  </div>
-                )}
-                <p class="text-xs font-semibold text-text-primary group-hover:text-brand transition-colors truncate">{op.nombre}</p>
-                <p class="text-[10px] text-text-muted mt-0.5">{op.producto || op.ubicacion || ''}</p>
-              </a>
-            );
+            return <CatalogCardFrame
+              title={op.nombre}
+              href={`/cafe/proveedores/${opSlug}`}
+              image={opFoto}
+              imageAlt={op.nombre}
+              icon={opIcono}
+              eyebrow={op.producto || 'Proveedor local'}
+              summary={op.historia || op.ubicacion}
+              metadata={op.ubicacion}
+              action="Ver ficha"
+            />;
           })}
         </div>
       </div>

@@ -9,6 +9,7 @@ import { obtenerRegistroDeEnlaces } from '@/lib/enlaces-registro';
 import { getExperimentos, SUBSISTEMA_META, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import Icon from '@/components/shared/Icon.astro';
 import { BITACORA_MARCAS } from '@/config/bitacora-marcas';
+import BitacoraCard from '@/components/BitacoraCard.astro';
 
 const MARCA = BITACORA_MARCAS['granja'];
 const BRAND = MARCA.slug;
@@ -138,17 +139,15 @@ const articleMeta = {
       <div class="mx-auto max-w-7xl px-6">
         <h2 id="seguir-leyendo" class="mb-6 text-2xl font-bold text-text-primary">Sigue leyendo la bitácora</h2>
         <div class="iwage-card-grid">
-          {relacionados.map((post) => (
-            <a href={`/granja/bitacora/${post.slug}`} class="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-sm transition-[border-color,box-shadow] hover:border-brand/40 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-              {post.imagen?.url && <img src={post.imagen.url} alt="" loading="lazy" class="aspect-[16/9] w-full object-cover" />}
-              <div class="flex flex-1 flex-col p-5">
-                {post.categoria && <span class="mb-2 text-xs font-semibold text-brand">{post.categoria}</span>}
-                <h3 class="font-semibold leading-snug text-text-primary group-hover:text-brand">{post.titulo}</h3>
-                {post.extracto && <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-text-secondary">{post.extracto}</p>}
-                <span class="mt-auto pt-4 text-xs text-text-secondary">{formatFecha(post.fecha)}</span>
-              </div>
-            </a>
-          ))}
+          {relacionados.map((post) => <BitacoraCard
+            title={post.titulo}
+            excerpt={post.extracto || ''}
+            category={post.categoria || 'General'}
+            date={formatFecha(post.fecha)}
+            readTime={post.tiempo_lectura ? String(post.tiempo_lectura) : undefined}
+            href={`/granja/bitacora/${post.slug}`}
+            image={post.imagen}
+          />)}
         </div>
       </div>
     </section>
