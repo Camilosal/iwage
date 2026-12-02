@@ -6,12 +6,14 @@ import StoryStrip from '@/components/shared/StoryStrip.astro';
 import EvidenceGrid from '@/components/shared/EvidenceGrid.astro';
 import VisitBlock from '@/components/shared/VisitBlock.astro';
 import UltimasDeBitacora from '@/components/brand/UltimasDeBitacora.astro';
+import MapaZonasGranja from '@/components/granja/MapaZonasGranja.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { getExperimentos, formatFecha, urlPublicaExperimento, SUBSISTEMA_META } from '@/lib/granja-experimentos';
 import { getBitacoraByMarca } from '@/lib/bitacora';
 import { getBrand } from '@/config/brands';
 import { getHeroBySlug } from '@/lib/heroes';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
+import { getSubsistemas, getFlujosGranja } from '@/lib/granja-sistema';
 import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
 import { ilustracionProyecto, ilustracionExperimento } from '@/lib/granja-ilustraciones';
 import { softwareElGallinero } from '@/lib/schema-bitacora';
@@ -20,10 +22,12 @@ import { TALLER, precioFormateado, tallerVigente, enlaceWhatsApp } from '@/lib/t
 const brand = getBrand('granja')!;
 const hero = await getHeroBySlug('/granja');
 
-const [{ data: experimentos }, resultadoExperimentos, resultadoProyectos] = await Promise.all([
+const [{ data: experimentos }, resultadoExperimentos, resultadoProyectos, subsistemas, flujos] = await Promise.all([
   getExperimentos({ pageSize: 4, destacado: true }),
   getExperimentos({ pageSize: 100 }),
   getProyectos(),
+  getSubsistemas(),
+  getFlujosGranja(),
 ]);
 const proyectos = resultadoProyectos.data;
 const proyectosPorSlug = new Map(proyectos.map(p => [p.slug, p]));
@@ -56,7 +60,7 @@ const puertas = [
   {
     titulo: 'Aprender',
     descripcion: 'El laboratorio vivo: el organismo completo, sus proyectos, experimentos y datos abiertos.',
-    href: '/granja/subsistemas',
+    href: '/granja/laboratorio',
     ilustracion: 'puerta-aprender' as const,
     ctaTexto: 'Ver el laboratorio',
   },
@@ -131,7 +135,7 @@ const tallerActivo = tallerVigente();
     cta_primario_texto="Reservar una visita"
     cta_primario_url="/granja/visitas"
     cta_secundario_texto="Ver el laboratorio"
-    cta_secundario_url="/granja/subsistemas"
+    cta_secundario_url="/granja/laboratorio"
   />
 
   <JourneyDoors
@@ -140,6 +144,16 @@ const tallerActivo = tallerVigente();
     titulo="Tres formas de entrar a la granja"
     puertas={puertas}
   />
+
+  {subsistemas.length > 0 && <section aria-labelledby="mapa-zonas-home" class="px-4 py-10 sm:px-6 md:py-14">
+    <div class="mx-auto max-w-6xl">
+      <p class="text-xs font-semibold uppercase tracking-widest text-brand">La granja por dentro</p>
+      <h2 id="mapa-zonas-home" class="mt-2 text-2xl font-bold text-text-primary md:text-3xl">Recorre la granja zona por zona</h2>
+      <p class="mt-2 max-w-3xl text-sm leading-relaxed text-text-secondary">Cada zona numerada es un subsistema. Tócala para ver qué recibe, qué entrega y cómo se conecta con las demás.</p>
+      <MapaZonasGranja subsistemas={subsistemas} flujos={flujos} mostrarLegenda={false} />
+      <a href="/granja/laboratorio" class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline">Ver el laboratorio completo →</a>
+    </div>
+  </section>}
 
   <StoryStrip
     id="como-trabajamos"

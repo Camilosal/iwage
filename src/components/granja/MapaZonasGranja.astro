@@ -1,0 +1,190 @@
+---
+/**
+ * Mapa isométrico de la granja con zonas activas (comparten /granja y
+ * /granja/laboratorio). Sin JS cada zona es un enlace a su ficha; con JS el
+ * click abre una tarjeta con el resumen y los flujos recibe/entrega, leídos
+ * igual que en el diagrama del organismo (MapaOrganismo).
+ */
+import Icon from '@/components/shared/Icon.astro';
+import { ZONAS_LABORATORIO } from '@/config/laboratorio-zonas';
+import type { Subsistema, FlujoGranja } from '@/lib/granja-sistema';
+
+interface Props {
+  subsistemas: Subsistema[];
+  flujos: FlujoGranja[];
+  mostrarLegenda?: boolean;
+}
+
+const { subsistemas, flujos, mostrarLegenda = true } = Astro.props;
+
+const porSlug = new Map(subsistemas.map((s) => [s.slug, s]));
+const zonas = ZONAS_LABORATORIO.filter((z) => porSlug.has(z.slug));
+const sinZona = subsistemas.filter((s) => !ZONAS_LABORATORIO.some((z) => z.slug === s.slug));
+
+const ESTADO: Record<string, { etiqueta: string; clase: string }> = {
+  idea: { etiqueta: 'Idea', clase: 'bg-gray-100 text-gray-700' },
+  diseno: { etiqueta: 'Diseño', clase: 'bg-blue-100 text-blue-700' },
+  construccion: { etiqueta: 'En construcción', clase: 'bg-amber-100 text-amber-800' },
+  operando: { etiqueta: 'Operando', clase: 'bg-emerald-100 text-emerald-800' },
+};
+
+const recibe: Record<string, { de: string; etiqueta: string }[]> = {};
+const entrega: Record<string, { a: string; etiqueta: string }[]> = {};
+for (const f of flujos) {
+  const desde = porSlug.get(f.desde);
+  const hasta = porSlug.get(f.hasta);
+  if (!desde || !hasta) continue;
+  (entrega[f.desde] ||= []).push({ a: hasta.nombre, etiqueta: f.etiqueta });
+  (recibe[f.hasta] ||= []).push({ de: desde.nombre, etiqueta: f.etiqueta });
+}
+
+const tarjetas = Object.fromEntries(
+  zonas.map((z) => {
+    const s = porSlug.get(z.slug)!;
+    return [z.slug, {
+      nombre: s.nombre,
+      organo: s.organo,
+      estado: ESTADO[s.estado]?.etiqueta || s.estado,
+      resumen: s.resumen,
+      href: s.href,
+      recibe: recibe[s.slug] || [],
+      entrega: entrega[s.slug] || [],
+    }];
+  }),
+);
+---
+<div class="relative mt-6 overflow-hidden rounded-3xl border border-border bg-surface-raised" data-mapa-zonas data-tarjetas={JSON.stringify(tarjetas)}>
+  <img src="/images/ilustraciones/granja-laboratorio-3d.webp" alt="Mapa isométrico de la granja Iwagé con sus seis zonas: gestión hídrica, energía, bioarquitectura, gemelo digital, agroecosistema productivo y bio-refinería doméstica." width="1600" height="914" class="h-auto w-full" />
+  {zonas.map((zona) => {
+    const sub = porSlug.get(zona.slug)!;
+    return (
+      <a
+        href={sub.href}
+        data-zona={zona.slug}
+        aria-expanded="false"
+        class="group absolute rounded-2xl border-2 border-transparent transition-colors hover:border-brand hover:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        style={`left:${zona.x}%;top:${zona.y}%;width:${zona.w}%;height:${zona.h}%`}
+        aria-label={`Abrir la ficha del subsistema ${sub.nombre}`}
+      >
+        <span class="absolute left-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-brand font-mono text-xs font-bold text-white shadow-md transition-transform group-hover:scale-110">{zona.numero}</span>
+        <span class="pointer-events-none absolute left-2 top-10 max-w-[80%] rounded-lg bg-dark-bg/90 px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{sub.nombre}</span>
+      </a>
+    );
+  })}
+  <div data-zona-tarjeta hidden class="relative z-10 mt-3 rounded-2xl border border-border bg-surface/95 p-4 shadow-xl backdrop-blur sm:absolute sm:mt-0 sm:w-72">
+    <button type="button" data-zona-cerrar aria-label="Cerrar la tarjeta de la zona" class="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-text-muted hover:bg-surface-sunken hover:text-text-primary">✕</button>
+    <div data-zona-contenido class="pr-6" aria-live="polite"></div>
+  </div>
+</div>
+{mostrarLegenda && <ul class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+  {zonas.map((zona) => {
+    const sub = porSlug.get(zona.slug)!;
+    const estado = ESTADO[sub.estado] || ESTADO.diseno;
+    return (
+      <li>
+        <a href={sub.href} class="group flex h-full items-center gap-3 rounded-xl border border-border bg-surface-raised px-4 py-3 transition-colors hover:border-brand/50">
+          <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-muted font-mono text-sm font-bold text-brand">{zona.numero}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-semibold text-text-primary group-hover:text-brand">{sub.nombre}</span>
+            <span class="block truncate text-xs text-text-muted">{sub.organo}</span>
+          </span>
+          <span class={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${estado.clase}`}>{estado.etiqueta}</span>
+        </a>
+      </li>
+    );
+  })}
+  {sinZona.map((sub) => {
+    const estado = ESTADO[sub.estado] || ESTADO.diseno;
+    return (
+      <li>
+        <a href={sub.href} class="group flex h-full items-center gap-3 rounded-xl border border-border bg-surface-raised px-4 py-3 transition-colors hover:border-brand/50">
+          <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-sunken text-brand"><Icon name={sub.icon} class="h-4 w-4" /></span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-semibold text-text-primary group-hover:text-brand">{sub.nombre}</span>
+            <span class="block truncate text-xs text-text-muted">{sub.organo}</span>
+          </span>
+          <span class={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${estado.clase}`}>{estado.etiqueta}</span>
+        </a>
+      </li>
+    );
+  })}
+</ul>}
+
+<script>
+  (function () {
+    document.querySelectorAll<HTMLElement>('[data-mapa-zonas]').forEach((el) => {
+      let tarjetas: Record<string, any>;
+      try {
+        tarjetas = JSON.parse(el.dataset.tarjetas || '{}');
+      } catch { return; }
+      const card = el.querySelector<HTMLElement>('[data-zona-tarjeta]');
+      const contenido = el.querySelector<HTMLElement>('[data-zona-contenido]');
+      const cerrarBtn = card?.querySelector<HTMLElement>('[data-zona-cerrar]');
+      if (!card || !contenido || !cerrarBtn) return;
+      const hotspots = Array.from(el.querySelectorAll<HTMLElement>('[data-zona]'));
+      let activa: string | null = null;
+
+      const escapar = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const filas = (items: Array<{ de?: string; a?: string; etiqueta: string }>, clave: 'de' | 'a') => {
+        if (!items || items.length === 0) return '<li class="text-sm text-text-muted">Aún no registrado</li>';
+        return items.map((x) => '<li class="text-sm text-text-secondary"><strong>' + escapar(x[clave] || '') + ':</strong> ' + escapar(x.etiqueta || '') + '</li>').join('');
+      };
+
+      function cerrar() {
+        if (!activa) return;
+        hotspots.find((h) => h.dataset.zona === activa)?.setAttribute('aria-expanded', 'false');
+        card!.hidden = true;
+        activa = null;
+      }
+
+      function posicionar(zonaEl: HTMLElement) {
+        if (window.matchMedia('(max-width: 639px)').matches) { card!.style.left = ''; card!.style.top = ''; return; }
+        const c = el!.getBoundingClientRect();
+        const z = zonaEl.getBoundingClientRect();
+        const cw = card!.offsetWidth;
+        const ch = card!.offsetHeight;
+        let left = z.right - c.left + 8;
+        if (left + cw > c.width - 8) left = Math.max(8, z.left - c.left - cw - 8);
+        const top = Math.min(Math.max(8, z.top - c.top), Math.max(8, c.height - ch - 8));
+        card!.style.left = left + 'px';
+        card!.style.top = top + 'px';
+      }
+
+      function abrir(zonaEl: HTMLElement, slug: string) {
+        const d = tarjetas[slug];
+        if (!d) return;
+        if (activa === slug) { cerrar(); return; }
+        cerrar();
+        contenido!.innerHTML = '<p class="text-xs font-semibold uppercase tracking-wide text-brand">' + escapar(d.organo || '') + '</p>'
+          + '<h3 class="mt-0.5 text-base font-bold text-text-primary">' + escapar(d.nombre || '') + '</h3>'
+          + '<p class="mt-0.5 text-xs text-text-muted">' + escapar(d.estado || '') + '</p>'
+          + '<p class="mt-2 text-sm leading-relaxed text-text-secondary">' + escapar(d.resumen || '') + '</p>'
+          + '<p class="mt-3 text-xs font-semibold text-text-primary">Recibe</p><ul class="mt-1 space-y-1">' + filas(d.recibe, 'de') + '</ul>'
+          + '<p class="mt-3 text-xs font-semibold text-text-primary">Entrega</p><ul class="mt-1 space-y-1">' + filas(d.entrega, 'a') + '</ul>'
+          + '<a href="' + d.href + '" class="mt-4 inline-flex min-h-10 items-center rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand/90">Ver ficha →</a>';
+        card!.hidden = false;
+        activa = slug;
+        zonaEl.setAttribute('aria-expanded', 'true');
+        posicionar(zonaEl);
+      }
+
+      hotspots.forEach((a) => {
+        a.addEventListener('click', (e) => { e.preventDefault(); abrir(a, a.dataset.zona || ''); });
+      });
+      cerrarBtn.addEventListener('click', cerrar);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activa) {
+          const previa = hotspots.find((h) => h.dataset.zona === activa);
+          cerrar();
+          previa?.focus();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (activa && !el!.contains(e.target as Node)) cerrar();
+      });
+      window.addEventListener('resize', () => {
+        if (activa) { const a = hotspots.find((h) => h.dataset.zona === activa); if (a) posicionar(a); }
+      });
+    });
+  })();
+</script>

@@ -32,10 +32,12 @@ test('El Gallinero se queda y el Dataset se fue con los datos abiertos', () => {
   assert.doesNotMatch(home, /'@type': 'Dataset'/);
 });
 
-test('la puerta prioritaria enlaza a visitas y el laboratorio al hub del sistema', () => {
+test('la puerta prioritaria enlaza a visitas y Aprender lleva al laboratorio', () => {
   assert.match(home, /href: '\/granja\/visitas'/);
+  assert.match(home, /href: '\/granja\/laboratorio'/);
   assert.match(home, /verTodoHref="\/granja\/laboratorio"/);
-  assert.match(home, /cta_secundario_url="\/granja\/subsistemas"/);
+  assert.match(home, /cta_secundario_url="\/granja\/laboratorio"/);
+  assert.doesNotMatch(home, /href: '\/granja\/subsistemas'/, 'Aprender ya no debe apuntar al catálogo de subsistemas');
 });
 
 test('la bitácora sigue cerrando la página', () => {

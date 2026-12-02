@@ -24,10 +24,19 @@ test('las zonas activas cubren los seis subsistemas con coordenadas válidas', (
 });
 
 test('cada zona es un enlace a la ficha del subsistema con etiqueta accesible', () => {
+  const mapa = lee('src/components/granja/MapaZonasGranja.astro');
+  assert.match(mapa, /href=\{sub\.href\}/);
+  assert.match(mapa, /data-zona=\{zona\.slug\}/);
+  assert.match(mapa, /aria-label=\{`Abrir la ficha del subsistema \$\{sub\.nombre\}`\}/);
+  assert.match(mapa, /alt="Mapa isométrico de la granja/);
+});
+
+test('la portada usa el mapa compartido dentro de la barra de investigación', () => {
   const page = lee('src/pages/granja/laboratorio/index.astro');
-  assert.match(page, /href=\{`\/granja\/sistema\/\$\{zona\.slug\}`\}/);
-  assert.match(page, /aria-label=\{`Abrir la ficha del subsistema \$\{sub\.nombre\}`\}/);
-  assert.match(page, /alt="Mapa isométrico de la granja/);
+  assert.match(page, /<NavegacionInvestigacion activa="laboratorio"/);
+  assert.match(page, /<MapaZonasGranja subsistemas=\{subsistemas\} flujos=\{flujos\} \/>/);
+  assert.match(page, /getFlujosGranja/);
+  assert.doesNotMatch(page, /ZONAS_LABORATORIO/, 'el mapa de zonas debe vivir solo en el componente');
 });
 
 test('el pipeline explica subsistema, proyecto, experimento y salidas con sus destinos', () => {
