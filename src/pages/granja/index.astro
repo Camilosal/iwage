@@ -13,6 +13,7 @@ import { getBrand } from '@/config/brands';
 import { getHeroBySlug } from '@/lib/heroes';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
 import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
+import { ilustracionProyecto, ilustracionExperimento } from '@/lib/granja-ilustraciones';
 import { softwareElGallinero } from '@/lib/schema-bitacora';
 import { TALLER, precioFormateado, tallerVigente, enlaceWhatsApp } from '@/lib/taller-meliponicultura';
 
@@ -85,7 +86,7 @@ const tarjetas = [
     tipo: 'proyecto' as const,
     titulo: p.titulo,
     href: `/granja/proyectos/${p.slug}`,
-    imagen: p.imagen?.url || '/images/hero-granja.webp',
+    imagen: p.imagen?.url || ilustracionProyecto(p.slug) || '/images/hero-granja.webp',
     imagenAlt: p.imagen?.alt || p.titulo,
     eyebrow: `Proyecto · ${p.codigo} · Fase ${p.fase}`,
     estado: estadosProyecto[p.estado] || p.estado,
@@ -97,7 +98,7 @@ const tarjetas = [
       tipo: 'experimento' as const,
       titulo: e.titulo,
       href: urlPublicaExperimento(e) || `/granja/experimentos/${e.slug}`,
-      imagen: e.imagen?.url ?? null,
+      imagen: e.imagen?.url ?? ilustracionExperimento(e.slug) ?? null,
       imagenAlt: e.imagen?.alt || e.titulo,
       icono: 'flask-conical',
       eyebrow: `Experimento · ${sub?.label || 'Laboratorio vivo'}`,

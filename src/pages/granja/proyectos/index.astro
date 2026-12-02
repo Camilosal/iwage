@@ -9,6 +9,7 @@ import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
+import { ilustracionProyecto } from '@/lib/granja-ilustraciones';
 const [{ data: proyectos, fallo }, subsistemasInfo, ensayosCMS] = await Promise.all([
   getProyectos(),
   getSubsistemas(),
@@ -37,7 +38,7 @@ const propsProyecto = (p: (typeof proyectos)[number]) => {
   const cantidadLineas = p.lineas_investigacion?.length || 0;
   const imagenSubsistema = subsistemasInfo.find(s => s.slug === p.subsistema_principal?.slug)?.imagen;
   return {
-    imagen: p.imagen?.url ?? imagenSubsistema?.url ?? '/images/hero-granja.webp',
+    imagen: p.imagen?.url ?? imagenSubsistema?.url ?? ilustracionProyecto(p.slug) ?? '/images/hero-granja.webp',
     imagenAlt: p.imagen?.alt || imagenSubsistema?.alt || p.titulo,
     eyebrow: `${p.codigo} · Fase ${p.fase}`,
     status: estadosProyecto[p.estado],

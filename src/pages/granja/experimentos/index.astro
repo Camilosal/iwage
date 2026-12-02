@@ -9,6 +9,7 @@ import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
+import { ilustracionExperimento } from '@/lib/granja-ilustraciones';
 
 const [resultado, cartera, subsistemasCMS] = await Promise.all([getExperimentos({ pageSize: 100 }), getProyectos(), getSubsistemas()]);
 const proyectos = new Map(cartera.data.map(p => [p.slug, p]));
@@ -138,7 +139,7 @@ const gruposPorProyecto = cartera.data
               const proyectoPadre = exp.proyecto_experimental && proyectos.get(exp.proyecto_experimental.slug);
               const subNombre = proyectoPadre?.subsistema_principal?.nombre;
               const subsistemaInfo = subsistemasCMS.find(s => s.slug === proyectoPadre?.subsistema_principal?.slug);
-              const imagen = exp.imagen?.url ?? proyectoPadre?.imagen?.url ?? subsistemaInfo?.imagen?.url ?? '/images/hero-granja.webp';
+              const imagen = exp.imagen?.url ?? proyectoPadre?.imagen?.url ?? subsistemaInfo?.imagen?.url ?? ilustracionExperimento(exp.slug) ?? '/images/hero-granja.webp';
               const apoyoAbierto = costoDocumentado(exp) !== null || obtenerCostoDocumentado(exp.slug) !== null;
               const hrefExperimento = urlPublicaExperimento(exp);
               const hrefProyecto = exp.proyecto_experimental ? `/granja/proyectos/${exp.proyecto_experimental.slug}` : '/granja/proyectos';

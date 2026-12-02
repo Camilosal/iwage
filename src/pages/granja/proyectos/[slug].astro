@@ -9,6 +9,7 @@ import MediaGallery from '@/components/shared/MediaGallery.astro';
 import ModalFormasApoyo from '@/components/granja/ModalFormasApoyo.astro';
 import { getSubsistemas } from '@/lib/granja-sistema';
 import { esExperimentoDeCartera, destinoInicialReclasificado } from '@/lib/granja-experimentos-legado';
+import { ilustracionProyecto, ilustracionExperimento } from '@/lib/granja-ilustraciones';
 const [{ data, fallo }, subsistemasInfo, resultadoExperimentos] = await Promise.all([getProyectos(), getSubsistemas(), getExperimentos({ pageSize: 100 })]);
 const proyecto = data.find(p => p.slug === Astro.params.slug);
 if (!proyecto) return new Response(fallo ? 'No fue posible cargar el proyecto.' : 'Proyecto no encontrado.', { status: fallo ? 503 : 404 });
@@ -24,7 +25,7 @@ const antecedentes = (proyecto.experimentos || [])
 const urlSegura = (url?: string) => !!url && (/^\/(?!\/)/.test(url) || /^https?:\/\//i.test(url));
 const enlacesDerivados = (proyecto.enlaces_derivados || []).filter(e => urlSegura(e.url));
 const subsistemaPrincipal = subsistemasInfo.find(s => s.slug === proyecto.subsistema_principal?.slug);
-const imagenProyecto = proyecto.imagen?.url || subsistemaPrincipal?.imagen?.url || '/images/hero-granja.webp';
+const imagenProyecto = proyecto.imagen?.url || subsistemaPrincipal?.imagen?.url || ilustracionProyecto(proyecto.slug) || '/images/hero-granja.webp';
 const arbol = subsistemasInfo.map(s => ({ nombre: s.nombre, href: s.href, proyectos: data.filter(p => p.subsistema_principal?.slug === s.slug).map(p => ({ titulo: p.titulo, href: `/granja/proyectos/${p.slug}`, experimentos: resultadoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).map(e => ({ titulo: e.titulo, href: urlPublicaExperimento(e) || `/granja/experimentos/${e.slug}` })) })) }));
 const idLinea = (codigo: string) => `linea-${codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 const cantidadExperimentos = experimentos.length;
@@ -93,7 +94,7 @@ const indiceProyecto = [
             <CatalogCardFrame
               title={e.titulo}
               href={urlPublicaExperimento(e)}
-              image={e.imagen?.url || proyecto.imagen?.url || subsistemaPrincipal?.imagen?.url || '/images/hero-granja.webp'}
+              image={e.imagen?.url || proyecto.imagen?.url || subsistemaPrincipal?.imagen?.url || ilustracionExperimento(e.slug) || '/images/hero-granja.webp'}
               imageAlt={e.imagen?.alt || proyecto.imagen?.alt || subsistemaPrincipal?.imagen?.alt || e.titulo}
               icon="flask-conical"
               eyebrow="Experimento del proyecto"

@@ -19,6 +19,7 @@ import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 import CabeceraExperimento from '@/components/granja/CabeceraExperimento.astro';
 import { getSubsistemas } from '@/lib/granja-sistema';
 import { destinoInicialReclasificado, esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
+import { ilustracionExperimento } from '@/lib/granja-ilustraciones';
 
 const BRAND = 'granja';
 const BRAND_NAME = 'Iwagé Granja';
@@ -69,7 +70,7 @@ const estadoMeta = exp.estado && estadosProyecto[exp.estado]
   : exp.estado_experimento ? ESTADO_EXPERIMENTO[exp.estado_experimento] : null;
 // La imagen propia tiene prioridad; el proyecto y su subsistema aportan un
 // retrato contextual cuando la ficha todavía no tiene portada propia.
-const heroImg = exp.imagen?.url ?? proyectoPadre?.imagen?.url ?? subsistemaActual?.imagen?.url ?? null;
+const heroImg = exp.imagen?.url ?? proyectoPadre?.imagen?.url ?? subsistemaActual?.imagen?.url ?? ilustracionExperimento(exp.slug) ?? null;
 const heroAlt = exp.imagen?.alt ?? proyectoPadre?.imagen?.alt ?? subsistemaActual?.imagen?.alt ?? exp.titulo;
 
 // Parse tags

@@ -12,6 +12,7 @@ import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
 import { esExperimentoDeCartera } from '@/lib/granja-experimentos-legado';
+import { ilustracionProyecto, ilustracionExperimento } from '@/lib/granja-ilustraciones';
 
 const estadoConfig: Record<string, { label: string; class: string }> = {
   idea: { label: 'Idea', class: 'bg-gray-100 text-gray-600' },
@@ -98,7 +99,7 @@ const indiceSubsistema = [
     />
     {proyectos.length ? <div class="iwage-card-grid auto-rows-fr">{proyectos.map(p => {
       const cantidadExperimentos = resultadoCompletoExperimentos.data.filter(e => esExperimentoDeCartera(e) && e.proyecto_experimental?.slug === p.slug).length;
-      const imagenProyecto = p.imagen?.url || subsystem.imagen?.url || '/images/hero-granja.webp';
+      const imagenProyecto = p.imagen?.url || subsystem.imagen?.url || ilustracionProyecto(p.slug) || '/images/hero-granja.webp';
       return <CatalogCardFrame
         title={p.titulo}
         href={`/granja/proyectos/${p.slug}`}
@@ -129,7 +130,7 @@ const indiceSubsistema = [
             <CatalogCardFrame
               title={exp.titulo}
               href={urlPublicaExperimento(exp)}
-              image={exp.imagen?.url || '/images/hero-granja.webp'}
+              image={exp.imagen?.url || ilustracionExperimento(exp.slug) || '/images/hero-granja.webp'}
               imageAlt={exp.imagen?.alt || exp.titulo}
               icon="flask-conical"
               status={estadosProyecto[exp.estado || ''] || exp.estado || 'Estado sin registrar'}
