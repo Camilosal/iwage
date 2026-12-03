@@ -32,7 +32,7 @@ const camposDiseno = [
   { titulo: 'Contexto de campo', contenido: exp.contexto_campo },
   { titulo: 'Nivel de evidencia', contenido: exp.nivel_evidencia?.replace(/_/g, ' ') },
 ];
-const emptyText = 'Aún no documentado en el CMS.';
+const emptyText = 'Aún no documentado';
 const safeHref = (value?: string | null) => !!value && (/^\/(?!\/)/.test(value) || /^https?:\/\//i.test(value));
 ---
 
