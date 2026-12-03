@@ -7,6 +7,7 @@ import { getBitacoraByMarca, formatFecha } from '@/lib/bitacora';
 import { noindexDeIndice } from '@/lib/bitacora-noindex';
 import type { EntradaBitacora } from '@/lib/bitacora';
 import { getAntecedentesParaDestino } from '@/lib/granja-experimentos';
+import { ilustracionBitacora } from '@/lib/granja-ilustraciones';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 
@@ -93,6 +94,7 @@ function normalizeSearch(a: EntradaBitacora): string {
                   readTime={post.tiempo_lectura ? String(post.tiempo_lectura) : undefined}
                   href={`/${BRAND}/bitacora/${post.slug}`}
                   image={post.imagen}
+                  fallbackImage={ilustracionBitacora(post.slug)}
                   featured={post.destacado}
                 />
               </article>

@@ -1,6 +1,7 @@
 ---
 import BitacoraCard from '@/components/BitacoraCard.astro';
 import { getResumenBitacora, type Marca } from '@/lib/bitacora';
+import { ilustracionBitacora } from '@/lib/granja-ilustraciones';
 
 interface Props {
   marca: Marca;
@@ -39,6 +40,7 @@ const ultimas = resumen.porMarca[marca]?.ultimas ?? [];
             readTime={String(post.tiempo_lectura ?? 5)}
             href={`/${marca}/bitacora/${post.slug}`}
             image={post.imagen}
+            fallbackImage={ilustracionBitacora(post.slug)}
           />
         ))}
       </div>

@@ -1,6 +1,7 @@
 /**
- * Ilustraciones para los proyectos y experimentos de granja que no tienen imagen
- * en el CMS. Contrato: cada ruta del mapa existe en public/images/ilustraciones,
+ * Ilustraciones para los proyectos, experimentos y bitácoras de granja que no
+ * tienen imagen en el CMS, más el cable de las fotos de subsistema. Contrato:
+ * cada ruta del mapa existe en public/images/ilustraciones,
  * las fichas cablean el helper antes del fallback genérico hero-granja y las
  * páginas modificadas siguen parseando como Astro.
  *
@@ -23,13 +24,14 @@ const rutasDelMapa = (nombre) => {
 };
 
 describe('ilustraciones faltantes de granja', () => {
-  it('los dos mapas cubren la cartera (10 proyectos, 14 experimentos)', () => {
+  it('los tres mapas cubren la cartera (10 proyectos, 14 experimentos, 5 bitácoras)', () => {
     assert.equal(rutasDelMapa('ILUSTRACION_PROYECTO').length, 10);
     assert.equal(rutasDelMapa('ILUSTRACION_EXPERIMENTO').length, 14);
+    assert.equal(rutasDelMapa('ILUSTRACION_BITACORA').length, 5);
   });
 
   it('cada ilustración del mapa existe en public/', () => {
-    for (const ruta of [...rutasDelMapa('ILUSTRACION_PROYECTO'), ...rutasDelMapa('ILUSTRACION_EXPERIMENTO')]) {
+    for (const ruta of [...rutasDelMapa('ILUSTRACION_PROYECTO'), ...rutasDelMapa('ILUSTRACION_EXPERIMENTO'), ...rutasDelMapa('ILUSTRACION_BITACORA')]) {
       assert.ok(existsSync(join(RAIZ, 'public', ruta)), `falta el archivo ${ruta}`);
     }
   });
@@ -45,10 +47,29 @@ describe('ilustraciones faltantes de granja', () => {
       ['src/pages/granja/experimentos/[slug].astro', '?? ilustracionExperimento(exp.slug) ?? null'],
       ['src/pages/granja/sistema/[subsistema].astro', "ilustracionProyecto(p.slug) || '/images/hero-granja.webp'"],
       ['src/pages/granja/sistema/[subsistema].astro', "ilustracionExperimento(exp.slug) || '/images/hero-granja.webp'"],
+      ['src/pages/granja/bitacora/index.astro', 'fallbackImage={ilustracionBitacora(post.slug)}'],
+      ['src/pages/granja/bitacora/[slug].astro', "ilustracionBitacora(article.slug) || '/images/hero-granja.webp'"],
+      ['src/pages/granja/bitacora/[slug].astro', 'fallbackImage={ilustracionBitacora(post.slug)}'],
+      ['src/components/brand/UltimasDeBitacora.astro', 'fallbackImage={ilustracionBitacora(post.slug)}'],
     ];
     for (const [archivo, contrato] of contratos) {
       assert.ok(lee(archivo).includes(contrato), `${archivo}: falta el cable ${contrato}`);
       assert.ok(lee(archivo).includes('@/lib/granja-ilustraciones'), `${archivo}: falta el import`);
+    }
+  });
+
+  it('BitacoraCard acepta la portada de respaldo del repo', () => {
+    const card = lee('src/components/BitacoraCard.astro');
+    assert.match(card, /fallbackImage\?: string;/);
+    assert.match(card, /mediaSrc\(image \?\? null\) \|\| fallbackImage/);
+  });
+
+  it('la ficha del subsistema usa la foto del repo antes del retrato genérico', () => {
+    const ficha = lee('src/pages/granja/sistema/[subsistema].astro');
+    assert.ok(ficha.includes("IMAGEN_SUBSISTEMA[subsystem.slug] || '/images/hero-granja.webp'"), 'falta el cable de la foto');
+    assert.ok(ficha.includes("from '@/lib/subsistemas'"), 'falta el import de IMAGEN_SUBSISTEMA');
+    for (const slug of ['gestion-hidrica', 'energia', 'biorefineria-domestica', 'agroecosistema-productivo', 'gemelo-digital', 'bioarquitectura']) {
+      assert.ok(lee('src/lib/subsistemas.ts').includes(`'${slug}'`), `el mapa no tiene ${slug}`);
     }
   });
 

@@ -10,6 +10,7 @@ import { getExperimentos, SUBSISTEMA_META, urlPublicaExperimento } from '@/lib/g
 import Icon from '@/components/shared/Icon.astro';
 import { BITACORA_MARCAS } from '@/config/bitacora-marcas';
 import BitacoraCard from '@/components/BitacoraCard.astro';
+import { ilustracionBitacora } from '@/lib/granja-ilustraciones';
 
 const MARCA = BITACORA_MARCAS['granja'];
 const BRAND = MARCA.slug;
@@ -63,7 +64,7 @@ const articleMeta = {
 <BrandLayout brand={BRAND} title={`${article.meta_title || article.titulo} · ${BRAND_NAME}`} description={article.meta_description || article.extracto || article.titulo} ogType="article" article={articleMeta} ogImage={article.imagen?.url ?? undefined}>
   <Hero
     titulo={article.titulo}
-    imagen={article.imagen?.url || '/images/hero-granja.webp'}
+    imagen={article.imagen?.url || ilustracionBitacora(article.slug) || '/images/hero-granja.webp'}
     imagenAlt={article.imagen?.url ? (article.imagen.alt || article.titulo) : undefined}
     label={article.categoria || 'Bitácora'}
     tituloEsHtml={false}
@@ -145,6 +146,7 @@ const articleMeta = {
             readTime={post.tiempo_lectura ? String(post.tiempo_lectura) : undefined}
             href={`/granja/bitacora/${post.slug}`}
             image={post.imagen}
+            fallbackImage={ilustracionBitacora(post.slug)}
           />)}
         </div>
       </div>

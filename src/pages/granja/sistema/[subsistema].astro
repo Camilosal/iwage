@@ -8,6 +8,7 @@ import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
 import { getExperimentos, formatFecha, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import type { Experimento } from '@/lib/granja-experimentos';
 import { getSubsistemas } from '@/lib/granja-sistema';
+import { IMAGEN_SUBSISTEMA } from '@/lib/subsistemas';
 import { getProyectos, estadosProyecto } from '@/lib/granja-proyectos';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 import MediaGallery from '@/components/shared/MediaGallery.astro';
@@ -65,7 +66,7 @@ const indiceSubsistema = [
   <NavegacionInvestigacion activa="subsistemas" ruta={ruta} indice={indiceSubsistema} arbol={arbol} mostrarCatalogos={false}>
   <div slot="hero" class="px-4 sm:px-6">
   <header class="relative isolate mx-auto min-h-[18rem] w-full max-w-7xl overflow-hidden rounded-3xl bg-dark-bg text-white sm:min-h-[20rem]">
-    <img src={subsystem.imagen?.url || '/images/hero-granja.webp'} alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-35" fetchpriority="high" />
+    <img src={subsystem.imagen?.url || IMAGEN_SUBSISTEMA[subsystem.slug] || '/images/hero-granja.webp'} alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-35" fetchpriority="high" />
     <div class="absolute inset-0 -z-10 bg-gradient-to-br from-dark-bg/95 via-dark-bg/85 to-brand/75"></div>
     <div class="flex min-h-[18rem] flex-col justify-between gap-6 p-5 sm:min-h-[20rem] sm:p-7 md:p-8">
       <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/85">

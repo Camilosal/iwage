@@ -11,8 +11,10 @@ interface Props {
   featured?: boolean;
   /** La portada ya normalizada (`getBitacoraByMarca`/`getResumenBitacora`). */
   image?: MediaItem | null;
+  /** Portada del repo para entradas sin imagen en Strapi (ver `ilustracionBitacora`). */
+  fallbackImage?: string;
 }
-const { title, excerpt, category, date, readTime, href, image, featured = false } = Astro.props;
+const { title, excerpt, category, date, readTime, href, image, featured = false, fallbackImage } = Astro.props;
 
 // `mediaSrc()` hace dos cosas acá y ninguna de las dos la hacía el `src={image}` anterior:
 //  · acepta un `MediaItem`, un string o `null`, así que la tarjeta no puede pintar
@@ -20,7 +22,7 @@ const { title, excerpt, category, date, readTime, href, image, featured = false 
 //  · reduce una portada absoluta de Strapi (una URL con el host interno del compose,
 //    iwage_strapi:1337) a la ruta de sitio `/uploads/...`, que es lo que sirve nginx.
 //    Interpolada tal cual, la tarjeta le pediría al navegador un host inalcanzable.
-const src = mediaSrc(image ?? null);
+const src = mediaSrc(image ?? null) || fallbackImage || '';
 // El `alternativeText` del admin describe la foto; el título describe el artículo.
 const alt = image?.alt || title;
 

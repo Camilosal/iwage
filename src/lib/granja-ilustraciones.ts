@@ -41,3 +41,15 @@ export function ilustracionProyecto(slug?: string | null): string | undefined {
 export function ilustracionExperimento(slug?: string | null): string | undefined {
   return slug ? ILUSTRACION_EXPERIMENTO[slug] : undefined;
 }
+
+export const ILUSTRACION_BITACORA: Record<string, string> = {
+  'como-se-deben-documentar-los-experimentos': '/images/ilustraciones/bit-documentar-experimentos.webp',
+  'los-sistemas-de-la-granja-autosustentable-definicion-estructura-y-componentes': '/images/ilustraciones/bit-sistemas-granja.webp',
+  'que-es-realmente-una-granja-autosustentable': '/images/ilustraciones/bit-que-es-granja.webp',
+  'que-es-un-experimento-en-una-granja-autosustentable': '/images/ilustraciones/bit-que-es-experimento.webp',
+  'reglamento-laboratorio-vivo': '/images/ilustraciones/bit-reglamento-laboratorio.webp',
+};
+
+export function ilustracionBitacora(slug?: string | null): string | undefined {
+  return slug ? ILUSTRACION_BITACORA[slug] : undefined;
+}
