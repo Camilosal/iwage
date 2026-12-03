@@ -1,11 +1,12 @@
 ---
 import BrandLayout from '@/layouts/BrandLayout.astro';
 import Hero from '@/components/Hero.astro';
-import CatalogCardFrame from '@/components/shared/CatalogCardFrame.astro';
+import Icon from '@/components/shared/Icon.astro';
 import NavegacionInvestigacion from '@/components/granja/NavegacionInvestigacion.astro';
 import MapaOrganismo from '@/components/granja/MapaOrganismo.astro';
 import MapaEstructuraInvestigacion from '@/components/granja/MapaEstructuraInvestigacion.astro';
 import { getSubsistemas, getFlujosGranja } from '@/lib/granja-sistema';
+import { IMAGEN_SUBSISTEMA } from '@/lib/subsistemas';
 import { getProyectos } from '@/lib/granja-proyectos';
 import { getExperimentos, urlPublicaExperimento } from '@/lib/granja-experimentos';
 import { getHeroBySlug } from '@/lib/heroes';
@@ -48,11 +49,11 @@ const datasetLd = archivosDatos.length > 0 ? {
   })),
 } : null;
 
-const estadoConfig: Record<string, { etiqueta: string; clase: string }> = {
-  idea: { etiqueta: 'Idea', clase: 'bg-gray-100 text-gray-700' },
-  diseno: { etiqueta: 'Diseño', clase: 'bg-blue-100 text-blue-700' },
-  construccion: { etiqueta: 'En construcción', clase: 'bg-amber-100 text-amber-800' },
-  operando: { etiqueta: 'Operando', clase: 'bg-emerald-100 text-emerald-800' },
+const estadoConfig: Record<string, string> = {
+  idea: 'Idea',
+  diseno: 'Diseño',
+  construccion: 'En construcción',
+  operando: 'Operando',
 };
 
 const proyectosPorSubsistema = new Map(subsistemas.map(s => [
@@ -128,26 +129,45 @@ const arbol = subsistemas.map(s => ({
           <p class="text-sm text-text-muted">{visibles.length} de {subsistemas.length} subsistemas · {cartera.data.length} proyectos · {totalExperimentos} experimentos</p>
         </div>
 
-        {visibles.length > 0 ? <div class="iwage-card-grid auto-rows-fr">
-          {visibles.map(subsistema => {
-            const estado = estadoConfig[subsistema.estado] || estadoConfig.diseno;
-            const proyectos = proyectosPorSubsistema.get(subsistema.slug) || [];
-            const cantidadExperimentos = experimentosPorSubsistema.get(subsistema.slug) || 0;
-            return <CatalogCardFrame
-              title={subsistema.nombre}
-              href={subsistema.href}
-              image={subsistema.imagen?.url}
-              imageAlt={subsistema.imagen?.alt || subsistema.nombre}
-              icon={subsistema.icon}
-              eyebrow={subsistema.organo}
-              status={estado.etiqueta}
-              summary={subsistema.resumen || subsistema.descripcion}
-              metadata={`${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'} · ${cantidadExperimentos} ${cantidadExperimentos === 1 ? 'experimento' : 'experimentos'}`}
-              relations={proyectos.map(p => ({ label: `Proyecto · ${p.titulo}`, href: `/granja/proyectos/${p.slug}` }))}
-              action="Abrir ficha"
-            />;
-          })}
-        </div> : <p role="status" class="rounded-xl border border-dashed border-border p-6 text-text-secondary">No hay subsistemas que coincidan con la búsqueda.</p>}
+        {visibles.length > 0 ? (
+          <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:flex xl:gap-4">
+            {visibles.map(subsistema => {
+              const estado = estadoConfig[subsistema.estado] || estadoConfig.diseno;
+              const resumen = subsistema.resumen || subsistema.descripcion;
+              return (
+                <a
+                  href={subsistema.href}
+                  class="iwage-subsystem-card group relative isolate aspect-[3/4] min-w-0 overflow-hidden rounded-2xl bg-surface-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand xl:flex-1"
+                  aria-label={`Abrir ficha: ${subsistema.nombre}`}
+                  aria-describedby={`subsistema-${subsistema.slug}-resumen`}
+                >
+                  <img
+                    src={subsistema.imagen?.url || IMAGEN_SUBSISTEMA[subsistema.slug]}
+                    alt=""
+                    decoding="async"
+                    width="1200"
+                    height="800"
+                    class="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none"
+                  />
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/5 transition-colors duration-300 group-hover:from-black/95 group-focus-visible:from-black/95" aria-hidden="true"></div>
+                  <div class="absolute inset-x-0 bottom-0 z-10 p-3 text-white sm:p-4">
+                    <div class="iwage-subsystem-card__details max-h-0 overflow-hidden opacity-0 transition-all duration-300 group-hover:mb-2 group-hover:max-h-48 group-hover:opacity-100 group-focus-visible:mb-2 group-focus-visible:max-h-48 group-focus-visible:opacity-100 motion-reduce:transition-none">
+                      <p id={`subsistema-${subsistema.slug}-resumen`} class="line-clamp-3 text-[11px] leading-relaxed text-white/85 sm:text-xs">{resumen}</p>
+                      <div class="mt-2 flex flex-wrap gap-1">
+                        {subsistema.organo && <span class="rounded-full border border-white/25 bg-white/10 px-2 py-0.5 text-[9px] font-medium text-white/90 backdrop-blur-sm">{subsistema.organo}</span>}
+                        <span class="rounded-full border border-white/25 bg-white/10 px-2 py-0.5 text-[9px] font-medium text-white/90 backdrop-blur-sm">{estado}</span>
+                      </div>
+                    </div>
+                    <div class="flex items-end justify-between gap-2">
+                      <h3 class="text-sm font-semibold leading-snug sm:text-base">{subsistema.nombre}</h3>
+                      <Icon name="arrow-right" class="h-4 w-4 shrink-0 opacity-70 transition-transform group-hover:translate-x-0.5 group-focus-visible:translate-x-0.5 motion-reduce:transition-none" />
+                    </div>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        ) : <p role="status" class="rounded-xl border border-dashed border-border p-6 text-text-secondary">No hay subsistemas que coincidan con la búsqueda.</p>}
       </section>
 
       {subsistemas.length > 0 && (

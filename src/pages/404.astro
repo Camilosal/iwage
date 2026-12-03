@@ -2,9 +2,14 @@
 import '@/styles/global.css';
 import { brandList } from '@/config/brands';
 import Icon from '@/components/shared/Icon.astro';
+import MarcasRelacionadas from '@/components/shared/MarcasRelacionadas.astro';
 import { urlMarca } from '@/lib/brand-domains';
 
 const title = 'Página no encontrada · Iwagé';
+const marcas = [
+  ...brandList.map((brand) => ({ titulo: brand.name, href: urlMarca(brand.slug), icon: brand.icon })),
+  { titulo: 'Inicio', href: '/', icon: 'globe' },
+];
 ---
 
 <!doctype html>
@@ -43,22 +48,7 @@ const title = 'Página no encontrada · Iwagé';
       </p>
 
       <!-- Brand directory -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-10">
-        {brandList.map((b) => (
-          <a
-            href={urlMarca(b.slug)}
-            class="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface-raised px-4 py-3 text-sm font-medium text-text-secondary hover:border-brand/40 hover:text-brand transition-all"
-          >
-            <Icon name={b.icon} class="w-4 h-4" /> {b.slug}
-          </a>
-        ))}
-        <a
-          href="/"
-          class="inline-flex items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-3 text-sm font-medium text-text-muted hover:text-brand hover:border-brand/30 transition-all"
-        >
-          <Icon name="globe" class="w-4 h-4" /> Inicio
-        </a>
-      </div>
+      <MarcasRelacionadas items={marcas} label="Directorio de marcas" className="mb-10" />
 
       <a
         href="/"

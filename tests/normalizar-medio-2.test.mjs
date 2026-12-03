@@ -411,6 +411,12 @@ test('la aguja tiene dientes: se traga el MediaItem crudo y deja pasar lo resuel
  * declaración deja de decir `string` (o deja de resolver con `historiaImagen()`), el respaldo
  * se cae y el barrido vuelve a pedir cuentas en esa línea.
  */
+const HERO_STRING = {
+  evidencia: /getHeroBySlug\(/,
+  archivoContrato: 'src/lib/heroes.ts',
+  contrato: /\bimagen:\s*string\s*\|\s*null\b/,
+};
+
 const VISTA_DE_STRINGS = {
   'src/pages/cafe/visitantes.astro': {
     respalda: 'src={h.imagen',
@@ -419,6 +425,30 @@ const VISTA_DE_STRINGS = {
   'src/pages/tierras/perfiles/index.astro': {
     respalda: 'src={perfil.ext.imagen',
     evidencia: /imagen:\s*string\s*\|\s*null/,
+  },
+  'src/components/hospeda/HospedaLandingPage.astro': {
+    respalda: 'image={hero.imagen',
+    ...HERO_STRING,
+  },
+  'src/pages/hospeda/experiencias.astro': {
+    respalda: 'image={hero.imagen',
+    ...HERO_STRING,
+  },
+  'src/pages/hospeda/propietarios/index.astro': {
+    respalda: 'image={hero.imagen',
+    ...HERO_STRING,
+  },
+  'src/pages/hospeda/propietarios/modelo-alianzas.astro': {
+    respalda: 'image={hero.imagen',
+    ...HERO_STRING,
+  },
+  'src/components/shared/EvidenceGrid.astro': {
+    respalda: 'image={t.imagen',
+    evidencia: /imagen\?:\s*string\s*\|\s*null/,
+  },
+  'src/pages/granja/proyectos/index.astro': {
+    respalda: 'image={t.imagen',
+    evidencia: /imagen:\s*p\.imagen\?\.url/,
   },
 };
 
@@ -437,18 +467,28 @@ test('barrido: ninguna plantilla del sitio interpola la portada cruda', () => {
       if (!casa) continue;
       if (PROP_MEDIAITEM.has(casa[1])) continue;
       const ex = VISTA_DE_STRINGS[ruta];
-      if (ex && casa[1] === ex.respalda && ex.evidencia.test(fuente)) continue;
+      const contrato = ex?.archivoContrato ? readFileSync(join(RAIZ, ex.archivoContrato), 'utf8') : '';
+      if (ex && casa[1] === ex.respalda && ex.evidencia.test(fuente) && (!ex.contrato || ex.contrato.test(contrato))) continue;
       culpables.push(`${ruta}:${i + 1}: ${casa[1]}`);
     }
   }
   assert.deepEqual(culpables, [], `portada cruda interpolada (pintaría [object Object]): ${culpables.join(', ')}`);
 });
 
-test('ARCHIVOS_CAPA sigue siendo el inventario de la capa (y los dos respaldos, ciertos)', () => {
+test('las excepciones de hero exigen un HeroConfig.imagen string|null', () => {
+  const heroes = readFileSync(join(RAIZ, HERO_STRING.archivoContrato), 'utf8');
+  assert.match(heroes, HERO_STRING.contrato);
+  assert.doesNotMatch('imagen: MediaItem | null;', HERO_STRING.contrato);
+  for (const ruta of Object.keys(VISTA_DE_STRINGS).filter((ruta) => ruta.includes('hospeda'))) {
+    assert.equal(VISTA_DE_STRINGS[ruta].contrato, HERO_STRING.contrato, ruta);
+  }
+});
+
+test('ARCHIVOS_CAPA sigue siendo el inventario de la capa (y los respaldos de strings, ciertos)', () => {
   for (const ruta of ARCHIVOS_CAPA) {
     assert.ok(existsSync(join(RAIZ, ruta)), `${ruta}: desapareció, actualiza la lista del barrido`);
   }
-  // Las dos excepciones del barrido valen mientras el campo sea un string. Si alguien las pasa
+  // Las excepciones del barrido valen mientras el campo sea un string. Si alguien las pasa
   // a `MediaItem`, hay que quitar la excepción, no dejarla quieta tapando el defecto.
   for (const [ruta, ex] of Object.entries(VISTA_DE_STRINGS)) {
     assert.match(
@@ -456,6 +496,13 @@ test('ARCHIVOS_CAPA sigue siendo el inventario de la capa (y los dos respaldos, 
       ex.evidencia,
       `${ruta}: el respaldo de la excepción «${ex.respalda}» ya no está: el campo dejó de ser un string resuelto`,
     );
+    if (ex.contrato) {
+      assert.match(
+        readFileSync(join(RAIZ, ex.archivoContrato), 'utf8'),
+        ex.contrato,
+        `${ex.archivoContrato}: el contrato de «${ex.respalda}» ya no es string|null`,
+      );
+    }
   }
 });
 

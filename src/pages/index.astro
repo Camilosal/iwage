@@ -6,6 +6,7 @@ import SearchOverlay from '@/components/SearchOverlay.astro';
 import UnifiedCart from '@/components/cart/UnifiedCart';
 import Hero from '@/components/Hero.astro';
 import Icon from '@/components/shared/Icon.astro';
+import MarcasRelacionadas from '@/components/shared/MarcasRelacionadas.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 import { getResumenBitacora, conteoDe } from '@/lib/bitacora';
 import BannerApoyo from '@/components/granja/BannerApoyo.astro';
@@ -161,7 +162,7 @@ const founderJsonLd = founderPersona();
     />
 
     <!-- Brand cards -->
-    <main class="flex-1 mx-auto max-w-7xl px-6 py-14">
+    <main class="flex-1 mx-auto w-full min-w-0 max-w-7xl px-6 py-14">
       <JourneyDoors
         id="puertas-corredor"
         etiqueta="Empieza por aquí"
@@ -175,7 +176,7 @@ const founderJsonLd = founderPersona();
       <p class="mx-auto mb-10 max-w-2xl text-center text-sm text-text-secondary">
         Experiencias, productos y territorio: cada línea nació de la anterior y se retroalimentan en el corredor.
       </p>
-      <div class="iwage-card-grid">
+      <div class="iwage-row iwage-row--cards">
         <!-- Tarjetas de marca: fondo difuminado (.card-photo) como las del meliponario -->
         {marcasOrdenadas.map((brand) => {
           const fondo = cardPhotoStyle(`/images/linea-${brand.slug}.webp`);
@@ -183,7 +184,7 @@ const founderJsonLd = founderPersona();
             <a
               href={urlMarca(brand.slug)}
               style={fondo}
-              class={`group block h-full bg-surface-raised rounded-2xl border border-border p-5 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-brand/40 transition-all duration-300${fondo ? ' card-photo' : ''}`}
+              class={`group block bg-surface-raised rounded-2xl border border-border p-5 shadow-sm hover:shadow-md hover:-translate-y-1 hover:border-brand/40 transition-all duration-300${fondo ? ' card-photo' : ''}`}
             >
               <div class="w-10 h-10 rounded-xl bg-brand-muted flex items-center justify-center mb-4 text-brand group-hover:bg-brand group-hover:text-white transition-colors duration-300">
                 <Icon name={brand.icon} class="w-5 h-5" />
@@ -296,14 +297,8 @@ const founderJsonLd = founderPersona();
             {' '}· Taller de carpintería a medida en Ibagué
           </p>
         </div>
-        <div class="flex flex-col items-center gap-4 md:items-end">
-          <nav aria-label="Marcas Iwagé" class="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-text-muted md:justify-end">
-            {brandList.map((b) => (
-              <a href={urlMarca(b.slug)} class="hover:text-brand transition-colors">
-                <Icon name={b.icon} class="w-4 h-4 inline" /> {b.slug}
-              </a>
-            ))}
-          </nav>
+        <div class="flex flex-col items-center gap-4 md:items-end w-full min-w-0 md:flex-1">
+          <MarcasRelacionadas label="Marcas Iwagé" className="w-full" />
           <nav aria-label="Ayuda y documentos legales" class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-text-secondary md:justify-end">
             <a href="/ayuda/" class="rounded-sm hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">Centro de Ayuda</a>
             <a href="/legal/" class="rounded-sm hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">Legal y políticas</a>

@@ -1,8 +1,7 @@
 ---
 import type { BrandConfig, BrandNavItem } from '@/config/brands/types';
-import { brandList } from '@/config/brands';
 import Icon from '@/components/shared/Icon.astro';
-import { urlMarca } from '@/lib/brand-domains';
+import MarcasRelacionadas from '@/components/shared/MarcasRelacionadas.astro';
 import { urlFormacionMarca } from '@/lib/formacion-hub';
 
 interface Props {
@@ -10,7 +9,6 @@ interface Props {
 }
 
 const { brand } = Astro.props;
-const otherBrands = brandList.filter((b) => b.slug !== brand.slug);
 const year = new Date().getFullYear();
 
 // Separate nav into: primary links (top-level non-submenu) and submenu groups
@@ -27,7 +25,7 @@ const footerEntries = (group: BrandNavItem): FooterNavEntry[] => group.groups
 
 <footer class="bg-dark-bg text-dark-text">
   <div class="mx-auto max-w-7xl px-6 py-16">
-    <div class="grid gap-8 sm:grid-cols-2 xl:grid-cols-7 xl:gap-6">
+    <div class="grid grid-cols-1 gap-8 [&>*]:min-w-0 sm:grid-cols-2 xl:grid-cols-7 xl:gap-6">
       <!-- Brand info -->
       <div class="xl:col-span-2">
         <div class="flex items-center gap-3 mb-4">
@@ -111,17 +109,8 @@ const footerEntries = (group: BrandNavItem): FooterNavEntry[] => group.groups
         <h4 class="font-mono text-xs font-bold uppercase tracking-wider mb-4 text-dark-text/80">
           Ecosistema Iwagé
         </h4>
+        <MarcasRelacionadas excluirMarca={brand.slug} tono="oscuro" className="mb-4" />
         <ul class="space-y-2">
-          {otherBrands.map((b) => (
-            <li>
-              <a
-                href={urlMarca(b.slug)}
-                class="inline-flex items-center gap-2 text-sm text-dark-text/60 hover:text-accent transition-colors"
-              >
-                <Icon name={b.icon} class="w-4 h-4" /> {b.name}
-              </a>
-            </li>
-          ))}
           <li>
             <a
               href={urlFormacionMarca(brand.slug)}

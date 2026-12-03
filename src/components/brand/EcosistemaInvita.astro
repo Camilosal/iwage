@@ -18,6 +18,7 @@ interface Props {
 }
 
 import Icon from '@/components/shared/Icon.astro';
+import MarcasRelacionadas from '@/components/shared/MarcasRelacionadas.astro';
 import { urlMarca } from '@/lib/brand-domains';
 
 const { contexto, compacto = false } = Astro.props;
@@ -63,15 +64,10 @@ const invitaciones: Destino[] =
       <Icon name="compass" class="w-4 h-4" />
       Del tema al territorio
     </p>
-    <ul class:list={[compacto ? 'mt-3 flex flex-wrap gap-x-5 gap-y-2' : 'mt-3 space-y-2.5']}>
-      {invitaciones.map((inv) => (
-        <li>
-          <a href={inv.href} class="group flex items-baseline gap-2 text-[15px] leading-relaxed">
-            <span class="font-semibold text-text-primary group-hover:text-brand transition-colors">{inv.titulo}</span>
-            <span class="text-text-secondary"> · {inv.texto}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <MarcasRelacionadas
+      items={invitaciones}
+      label="Invitaciones del ecosistema"
+      className="mt-3 [--iwage-row-basis:20rem]"
+    />
   </div>
 )}

@@ -55,7 +55,7 @@ function fragmentosDinamicos() {
   const hits = [];
   for (const archivo of archivosEn(PAGES)) {
     sinComentarios(readFileSync(archivo, 'utf8')).split('\n').forEach((linea, i) => {
-      for (const m of linea.matchAll(/href=\{`([^`]*)`\}/g)) {
+      for (const m of linea.matchAll(/href=\{(?:urlMarca\([^,]+,\s*)?`([^`]*)`/g)) {
         const plantilla = m[1];
         const [antesDelHash, ...resto] = plantilla.split('#');
         if (resto.length === 0) continue;
@@ -76,12 +76,12 @@ function fragmentosDinamicos() {
 }
 
 test('el inventario de fragmentos dinámicos sigue midiendo lo que medimos', () => {
-  // 3 × /cafe/proveedores#… + /cafe/menu#… + /cafe/visitantes#… + dos anclas dentro de la misma
-  // página (clasificacion y perfiles). Si alguien añade un `#${expr}` más, esto se mueve.
+  // El censo incluye enlaces directos y enlaces construidos con urlMarca(). Si alguien añade
+  // un `#${expr}` más, esto se mueve.
   const todos = fragmentosDinamicos();
   assert.ok(
-    todos.length >= 7,
-    `se esperaban los 7 fragmentos dinámicos del censo (3 proveedores + menu + visitantes + 2 de página); hay ${todos.length}:\n${todos.map((h) => `    ${h.sitio} → ${h.destinoTexto}`).join('\n')}`,
+    todos.length >= 9,
+    `se esperaban los 9 fragmentos dinámicos del censo; hay ${todos.length}:\n${todos.map((h) => `    ${h.sitio} → ${h.destinoTexto}`).join('\n')}`,
   );
 });
 

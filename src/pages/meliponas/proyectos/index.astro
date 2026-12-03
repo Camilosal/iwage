@@ -8,7 +8,6 @@ import StepTimeline from '@/components/StepTimeline.astro';
 import Icon from '@/components/shared/Icon.astro';
 import { SEO } from '@/config/site';
 import { getProyectos, TIPO_LABELS, ESTADO_LABELS } from '@/lib/proyectos';
-import { mediaSrc } from '@/lib/media';
 
 import { PROYECTOS_CONFIRMADOS } from '@/lib/proyectos-confirmados';
 
@@ -125,7 +124,7 @@ const etapas = [
           </div>
           <ul class="iwage-card-grid">
             {grupo.proyectos.map((proyecto) => {
-              const imageSrc = mediaSrc(proyecto.imagen);
+              const imageSrc = proyecto.imagen?.url;
               return (
                 <li class="min-w-0">
                   <a href={`/meliponas/proyectos/${proyecto.slug}`} class="iwage-catalog-card group">

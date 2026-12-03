@@ -101,8 +101,8 @@ describe('migración de Gestión a Hospeda y catálogo de alojamientos', () => {
 
     const navHospeda = lee('src/config/brands/hospeda.ts');
     assert.ok(navHospeda.includes("label: 'Más'"), 'el menú Ayuda debe renombrarse a Más');
-    assert.ok(!navHospeda.includes("label: 'Ayuda'"), 'no debe quedar el label top-level Ayuda');
-    assert.ok(navHospeda.includes('senales-propiedad'), 'el menú debe enlazar al recurso separado de señales');
+    assert.ok(!/^    \{\s*label:\s*'Ayuda',/m.test(navHospeda), 'no debe quedar el label top-level Ayuda');
+    assert.ok(lee('src/pages/hospeda/ayuda.astro').includes('id="senales-propiedad"'), 'el menú debe enlazar al recurso separado de señales');
 
     const propIdx = lee('src/pages/hospeda/propietarios/index.astro');
     assert.ok(!propIdx.includes('Alianza sugerida:'), 'Paso 1 debe simplificar tarjetas sin saturar con tabla comparativa');

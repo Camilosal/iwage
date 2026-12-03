@@ -80,27 +80,6 @@ const etapas = [
       <p class="mx-auto mt-8 max-w-3xl text-lg leading-relaxed text-text-secondary">{resumenCultivo}</p>
     )}
 
-    {(cultivo.rendimiento || cultivo.caso_exito) && (
-      <section class="mt-8 grid gap-5 rounded-2xl border border-brand/20 bg-brand-muted/40 p-6 md:grid-cols-[auto_1fr_auto] md:items-center md:p-8">
-        <div class="rounded-xl bg-surface-raised px-5 py-4 text-center">
-          <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">{cultivo.caso_exito?.ano ? `Caso · ${cultivo.caso_exito.ano}` : 'Indicador registrado'}</p>
-          <p class="mt-1 text-2xl font-bold text-brand">{cultivo.caso_exito?.metrica || cultivo.rendimiento}</p>
-        </div>
-        <div>
-          <p class="font-semibold text-text-primary">{cultivo.caso_exito?.ubicacion || cultivo.fuente || 'Registro del cultivo'}{cultivo.caso_exito?.cultivo ? ` · ${cultivo.caso_exito.cultivo}` : ''}</p>
-          <p class="mt-1 text-sm leading-relaxed text-text-secondary">
-            {cultivo.caso_exito?.detalle || cultivo.rendimiento_detalle || 'El registro acompaña esta ficha como referencia de campo.'}
-          </p>
-          <p class="mt-2 text-xs leading-relaxed text-text-muted">Es una referencia de ese caso; el seguimiento de un nuevo predio se acuerda y se interpreta con su propia variedad, floración y manejo.</p>
-        </div>
-        {guia?.proyectoRelacionado && (
-          <a href={`/meliponas/proyectos/${guia.proyectoRelacionado.slug}`} class="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline">
-            Ver {guia.proyectoRelacionado.nombre}<Icon name="arrow-right" class="h-4 w-4" />
-          </a>
-        )}
-      </section>
-    )}
-
     {guia && (
       <section class="mt-8 space-y-6">
         <div class="rounded-2xl border border-border bg-surface-raised p-6 md:p-8">

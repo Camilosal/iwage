@@ -23,10 +23,14 @@ const patrones = [
   // `process.env.X || 'literal'`, que es exactamente cómo quedó publicada la contraseña del DB.
   // El intermedio prohíbe `=` y paréntesis para que una comparación (`apiKey === 'claude'`) o el
   // nombre de una cabecera (`headers.get('x-api-key')`) no cuenten como credencial.
-  ['campo-credencial', /(?<![A-Za-z0-9_-])(?:PGPASSWORD|(?:(?:DB|DATABASE|POSTGRES|MYSQL|REDIS|STRAPI|AWS|GCP|AZURE)_)*(?:PASSWORD|PASSWD|CLAVE|CONTRASENA)|CLIENT_SECRET|API_?KEY|ACCESS_KEY)(?![A-Za-z0-9_-])["']?\s*[:=]\s*[^;"'\n=()]{0,48}?["']([^"']{6,})["']/gi],
+  ['campo-credencial', /(?<![A-Za-z0-9_-])(?<campo>PGPASSWORD|(?:(?:DB|DATABASE|POSTGRES|MYSQL|REDIS|STRAPI|AWS|GCP|AZURE)_)*(?:PASSWORD|PASSWD|CONTRASENA|CLAVE)|CLIENT_SECRET|API_?KEY|ACCESS_KEY)(?![A-Za-z0-9_-])["']?\s*[:=]\s*[^;"'\n=()]{0,48}?["'](?<valor>[^"']{6,})["']/gi],
   ['bearer', /(?:Bearer|STRAPI_TOKEN|API_TOKEN)\s*[:=]?\s*["']?([A-Za-z0-9._-]{20,})["']?/g],
 ];
 
+const CLAVES_FUNCIONALES = new Set([
+  'contrastado', 'observacion', 'diferencia', 'no_aplica', 'pendiente',
+  'intencion', 'senal', 'ficha_basica', 'rnt', 'moderacion_simple',
+]);
 // Valores que son literatura o fixture, no secreto.
 const FALSOS = /^(password|contrasena|secreto|secret|changeme|cambiar|admin|postgres|root|iwage|strapi|example|dummy|test|null|undefined|true|false|x{6,})$/i;
 const FIXTURE = /^(media-\w+-?\w*|iwg-\w+|[a-z]+-fixture-\d+|[a-z0-9-]+-for-test|REDACTADO\w*)$/i;
@@ -41,6 +45,19 @@ const QUEMADOS = new Set([
 
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
+function credencialesEnLinea(linea) {
+  const valores = [];
+  for (const [nombre, re] of patrones) {
+    for (const m of linea.matchAll(re)) {
+      const v = m.groups?.valor ?? m[1];
+      if (FALSOS.test(v) || FIXTURE.test(v) || REFERENCIA.test(v) || /[<>${}«*]/.test(v)) continue;
+      if (nombre === 'campo-credencial' && /^CLAVE$/i.test(m.groups.campo) && CLAVES_FUNCIONALES.has(v)) continue;
+      valores.push({ nombre, valor: v });
+    }
+  }
+  return valores;
+}
+
 function ofensas() {
   const list = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean);
   const out = [];
@@ -50,12 +67,8 @@ function ofensas() {
     let txt;
     try { txt = readFileSync(f, 'utf8'); } catch { continue; }
     txt.split('\n').forEach((l, i) => {
-      for (const [nombre, re] of patrones) {
-        for (const m of l.matchAll(re)) {
-          const v = m[1];
-          if (FALSOS.test(v) || FIXTURE.test(v) || REFERENCIA.test(v) || /[<>${}«*]/.test(v)) continue;
-          out.push(`${f}:${i + 1} [${nombre}] len=${v.length}`);
-        }
+      for (const { nombre, valor } of credencialesEnLinea(l)) {
+        out.push(`${f}:${i + 1} [${nombre}] len=${valor.length}`);
       }
       // Candidatos al digesto: todo token de 8+ con un dígito o un símbolo, dentro o fuera de
       // comillas. Solo-comillas no alcanza: el valor publicado escrito suelto debe aparecer.
@@ -74,6 +87,25 @@ function ofensas() {
   }
   return [...new Set(out)].sort();
 }
+
+test('el detector reconoce credenciales reales, incluida una CLAVE literal', () => {
+  for (const linea of [
+    "const CLAVE = 'supersecreto123';",
+    "const CLAVE: 'sk_live_abc123456';",
+    "password: 'supersecreto123'",
+    "API_KEY = 'sk_live_abc123456'",
+    'Authorization: Bearer abcdefghijklmnopqrstuvwxyz',
+  ]) {
+    assert.ok(credencialesEnLinea(linea).length > 0, `la aguja dejó pasar: ${linea}`);
+  }
+});
+
+test('el detector no confunde las claves funcionales del wizard con secretos', () => {
+  assert.equal(CLAVES_FUNCIONALES.size, 10);
+  for (const clave of CLAVES_FUNCIONALES) {
+    assert.deepEqual(credencialesEnLinea(`clave: '${clave}',`), [], `falso positivo: ${clave}`);
+  }
+});
 
 test('el repo no publica credenciales en claro', () => {
   const o = ofensas();

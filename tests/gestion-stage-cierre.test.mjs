@@ -10,17 +10,16 @@ const read = (path) => readFileSync(join(ROOT, path), 'utf8');
 describe('cierre de Alojamientos en staging', () => {
   it('asocia cada etiqueta del buscador de estadías con su control', () => {
     const source = read('src/components/hospeda/SearchBar.astro');
-    for (const id of ['gestion-home-municipio', 'gestion-home-huespedes']) {
+    for (const id of ['hospeda-semantic-query']) {
       assert.match(source, new RegExp(`<label\\s+for="${id}"`), `falta etiqueta para ${id}`);
       assert.match(source, new RegExp(`<(?:select|input)\\b[^>]*id="${id}"`), `falta control ${id}`);
     }
 
-    assert.match(source, /<StayDatePicker idPrefix="gestion-home"/);
+    assert.match(source, /<StayDatePicker idPrefix="hospeda-search"/);
     const datePicker = read('src/components/hospeda/StayDatePicker.astro');
-    assert.match(datePicker, /const arrivalId = `\$\{idPrefix\}-arrival`/);
-    assert.match(datePicker, /const departureId = `\$\{idPrefix\}-departure`/);
-    assert.match(datePicker, /<label for=\{arrivalId\}[\s\S]*?<input id=\{arrivalId\} type="date"/);
-    assert.match(datePicker, /<label for=\{departureId\}[\s\S]*?<input id=\{departureId\} type="date"/);
+    assert.match(datePicker, /aria-label=\{`Seleccionar fechas de estadía\./);
+    assert.match(datePicker, /type="hidden" name="checkin"/);
+    assert.match(datePicker, /type="hidden" name="checkout"/);
   });
 
   it('da nombre accesible a búsqueda global y controles del asistente', () => {

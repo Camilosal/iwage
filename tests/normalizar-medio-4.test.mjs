@@ -337,22 +337,15 @@ test('los imports runtime de src/lib llevan extensión .ts (si no, node --test n
   assert.equal(typeof propiedadGaleria, 'function');
 });
 
-test('las tres tarjetas pintan `url` y prefieren el alt del medio al título de la propiedad', () => {
-  for (const [rel, nombre] of [
-    ['src/components/tierras/PropertyCard.astro', 'PropertyCard'],
-    ['src/pages/tierras/index.astro', 'índice de tierras'],
-    ['src/pages/tierras/perfiles/[perfil].astro', 'perfil de comprador'],
-  ]) {
-    const src = codigo(rel);
-    assert.match(src, /\.alt\s*\|\|/, `${nombre} no prefiere el alt del medio (el alternativeText del admin)`);
-    assert.match(src, /propiedadImagen\(/, `${nombre} no pide la portada al módulo`);
-    assert.equal(
-      (src.match(/propiedadImagen\(/g) || []).length,
-      1,
-      `${nombre} llama propiedadImagen() más de una vez por tarjeta (se resuelve una vez en el map)`,
-    );
-    // Y el slot cae al mosaico Icon, no a una imagen de relleno.
-    assert.match(src, /name="mountain"/, `${nombre} no cae al Icon sin foto`);
+test('PropertyCard pinta `url`, prefiere el alt del medio y las páginas delegan en él', () => {
+  const card = codigo('src/components/tierras/PropertyCard.astro');
+  assert.match(card, /\.alt\s*\|\|/, 'PropertyCard no prefiere el alt del medio (el alternativeText del admin)');
+  assert.equal((card.match(/propiedadImagen\(/g) || []).length, 1, 'PropertyCard debe resolver la portada una vez');
+  assert.match(card, /name="mountain"/, 'PropertyCard no cae al Icon sin foto');
+
+  for (const rel of ['src/pages/tierras/index.astro', 'src/pages/tierras/perfiles/[perfil].astro']) {
+    assert.match(codigo(rel), /<PropertyCard\s+prop=\{prop\}\s*\/>/, `${rel} debe delegar la tarjeta en PropertyCard`);
+    assert.doesNotMatch(codigo(rel), /propiedadImagen\(/, `${rel} no debe duplicar la resolución de portada`);
   }
 });
 
@@ -415,14 +408,20 @@ test('las plantillas de tierras que toqué transforman a JS y ese JS parsea (ast
   }
 
   const casos = [
-    ['src/pages/tierras/index.astro', ['propiedadImagen(prop)', 'img.alt || prop.titulo', 'img.url']],
-    ['src/pages/tierras/perfiles/[perfil].astro', ['propiedadImagen(prop)', 'img.alt || prop.titulo']],
-    ['src/pages/tierras/propiedades/[slug].astro', ['propiedadGaleria(prop)']],
-    ['src/components/tierras/PropertyCard.astro', ['propiedadImagen(prop)', 'img.alt || prop.titulo']],
+    ['src/pages/tierras/index.astro', ['PropertyCard']],
+    ['src/pages/tierras/perfiles/[perfil].astro', ['PropertyCard']],
+    ['src/pages/tierras/propiedades/[slug].astro', ['propiedadGaleria']],
+    ['src/components/tierras/PropertyCard.astro', ['propiedadImagen', 'img.alt || prop.titulo', 'img.url']],
   ];
 
   const transformar = async (rel, src) => {
     const r = await transform(src, { filename: rel });
+    const errores = (r?.diagnostics ?? []).filter((diagnostico) => diagnostico.severity === 'error');
+    assert.deepEqual(
+      errores.map((diagnostico) => diagnostico.text),
+      [],
+      `${rel}: el compilador de Astro reportó errores de sintaxis`,
+    );
     const code = r?.code ?? '';
     assert.ok(code.length > 0, `${rel}: el transform de Astro no devolvió código (template mal balanceado)`);
     assert.doesNotThrow(

@@ -192,7 +192,7 @@ const indiceSubsistema = [
   <Section id="otros-subsistemas" bg="sunken" class="!py-12">
     <ScrollReveal>
       <p class="font-mono text-xs uppercase tracking-widest text-accent mb-6 text-center">Otros subsistemas</p>
-      <div class="iwage-card-grid">
+      <div class="iwage-row">
         {otherSubsystems.map((s) => (
           <a href={`/granja/sistema/${s.slug}`} class="group flex min-h-20 items-center gap-3 rounded-xl border border-border bg-surface-raised px-4 py-3 text-left shadow-sm transition hover:border-brand/50 hover:shadow-md">
             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-muted text-brand group-hover:bg-brand group-hover:text-white"><Icon name={s.icon} class="h-5 w-5" /></span>

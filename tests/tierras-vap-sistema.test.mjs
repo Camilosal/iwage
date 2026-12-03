@@ -3049,7 +3049,7 @@ test('Unificación sin duplicados ni huérfanos: un solo ingreso del propietario
 
 test('Mi Cuenta + Bandeja Equipo VAP: cuenta_propietario_hash sin PII, aislamiento multi-predio, vinculación segura y colas', async () => {
   const prevSecret = process.env.IWAGE_VAP_API_TOKEN;
-  process.env.IWAGE_VAP_API_TOKEN = 'test-secret-vap-mi-cuenta';
+  process.env.IWAGE_VAP_API_TOKEN = 'test-fixture-1234567890';
   try {
     const emailDuena1 = 'DuenaUno@Ejemplo.CO';
     const emailDuena2 = 'duena2@ejemplo.co';

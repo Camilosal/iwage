@@ -30,6 +30,29 @@
   min-width: 0;
 }
 
+.iwage-row {
+  --iwage-row-basis: 9rem;
+  display: flex;
+  align-items: stretch;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-bottom: 0.5rem;
+}
+
+.iwage-row > * {
+  flex: 1 0 var(--iwage-row-basis);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.iwage-row--cards {
+  --iwage-row-basis: 12rem;
+}
+
 /* Tarjeta teaser común para artículos, productos, alojamientos y fichas. En móvil
    mantiene la galería compacta en horizontal; en escritorio usa portada arriba. */
 .iwage-card-shell,

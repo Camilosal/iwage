@@ -103,7 +103,7 @@ const variacionesLabel = `${variaciones} ${pluralEje(ejeVariacion)}`;
     </a>
     {presentation && <p class="mb-1 line-clamp-1 text-[10px] text-text-muted sm:mb-2 sm:text-xs">{presentation}</p>}
     {(brand === 'granja' || brand === 'meliponas') && (
-      <p class="mb-1 text-[10px] font-medium text-brand sm:mb-2 sm:text-xs">{esExperienciaReservable ? 'Cupo por franja' : 'Bajo pedido'}</p>
+      <p class="mb-1 text-[10px] font-medium text-brand sm:mb-2 sm:text-xs">{esExperienciaReservable ? 'Reserva sujeta a cupo por franja' : 'Bajo pedido'}</p>
     )}
     <p class="mb-2 line-clamp-2 text-[11px] leading-relaxed text-text-secondary sm:text-xs">{description}</p>
     {envioGratis && (

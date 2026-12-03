@@ -101,12 +101,10 @@ test('nav mueve Sé Anfitrión y Bitácora, programas/anfitriones incluyen Soy a
   assert.match(navSrc, /label:\s*'Más',\s*\n\s*href:\s*'\/naturaleza\/nosotros'/);
 
   const progSrc = await readFile(new URL('../src/pages/naturaleza/programas/index.astro', import.meta.url), 'utf8');
-  assert.match(progSrc, /topRightLabel="Soy anfitrión"/);
-  assert.match(progSrc, /topRightHref="\/naturaleza\/se-anfitrion"/);
-  assert.match(progSrc, /href="\/naturaleza\/se-anfitrion"[\s\S]*Soy anfitrión/);
+  assert.match(progSrc, /topRightLabel="Soy anfitrión"[\s\S]*topRightHref="\/naturaleza\/se-anfitrion"/);
 
   const anfSrc = await readFile(new URL('../src/pages/naturaleza/anfitriones/index.astro', import.meta.url), 'utf8');
-  assert.match(anfSrc, /href="\/naturaleza\/se-anfitrion"[\s\S]*Soy anfitrión/);
+  assert.match(anfSrc, /topRightLabel="Soy anfitrión"[\s\S]*topRightHref="\/naturaleza\/se-anfitrion"/);
 
   const expIdxSrc = await readFile(new URL('../src/pages/naturaleza/experiencias/index.astro', import.meta.url), 'utf8');
   assert.match(expIdxSrc, /id="exp-map-view"[^>]*lg:min-h-\[760px\]/);
