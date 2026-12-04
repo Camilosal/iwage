@@ -1334,7 +1334,7 @@ git commit -m "feat(kh-10): edicion de actores y anclas en el panel de operacion
 - Test: `/home/ubuntu/negocio/data/app_reservas/tests/admin-aliados-roles-lectura.test.mjs`
 
 **Interfaces:**
-- Consumes: el guard `x-sync-token` **ya existente** en `src/middleware.ts:196-202` (`RESERVAS_SYNC_TOKEN || SYNC_TOKEN`, `timingSafeEqual`), y `strapiFetch<T>(contentType, opts, cacheKey?, ttl)` de `src/lib/strapi.ts:62` (lanza si `!res.ok`).
+- Consumes: el guard `x-sync-token` **ya existente** en `src/middleware.ts:196-208` (`RESERVAS_SYNC_TOKEN || SYNC_TOKEN`, `timingSafeEqual`, devuelve `401` con `{ error: 'Token de sincronización inválido' }` si no coincide), y `strapiFetch<T>(contentType, opts = {}, cacheKey?, ttl = 60)` de `src/lib/strapi.ts:111` (lanza en `:130` si `!res.ok`). Verificado en disco el 2026-12-04.
 - Produce: `GET /api/admin/aliados/roles?aliado=<documentId>` → `{ ok: true, aliado: string, roles: string[] }`; `401` desde el middleware sin token válido; `404` si el aliado no existe. Lo consume el Task 12.
 
 - [ ] **Step 1: Registrar la ruta en el allowlist del middleware**
