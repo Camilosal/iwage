@@ -342,8 +342,8 @@ git commit -m "feat(aliados): catalogo ROLES_ALIADO y derivacion pura para KH-10
 - Test: `/home/ubuntu/negocio/data/app_reservas/tests/admin-aliados-roles.test.mjs`
 
 **Interfaces:**
-- Consumes: `esRolAliado`, `normalizarRoles` del Task 4.
-- Produces: `aliado.roles: string[]` (default `[]`) persistido por el admin. Lo consumen el backfill (Task 6) y el endpoint de lectura (Task 10).
+- Consumes: `normalizarRoles(entrada): string[]` del Task 4. La validación es por comparación de longitudes (`crudos.length !== roles.length`): todo valor fuera de `ROLES_ALIADO` lo descarta `normalizarRoles`, así que la ruta no importa el catálogo directamente. No existe `esRolAliado`: ese helper se eliminó del Task 4 por YAGNI.
+- Produces: `aliado.roles: string[]` (default `[]`) persistido por el admin. Lo consumen el backfill (Task 6) y el endpoint de lectura (Task 11).
 
 - [ ] **Step 1: Añadir el atributo al schema**
 
@@ -754,7 +754,7 @@ git commit -m "feat(kh-10): campos actores_objetivo y anclas_sitio en recurso-co
 
 **Interfaces:**
 - Consumes: los atributos del Task 8.
-- Produces: en el ítem proyectado, `actoresObjetivo: string[]` y `anclasSitio: string[]`; en `facets`, `actores` y `anclas` con la forma `{value,label,count}[]`; parámetros de query `actor` y `ancla` aceptados por la ruta. Lo consumen los Tasks 12 y 13.
+- Produces: en el ítem proyectado, `actoresObjetivo: string[]` y `anclasSitio: string[]`; en `facets`, `actores` y `anclas` con la forma `{value,label,count}[]`; parámetros de query `actor` y `ancla` aceptados por la ruta. Lo consume el Task 13, que es el único cliente HTTP de esta ruta; el Task 14 consume al Task 13, no la API directamente.
 
 - [ ] **Step 1: Escribir el test de comportamiento del filtro**
 
