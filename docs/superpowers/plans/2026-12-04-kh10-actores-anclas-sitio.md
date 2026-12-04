@@ -545,11 +545,17 @@ git commit -m "feat(aliados): campo roles validado en el admin, coexistiendo con
 
 **Files:**
 - Create: `/home/ubuntu/negocio/data/app_reservas/scripts/backfill-roles-aliado.mjs`
+- Modify: `/home/ubuntu/negocio/data/app_reservas/src/lib/roles-aliado.mjs` (una línea: exportar `ORIGENES_MAPEADOS` junto a `COMODIN_POR_ORIGEN`, L7)
 - Test: extensiones en `/home/ubuntu/negocio/data/app_reservas/tests/roles-aliado.test.mjs`
 
 **Interfaces:**
 - Consumes: `derivarRoles` (Task 4), REST de Strapi con `STRAPI_TOKEN` (patrón de `scripts/seed-catalogo.mjs:13`), relación `aliado.recursos` → `recurso-reservable.origen` (enum en `recurso-reservable/schema.json:40-55`) y `liquidacion-aliado.aliado`.
-- Produce: `aliado.roles` poblado y `aliado.metadata.clasificacion_pendiente = true` donde no se pudo derivar.
+- Produce: `aliado.roles` poblado y `aliado.metadata.clasificacion_pendiente = true` donde no se pudo derivar, con camino de vuelta a `false`. Exporta `traerTodos`, `planificarBackfill`, `cuerpoBackfill`, `ejecutar` para que el gate del dry-run sea comportamental, no textual.
+- **Topes del servidor (arreglo C1).** `strapi/config/api.ts` fija `maxLimit: 100` y **clampa en silencio** cualquier `pagination[pageSize]` mayor: el `pageSize=200/1000` de la primera versión pedía 200 aliados y recibía 100, el script descartaba `meta.pagination` y planificaba solo la página 1 para siempre — con el riesgo de escribir `clasificacion_pendiente: true` en un aliado cuyos recursos caen después de la fila 100. Toda lectura va por `traerTodos`, que pagina hasta `pageCount` y **revienta** si las filas recolectadas no cuadran con `meta.pagination.total`.
+- **El dry-run se prueba por comportamiento (arreglo I1).** La versión anterior garantizaba "no escribe" con `process.exit(0)` antes del bucle de `PUT`; borrar esa línea dejaba la suite 14/14 verde porque `indexOf` devuelve `-1` y `-1 < índice` se cumple. Ahora el CLI es fino y `ejecutar({ aplicar })` es una función inyectable: quitar la puerta hace rojo el test de `aplicar: false`.
+- **Idempotencia real (arreglos I2, I3, M5).** `cuerpoBackfill(cambio, aliado)` devuelve `null` cuando no hay nada que escribir —así un `--apply` repetido no re-PUTea aliados ya clasificados—, hace read-modify-write del `metadata` con el guard de la casa (`typeof === 'object' && !Array.isArray`, como `src/pages/api/admin/alojamientos/llegadas.ts:143-146`) para no pisar un `json` ilegible, y **borra** la clave cuando el aliado deja de estar pendiente: `clasificacion_pendiente` existe solo mientras está pendiente.
+- **Orígenes sin mapa (arreglo I4).** `planificarBackfill` registra `sinMapa` por cambio leyendo `ORIGENES_MAPEADOS` desde `roles-aliado.mjs` (fuente única; no duplicar el set en el script) y el reporte los imprime, para que "quedó pendiente" se distinga de "quedó pendiente porque el origen no tiene comodín".
+- **Límite documentado (no es defecto).** El `--apply` se corta con `process.exit(1)` si algo falló. `process.exit` no garantiza el flush de `stdout` cuando está redirigido a archivo o tubería, así que las últimas líneas del reporte pueden no aparecer en el `tee` del propietario. Es cosmético y nunca afecta datos; se dice en el reporte del Task 15 y no se compensa con esperas artificiales.
 
 - [ ] **Step 1: Decidir el predicado de `mismoLiquidador` antes de escribir código**
 
@@ -557,62 +563,151 @@ ADR-008 §3.3 regla 4 dice que un `titular` recibe además `operador` "solo si R
 
 **Este plan aplica el criterio conservador:** `mismoLiquidador = false` siempre, de modo que el backfill no añade `operador` a ningún `titular`. Es reversible por omisión (un rol de menos solo deja de mostrar contenido). Se documenta como decisión abierta en el reporte del Task 15. No se inventa un campo nuevo para satisfacer la regla.
 
-- [ ] **Step 2: Escribir el test de la lógica de selección**
+- [ ] **Step 2: Escribir los tests (fallan los cuatro)**
 
-Anexar a `tests/roles-aliado.test.mjs`:
+Anexar a `tests/roles-aliado.test.mjs`. `readFileSync` y `fileURLToPath` ya están importados arriba (los añadió la Tarea 6 en su primera versión); si no, agréguelos.
 
 ```js
-// Se anexa a tests/roles-aliado.test.mjs. Falta un lector de fuentes: agregue arriba
-// `import { readFileSync } from 'node:fs';` y `import { fileURLToPath } from 'node:url';`.
+// Task 6: script de backfill. Se anexa aqui para no alterar los 11 tests anteriores.
 const lee = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8');
-const { planificarBackfill } = await import('../scripts/backfill-roles-aliado.mjs');
+const { planificarBackfill, cuerpoBackfill, traerTodos, ejecutar } = await import('../scripts/backfill-roles-aliado.mjs');
 
-test('planificarBackfill solo toca aliados con roles vacios y reporta pendientes', () => {
+test('planificarBackfill solo toca aliados con roles vacios y reporta origenes sin mapa', () => {
   const plan = planificarBackfill([
-    { id: 1, documentId: 'a1', tipo: 'anfitrion', origenes: [], roles: null },
-    { id: 2, documentId: 'a2', tipo: 'aliado', origenes: [], roles: [] },
-    { id: 3, documentId: 'a3', tipo: 'proveedor', origenes: [], roles: ['proveedor'] },
-  ], { origenesPorAliado: { a1: [], a2: [], a3: [] } });
+    { id: 1, documentId: 'a1', tipo: 'anfitrion', roles: null },
+    { id: 2, documentId: 'a2', tipo: 'aliado', roles: [] },
+    { id: 3, documentId: 'a3', tipo: 'proveedor', roles: ['proveedor'] },
+    { id: 4, documentId: 'a4', tipo: 'aliado', roles: [] },
+  ], { origenesPorAliado: { a1: ['iwage_granja'], a2: ['iwage_tierras', 'iwage_complementos'], a3: [], a4: ['iwage_granja'] } });
   assert.deepEqual(plan.cambios, [
-    { id: 1, documentId: 'a1', roles: ['anfitrion_guia'], pendiente: false },
-    { id: 2, documentId: 'a2', roles: [], pendiente: true },
+    { id: 1, documentId: 'a1', roles: ['anfitrion_guia'], pendiente: false, sinMapa: ['iwage_granja'] },
+    { id: 2, documentId: 'a2', roles: ['titular'], pendiente: false, sinMapa: ['iwage_complementos'] },
+    { id: 4, documentId: 'a4', roles: [], pendiente: true, sinMapa: ['iwage_granja'] },
   ]);
   assert.equal(plan.omitidos, 1);
 });
 
-test('el backfill escribe por documentId, como todos los scripts del repo', () => {
-  const src = lee('scripts/backfill-roles-aliado.mjs');
-  assert.match(src, /\$\{c\.documentId\}/, 'el PUT debe dirigirse al documentId');
-  assert.doesNotMatch(src, /\/api\/aliados\/\$\{c\.id\}/, 'Strapi 5 no resuelve PUT por id numerico');
+test('traerTodos paga hasta pageCount porque maxLimit=100 clampa el pageSize', async () => {
+  const rutas = [];
+  const total = 237;
+  const api = async (path) => {
+    rutas.push(path);
+    const page = Number((path.match(/pagination\[page\]=(\d+)/) || [])[1] || 1);
+    const desde = (page - 1) * 100;
+    return {
+      data: Array.from({ length: Math.min(100, total - desde) }, (_, i) => ({ documentId: `f${desde + i}` })),
+      meta: { pagination: { page, pageCount: 3, total } },
+    };
+  };
+  const filas = await traerTodos(api, 'aliados');
+  assert.equal(filas.length, 237);
+  assert.equal(rutas.length, 3);
+  assert.ok(rutas.every((r) => r.includes('pagination[pageSize]=100')), 'nunca pedir mas de maxLimit');
 });
 
-test('el dry-run no escribe: la salida de fetch solo ocurre detras de --apply', () => {
+test('traerTodos lanza si el servidor entrega menos filas que el total que declara', async () => {
+  const api = async () => ({ data: [{ documentId: 'f1' }], meta: { pagination: { page: 1, pageCount: 1, total: 40 } } });
+  await assert.rejects(() => traerTodos(api, 'aliados'), /leidas 1 de 40/);
+});
+
+test('cuerpoBackfill preserva metadata, limpia el flag y no reescribe lo igual', () => {
+  const pendiente = { documentId: 'a2', roles: [], pendiente: true, sinMapa: ['iwage_granja'] };
+  assert.deepEqual(
+    cuerpoBackfill(pendiente, { roles: [], metadata: { nota: 'x' } }),
+    { data: { roles: [], metadata: { nota: 'x', clasificacion_pendiente: true } } },
+  );
+  assert.deepEqual(cuerpoBackfill(pendiente, { roles: null }), { data: { roles: [], metadata: { clasificacion_pendiente: true } } });
+  const claro = { documentId: 'a2', roles: ['titular'], pendiente: false };
+  assert.deepEqual(
+    cuerpoBackfill(claro, { roles: [], metadata: { nota: 'x', clasificacion_pendiente: true } }),
+    { data: { roles: ['titular'], metadata: { nota: 'x' } } },
+    'el flag debe poder volver a false',
+  );
+  assert.equal(cuerpoBackfill(claro, { roles: ['titular'], metadata: {} }), null, 'nada que escribir: no hay re-PUT');
+  assert.deepEqual(cuerpoBackfill(claro, { roles: [], metadata: 'corrupto' }), { data: { roles: ['titular'] } }, 'un metadata no-objeto no se pisa');
+});
+
+test('ejecutar no escribe sin aplicar y con aplicar escribe por documentId', async () => {
+  const api = async (path) => path.startsWith('/api/aliados')
+    ? { data: [{ id: 7, documentId: 'a7', tipo: 'aliado', roles: [], metadata: { nota: 'x' } }], meta: { pagination: { page: 1, pageCount: 1, total: 1 } } }
+    : { data: [{ origen: 'iwage_tierras', aliado: { documentId: 'a7' } }], meta: { pagination: { page: 1, pageCount: 1, total: 1 } } };
+  const llamadas = [];
+  const escribir = async (documentId, body) => { llamadas.push([documentId, body]); return true; };
+  const log = [];
+  const dry = await ejecutar({ api, escribir, aplicar: false, log: (m) => log.push(m) });
+  assert.equal(llamadas.length, 0, 'el dry-run no toca la escritura');
+  assert.deepEqual(dry.cambios.map((c) => c.documentId), ['a7']);
+  assert.match(log[0], /^DRY-RUN: 1 cambios, 0 ya poblados, 0 pendientes/);
+  const mojado = await ejecutar({ api, escribir, aplicar: true, log: () => {} });
+  assert.deepEqual(llamadas, [['a7', { data: { roles: ['titular'] } }]]);
+  assert.equal(mojado.escritos, 1);
+  assert.deepEqual(mojado.fallos, []);
+});
+
+test('el backfill escribe por documentId, como todos los scripts del repo', () => {
   const src = lee('scripts/backfill-roles-aliado.mjs');
-  assert.ok(src.indexOf("process.exit(0)") < src.indexOf("method: 'PUT'"), 'hay que salir antes de cualquier escritura');
+  assert.match(src, /\/api\/aliados\/\$\{documentId\}/, 'el PUT debe dirigirse al documentId');
+  assert.doesNotMatch(src, /\/api\/aliados\/\$\{(?:c\.id|id)\}/, 'Strapi 5 no resuelve PUT por id numerico');
+});
+
+test('el bloque CLI esta protegido por el guard estricto y exige token', () => {
+  const src = lee('scripts/backfill-roles-aliado.mjs');
+  assert.match(src, /import\.meta\.url === pathToFileURL\(process\.argv\[1\]/, 'guard estricto: importar el modulo no ejecuta nada');
+  assert.match(src, /STRAPI_TOKEN es obligatorio/);
+  assert.match(src, /aplicar: process\.argv\.includes\('--apply'\)/);
+});
+
+test('ORIGENES_MAPEADOS es la fuente unica del catalogo de origenes', async () => {
+  const { ORIGENES_MAPEADOS } = await import('../src/lib/roles-aliado.mjs');
+  assert.deepEqual([...ORIGENES_MAPEADOS].sort(), ['iwage_gestion', 'iwage_hospeda', 'iwage_naturaleza', 'iwage_tierras']);
 });
 ```
 
 - [ ] **Step 3: Correr para verlo fallar**
 
 Run: `node --test tests/roles-aliado.test.mjs`
-Expected: FAIL — el script no existe.
+Expected: FAIL — los ocho tests nuevos caen: el script no existe (`ERR_MODULE_NOT_FOUND` en el `await import`) y `ORIGENES_MAPEADOS` no está exportado. Los 11 tests de la Tarea 4 siguen verdes.
 
-- [ ] **Step 4: Implementar el script**
+- [ ] **Step 4: Exportar el catálogo de orígenes y escribir el script**
+
+Primero, en `src/lib/roles-aliado.mjs`, una línea después de la definición de `COMODIN_POR_ORIGEN` (L7). Es aditivo: no cambia el comportamiento de `derivarRoles` ni los 11 tests de la Tarea 4.
+
+```js
+export const ORIGENES_MAPEADOS = Object.freeze(Object.keys(COMODIN_POR_ORIGEN));
+```
+
+Luego el script completo:
 
 ```js
 // scripts/backfill-roles-aliado.mjs
 // KH-10.1: derivacion idempotente de aliado.roles desde tipo y origen de sus recursos.
 // Uso: node scripts/backfill-roles-aliado.mjs            (dry-run, no escribe)
 //      node scripts/backfill-roles-aliado.mjs --apply    (escribe)
-import { derivarRoles } from '../src/lib/roles-aliado.mjs';
+import { pathToFileURL } from 'node:url';
+import { derivarRoles, ORIGENES_MAPEADOS } from '../src/lib/roles-aliado.mjs';
 
 const BASE = (process.env.STRAPI_URL || 'http://127.0.0.1:1337').replace(/\/+$/, '');
 const TOKEN = process.env.STRAPI_TOKEN;
+// strapi/config/api.ts fija maxLimit: 100 y clampa en silencio cualquier pageSize mayor.
+const PAGE_SIZE = 100;
 
-async function api(path) {
-  const res = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
-  if (!res.ok) throw new Error(`${res.status} ${path}`);
-  return res.json();
+export async function traerTodos(api, coleccion, extra = '') {
+  const filas = [];
+  let page = 1;
+  let pageCount = 1;
+  let total = 0;
+  do {
+    const res = await api(`/api/${coleccion}?pagination[pageSize]=${PAGE_SIZE}&pagination[page]=${page}${extra}`);
+    const meta = res?.meta?.pagination || {};
+    filas.push(...(res?.data || []));
+    total = Number(meta.total ?? filas.length);
+    pageCount = Number(meta.pageCount ?? 1);
+    page += 1;
+  } while (page <= pageCount);
+  if (filas.length !== total) {
+    throw new Error(`${coleccion}: leidas ${filas.length} de ${total} filas. Revisar la paginacion.`);
+  }
+  return filas;
 }
 
 export function planificarBackfill(aliados, { origenesPorAliado }) {
@@ -620,56 +715,98 @@ export function planificarBackfill(aliados, { origenesPorAliado }) {
   let omitidos = 0;
   for (const a of aliados) {
     if (Array.isArray(a.roles) && a.roles.length) { omitidos += 1; continue; }
-    const { roles, pendiente } = derivarRoles({
-      tipo: a.tipo,
-      origenes: origenesPorAliado[a.documentId] || [],
-      mismoLiquidador: false,
+    const origenes = origenesPorAliado[a.documentId] || [];
+    const { roles, pendiente } = derivarRoles({ tipo: a.tipo, origenes, mismoLiquidador: false });
+    cambios.push({
+      id: a.id,
+      documentId: a.documentId,
+      roles,
+      pendiente,
+      sinMapa: origenes.filter((o) => !ORIGENES_MAPEADOS.includes(o)),
     });
-    cambios.push({ id: a.id, documentId: a.documentId, roles, pendiente });
   }
   return { cambios, omitidos };
 }
 
-if (process.argv[1] && process.argv[1].endsWith('backfill-roles-aliado.mjs')) {
-  if (!TOKEN) { console.error('STRAPI_TOKEN es obligatorio'); process.exit(1); }
-  const aplicar = process.argv.includes('--apply');
-  const aliados = (await api('/api/aliados?pagination[pageSize]=200&populate=*')).data || [];
-  const recursos = (await api('/api/recursos-reservables?pagination[pageSize]=1000&populate[0]=aliado')).data || [];
-  const origenesPorAliado = {};
+// PUT reemplaza la columna `json` completa: hay que leer-modificar-escribir.
+export function cuerpoBackfill(cambio, aliado) {
+  const bruto = aliado?.metadata;
+  const editable = bruto === undefined || bruto === null || (typeof bruto === 'object' && !Array.isArray(bruto));
+  const base = editable ? (bruto || {}) : {};
+  const rolesAntes = Array.isArray(aliado?.roles) ? aliado.roles : [];
+  const mismoRoles = rolesAntes.length === cambio.roles.length && rolesAntes.every((r, i) => r === cambio.roles[i]);
+  if (mismoRoles && (base.clasificacion_pendiente === true) === cambio.pendiente) return null;
+  const data = { roles: cambio.roles };
+  if (cambio.pendiente) data.metadata = { ...base, clasificacion_pendiente: true };
+  else if (editable && base.clasificacion_pendiente !== undefined) {
+    data.metadata = { ...base };
+    delete data.metadata.clasificacion_pendiente;
+  }
+  return { data };
+}
+
+export async function ejecutar({ api, escribir, aplicar, log = console.log }) {
+  const aliados = await traerTodos(api, 'aliados');
+  const recursos = await traerTodos(api, 'recursos-reservables', '&populate[0]=aliado');
+  const porAliado = {};
   for (const r of recursos) {
-    const id = r?.aliado?.documentId || r?.aliado?.id;
-    if (!id) continue;
-    (origenesPorAliado[id] ||= new Set()).add(r.origen);
+    const id = r?.aliado?.documentId;
+    if (!id || !r?.origen) continue;
+    (porAliado[id] ||= new Set()).add(r.origen);
   }
   const { cambios, omitidos } = planificarBackfill(aliados, {
-    origenesPorAliado: Object.fromEntries(Object.entries(origenesPorAliado).map(([k, v]) => [k, [...v]])),
+    origenesPorAliado: Object.fromEntries(Object.entries(porAliado).map(([k, v]) => [k, [...v]])),
   });
-  console.log(`${aplicar ? 'APLICANDO' : 'DRY-RUN'}: ${cambios.length} cambios, ${omitidos} ya poblados, ${cambios.filter((c) => c.pendiente).length} pendientes de clasificacion`);
-  for (const c of cambios.filter((x) => x.pendiente)) console.log(`  pendiente  aliado ${c.id}`);
-  if (!aplicar) process.exit(0);
+  const pendientes = cambios.filter((c) => c.pendiente);
+  const sinMapa = [...new Set(cambios.flatMap((c) => c.sinMapa))];
+  log(`${aplicar ? 'APLICANDO' : 'DRY-RUN'}: ${cambios.length} cambios, ${omitidos} ya poblados, ${pendientes.length} pendientes`);
+  for (const c of pendientes) log(`  pendiente  ${c.documentId} (id ${c.id})  sin mapa: ${c.sinMapa.join(', ') || 'ninguno'}`);
+  if (sinMapa.length) log(`  origenes sin comodin: ${sinMapa.join(', ')}`);
+  if (!aplicar) return { cambios, omitidos, escritos: 0, fallos: [] };
+
   let escritos = 0;
   const fallos = [];
-  for (const c of cambios) {
-    const body = c.pendiente
-      ? { data: { roles: c.roles, metadata: { ...(aliados.find((a) => a.documentId === c.documentId)?.metadata || {}), clasificacion_pendiente: true } } }
-      : { data: { roles: c.roles } };
-    const res = await fetch(`${BASE}/api/aliados/${c.documentId}`, {
+  for (const cambio of cambios) {
+    const cuerpo = cuerpoBackfill(cambio, aliados.find((a) => a.documentId === cambio.documentId));
+    if (!cuerpo) continue;
+    try {
+      if (await escribir(cambio.documentId, cuerpo)) escritos += 1;
+      else fallos.push(`${cambio.documentId} -> PUT rechazado`);
+    } catch (err) {
+      fallos.push(`${cambio.documentId} -> ${err?.message || err}`);
+    }
+  }
+  log(`backfill: ${escritos} escritos, ${fallos.length} fallidos`);
+  for (const f of fallos) log(`  fallo  ${f}`);
+  return { cambios, omitidos, escritos, fallos };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  if (!TOKEN) { console.error('STRAPI_TOKEN es obligatorio'); process.exit(1); }
+  async function api(path) {
+    const res = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
+    if (!res.ok) throw new Error(`${res.status} ${path}`);
+    return res.json();
+  }
+  const escribir = async (documentId, body) => {
+    const res = await fetch(`${BASE}/api/aliados/${documentId}`, {
       method: 'PUT',
       headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!res.ok) fallos.push(`${c.documentId} -> ${res.status}`); else escritos += 1;
-  }
-  console.log(`backfill: ${escritos} escritos, ${fallos.length} fallidos`);
-  for (const f of fallos) console.log(`  fallo  ${f}`);
+    return res.ok;
+  };
+  const { fallos } = await ejecutar({ api, escribir, aplicar: process.argv.includes('--apply') });
   if (fallos.length) process.exit(1);
 }
 ```
 
-- [ ] **Step 5: Correr el test y la suite**
+- [ ] **Step 5: Correr el test, la suite y comprobar que el gate muta**
 
 Run: `node --test tests/roles-aliado.test.mjs && npm test`
-Expected: PASS nuevo; `npm test` sin regresiones sobre el baseline de la Tarea 1.
+Expected: `19 pass / 0 fail` en el archivo (11 de la Tarea 4 + 8 de esta) y `npm test` sin regresiones sobre el baseline de la Tarea 1.
+
+Comprobar que el gate del dry-run es real, no textual: comentar `if (!aplicar) return { cambios, omitidos, escritos: 0, fallos: [] };` y correr `node --test tests/roles-aliado.test.mjs`. Debe poner rojo `ejecutar no escribe sin aplicar`. Descomentar y volver a verde. Reportar el resultado de las dos corridas.
 
 - [ ] **Step 6: Entregar el dry-run al propietario (no ejecutarlo desde el plan)**
 
@@ -685,9 +822,11 @@ Hechos del enum que evitan una falsa alarma: `recurso-reservable.origen` (`strap
 - [ ] **Step 7: Commit**
 
 ```bash
-git add scripts/backfill-roles-aliado.mjs tests/roles-aliado.test.mjs
+git add scripts/backfill-roles-aliado.mjs src/lib/roles-aliado.mjs tests/roles-aliado.test.mjs
 git commit -m "feat(aliados): backfill determinista de roles con dry-run"
 ```
+
+Si la primera versión ya está commiteada (ronda de arreglo), el mensaje del commit nuevo es `fix(aliados): paginacion, idempotencia y gate real del dry-run en el backfill`.
 
 ---
 
@@ -695,6 +834,7 @@ git commit -m "feat(aliados): backfill determinista de roles con dry-run"
 
 **Files:**
 - Modify: `/home/ubuntu/negocio/data/app_formacion/src/lib/kh-domain-core.mjs` (catálogos junto a `CONTEXTOS_USO` L53; `validatePedagogicalMetadata` L291-316, bloque `contextos_uso` L303-307)
+- Modify: `/home/ubuntu/negocio/data/app_formacion/src/lib/kh-domain-core.d.mts` (cuatro líneas: declarar los catálogos nuevos en la superficie TypeScript)
 - Test: `/home/ubuntu/negocio/data/app_formacion/tests/kh10-actores-anclas.test.mjs`
 - Modify: `/home/ubuntu/negocio/data/app_formacion/tests/kh10-vocabulario-normativo.test.mjs` (los cuatro arrays literales de L9-16 pasan a importarse del módulo)
 
@@ -732,6 +872,7 @@ test('validatePedagogicalMetadata acepta listas validas y vacias', () => {
   assert.deepEqual(validatePedagogicalMetadata({}), { ok: true });
   assert.equal(validatePedagogicalMetadata({ actores_objetivo: ['titular', 'cliente'] }).ok, true);
   assert.equal(validatePedagogicalMetadata({ anclas_sitio: ['cafe/proveedores'] }).ok, true);
+  assert.equal(validatePedagogicalMetadata({ actores_objetivo: [], anclas_sitio: null }).ok, true, 'vacio = recurso sin audiencia declarada');
 });
 
 test('rechaza valores fuera de catalogo con diagnostico, sin lanzar', () => {
@@ -764,6 +905,21 @@ export const ANCLAS_SITIO = [
   'granja/visitas', 'granja/servicios', 'granja/subsistemas', 'granja/tienda',
 ];
 ```
+
+- [ ] **Step 3b: Declarar los cuatro catálogos en la superficie TypeScript**
+
+`src/lib/kh-domain-core.d.mts` es el espejo tipado del módulo: declara uno a uno los exportables reales (`MOMENTOS_NECESIDAD` L10, `CONTEXTOS_USO` L11) y los hermanos guardan paridad exacta (`kh-catalog-core` 15/15, `kh-aliados-core` 14/14, `private-storage` 8/8). Sin estas cuatro líneas, cualquier `.ts` que importe los catálogos —y `src/lib/kh-catalog-loader.ts:2`, `src/lib/kh-resource-loader.ts:1`, `src/pages/api/operacion/recursos/index.ts:7` ya importan de este módulo— cae en `TS2305: has no exported member`, un error que `npm test` no ve (es `.mjs`) y que `astro build` tampoco typechequea: aparece tarde y en otro repo.
+
+Junto a `CONTEXTOS_USO` (L11), en el formato existente:
+
+```ts
+export declare const ROLES_ALIADO: readonly string[];
+export declare const ACTORES_OBJETIVO: readonly string[];
+export declare const STAGES_JOURNEY: readonly string[];
+export declare const ANCLAS_SITIO: readonly string[];
+```
+
+`readonly string[]` y no `string[]`: declara el contrato de "no mutar en sitio" que ya rige a los consumidores (copiar antes de `.sort()`), sin imponer el `Object.freeze` que este plan descartó.
 
 - [ ] **Step 4: Extender la validación con el estilo existente**
 
@@ -817,9 +973,11 @@ Expected: PASS en los dos (3 tests nuevos + los 5 del vocabulario, ahora contra 
 - [ ] **Step 8: Commit (solo `app_formacion`)**
 
 ```bash
-git add src/lib/kh-domain-core.mjs tests/kh10-actores-anclas.test.mjs tests/kh10-vocabulario-normativo.test.mjs
+git add src/lib/kh-domain-core.mjs src/lib/kh-domain-core.d.mts tests/kh10-actores-anclas.test.mjs tests/kh10-vocabulario-normativo.test.mjs
 git commit -m "feat(kh-10): catalogos de actor, anclas y stages con validacion de diagnosticos"
 ```
+
+Si la primera versión ya está commiteada (ronda de arreglo), el commit nuevo es `chore(kh-10): declara los catalogos en la superficie d.mts` y puede llevar consigo el test de la lista vacía.
 
 ---
 
