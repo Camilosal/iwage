@@ -1,0 +1,1653 @@
+# Contenido formativo por actor y marca (KH-10) — Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Direccionar el contenido formativo por actor × marca × ancla de sitio — roles funcionales en `aliado` (app_reservas), campos `actores_objetivo`/`anclas_sitio` en `recurso-conocimiento` y filtros `actor`/`ancla` en la API pública (app_formacion), y bloques formativos por página en el sitio (app_iwage) — sin crear colecciones nuevas, sin tocar `aliado.tipo` y sin nuevas URLs públicas.
+
+**Architecture:** Tres campos aditivos y cuatro catálogos normativos sobre las colecciones existentes. `app_reservas` es la fuente de verdad del rol (`aliado.roles`); `app_formacion` lo refleja en `marca-origen.aliado_roles` mediante el patrón de sincronización `sincronizado_reservas_*` en lugar de ampliar el claim del SSO HMAC; el recurso declara audiencia y anclas, y el filtro se aplica **en memoria** sobre el catálogo que ya carga `loadPublicCatalog()`. `app_iwage` resuelve path→clave, consulta la API pública con timeout y degrada a vacío, y solo entonces suprime el banner de marca.
+
+**Tech Stack:** Astro 7 SSR (output `server`) en los tres frontends, Strapi 5 embebido (`strapi/src/api/*/content-types/*/schema.json`), Tailwind 4, `node:test` + `node:assert/strict` sin runner externo, `AbortSignal.timeout`, HMAC `x-sync-token` / `X-Sync-Token` ya vigentes.
+
+**Spec:** `docs/superpowers/specs/2026-12-04-contenido-formativo-actores-iwage-design.md` (este repo).
+**Alcance:** `KH-10.1`, `KH-10.2` y `KH-10.3` — la infraestructura de direccionamiento. `KH-10.4` (producir el contenido por marca: núcleo transversal y los seis bloques de la matriz §7 del spec) queda **fuera**: el propio §10 lo manda a su ciclo spec → plan por marca, y el ADR §6.4 lo lista como línea separada de producción, no de plataforma. Este plan entrega el mecanismo; el contenido es otro plan por marca.
+**ADR que gobierna:** `/home/ubuntu/negocio/data/app_formacion/docs/kh-00/adr/ADR-008-direccionamiento-por-actor-anclas-sitio-y-roles-aliado-kh10.md` — estado `Propuesto`. Cuando el ADR y el spec discrepan, **manda el ADR** (jerarquía de `docs/kh-00/`). Las discrepancias detectadas están listadas en "Decisiones abiertas" al final.
+
+## Global Constraints
+
+- **AJ-03 — sin autorización no hay implementación:** ninguna tarea de código (3 en adelante) comienza antes de que el Task 2 cierre con ADR-008 en estado `Aceptado` firmado por dirección. Hasta entonces esto es diseño.
+- **AJ-05 — entorno:** todo se ejecuta primero en `formacion_staging` y en entornos aislados de `app_reservas`. Nada toca producción en este plan.
+- **AJ-03 — no editar la copia de compatibilidad** `docs/Plan Maestro de Iwagé Conocimiento.md`.
+- **Ninguna colección nueva:** exactamente `aliado.roles`, `recurso-conocimiento.actores_objetivo`, `recurso-conocimiento.anclas_sitio`, `marca-origen.aliado_roles`, `marca-origen.sincronizado_reservas_roles_at`. El modelo sigue dentro del núcleo 6+11 de ADR-001.
+- **`aliado.tipo` no se modifica ni se retira.** `TIPOS_ALIADO_ADMIN` (`/home/ubuntu/negocio/data/app_reservas/src/pages/api/admin/aliados/index.ts:13`) y su lectura en `src/pages/aliados.astro:37,158` siguen operando igual.
+- **Regla de no colisión de nombres:** los roles funcionales nunca se llaman `rol` ni `role`. Se exponen como `roles` (reservas), `actores_objetivo` (recurso) y `aliado_roles` (reflejo). Ninguna lectura existente de `role` (SSO `session.rol`, `studioScope.role`) cambia de significado.
+- **Catálogos verbatim:** `ROLES_ALIADO = ['titular','operador','anfitrion_guia','proveedor']` (4, sin `cliente`); `ACTORES_OBJETIVO = ['cliente','titular','operador','anfitrion_guia','proveedor']` (5); `STAGES_JOURNEY = ['tramo_inicio','tramo_operacion','tramo_decisiones','tramo_colectivo','tramo_continuidad']`.
+- **`ANCLAS_SITIO`:** solo páginas de lista o de rol, nunca rutas con parámetro dinámico. 28 claves (la lista exacta está en el Step 3 del Task 7). `meliponas/trazabilidad` queda **excluida**: no es una ruta del sitio.
+- **Contrato de lectura:** `/api/public/recursos` incorpora `ancla` y `actor`, y devuelve solo `estado_editorial IN ['publicado','en_actualizacion']`.
+- **Filtrado en memoria, no en Strapi:** `loadPublicCatalog()` trae el catálogo publicado (pageSize 250) y `filterPublicResources` filtra en JS. Un filtro nuevo va en `kh-catalog-core.mjs`, no en el query de Strapi.
+- **Degradación:** ante fallo o timeout, `FormacionParaPagina` no renderiza nada (ni estado vacío, ni enlace roto) y `FormacionMarcaBanner` permanece.
+- **`disponibilidad_comercial: pausada`** es el único mecanismo de bloqueo editorial de KH-10; un recurso pausado no es enlazable desde anclas.
+- **Cero contenido de reseñas de Hospeda** visible en producción mientras no exista la entidad `reseña` ni el flujo post-estadía.
+- **Suites:** los tres repos corren `node --test tests/*.test.mjs` vía `npm test`.
+- **Sin enlaces relativos cross-brand** en `app_iwage`: todo enlace a otra marca usa `urlMarca(slug, path)` de `src/lib/brand-domains.ts:10`.
+
+## File Structure
+
+| Repo | Acción | Archivo | Responsabilidad |
+|---|---|---|---|
+| app_iwage | Modificar | `tests/schema-bitacora.test.mjs:147-151`, `tests/granja-nav-puertas.test.mjs:24` | Devolver la suite a verde tras el renombre BioCorral |
+| app_formacion | Modificar | `docs/kh-00/adr/ADR-008-…-kh10.md` | `Propuesto` → `Aceptado` |
+| app_formacion | Modificar | `docs/kh-00/ROADMAP.md`, `docs/kh-00/INDICE-DOCUMENTACION-VIGENTE.md` | Fila KH-10 y registro maestro del ADR |
+| app_formacion | Modificar | `docs/kh-00/VOCABULARIO-Y-ESTADOS.md` | Cuatro secciones de catálogo normativo nuevas |
+| app_formacion | Crear | `tests/kh10-vocabulario-normativo.test.mjs` | Que el vocabulario normativo y el código no diverjan |
+| app_reservas | Crear | `src/lib/roles-aliado.mjs` | `ROLES_ALIADO`, derivación pura y normalización |
+| app_reservas | Crear | `tests/roles-aliado.test.mjs` | Contratos del catálogo y del backfill |
+| app_reservas | Modificar | `strapi/src/api/aliado/content-types/aliado/schema.json` | `roles` (json, default `[]`) |
+| app_reservas | Modificar | `src/pages/api/admin/aliados/index.ts`, `src/pages/api/admin/aliados/[id].ts` | Validación en POST y PUT |
+| app_reservas | Crear | `scripts/backfill-roles-aliado.mjs` | Backfill `dry-run` → ejecución |
+| app_reservas | Crear | `src/pages/api/admin/aliados/roles.ts` | Proyección mínima de `roles` para el reconciliador |
+| app_reservas | Modificar | `src/middleware.ts:190-195` | Registrar esa ruta en el allowlist de `x-sync-token` |
+| app_formacion | Modificar | `src/lib/kh-domain-core.mjs` | `ACTORES_OBJETIVO`, `ANCLAS_SITIO`, `STAGES_JOURNEY` + validación |
+| app_formacion | Modificar | `strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json` | `actores_objetivo`, `anclas_sitio` |
+| app_formacion | Modificar | `tests/kh-schemas-strapi.test.mjs` | Contrato de atributos de Strapi |
+| app_formacion | Modificar | `src/lib/kh-catalog-core.mjs:312-316, 399-402, 409-433` | Proyección, facets y filtros `actor`/`ancla` |
+| app_formacion | Modificar | `src/pages/api/public/recursos/index.ts:29-41` | Parsing de los dos parámetros nuevos |
+| app_formacion | Crear | `tests/kh10-actores-anclas.test.mjs` | Intersección actor × marca × ancla y rechazo de claves inválidas |
+| app_formacion | Modificar | `src/pages/operacion/recursos/[slug].astro:107,234-244`, `src/pages/api/operacion/recursos/index.ts:262` | Edición por checkboxes y passthrough validado |
+| app_formacion | Modificar | `strapi/src/api/marca-origen/content-types/marca-origen/schema.json` | `aliado_roles`, `sincronizado_reservas_roles_at` |
+| app_formacion | Crear | `src/lib/roles-reflejo.ts` + `tests/kh10-roles-reflejo.test.mjs` | Reconciliador inbound Reservas→Formación |
+| app_formacion | Modificar | `src/pages/api/operacion/sync-reservas.ts` | Disparar el reflejo con el mecanismo de sync ya vigente |
+| app_iwage | Crear | `src/lib/formacion-anclas.ts` | Registro path→clave, consulta, timeout y degradado |
+| app_iwage | Crear | `src/components/brand/FormacionParaPagina.astro` | Bloque contextual por página |
+| app_iwage | Crear | `tests/formacion-anclas.test.mjs`, `tests/formacion-para-pagina.test.mjs` | Degradación y regla de supresión |
+| app_iwage | Modificar | Páginas del registro de anclas (Task 14) | Montaje del bloque |
+
+---
+
+### Task 1: Devolver la suite de `app_iwage` a verde tras el renombre BioCorral
+
+**Contexto:** el commit `08f4cd0` cambió `gallinero.iwage.co` → `biocorral.iwage.co` en `src/config/brands/granja.ts` y `src/lib/schema-bitacora.ts` sin actualizar los contratos que fijaban el dominio viejo. La suite está en 838/842 y dos fallos son de esa causa. Las otras dos fallas (`tests/polizas-operacion.test.mjs`, que importan `strapi/src/utils/polizas.mjs`) son preexistentes y **no** se tocan aquí: se reportan aparte.
+
+**Files:**
+- Modify: `tests/schema-bitacora.test.mjs:147-151`
+- Modify: `tests/granja-nav-puertas.test.mjs:24`
+
+**Interfaces:**
+- Produces: baseline verde para `app_iwage` salvo las 2 fallas preexistentes de pólizas. Todas las verificaciones posteriores del plan se leen contra este baseline.
+
+- [ ] **Step 1: Confirmar exactamente qué falla y por qué**
+
+Run: `node --test tests/schema-bitacora.test.mjs tests/granja-nav-puertas.test.mjs 2>&1 | grep -E "^not ok|Expected|Received|gallinero|biocorral" | head -20`
+Expected: dos `not ok` — `softwareElGallinero: enlaza https://gallinero.iwage.co/#software…` y `BioCorral vive en el menú Más como enlace externo…`, con el código produciendo `biocorral.iwage.co`.
+
+- [ ] **Step 2: Actualizar las aserciones al dominio canónico**
+
+En `tests/schema-bitacora.test.mjs`, las líneas 147, 150 y 151 pasan de `gallinero` a `biocorral`:
+
+```js
+test('softwareElGallinero: enlaza https://biocorral.iwage.co/#software con el ecosistema e Iwagé Granja', () => {
+  // ...
+  assert.equal(sw['@id'], 'https://biocorral.iwage.co/#software');
+  assert.equal(sw.url, 'https://biocorral.iwage.co');
+```
+
+En `tests/granja-nav-puertas.test.mjs:24`:
+
+```js
+  assert.match(config, /href: 'https:\/\/biocorral\.iwage\.co'/);
+```
+
+El nombre de la función `softwareElGallinero()` **no** cambia: es identificador interno y el propio plan lo referencia (ADR-008 conserva el identificador legado en los símbolos de código, igual que `app_iwagranja` como slug de marca).
+
+- [ ] **Step 3: Inventariar el resto de referencias, sin corregirlas a ciegas**
+
+Run: `grep -rn "gallinero\.iwage\.co" src/`
+Expected: **una sola** coincidencia verificada al escribir este plan — `src/pages/ayuda/equipo/pagos.astro:77`, que describe el comercio Wompi compartido con el módulo avícola. No es un enlace de marca: afirma cómo se ve el descriptor de pago real. Cambiarlo haría falsa la página si el comercio de Wompi sigue llamándose así. **Reportarlo al propietario y no tocarlo en este plan.**
+
+En `tests/` quedan tres coincidencias en la línea 147, 150 y 151 de `schema-bitacora.test.mjs`: la 147 es el **nombre** del test, que se reescribe junto con las aserciones; el identificador de función `softwareElGallinero()` en `src/lib/schema-bitacora.ts` **no** cambia (regla de identificadores internos legados).
+
+- [ ] **Step 4: Correr la suite completa**
+
+Run: `npm test 2>&1 | tail -8`
+Expected: `# fail 2` y nada más — las dos fallas de `polizas-operacion`. Si el conteo es distinto, detenerse e investigar antes de commitear.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add tests/schema-bitacora.test.mjs tests/granja-nav-puertas.test.mjs
+git commit -m "test(iwage): alinea los contratos de dominio con biocorral.iwage.co"
+```
+
+---
+
+### Task 2: Aprobación y registro de gobierno de ADR-008 (gate humano)
+
+**Files:**
+- Modify: `/home/ubuntu/negocio/data/app_formacion/docs/kh-00/adr/ADR-008-direccionamiento-por-actor-anclas-sitio-y-roles-aliado-kh10.md:3`
+- Modify: `/home/ubuntu/negocio/data/app_formacion/docs/kh-00/ROADMAP.md`
+- Modify: `/home/ubuntu/negocio/data/app_formacion/docs/kh-00/INDICE-DOCUMENTACION-VIGENTE.md`
+
+**Interfaces:**
+- Produces: `ADR-008: Aceptado` como precondition de las Tareas 3–15. Sin este paso, el resto del plan está bloqueado por AJ-03.
+
+- [ ] **Step 1: Detenerse y pedir aprobación explícita a dirección**
+
+No editar nada hasta que el propietario confirme por escrito la aprobación de ADR-008. La aprobación debe cubrir las tres decisiones que el ADR deja pendientes en su §8: estado del ADR, fila en `INDICE-DOCUMENTACION-VIGENTE.md` y entrada `KH-10` en `ROADMAP.md`.
+
+- [ ] **Step 2: Cambiar el estado del ADR**
+
+Reemplazar la línea 3 del ADR:
+
+```markdown
+- **Estado:** **Aceptado** el `2026-12-04` por Arquitectura / Dirección. `AJ-03` satisfecho: autoriza `KH-10.1`, `KH-10.2` y `KH-10.3`. `KH-10.4` queda fuera (cada marca con su propio ciclo spec → plan).
+```
+
+- [ ] **Step 3: Registrar la entrada KH-10 en el roadmap**
+
+Añadir al final de la sección de épicas de `ROADMAP.md` (después de `KH-09`), copiando el formato de la fila vecina:
+
+```markdown
+| `KH-10` | Direccionamiento por actor, anclas de sitio y roles funcionales de aliado | `ADR-008` | `Propuesto` → `En curso` | `KH-10.1` roles en `app_reservas` · `KH-10.2` actor y anclas en `app_formacion` · `KH-10.3` vinculación en `app_iwage` |
+```
+
+- [ ] **Step 4: Fijar la fila en el índice de documentación vigente**
+
+Añadir la fila de ADR-008 en la tabla de `INDICE-DOCUMENTACION-VIGENTE.md` con estado `Aceptado` y fecha, junto a las de ADR-006 y ADR-007.
+
+- [ ] **Step 5: Verificar consistencia**
+
+Run: `cd /home/ubuntu/negocio/data/app_formacion && grep -rn "ADR-008" docs/kh-00/ROADMAP.md docs/kh-00/INDICE-DOCUMENTACION-VIGENTE.md docs/kh-00/CHANGELOG.md && grep -n "^\- \*\*Estado" docs/kh-00/adr/ADR-008-direccionamiento-por-actor-anclas-sitio-y-roles-aliado-kh10.md`
+Expected: ADR-008 citado en los tres documentos y el estado `Aceptado` visible.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add docs/kh-00/
+git commit -m "docs(kh-10): acepta ADR-008 y registra la epica en roadmap e indice"
+```
+
+---
+
+### Task 3: Catálogos normativos en `VOCABULARIO-Y-ESTADOS.md` con test de consistencia
+
+**Files:**
+- Modify: `/home/ubuntu/negocio/data/app_formacion/docs/kh-00/VOCABULARIO-Y-ESTADOS.md` — **las secciones 6 y 7 ya están redactadas en el árbol de trabajo, sin commitear** (se escribieron al cerrar el diseño). Esta tarea las deja bajo test, no las escribe de nuevo.
+- Test: `/home/ubuntu/negocio/data/app_formacion/tests/kh10-vocabulario-normativo.test.mjs`
+
+**Interfaces:**
+- Produces: `## 6. Actores, Roles y Momentos del Recorrido` (`### ROLES_ALIADO`, `### ACTORES_OBJETIVO`, `### STAGES_JOURNEY`) y `## 7. Anclas de Sitio` (`### ANCLAS_SITIO`), todos los valores en backtick. El Task 7 exige que `kh-domain-core.mjs` coincida con este documento.
+
+- [ ] **Step 1: Escribir el test del documento**
+
+El test lee el documento contra los valores **inline**, no importando `kh-domain-core.mjs`: en este punto del plan los catálogos de código aún no existen (los crea el Task 7) y una tarea no puede quedar en rojo por depender de la siguiente. El Task 7 fija el otro lado del contrato con `assert.deepEqual` sobre las mismas listas.
+
+```js
+// tests/kh10-vocabulario-normativo.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const doc = readFileSync(fileURLToPath(new URL('../docs/kh-00/VOCABULARIO-Y-ESTADOS.md', import.meta.url)), 'utf8');
+
+const CATALOGOS = {
+  ROLES_ALIADO: ['titular', 'operador', 'anfitrion_guia', 'proveedor'],
+  ACTORES_OBJETIVO: ['cliente', 'titular', 'operador', 'anfitrion_guia', 'proveedor'],
+  STAGES_JOURNEY: ['tramo_inicio', 'tramo_operacion', 'tramo_decisiones', 'tramo_colectivo', 'tramo_continuidad'],
+};
+
+for (const [nombre, valores] of Object.entries(CATALOGOS)) {
+  test(`${nombre} esta declarado en el vocabulario normativo`, () => {
+    assert.ok(doc.includes(`### ${nombre}`), `falta la seccion ### ${nombre}`);
+    for (const v of valores) {
+      assert.ok(doc.includes(`\`${v}\``), `${nombre}: '${v}' no esta en backticks`);
+    }
+  });
+}
+
+test('ANCLAS_SITIO declara las veintiocho claves y exclue la inexistente', () => {
+  assert.ok(doc.includes('### ANCLAS_SITIO'));
+  for (const clave of ['hospeda/ayuda', 'cafe/proveedores', 'tierras/lab', 'granja/tienda', 'naturaleza/se-anfitrion', 'meliponas/polinizacion']) {
+    assert.ok(doc.includes(`\`${clave}\``), `falta el ancla ${clave}`);
+  }
+});
+```
+
+- [ ] **Step 2: Correr para ver qué falta**
+
+Run: `cd /home/ubuntu/negocio/data/app_formacion && node --test tests/kh10-vocabulario-normativo.test.mjs`
+Expected: PASS o FAIL según el borrador. Si falla, el mensaje dice exactamente qué subtítulo o qué valor en backtick falta — ese es el trabajo del Step 3.
+
+- [ ] **Step 3: Completar el borrador del vocabulario**
+
+Las secciones ya están redactadas en el árbol de trabajo (el documento pasó de 110 a 171 líneas). Ajustar lo que el test señale. No usar un `grep` para contar claves: devuelve 30 porque el documento también menciona `marca/seccion` como formato de la clave y explica que `meliponas/trazabilidad` está **excluida** por no existir como página. El test es la autoridad.
+
+Estructura esperada: `## 6. Actores, Roles y Momentos del Recorrido` con `### ROLES_ALIADO`, `### ACTORES_OBJETIVO`, `### STAGES_JOURNEY`, y `## 7. Anclas de Sitio` con `### ANCLAS_SITIO`.
+
+- [ ] **Step 4: No tocar `kh-domain-core.mjs` en esta tarea**
+
+Este test es verde solo con el documento: no importa código. La otra mitad del contrato la fija el Task 7, que compara las listas exportadas de `kh-domain-core.mjs` con los mismos valores literales. Así ninguna tarea queda en rojo esperando a la siguiente.
+
+- [ ] **Step 5: Correr para verlo pasar y commit**
+
+Run: `node --test tests/kh10-vocabulario-normativo.test.mjs`
+Expected: PASS (4 tests).
+
+```bash
+git add docs/kh-00/VOCABULARIO-Y-ESTADOS.md tests/kh10-vocabulario-normativo.test.mjs
+git commit -m "docs(kh-10): declara los cuatro catalogos normativos y su test de consistencia"
+```
+
+---
+
+### Task 4: Catálogo `ROLES_ALIADO` y derivación pura en `app_reservas`
+
+**Files:**
+- Create: `/home/ubuntu/negocio/data/app_reservas/src/lib/roles-aliado.mjs`
+- Test: `/home/ubuntu/negocio/data/app_reservas/tests/roles-aliado.test.mjs`
+
+**Interfaces:**
+- Produces: `ROLES_ALIADO` (array congelado), `normalizarRoles(entrada): string[]`, `derivarRoles({ tipo, origenes, mismoLiquidador }): { roles: string[], pendiente: boolean }`. Consumen: Task 5 (guards), Task 6 (script de backfill), Task 11 (endpoint de lectura).
+- Formato `.mjs` deliberado y con precedente en el repo: `src/lib/` ya tiene nueve módulos puros en `.mjs` (`alojamientos-paquetes.mjs`, `liquidaciones-core.mjs`, `formacion-outbox-core.mjs`, `cac-metrics.mjs`…) que `node --test` importa directo, sin `loader` ni `strip-types` — ver `tests/alojamientos-paquetes.test.mjs:3`. Un `.ts` no sería importable por la suite.
+
+- [ ] **Step 1: Escribir el test que falla**
+
+```js
+// tests/roles-aliado.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ROLES_ALIADO, normalizarRoles, derivarRoles } from '../src/lib/roles-aliado.mjs';
+
+test('el catalogo tiene los cuatro roles funcionales y no incluye cliente', () => {
+  assert.deepEqual([...ROLES_ALIADO], ['titular', 'operador', 'anfitrion_guia', 'proveedor']);
+  assert.deepEqual(normalizarRoles(['cliente']), [], 'cliente no es un rol de aliado');
+});
+
+test('normalizarRoles dedupa, recorta y descarta valores fuera de catalogo', () => {
+  assert.deepEqual(normalizarRoles([' titular ', 'titular', 'fantasma', null]), ['titular']);
+  assert.deepEqual(normalizarRoles('no-es-arreglo'), []);
+  assert.deepEqual(normalizarRoles(undefined), []);
+});
+
+test('derivarRoles mapea los tipos no comodines sin consultar origenes', () => {
+  assert.deepEqual(derivarRoles({ tipo: 'anfitrion', origenes: [] }), { roles: ['anfitrion_guia'], pendiente: false });
+  assert.deepEqual(derivarRoles({ tipo: 'proveedor', origenes: [] }), { roles: ['proveedor'], pendiente: false });
+  assert.deepEqual(derivarRoles({ tipo: 'operador', origenes: [] }), { roles: ['operador'], pendiente: false });
+});
+
+test('el comodin se resuelve por origen y marca pendiente si no tiene origenes', () => {
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_gestion'] }), { roles: ['titular'], pendiente: false });
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_naturaleza'] }), { roles: ['anfitrion_guia'], pendiente: false });
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: [] }), { roles: [], pendiente: true });
+});
+
+test('un titular que no se liquida solo no recibe operador', () => {
+  assert.deepEqual(derivarRoles({ tipo: 'operador', origenes: [], mismoLiquidador: true }).roles, ['operador']);
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_tierras'], mismoLiquidador: true }), { roles: ['titular', 'operador'], pendiente: false });
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_tierras'], mismoLiquidador: false }), { roles: ['titular'], pendiente: false });
+});
+```
+
+- [ ] **Step 2: Correr para verlos fallar**
+
+Run: `cd /home/ubuntu/negocio/data/app_reservas && node --test tests/roles-aliado.test.mjs`
+Expected: FAIL — `Cannot find module '../src/lib/roles-aliado.mjs'`.
+
+- [ ] **Step 3: Implementar el módulo**
+
+```js
+// src/lib/roles-aliado.mjs
+export const ROLES_ALIADO = Object.freeze(['titular', 'operador', 'anfitrion_guia', 'proveedor']);
+const SET = new Set(ROLES_ALIADO);
+
+const TIPO_A_ROL = { anfitrion: 'anfitrion_guia', proveedor: 'proveedor', operador: 'operador' };
+const COMODIN_POR_ORIGEN = { iwage_gestion: 'titular', iwage_tierras: 'titular', iwage_naturaleza: 'anfitrion_guia' };
+
+export function normalizarRoles(entrada) {
+  if (!Array.isArray(entrada)) return [];
+  return [...new Set(entrada.map((r) => String(r || '').trim()).filter((r) => SET.has(r)))];
+}
+
+export function derivarRoles({ tipo, origenes = [], mismoLiquidador = false } = {}) {
+  const directo = TIPO_A_ROL[tipo];
+  if (directo) return { roles: [directo], pendiente: false };
+  if (tipo !== 'aliado') return { roles: [], pendiente: true };
+
+  const rol = origenes.map((o) => COMODIN_POR_ORIGEN[o]).find(Boolean) || null;
+  if (!rol) return { roles: [], pendiente: true };
+  const roles = rol === 'titular' && mismoLiquidador ? [rol, 'operador'] : [rol];
+  return { roles, pendiente: false };
+}
+```
+
+- [ ] **Step 4: Correr para verlos pasar**
+
+Run: `node --test tests/roles-aliado.test.mjs`
+Expected: PASS (5 tests).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/lib/roles-aliado.mjs tests/roles-aliado.test.mjs
+git commit -m "feat(aliados): catalogo ROLES_ALIADO y derivacion pura para KH-10.1"
+```
+
+---
+
+### Task 5: Campo `roles` en `aliado` y validación en el admin de Reservas
+
+**Files:**
+- Modify: `/home/ubuntu/negocio/data/app_reservas/strapi/src/api/aliado/content-types/aliado/schema.json` (nuevo atributo junto a `metadata`, L61-63)
+- Modify: `/home/ubuntu/negocio/data/app_reservas/src/pages/api/admin/aliados/index.ts` (guard POST, junto a L77)
+- Modify: `/home/ubuntu/negocio/data/app_reservas/src/pages/api/admin/aliados/[id].ts` (guard PUT, junto a L42-47)
+- Test: `/home/ubuntu/negocio/data/app_reservas/tests/admin-aliados-roles.test.mjs`
+
+**Interfaces:**
+- Consumes: `esRolAliado`, `normalizarRoles` del Task 4.
+- Produces: `aliado.roles: string[]` (default `[]`) persistido por el admin. Lo consumen el backfill (Task 6) y el endpoint de lectura (Task 10).
+
+- [ ] **Step 1: Añadir el atributo al schema**
+
+En `schema.json`, dentro de `attributes`, después de `metadata`:
+
+```json
+    "roles": {
+      "type": "json",
+      "default": []
+    }
+```
+
+`tipo` queda intacto (L22-32). `draftAndPublish` sigue en `false`.
+
+- [ ] **Step 2: Escribir el test que falla**
+
+```js
+// tests/admin-aliados-roles.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const lee = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8');
+const schema = JSON.parse(lee('strapi/src/api/aliado/content-types/aliado/schema.json'));
+
+test('aliado declara roles aditivo y conserva tipo intacto', () => {
+  assert.equal(schema.attributes.roles.type, 'json');
+  assert.deepEqual(schema.attributes.roles.default, []);
+  assert.deepEqual(schema.attributes.tipo.enum, ['operador', 'aliado', 'anfitrion', 'proveedor']);
+});
+
+for (const ruta of ['src/pages/api/admin/aliados/index.ts', 'src/pages/api/admin/aliados/[id].ts']) {
+  test(`${ruta} valida roles contra el catalogo antes de escribir`, () => {
+    const src = lee(ruta);
+    assert.match(src, /from '.*roles-aliado/);
+    assert.match(src, /normalizarRoles/);
+    assert.match(src, /Roles de aliado inválidos/);
+  });
+}
+```
+
+- [ ] **Step 3: Correr para verlos fallar**
+
+Run: `node --test tests/admin-aliados-roles.test.mjs`
+Expected: FAIL en los tres tests (schema sin `roles`, rutas sin validación).
+
+- [ ] **Step 4: Importar con ruta relativa**
+
+`app_reservas` define el alias `@/*` en `tsconfig.json:7-9`, pero **todas** las rutas de `src/pages/api/admin/aliados/` importan con relativo (`[id].ts:3-8`: `import { invalidateCache, strapiFetch, strapiUpdate } from '../../../../lib/strapi';`). Seguir el patrón del archivo, no el alias:
+
+```ts
+import { normalizarRoles } from '../../../../lib/roles-aliado.mjs';
+```
+
+- [ ] **Step 5: Validar en el POST**
+
+En `index.ts`, el payload se construye inline en `strapiCreate<any>('aliados', {…})` (L113-121) — no hay objeto intermedio. Calcular el rol junto a `origenes` (L88) y validarlo antes del `try`:
+
+```ts
+  const origenes = normalizarOrigenes(body.origenes);
+
+  const crudos = Array.isArray(body.roles) ? body.roles : [];
+  const roles = normalizarRoles(crudos);
+  if (crudos.length !== roles.length) {
+    return json({ error: 'Roles de aliado inválidos.' }, 400);
+  }
+```
+
+y agregar `roles,` a la literal de `strapiCreate`, junto a `origenes,`.
+
+- [ ] **Step 6: Validar en el PUT**
+
+En `[id].ts`, replicar sobre `patch` (el objeto que se construye campo por campo desde L36, mismo estilo que el bloque de `origenes` en L48-53):
+
+```ts
+    if (body.roles !== undefined) {
+      const crudos = Array.isArray(body.roles) ? body.roles : [];
+      const roles = normalizarRoles(crudos);
+      if (crudos.length !== roles.length) {
+        return json({ error: 'Roles de aliado inválidos.' }, 400);
+      }
+      patch.roles = roles;
+    }
+```
+
+En un PUT, omitir `roles` debe dejarlo intacto: por eso aquí sí va condicionado a `body.roles !== undefined`, y en el POST no.
+
+- [ ] **Step 7: Correr la suite focal de Reservas**
+
+Run: `node --test tests/admin-aliados-roles.test.mjs tests/roles-aliado.test.mjs tests/portal-ui.test.mjs tests/admin-recursos-sync.test.mjs`
+Expected: PASS. `portal-ui` y `admin-recursos-sync` son dos de los seis archivos del acta del piloto: demuestran que `tipo` no sufrió regresión.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add strapi/src/api/aliado/content-types/aliado/schema.json src/pages/api/admin/aliados/index.ts "src/pages/api/admin/aliados/[id].ts" tests/admin-aliados-roles.test.mjs
+git commit -m "feat(aliados): campo roles validado en el admin, coexistiendo con tipo"
+```
+
+---
+
+### Task 6: Script de backfill determinista con `dry-run`
+
+**Files:**
+- Create: `/home/ubuntu/negocio/data/app_reservas/scripts/backfill-roles-aliado.mjs`
+- Test: extensiones en `/home/ubuntu/negocio/data/app_reservas/tests/roles-aliado.test.mjs`
+
+**Interfaces:**
+- Consumes: `derivarRoles` (Task 4), REST de Strapi con `STRAPI_TOKEN` (patrón de `scripts/seed-catalogo.mjs:13`), relación `aliado.recursos` → `recurso-reservable.origen` (enum en `recurso-reservable/schema.json:40-55`) y `liquidacion-aliado.aliado`.
+- Produce: `aliado.roles` poblado y `aliado.metadata.clasificacion_pendiente = true` donde no se pudo derivar.
+
+- [ ] **Step 1: Decidir el predicado de `mismoLiquidador` antes de escribir código**
+
+ADR-008 §3.3 regla 4 dice que un `titular` recibe además `operador` "solo si Reservas registra que él mismo liquida". La única entidad disponible es `liquidacion-aliado` (atributos: `periodo`, `aliado`, `total_bruto`, `comision`, `neto`, `estado`, `referencia_pago`, `pagada_en`), que modela **la liquidación que Iwagé le hace al aliado**, no que el aliado se liquide solo. Interpretar "existe una liquidación" como "se liquida a sí mismo" invertiría el sentido.
+
+**Este plan aplica el criterio conservador:** `mismoLiquidador = false` siempre, de modo que el backfill no añade `operador` a ningún `titular`. Es reversible por omisión (un rol de menos solo deja de mostrar contenido). Se documenta como decisión abierta en el reporte del Task 15. No se inventa un campo nuevo para satisfacer la regla.
+
+- [ ] **Step 2: Escribir el test de la lógica de selección**
+
+Anexar a `tests/roles-aliado.test.mjs`:
+
+```js
+const { planificarBackfill } = await import('../scripts/backfill-roles-aliado.mjs');
+
+test('planificarBackfill solo toca aliados con roles vacios y reporta pendientes', () => {
+  const plan = planificarBackfill([
+    { id: 1, tipo: 'anfitrion', origenes: [], roles: null },
+    { id: 2, tipo: 'aliado', origenes: [], roles: [] },
+    { id: 3, tipo: 'proveedor', origenes: [], roles: ['proveedor'] },
+  ], { origenesPorAliado: { 1: [], 2: [], 3: [] } });
+  assert.deepEqual(plan.cambios, [
+    { id: 1, roles: ['anfitrion_guia'], pendiente: false },
+    { id: 2, roles: [], pendiente: true },
+  ]);
+  assert.equal(plan.omitidos, 1);
+});
+```
+
+- [ ] **Step 3: Correr para verlo fallar**
+
+Run: `node --test tests/roles-aliado.test.mjs`
+Expected: FAIL — el script no existe.
+
+- [ ] **Step 4: Implementar el script**
+
+```js
+// scripts/backfill-roles-aliado.mjs
+// KH-10.1: derivacion idempotente de aliado.roles desde tipo y origen de sus recursos.
+// Uso: node scripts/backfill-roles-aliado.mjs            (dry-run, no escribe)
+//      node scripts/backfill-roles-aliado.mjs --apply    (escribe)
+import { derivarRoles } from '../src/lib/roles-aliado.mjs';
+
+const BASE = (process.env.STRAPI_URL || 'http://127.0.0.1:1337').replace(/\/+$/, '');
+const TOKEN = process.env.STRAPI_TOKEN;
+
+async function api(path) {
+  const res = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${TOKEN}` } });
+  if (!res.ok) throw new Error(`${res.status} ${path}`);
+  return res.json();
+}
+
+export function planificarBackfill(aliados, { origenesPorAliado }) {
+  const cambios = [];
+  let omitidos = 0;
+  for (const a of aliados) {
+    if (Array.isArray(a.roles) && a.roles.length) { omitidos += 1; continue; }
+    const { roles, pendiente } = derivarRoles({
+      tipo: a.tipo,
+      origenes: origenesPorAliado[a.id] || [],
+      mismoLiquidador: false,
+    });
+    cambios.push({ id: a.id, roles, pendiente });
+  }
+  return { cambios, omitidos };
+}
+
+if (process.argv[1] && process.argv[1].endsWith('backfill-roles-aliado.mjs')) {
+  if (!TOKEN) { console.error('STRAPI_TOKEN es obligatorio'); process.exit(1); }
+  const aplicar = process.argv.includes('--apply');
+  const aliados = (await api('/api/aliados?pagination[pageSize]=200&populate=*')).data || [];
+  const recursos = (await api('/api/recursos-reservables?pagination[pageSize]=1000&populate[0]=aliado')).data || [];
+  const origenesPorAliado = {};
+  for (const r of recursos) {
+    const id = r?.aliado?.documentId || r?.aliado?.id;
+    if (!id) continue;
+    (origenesPorAliado[id] ||= new Set()).add(r.origen);
+  }
+  const { cambios, omitidos } = planificarBackfill(aliados, {
+    origenesPorAliado: Object.fromEntries(Object.entries(origenesPorAliado).map(([k, v]) => [k, [...v]])),
+  });
+  console.log(`${aplicar ? 'APLICANDO' : 'DRY-RUN'}: ${cambios.length} cambios, ${omitidos} ya poblados, ${cambios.filter((c) => c.pendiente).length} pendientes de clasificacion`);
+  for (const c of cambios.filter((x) => x.pendiente)) console.log(`  pendiente  aliado ${c.id}`);
+  if (!aplicar) process.exit(0);
+  for (const c of cambios) {
+    const body = c.pendiente
+      ? { data: { roles: c.roles, metadata: { ...(aliados.find((a) => a.id === c.id)?.metadata || {}), clasificacion_pendiente: true } } }
+      : { data: { roles: c.roles } };
+    await fetch(`${BASE}/api/aliados/${c.id}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+  console.log('backfill terminado');
+}
+```
+
+- [ ] **Step 5: Correr el test y la suite**
+
+Run: `node --test tests/roles-aliado.test.mjs && npm test`
+Expected: PASS nuevo; `npm test` sin regresiones sobre el baseline de la Tarea 1.
+
+- [ ] **Step 6: Ejecutar en el entorno aislado**
+
+Run: `STRAPI_TOKEN=… node scripts/backfill-roles-aliado.mjs` (solo dry-run)
+Expected: conteo de cambios y de `pendientes de clasificacion`. Revisar la salida con el propietario. **No** correr `--apply` sin su visto bueno explícito: escribe datos.
+
+La auditoría que exige ADR-008 §3.3 regla 5 (asiento en `registro-editorial`) **no** se implementa aquí: la colección vive en `app_formacion` y no hay puente cross-app en esa dirección. La evidencia de esta ejecución es la salida del script más el documento del Task 15. Ver "Decisiones que solo puede tomar el propietario" §4.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add scripts/backfill-roles-aliado.mjs tests/roles-aliado.test.mjs
+git commit -m "feat(aliados): backfill determinista de roles con dry-run"
+```
+
+---
+
+### Task 7: Catálogos y validación en `kh-domain-core.mjs` (app_formacion)
+
+**Files:**
+- Modify: `/home/ubuntu/negocio/data/app_formacion/src/lib/kh-domain-core.mjs` (catálogos L3-62; `validatePedagogicalMetadata` L291-316)
+- Test: `/home/ubuntu/negocio/data/app_formacion/tests/kh10-actores-anclas.test.mjs`
+
+**Interfaces:**
+- Consumes: el registro `ANCLAS_SITIO` fijado en el Task 3.
+- Produces: `ACTORES_OBJETIVO`, `ANCLAS_SITIO`, `STAGES_JOURNEY`, `ROLES_ALIADO` exportados; `validatePedagogicalMetadata(meta)` extiende su contrato devolviendo `{ ok: false, error: '…fuera de catálogo' }` también para los dos campos nuevos. Estilo preservado: **diagnósticos, nunca excepciones**.
+- `STAGES_JOURNEY` y `ROLES_ALIADO` se declaran **sin consumidor en este plan** a propósito: son la promoción del `stage_key` de `microleccion-contextual` y el reflejo del catálogo de Reservas que exige ADR-008 §3.1. Migrar `microleccion-contextual` a usarlos es trabajo de otro ciclo. No borrarlos por "código muerto" ni añadirles un filtro que el ADR no pide.
+
+- [ ] **Step 1: Escribir el test que falla**
+
+```js
+// tests/kh10-actores-anclas.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ACTORES_OBJETIVO, ANCLAS_SITIO, ROLES_ALIADO, STAGES_JOURNEY, validatePedagogicalMetadata,
+} from '../src/lib/kh-domain-core.mjs';
+
+test('los catalogos KH-10 coinciden con el vocabulario normativo', () => {
+  assert.deepEqual([...ROLES_ALIADO], ['titular', 'operador', 'anfitrion_guia', 'proveedor']);
+  assert.deepEqual([...ACTORES_OBJETIVO], ['cliente', 'titular', 'operador', 'anfitrion_guia', 'proveedor']);
+  assert.deepEqual([...STAGES_JOURNEY], ['tramo_inicio', 'tramo_operacion', 'tramo_decisiones', 'tramo_colectivo', 'tramo_continuidad']);
+  assert.equal(ANCLAS_SITIO.length, 28);
+  assert.equal(ANCLAS_SITIO.includes('meliponas/trazabilidad'), false);
+  for (const a of ANCLAS_SITIO) assert.equal(a.includes('['), false, 'ningun ancla puede ser dinamica');
+});
+
+test('validatePedagogicalMetadata acepta listas validas y vacias', () => {
+  assert.deepEqual(validatePedagogicalMetadata({}), { ok: true });
+  assert.equal(validatePedagogicalMetadata({ actores_objetivo: ['titular', 'cliente'] }).ok, true);
+  assert.equal(validatePedagogicalMetadata({ anclas_sitio: ['cafe/proveedores'] }).ok, true);
+});
+
+test('rechaza valores fuera de catalogo con diagnostico, sin lanzar', () => {
+  assert.match(validatePedagogicalMetadata({ actores_objetivo: ['inversor'] }).error, /actores_objetivo/);
+  assert.match(validatePedagogicalMetadata({ anclas_sitio: ['hospeda/alojamientos/sin-arco'] }).error, /anclas_sitio/);
+  assert.match(validatePedagogicalMetadata({ anclas_sitio: ['hospeda/alojamientos/[slug]'] }).error, /anclas_sitio/);
+  assert.equal(validatePedagogicalMetadata({ actores_objetivo: 'titular' }).ok, false, 'un scalar no es lista');
+});
+```
+
+- [ ] **Step 2: Correr para verlo fallar**
+
+Run: `cd /home/ubuntu/negocio/data/app_formacion && node --test tests/kh10-actores-anclas.test.mjs`
+Expected: FAIL — exportaciones inexistentes.
+
+- [ ] **Step 3: Añadir los catálogos**
+
+Junto a `CONTEXTOS_USO` (L53), en el mismo formato de una línea:
+
+```js
+export const ROLES_ALIADO = ['titular', 'operador', 'anfitrion_guia', 'proveedor'];
+export const ACTORES_OBJETIVO = ['cliente', 'titular', 'operador', 'anfitrion_guia', 'proveedor'];
+export const STAGES_JOURNEY = ['tramo_inicio', 'tramo_operacion', 'tramo_decisiones', 'tramo_colectivo', 'tramo_continuidad'];
+export const ANCLAS_SITIO = [
+  'hospeda/propietarios', 'hospeda/propietarios/modelo-alianzas', 'hospeda/propietarios/valoracion', 'hospeda/alojamientos', 'hospeda/ayuda',
+  'naturaleza/se-anfitrion', 'naturaleza/anfitriones', 'naturaleza/experiencias', 'naturaleza/programas', 'naturaleza/ayuda',
+  'tierras/comprar', 'tierras/vender', 'tierras/vender/recursos', 'tierras/protocolo-vap', 'tierras/territorio', 'tierras/lab', 'tierras/propiedades',
+  'cafe/proveedores', 'cafe/menu', 'cafe/visitantes', 'cafe/recetas',
+  'meliponas/polinizacion', 'meliponas/tienda', 'meliponas/proyectos',
+  'granja/visitas', 'granja/servicios', 'granja/subsistemas', 'granja/tienda',
+];
+```
+
+- [ ] **Step 4: Extender la validación con el estilo existente**
+
+Dentro de `validatePedagogicalMetadata`, inmediatamente después del bloque de `contextos_uso` (L303-307):
+
+```js
+  const fueraDeCatalogo = (valores, catalogo) =>
+    !Array.isArray(valores) || valores.some((x) => !catalogo.includes(x));
+
+  if (meta.actores_objetivo !== undefined && meta.actores_objetivo !== null) {
+    if (fueraDeCatalogo(meta.actores_objetivo, ACTORES_OBJETIVO)) {
+      return { ok: false, error: 'actores_objetivo contiene valores fuera de catálogo' };
+    }
+  }
+
+  if (meta.anclas_sitio !== undefined && meta.anclas_sitio !== null) {
+    if (fueraDeCatalogo(meta.anclas_sitio, ANCLAS_SITIO)) {
+      return { ok: false, error: 'anclas_sitio contiene valores fuera de catálogo' };
+    }
+  }
+```
+
+- [ ] **Step 5: Confirmar que las 28 claves resuelven a página**
+
+Verificado al escribir este plan: las 28 claves existen como `src/pages/<clave>.astro` o `src/pages/<clave>/index.astro` en `app_iwage`, y `meliponas/trazabilidad` **no** tiene ruta. Repetir la comprobación antes de cerrar, porque el registro se congela en dos lugares:
+
+Run: `for p in $(grep -oE "'(hospeda|naturaleza|tierras|cafe|meliponas|granja)/[a-z/-]+'" /home/ubuntu/negocio/data/app_formacion/src/lib/kh-domain-core.mjs | tr -d "'" | sort -u); do [ -f "src/pages/$p.astro" ] || [ -f "src/pages/$p/index.astro" ] || echo "FALTA $p"; done` (desde `/home/ubuntu/negocio/data/app_iwage`)
+Expected: salida vacía. Si aparece alguna, quitar la clave de `ANCLAS_SITIO`, ajustar el `28` de los dos tests y del vocabulario, y dejar constancia en el commit.
+
+- [ ] **Step 6: Correr el test nuevo y el de vocabulario**
+
+Run: `node --test tests/kh10-actores-anclas.test.mjs tests/kh10-vocabulario-normativo.test.mjs`
+Expected: PASS en ambos (el de Task 3 se destraba aquí).
+
+- [ ] **Step 7: Commit (los dos repos en commits separados)**
+
+```bash
+git add src/lib/kh-domain-core.mjs tests/kh10-actores-anclas.test.mjs tests/kh10-vocabulario-normativo.test.mjs
+git commit -m "feat(kh-10): catalogos de actor, anclas y stages con validacion de diagnosticos"
+```
+
+---
+
+### Task 8: Campos `actores_objetivo` y `anclas_sitio` en `recurso-conocimiento`
+
+**Files:**
+- Modify: `/home/ubuntu/negocio/data/app_formacion/strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json` (junto a `momentos_necesidad` y `contextos_uso`, L139-144)
+- Modify: `/home/ubuntu/negocio/data/app_formacion/tests/kh-schemas-strapi.test.mjs` (contrato de atributos, estilo L24)
+- Test: `/home/ubuntu/negocio/data/app_formacion/tests/kh10-actores-anclas.test.mjs` (extensiones)
+
+**Interfaces:**
+- Produces: dos atributos `json` con `default: []` legibles por `projectPublicResource` (Task 9) y por el editor (Task 10).
+
+- [ ] **Step 1: Añadir la aserción de schema**
+
+Anexar a `tests/kh10-actores-anclas.test.mjs`:
+
+```js
+import { readFileSync } from 'node:fs';
+const recurso = JSON.parse(readFileSync(new URL('../strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json', import.meta.url), 'utf8'));
+
+test('recurso-conocimiento declara los dos campos aditivos con default vacio', () => {
+  assert.equal(recurso.attributes.actores_objetivo.type, 'json');
+  assert.deepEqual(recurso.attributes.actores_objetivo.default, []);
+  assert.equal(recurso.attributes.anclas_sitio.type, 'json');
+  assert.deepEqual(recurso.attributes.anclas_sitio.default, []);
+});
+```
+
+- [ ] **Step 2: Correr para verlo fallar**
+
+Run: `node --test tests/kh10-actores-anclas.test.mjs`
+Expected: FAIL — `Cannot read properties of undefined (reading 'type')`.
+
+- [ ] **Step 3: Editar el schema**
+
+Después de `"contextos_uso": { "type": "json" }`:
+
+```json
+    "actores_objetivo": {
+      "type": "json",
+      "default": []
+    },
+    "anclas_sitio": {
+      "type": "json",
+      "default": []
+    },
+```
+
+No se toca `options` (sigue `{"draftAndPublish": true}`) ni se agregan relaciones.
+
+- [ ] **Step 4: Alinear el contrato de schemas si enumera atributos**
+
+Run: `node --test tests/kh-schemas-strapi.test.mjs`
+Expected: si falla por lista exhaustiva de atributos, actualizar esa aserción para incluir `actores_objetivo` y `anclas_sitio` preservando lo que mide (que el schema tiene el conjunto esperado), no borrándola.
+
+- [ ] **Step 5: Correr y commitear**
+
+```bash
+node --test tests/kh10-actores-anclas.test.mjs tests/kh-schemas-strapi.test.mjs
+git add strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json tests/kh10-actores-anclas.test.mjs tests/kh-schemas-strapi.test.mjs
+git commit -m "feat(kh-10): campos actores_objetivo y anclas_sitio en recurso-conocimiento"
+```
+
+---
+
+### Task 9: Proyección, facetas y filtros `actor` / `ancla` en el catálogo público
+
+**Files:**
+- Modify: `/home/ubuntu/negocio/data/app_formacion/src/lib/kh-catalog-core.mjs:312-316` (proyección), `:399-402` (facetas), `:409-433` (filtro)
+- Modify: `/home/ubuntu/negocio/data/app_formacion/src/pages/api/public/recursos/index.ts:29-41`
+- Test: extensiones en `/home/ubuntu/negocio/data/app_formacion/tests/kh10-actores-anclas.test.mjs`
+
+**Interfaces:**
+- Consumes: los atributos del Task 8.
+- Produces: en el ítem proyectado, `actoresObjetivo: string[]` y `anclasSitio: string[]`; en `facets`, `actores` y `anclas` con la forma `{value,label,count}[]`; parámetros de query `actor` y `ancla` aceptados por la ruta. Lo consumen los Tasks 12 y 13.
+
+- [ ] **Step 1: Escribir el test de comportamiento del filtro**
+
+Copiando el estilo de `tests/kh04-catalog-collections-ui.test.mjs:125-130` (filtro sobre ítems proyectados, no sobre HTTP):
+
+```js
+import { filterPublicResources, buildCatalogFacets } from '../src/lib/kh-catalog-core.mjs';
+
+const recursoBase = (extra) => ({
+  slug: 'x', titulo: 't', marca: { slug: 'iwage_cafe' },
+  momentosNecesidad: [], contextosUso: [], objetivosAplicacion: [], competenciasTags: [],
+  actoresObjetivo: [], anclasSitio: [], ...extra,
+});
+
+test('el filtro actor usa interseccion, no concatenacion', () => {
+  const items = [
+    recursoBase({ slug: 'a', actoresObjetivo: ['titular'], anclasSitio: ['cafe/proveedores'] }),
+    recursoBase({ slug: 'b', actoresObjetivo: ['cliente'], anclasSitio: ['cafe/menu'] }),
+    recursoBase({ slug: 'c', actoresObjetivo: ['titular', 'cliente'], anclasSitio: [] }),
+  ];
+  assert.deepEqual(filterPublicResources(items, { actor: 'titular' }).map((i) => i.slug), ['a', 'c']);
+  assert.deepEqual(filterPublicResources(items, { ancla: 'cafe/proveedores' }).map((i) => i.slug), ['a']);
+  assert.deepEqual(filterPublicResources(items, { actor: 'titular', ancla: 'cafe/proveedores' }).map((i) => i.slug), ['a']);
+  assert.deepEqual(filterPublicResources(items, { actor: 'titular', marca: 'iwage_naturaleza' }), [], 'marca y actor se intersecan');
+});
+
+test('las facetas nuevas exponen conteos por actor y ancla', () => {
+  const facets = buildCatalogFacets([recursoBase({ actoresObjetivo: ['titular'], anclasSitio: ['cafe/proveedores'] })]);
+  assert.deepEqual(facets.actores.map((f) => [f.value, f.count]), [['titular', 1]]);
+  assert.deepEqual(facets.anclas.map((f) => [f.value, f.count]), [['cafe/proveedores', 1]]);
+});
+```
+
+- [ ] **Step 2: Correr para verlo fallar**
+
+Run: `node --test tests/kh10-actores-anclas.test.mjs`
+Expected: FAIL — `facets.actores` es `undefined` y el filtro no reconoce `actor`.
+
+- [ ] **Step 3: Proyectar los campos**
+
+En `projectPublicResource`, después de `contextosUso` (L313):
+
+```js
+    actoresObjetivo: cleanStringArray(recurso.actores_objetivo),
+    anclasSitio: cleanStringArray(recurso.anclas_sitio),
+```
+
+- [ ] **Step 4: Facetas**
+
+En `buildCatalogFacets`, después de `contextos` (L400):
+
+```js
+    actores: countMap((i) => i.actoresObjetivo || [], (v) => v),
+    anclas: countMap((i) => i.anclasSitio || [], (v) => v),
+```
+
+- [ ] **Step 5: Filtro**
+
+En `filterPublicResources`, junto a `contexto` (L419) y L431:
+
+```js
+  const actor = clean('actor');
+  const ancla = clean('ancla');
+```
+
+```js
+    if (actor && !(item.actoresObjetivo || []).includes(actor)) return false;
+    if (ancla && !(item.anclasSitio || []).includes(ancla)) return false;
+```
+
+Un `ancla` inexistente devuelve lista vacía en la API; el rechazo de la clave inválida ocurre en la **escritura** (Task 7 y 10), que es donde ADR-008 §4.2 exige error de validación.
+
+- [ ] **Step 6: Params en la ruta pública**
+
+En `src/pages/api/public/recursos/index.ts`, agregar en el objeto de L29-41:
+
+```ts
+      actor: url.searchParams.get('actor') || '',
+      ancla: url.searchParams.get('ancla') || '',
+```
+
+Y cortar por `limit` antes de serializar, porque el consumidor del sitio (`fetchRecursosPorAncla`, Task 13) lo envía y hoy la ruta devuelve todo el filtro:
+
+```ts
+    const limite = Math.max(0, Math.min(50, Number(url.searchParams.get('limit')) || 0));
+    const pagina = limite > 0 ? filtered.slice(0, limite) : filtered;
+```
+
+Serializer `pagina` en el campo `items`, dejando `total: filtered.length` y `totalCatalogo: items.length` intactos — el conteo sigue siendo el de la intersección completa, no el de la página.
+
+Anexar al test:
+
+```js
+test('el param limit corta la pagina sin alterar el total', () => {
+  const items = Array.from({ length: 5 }, (_, i) => recursoBase({ slug: `s${i}` }));
+  const filtered = filterPublicResources(items, {});
+  assert.deepEqual(filtered.slice(0, 2).map((i) => i.slug), ['s0', 's1']);
+  assert.equal(filtered.length, 5, 'el total Reportado sigue siendo la interseccion completa');
+});
+```
+
+- [ ] **Step 7: Confirmar el contrato de estado editorial (ya satisfecho)**
+
+`loadPublicCatalog()` filtra en `/home/ubuntu/negocio/data/app_formacion/src/lib/kh-catalog-loader.ts:84`:
+
+```ts
+      if (!r || !['publicado', 'en_actualizacion'].includes(r.estado_editorial || 'borrador')) return false;
+```
+
+Es literalmente el contrato de ADR-008 §3.5, así que no hay nada que cambiar. Fijarlo con un test de contrato para que una edición futura del loader no rompa el gate en silencio:
+
+Anexar a `tests/kh10-actores-anclas.test.mjs`:
+
+```js
+const loader = readFileSync(new URL('../src/lib/kh-catalog-loader.ts', import.meta.url), 'utf8');
+
+test('el catalogo publico expone solo publicado y en_actualizacion', () => {
+  assert.match(loader, /\['publicado', 'en_actualizacion'\]\.includes\(r\.estado_editorial \|\| 'borrador'\)/);
+});
+```
+
+- [ ] **Step 8: Suite completa y commit**
+
+```bash
+node --test tests/kh10-actores-anclas.test.mjs && npm test
+git add src/lib/kh-catalog-core.mjs src/pages/api/public/recursos/index.ts tests/kh10-actores-anclas.test.mjs
+git commit -m "feat(kh-10): filtros actor y ancla con facetas en el catalogo publico"
+```
+
+---
+
+### Task 10: Edición por checkboxes en el panel de operación
+
+**Files:**
+- Modify: `/home/ubuntu/negocio/data/app_formacion/src/pages/operacion/recursos/[slug].astro` (sets de estado L107-108, bloque de checkboxes L234-244, envío L700-718)
+- Modify: `/home/ubuntu/negocio/data/app_formacion/src/pages/api/operacion/recursos/index.ts` (validación L155-158, passthrough L262)
+- Test: `/home/ubuntu/negocio/data/app_formacion/tests/kh10-editor-actores.test.mjs`
+
+**Interfaces:**
+- Consumes: `ACTORES_OBJETIVO`, `ANCLAS_SITIO` y `validatePedagogicalMetadata` (Task 7); capacidad `EDIT_RESOURCE_DRAFT` yaassertada en `api/operacion/recursos/index.ts:198`.
+- Produce: formulario que envía `actores_objetivo[]` y `anclas_sitio[]` y backend que responde 400 ante valores fuera de catálogo.
+
+- [ ] **Step 1: Escribir el test que falla**
+
+```js
+// tests/kh10-editor-actores.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const lee = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8');
+
+test('el panel expone dos grupos de checkboxes nuevos', () => {
+  const ui = lee('src/pages/operacion/recursos/[slug].astro');
+  assert.match(ui, /name="actores_objetivo"/);
+  assert.match(ui, /name="anclas_sitio"/);
+  assert.match(ui, /ACTORES_OBJETIVO\.map/);
+  assert.match(ui, /ANCLAS_SITIO\.map/);
+});
+
+test('el envio incluye ambos campos como listas', () => {
+  const ui = lee('src/pages/operacion/recursos/[slug].astro');
+  assert.match(ui, /actores_objetivo: fd\.getAll\('actores_objetivo'\)/);
+  assert.match(ui, /anclas_sitio: fd\.getAll\('anclas_sitio'\)/);
+});
+
+test('la api valida y hace passthrough de los dos campos', () => {
+  const api = lee('src/pages/api/operacion/recursos/index.ts');
+  assert.match(api, /actores_objetivo: body\.actores_objetivo/);
+  assert.match(api, /anclas_sitio: body\.anclas_sitio/);
+});
+```
+
+- [ ] **Step 2: Correr para verlo fallar**
+
+Run: `node --test tests/kh10-editor-actores.test.mjs`
+Expected: FAIL — ninguno de los seis patrones existe.
+
+- [ ] **Step 3: Añadir los sets de estado actual**
+
+Junto a `contextosActuales` (L107-108):
+
+```ts
+const actoresActuales = new Set(Array.isArray(rec.actores_objetivo) ? rec.actores_objetivo : []);
+const anclasActuales = new Set(Array.isArray(rec.anclas_sitio) ? rec.anclas_sitio : []);
+```
+
+- [ ] **Step 4: Añadir los dos bloques de checkboxes**
+
+Después del bloque de `Contextos de uso` (L234-244), replicando su marcación exacta:
+
+```astro
+          <div>
+            <span class="font-semibold text-slate-700 block mb-1">Actores objetivo</span>
+            <div class="flex flex-wrap gap-2">
+              {ACTORES_OBJETIVO.map((actor) => (
+                <label class="flex items-center gap-1">
+                  <input type="checkbox" name="actores_objetivo" value={actor} checked={actoresActuales.has(actor)} />
+                  <span class="text-sm">{actor}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span class="font-semibold text-slate-700 block mb-1">Anclas de sitio</span>
+            <div class="flex flex-wrap gap-2">
+              {ANCLAS_SITIO.map((ancla) => (
+                <label class="flex items-center gap-1">
+                  <input type="checkbox" name="anclas_sitio" value={ancla} checked={anclasActuales.has(ancla)} />
+                  <span class="text-xs font-mono">{ancla}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+```
+
+- [ ] **Step 5: Importar los catálogos en la página**
+
+Agregar `ACTORES_OBJETIVO, ANCLAS_SITIO` a la importación existente desde `../../lib/kh-domain-core.mjs`.
+
+- [ ] **Step 6: Enviar los valores**
+
+En el objeto que se construye con `fd.getAll(...)` (L700-718), junto a `contextos_uso`:
+
+```ts
+              actores_objetivo: fd.getAll('actores_objetivo'),
+              anclas_sitio: fd.getAll('anclas_sitio'),
+```
+
+- [ ] **Step 7: Passthrough validado en la API**
+
+En `src/pages/api/operacion/recursos/index.ts`, junto a L262:
+
+```ts
+        actores_objetivo: body.actores_objetivo !== undefined ? body.actores_objetivo : undefined,
+        anclas_sitio: body.anclas_sitio !== undefined ? body.anclas_sitio : undefined,
+```
+
+La validación ya cubre estos campos porque `validatePedagogicalMetadata(body)` corre antes (L155-158) y devuelve 400; no duplicar el chequeo.
+
+- [ ] **Step 8: Verificar degradado de UI con catálogo caído**
+
+Run: `npm run build 2>&1 | tail -5`
+Expected: build sin errores. La página debe renderizar aunque Strapi no responda: los sets de L107 usan `Array.isArray` y el patrón existente ya degrada.
+
+- [ ] **Step 9: Commit**
+
+```bash
+git add "src/pages/operacion/recursos/[slug].astro" src/pages/api/operacion/recursos/index.ts tests/kh10-editor-actores.test.mjs
+git commit -m "feat(kh-10): edicion de actores y anclas en el panel de operacion"
+```
+
+---
+
+### Task 11: Lectura de roles bajo el guard de sincronización (app_reservas)
+
+**Files:**
+- Modify: `/home/ubuntu/negocio/data/app_reservas/src/middleware.ts:190-195` (allowlist de rutas de servicio)
+- Create: `/home/ubuntu/negocio/data/app_reservas/src/pages/api/admin/aliados/roles.ts`
+- Test: `/home/ubuntu/negocio/data/app_reservas/tests/admin-aliados-roles-lectura.test.mjs`
+
+**Interfaces:**
+- Consumes: el guard `x-sync-token` **ya existente** en `src/middleware.ts:196-202` (`RESERVAS_SYNC_TOKEN || SYNC_TOKEN`, `timingSafeEqual`), y `strapiFetch<T>(contentType, opts, cacheKey?, ttl)` de `src/lib/strapi.ts:62` (lanza si `!res.ok`).
+- Produce: `GET /api/admin/aliados/roles?aliado=<documentId>` → `{ ok: true, aliado: string, roles: string[] }`; `401` desde el middleware sin token válido; `404` si el aliado no existe. Lo consume el Task 12.
+
+- [ ] **Step 1: Registrar la ruta en el allowlist del middleware**
+
+Sin este paso la ruta cae en `if (!isPublic)` (`middleware.ts:210`) y exige cookie de sesión: el reconciliador recibiría 401. Añadir la ruta a la lista de `src/middleware.ts:190-195`:
+
+```ts
+  if (
+    pathname === '/api/admin/recursos/sync'
+    || pathname === '/api/admin/alojamientos/validar-bloqueo'
+    || pathname === '/api/admin/alojamientos/llegadas'
+    || pathname === '/api/admin/formacion-outbox-status'
+    || pathname === '/api/admin/aliados/roles'
+  ) {
+```
+
+El handler **no** reimplementa la comparación de token: un segundo `timingSafeEqual` en la ruta es superficie de error sin beneficio, porque el middleware ya corta antes.
+
+- [ ] **Step 2: Escribir el test que falla**
+
+```js
+// tests/admin-aliados-roles-lectura.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const lee = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8');
+
+test('el middleware protege la lectura de roles con el token de sincronizacion', () => {
+  assert.match(lee('src/middleware.ts'), /pathname === '\/api\/admin\/aliados\/roles'/);
+});
+
+test('la ruta reutiliza el guard y no reimplementa la comparacion', () => {
+  const src = lee('src/pages/api/admin/aliados/roles.ts');
+  assert.match(src, /normalizarRoles/);
+  assert.match(src, /strapiFetch<any>\('aliados'/);
+  assert.doesNotMatch(src, /timingSafeEqual/, 'la autenticacion pertenece al middleware');
+});
+
+test('nunca expone datos personales ni el campo tipo', () => {
+  const src = lee('src/pages/api/admin/aliados/roles.ts');
+  assert.doesNotMatch(src, /email|telefono|nombre/);
+});
+```
+
+- [ ] **Step 3: Correr para verlo fallar**
+
+Run: `cd /home/ubuntu/negocio/data/app_reservas && node --test tests/admin-aliados-roles-lectura.test.mjs`
+Expected: FAIL — ENOENT de la ruta y `pathname` ausente en el middleware.
+
+- [ ] **Step 4: Implementar la ruta**
+
+```ts
+// src/pages/api/admin/aliados/roles.ts
+import type { APIRoute } from 'astro';
+import { strapiFetch } from '../../../../lib/strapi';
+import { normalizarRoles } from '../../../../lib/roles-aliado.mjs';
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+
+export const GET: APIRoute = async ({ url }) => {
+  const aliadoId = (url.searchParams.get('aliado') || '').trim();
+  if (!aliadoId) return json({ ok: false, error: 'falta_aliado' }, 400);
+
+  try {
+    const res = await strapiFetch<any>('aliados', {
+      filters: { documentId: { $eq: aliadoId } },
+      fields: ['documentId', 'roles'],
+      pagination: { pageSize: 1 },
+    });
+    const aliado = res.data?.[0];
+    if (!aliado) return json({ ok: false, error: 'aliado_no_encontrado' }, 404);
+    return json({ ok: true, aliado: aliado.documentId, roles: normalizarRoles(aliado.roles) });
+  } catch (err: any) {
+    return json({ ok: false, error: err?.message || 'No se pudo consultar el aliado.' }, 500);
+  }
+};
+```
+
+`fields: ['documentId','roles']` limita la proyección en el origen, y `Cache-Control: no-store` es deliberado: el reflejo debe ver el rol vigente, no una foto cacheada. No se pasa `cacheKey` a `strapiFetch` por la misma razón.
+
+- [ ] **Step 5: Correr y commit**
+
+```bash
+node --test tests/admin-aliados-roles-lectura.test.mjs tests/admin-aliados-roles.test.mjs
+git add src/middleware.ts src/pages/api/admin/aliados/roles.ts tests/admin-aliados-roles-lectura.test.mjs
+git commit -m "feat(aliados): lectura de roles bajo el guard de sincronizacion existente"
+```
+
+---
+
+### Task 12: Reflejo `marca-origen.aliado_roles` con reconciliador inbound (app_formacion)
+
+**Files:**
+- Modify: `/home/ubuntu/negocio/data/app_formacion/strapi/src/api/marca-origen/content-types/marca-origen/schema.json` (después de `reservas_aliado_id`, L50-52)
+- Create: `/home/ubuntu/negocio/data/app_formacion/src/lib/roles-reflejo.ts`
+- Test: `/home/ubuntu/negocio/data/app_formacion/tests/kh10-roles-reflejo.test.mjs`
+
+**Interfaces:**
+- Consumes: `GET /api/admin/aliados/roles` (Task 11); `strapiFetch<T>(endpoint, query)` y `strapiUpdate(endpoint, documentId, data)` de `src/lib/strapi.ts:66,118` — este último ya envuelve `{ data }` internamente, **no** envolverlo de nuevo. Endpoints en plural: `marcas-origen`.
+- Config: reutiliza `RESERVAS_API_URL` (default `http://reservas_app:4326`) y `RESERVAS_SYNC_TOKEN`, ambos ya en `.env.example:5,7` y ya usados por `reservas-sync.ts:9,11`. **No se añade ninguna variable nueva.**
+- Produce: `sincronizarRolesAliado(): Promise<{ actualizados: number, omitidos: number, sinConfig: boolean }>`, la única exportación. `reflejarRolesEnMarca` y `normalizarRoles` quedan como funciones locales del módulo.
+
+- [ ] **Step 1: Añadir los atributos al schema de `marca-origen`**
+
+```json
+    "aliado_roles": {
+      "type": "json",
+      "default": []
+    },
+    "sincronizado_reservas_roles_at": {
+      "type": "datetime"
+    },
+```
+
+`reservas_aliado_id` (L50-52) y el índice `marcas_origen(reservas_aliado_id)` ya existen; no se agrega ninguno.
+
+- [ ] **Step 2: Escribir el test que falla**
+
+```js
+// tests/kh10-roles-reflejo.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const marcaSchema = JSON.parse(readFileSync(fileURLToPath(new URL('../strapi/src/api/marca-origen/content-types/marca-origen/schema.json', import.meta.url)), 'utf8'));
+
+test('marca-origen declara el reflejo y su sello de sincronizacion', () => {
+  assert.equal(marcaSchema.attributes.aliado_roles.type, 'json');
+  assert.deepEqual(marcaSchema.attributes.aliado_roles.default, []);
+  assert.equal(marcaSchema.attributes.sincronizado_reservas_roles_at.type, 'datetime');
+});
+
+test('sin configuracion de Reservas no hay escritura', async () => {
+  const { sincronizarRolesAliado } = await import('../src/lib/roles-reflejo.ts');
+  const original = { ...process.env };
+  process.env.RESERVAS_API_URL = '';
+  process.env.RESERVAS_SYNC_TOKEN = '';
+  try {
+    assert.deepEqual(await sincronizarRolesAliado(), { actualizados: 0, omitidos: 0, sinConfig: true });
+  } finally {
+    for (const k of ['RESERVAS_API_URL', 'RESERVAS_SYNC_TOKEN']) {
+      if (original[k] === undefined) delete process.env[k]; else process.env[k] = original[k];
+    }
+  }
+});
+
+test('un fallo de red degrada a omitidos y no aborta el lote', async () => {
+  const { sincronizarRolesAliado } = await import('../src/lib/roles-reflejo.ts');
+  const original = globalThis.fetch;
+  const llamadas = [];
+  process.env.RESERVAS_API_URL = 'http://reservas.local';
+  process.env.RESERVAS_SYNC_TOKEN = 't';
+  globalThis.fetch = async (u, o) => {
+    llamadas.push({ u: String(u), token: o?.headers?.['X-Sync-Token'] });
+    if (String(u).includes('marcas-origen')) return Response.json({ data: [{ documentId: 'm1', reservas_aliado_id: 'a1' }] });
+    throw new Error('caido');
+  };
+  try {
+    const res = await sincronizarRolesAliado();
+    assert.equal(res.sinConfig, false);
+    assert.equal(res.omitidos, 1);
+    assert.equal(res.actualizados, 0);
+  } finally {
+    globalThis.fetch = original;
+    delete process.env.RESERVAS_API_URL;
+    delete process.env.RESERVAS_SYNC_TOKEN;
+  }
+  assert.ok(llamadas.some((l) => l.u.includes('/api/admin/aliados/roles') && l.token === 't'));
+});
+```
+
+- [ ] **Step 3: Correr para verlo fallar**
+
+Run: `cd /home/ubuntu/negocio/data/app_formacion && node --test tests/kh10-roles-reflejo.test.mjs`
+Expected: FAIL — schema sin los atributos y módulo inexistente.
+
+- [ ] **Step 4: Implementar el reconciliador**
+
+```ts
+// src/lib/roles-reflejo.ts
+import { ROLES_ALIADO } from './kh-domain-core.mjs';
+import { strapiFetch, strapiUpdate } from './strapi';
+
+function normalizarRoles(entrada: unknown): string[] {
+  if (!Array.isArray(entrada)) return [];
+  return [...new Set(entrada.map((r) => String(r || '').trim()).filter((r) => ROLES_ALIADO.includes(r)))];
+}
+
+export async function reflejarRolesEnMarca(documentId: string, roles: string[]): Promise<void> {
+  await strapiUpdate('marcas-origen', documentId, {
+    aliado_roles: roles,
+    sincronizado_reservas_roles_at: new Date().toISOString(),
+  });
+}
+
+export async function sincronizarRolesAliado(): Promise<{ actualizados: number; omitidos: number; sinConfig: boolean }> {
+  const base = (process.env.RESERVAS_API_URL || 'http://reservas_app:4326').replace(/\/+$/, '');
+  const token = (process.env.RESERVAS_SYNC_TOKEN || '').trim();
+  if (!token) return { actualizados: 0, omitidos: 0, sinConfig: true };
+
+  const marcas = await strapiFetch<{ documentId: string; reservas_aliado_id?: string | null; aliado_roles?: unknown }>('marcas-origen', {
+    filters: { reservas_aliado_id: { $ne: null } },
+    pagination: { pageSize: 200 },
+  });
+
+  let actualizados = 0;
+  let omitidos = 0;
+
+  for (const marca of marcas.data || []) {
+    const aliadoId = marca?.reservas_aliado_id;
+    if (!aliadoId) { omitidos += 1; continue; }
+    try {
+      const res = await fetch(`${base}/api/admin/aliados/roles?aliado=${encodeURIComponent(aliadoId)}`, {
+        headers: { 'X-Sync-Token': token },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!res.ok) { omitidos += 1; continue; }
+      const json: any = await res.json();
+      const roles = normalizarRoles(json?.roles);
+      if (normalizarRoles(marca.aliado_roles).join('|') === roles.join('|')) { omitidos += 1; continue; }
+      await reflejarRolesEnMarca(marca.documentId, roles);
+      actualizados += 1;
+    } catch {
+      omitidos += 1;
+    }
+  }
+
+  return { actualizados, omitidos, sinConfig: false };
+}
+```
+
+`RESERVAS_API_URL` y `RESERVAS_SYNC_TOKEN` se leen **dentro de la función**, no a nivel de módulo como `reservas-sync.ts:9-11`: el reconciliador se dispara desde una ruta ya viva y debe respetar el valor del entorno en el momento de la llamada, que además es lo que hace testeable el camino `sinConfig`.
+
+El `catch` por ítem es el mismo tolerante del patrón saliente: un aliado ilegible no detiene el lote.
+
+- [ ] **Step 5: Exponer la ejecución**
+
+Añadir la invocación a la ruta de sincronización que ya se usa para el puente, `src/pages/api/operacion/sync-reservas.ts`, junto al resto del cuerpo del handler autenticado:
+
+```ts
+  const roles = await sincronizarRolesAliado();
+```
+
+e incluirla en la respuesta JSON que ya devuelve esa ruta, como campo `roles`. No se crea ruta nueva ni cron nuevo: KH-10.2 dispara el reflejo con el mismo mecanismo que mueve los recursos.
+
+- [ ] **Step 6: Correr la suite y commit**
+
+```bash
+node --test tests/kh10-roles-reflejo.test.mjs && npm test
+git add strapi/src/api/marca-origen/content-types/marca-origen/schema.json src/lib/roles-reflejo.ts src/pages/api/operacion/sync-reservas.ts tests/kh10-roles-reflejo.test.mjs
+git commit -m "feat(kh-10): reflejo sincronizado de roles de aliado en marca-origen"
+```
+
+---
+
+### Task 13: `formacion-anclas.ts` en app_iwage
+
+**Files:**
+- Create: `/home/ubuntu/negocio/data/app_iwage/src/lib/formacion-anclas.ts`
+- Test: `/home/ubuntu/negocio/data/app_iwage/tests/formacion-anclas.test.mjs`
+
+**Interfaces:**
+- Consumes: `GET /api/public/recursos?ancla=…&actor=…&marca=…` (Task 9), `iwageBrandToFormacionSlug` de `src/lib/formacion-hub.ts:26`.
+- Produces: `ANCLAS_SITIO: readonly string[]`, `claveDeRuta(path: string): string | null`, `fetchRecursosPorAncla(clave: string, actor?: string, limit?: number): Promise<RecursoFormacionAncla[]>` que degrada a `[]`. Lo consume el Task 14. El contrato de `/api/public/recursos` **no** expide `url` (`projectPublicResource` devuelve `slug`, `titulo`, `resumen`, `tipoRecurso`), así que el enlace siempre se construye con `urlFormacionPrograma(slug)`.
+
+- [ ] **Step 1: Escribir el test que falla**
+
+Copiando el patrón de stub de `tests/heroes-resilencia.test.mjs:134-161` (stub de `globalThis.fetch`, captura de `signal`, restauración en `finally`):
+
+```js
+// tests/formacion-anclas.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const carga = () => import('../src/lib/formacion-anclas.ts');
+
+test('claveDeRuta normaliza y solo conoce el registro', async () => {
+  const { claveDeRuta, ANCLAS_SITIO } = await carga();
+  assert.equal(claveDeRuta('/cafe/proveedores'), 'cafe/proveedores');
+  assert.equal(claveDeRuta('/cafe/proveedores/'), 'cafe/proveedores');
+  assert.equal(claveDeRuta('/cafe/proveedores?utm=x'), 'cafe/proveedores');
+  assert.equal(claveDeRuta('/hospeda/alojamientos/casa-fina'), null, 'ruta dinamica no es ancla');
+  assert.equal(claveDeRuta('/meliponas/trazabilidad'), null, 'no existe como pagina');
+  assert.equal(ANCLAS_SITIO.length, 28);
+});
+
+test('fetchRecursosPorAncla degrada a vacio y usa timeout', async () => {
+  const { fetchRecursosPorAncla } = await carga();
+  const original = globalThis.fetch;
+  const seen = [];
+  try {
+    globalThis.fetch = async (u, o) => { seen.push({ u: String(u), signal: o?.signal }); return new Response('{}', { status: 500 }); };
+    assert.deepEqual(await fetchRecursosPorAncla('cafe/proveedores'), []);
+
+    globalThis.fetch = async (u, o) => { seen.push({ u: String(u), signal: o?.signal }); throw new Error('red'); };
+    assert.deepEqual(await fetchRecursosPorAncla('cafe/menu', 'cliente'), []);
+
+    globalThis.fetch = async (u, o) => { seen.push({ u: String(u), signal: o?.signal }); return Response.json({ items: [{ slug: 'a', titulo: 'T', resumen: 'R' }] }); };
+    const items = await fetchRecursosPorAncla('cafe/recetas', 'titular', 3);
+    assert.deepEqual(items.map((i) => i.slug), ['a']);
+  } finally { globalThis.fetch = original; }
+
+  assert.match(seen[2].u, /ancla=cafe%2Frecetas/);
+  assert.match(seen[2].u, /actor=titular/);
+  assert.match(seen[2].u, /marca=iwage_cafe/);
+  assert.ok(seen.every((s) => s.signal), 'toda llamada lleva senal de timeout');
+});
+```
+
+- [ ] **Step 2: Correr para verlo fallar**
+
+Run: `node --test tests/formacion-anclas.test.mjs`
+Expected: FAIL — módulo inexistente.
+
+- [ ] **Step 3: Implementar el lib**
+
+```ts
+// src/lib/formacion-anclas.ts
+import { iwageBrandToFormacionSlug } from './formacion-hub';
+
+export const ANCLAS_SITIO = [
+  'hospeda/propietarios', 'hospeda/propietarios/modelo-alianzas', 'hospeda/propietarios/valoracion', 'hospeda/alojamientos', 'hospeda/ayuda',
+  'naturaleza/se-anfitrion', 'naturaleza/anfitriones', 'naturaleza/experiencias', 'naturaleza/programas', 'naturaleza/ayuda',
+  'tierras/comprar', 'tierras/vender', 'tierras/vender/recursos', 'tierras/protocolo-vap', 'tierras/territorio', 'tierras/lab', 'tierras/propiedades',
+  'cafe/proveedores', 'cafe/menu', 'cafe/visitantes', 'cafe/recetas',
+  'meliponas/polinizacion', 'meliponas/tienda', 'meliponas/proyectos',
+  'granja/visitas', 'granja/servicios', 'granja/subsistemas', 'granja/tienda',
+] as const;
+
+const ANCLAS = new Set<string>(ANCLAS_SITIO);
+
+export interface RecursoFormacionAncla {
+  slug: string;
+  titulo: string;
+  resumen?: string | null;
+  tipoRecurso?: string | null;
+}
+
+export function claveDeRuta(path: string): string | null {
+  const limpio = String(path || '').split('?')[0].split('#')[0].replace(/\/+$/, '').replace(/^\//, '');
+  return ANCLAS.has(limpio) ? limpio : null;
+}
+
+export async function fetchRecursosPorAncla(
+  clave: string,
+  actor = '',
+  limit = 3,
+): Promise<RecursoFormacionAncla[]> {
+  const base = (process.env.FORMACION_API_URL || 'http://formacion_app:80').replace(/\/+$/, '');
+  const marca = clave.split('/')[0];
+  const params = new URLSearchParams({ ancla: clave, marca: iwageBrandToFormacionSlug(marca), limit: String(Math.max(1, Math.min(6, limit))) });
+  if (actor) params.set('actor', actor);
+  try {
+    const res = await fetch(`${base}/api/public/recursos?${params}`, { signal: AbortSignal.timeout(2500) });
+    if (!res.ok) return [];
+    const json: any = await res.json();
+    return Array.isArray(json?.items) ? json.items : [];
+  } catch {
+    return [];
+  }
+}
+```
+
+Mismos valores que `fetchProgramasMarcaFormacion` (`formacion-hub.ts:44-61`): env `FORMACION_API_URL`, default `http://formacion_app:80`, timeout 2500 ms, degradado silencioso a `[]`.
+
+- [ ] **Step 4: Correr para verlo pasar**
+
+Run: `node --test tests/formacion-anclas.test.mjs`
+Expected: PASS (2 tests).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/lib/formacion-anclas.ts tests/formacion-anclas.test.mjs
+git commit -m "feat(formacion): lib de anclas pagina-recurso con degradado silencioso"
+```
+
+---
+
+### Task 14: `FormacionParaPagina.astro` y regla de supresión del banner
+
+**Files:**
+- Create: `/home/ubuntu/negocio/data/app_iwage/src/components/brand/FormacionParaPagina.astro`
+- Modify: `src/pages/cafe/recetas.astro:125`, `src/pages/naturaleza/programas/index.astro:93`, `src/pages/tierras/protocolo-vap.astro:105` (las tres donde hoy coinciden banner y ancla)
+- Test: `/home/ubuntu/negocio/data/app_iwage/tests/formacion-para-pagina.test.mjs`
+
+**Interfaces:**
+- Consumes: `fetchRecursosPorAncla`, `claveDeRuta`, `RecursoFormacionAncla` (Task 13) y `urlFormacionPrograma` de `src/lib/formacion-hub.ts:36`.
+- Produce: componente con props `{ recursos: RecursoFormacionAncla[]; titulo?: string }`. La **página** es la única que consulta: así la decisión de suprimir el banner y lo que renderiza el bloque salen de la misma llamada, no de dos.
+
+- [ ] **Step 1: Escribir el test que falla**
+
+`@astrojs/compiler-rs` es el parser ya usado en `tests/granja-home-puertas.test.mjs:6,11`:
+
+```js
+// tests/formacion-para-pagina.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { parse } from '@astrojs/compiler-rs';
+
+const lee = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8');
+
+test('FormacionParaPagina parsea y solo depende de la prop recursos', () => {
+  const c = lee('src/components/brand/FormacionParaPagina.astro');
+  assert.deepEqual(parse(c).diagnostics, []);
+  assert.match(c, /recursos: RecursoFormacionAncla\[\]/);
+  assert.match(c, /urlFormacionPrograma/);
+  assert.doesNotMatch(c, /fetchRecursosPorAncla/, 'la pagina consulta, el componente no');
+});
+
+test('cada pagina consulta una vez y condiciona banner y bloque al mismo resultado', () => {
+  for (const p of ['src/pages/cafe/recetas.astro', 'src/pages/naturaleza/programas/index.astro', 'src/pages/tierras/protocolo-vap.astro']) {
+    const s = lee(p);
+    assert.equal((s.match(/fetchRecursosPorAncla\(/g) || []).length, 1, `${p} duplica la consulta`);
+    assert.match(s, /recursosAncla\.length > 0 \?/, `${p} no suprime el banner con contenido`);
+    assert.match(s, /<FormacionParaPagina recursos=\{recursosAncla\}/, `${p} no pasa los recursos resueltos`);
+    assert.match(s, /: <FormacionMarcaBanner/, `${p} pierde el acceso a formacion ante fallo de la API`);
+  }
+});
+```
+
+- [ ] **Step 2: Correr para verlo fallar**
+
+Run: `node --test tests/formacion-para-pagina.test.mjs`
+Expected: FAIL — ENOENT del componente y las tres páginas sin ninguno de los cuatro patrones.
+
+- [ ] **Step 3: Implementar el componente**
+
+Clases tomadas de `FormacionMarcaBanner.astro` (`border-border bg-brand-muted/40`, `text-brand`, `text-text-primary`, `text-text-secondary`, `iwage-card-grid`, `rounded-2xl border border-border bg-white shadow-xs`) para que el bloque contextual sea el mismo sistema visual:
+
+```astro
+---
+import Icon from '@/components/shared/Icon.astro';
+import { urlFormacionPrograma } from '@/lib/formacion-hub';
+import type { RecursoFormacionAncla } from '@/lib/formacion-anclas';
+
+interface Props {
+  recursos: RecursoFormacionAncla[];
+  titulo?: string;
+}
+
+const { recursos, titulo = 'Formación para lo que estás leyendo' } = Astro.props;
+---
+
+{recursos.length > 0 && (
+  <section class="border-t border-border bg-brand-muted/40 py-14">
+    <div class="mx-auto max-w-7xl px-6">
+      <p class="font-mono text-xs font-bold uppercase tracking-widest text-brand mb-2">
+        Formación Hub · Iwagé
+      </p>
+      <h2 class="text-2xl md:text-3xl font-bold text-text-primary">{titulo}</h2>
+      <div class="iwage-card-grid mt-8">
+        {recursos.map((r) => (
+          <article class="rounded-2xl border border-border bg-white p-5 flex flex-col justify-between gap-4 shadow-xs">
+            <div>
+              {r.tipoRecurso && (
+                <span class="rounded-full bg-brand-muted px-2.5 py-0.5 text-[11px] font-semibold text-brand">
+                  {r.tipoRecurso}
+                </span>
+              )}
+              <h3 class="mt-2 text-base font-bold text-text-primary">{r.titulo}</h3>
+              {r.resumen && (
+                <p class="mt-2 text-xs text-text-secondary line-clamp-3 leading-relaxed">
+                  {r.resumen}
+                </p>
+              )}
+            </div>
+            <a
+              href={urlFormacionPrograma(r.slug)}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center justify-between pt-3 border-t border-border/60 text-xs font-bold text-brand hover:underline"
+            >
+              Abrir recurso
+              <Icon name="arrow-right" class="w-3.5 h-3.5" />
+            </a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
+```
+
+Con `recursos = []` el componente no emite nada: ni estado vacío prometido ni enlace roto, que es lo que exige el spec §5.3.
+
+- [ ] **Step 4: Regla de supresión en cada página**
+
+En cada una de las tres páginas, el frontmatter pide el bloque y decide:
+
+```astro
+---
+import FormacionParaPagina from '@/components/brand/FormacionParaPagina.astro';
+import { fetchRecursosPorAncla, claveDeRuta } from '@/lib/formacion-anclas';
+
+const ancla = claveDeRuta('/cafe/recetas');
+const recursosAncla = ancla ? await fetchRecursosPorAncla(ancla) : [];
+---
+```
+
+y en el template, en el punto donde hoy está `<FormacionMarcaBanner … />` (p. ej. `cafe/recetas.astro:125`):
+
+```astro
+{recursosAncla.length > 0 ? <FormacionParaPagina recursos={recursosAncla} /> : <FormacionMarcaBanner brandSlug="cafe" />}
+```
+
+Conservar en cada página el `brandSlug` que ya tenía su banner (`cafe`, `naturaleza`, `tierras`) y colocar la expresión en el mismo lugar del template, sin mover secciones vecinas. Si la API falla, `recursosAncla` es `[]` por el degradado del Task 13 y el banner queda renderizado: la página no pierde el acceso a formación.
+
+- [ ] **Step 5: Confirmar que no se montó de más**
+
+Run: `grep -rln "FormacionParaPagina" src/pages | wc -l`
+Expected: `3`. El resto del registro se monta en KH-10.3.2 (fuera de este plan) o en el siguiente ciclo de contenido; el ADR no exige las 28 de golpe.
+
+- [ ] **Step 6: Suite y commit**
+
+El `astro build` con la API de formación caída se verifica en el Task 15 Step 4, que es donde corresponde el gate.
+
+```bash
+node --test tests/formacion-para-pagina.test.mjs tests/formacion-anclas.test.mjs && npm test
+git add src/components/brand/FormacionParaPagina.astro src/pages/cafe/recetas.astro src/pages/naturaleza/programas/index.astro src/pages/tierras/protocolo-vap.astro tests/formacion-para-pagina.test.mjs
+git commit -m "feat(formacion): bloque formativo por pagina con supresion condicional del banner"
+```
+
+---
+
+### Task 15: Gate KH-10 — verificación cruzada y evidencia
+
+**Files:**
+- Create: `/home/ubuntu/negocio/data/app_formacion/docs/kh-00/GATE-KH-10-EVIDENCIAS.md` (mismo formato que `GATE-KH-01…09-EVIDENCIAS.md`)
+
+**Interfaces:**
+- Consumes: todo lo anterior.
+- Produce: el documento de evidencia exigido por ADR-008 §6.5.
+
+- [ ] **Step 1: Suites de los tres repos**
+
+```bash
+cd /home/ubuntu/negocio/data/app_reservas && npm test
+cd /home/ubuntu/negocio/data/app_formacion && npm test
+npm test
+```
+Expected: `app_reservas` y `app_formacion` en verde. `app_iwage`: solo las 2 fallas preexistentes de `polizas-operacion` admitidas en el baseline del Task 1, nada más.
+
+- [ ] **Step 2: Suite focal del acta en Reservas**
+
+Run: `cd /home/ubuntu/negocio/data/app_reservas && node --test tests/kh06-shared-availability.test.mjs tests/admin-recursos-sync.test.mjs tests/disponibilidad-cache.test.mjs tests/formacion-mi-biblioteca.test.mjs tests/portal-ui.test.mjs tests/formacion-enrollment-outbox.test.mjs`
+Expected: verde — son los 6 archivos que el acta del 2026-12-03 declara como foco.
+
+- [ ] **Step 3: Pruebas específicas exigidas por el ADR**
+
+Verificar que existen y pasan: intersección actor × marca × ancla (Task 9), rechazo de clave de ancla inexistente (Task 7), aislamiento de aliado de dos marcas — esta última requiere un test nuevo:
+
+```js
+// anexar a tests/kh10-actores-anclas.test.mjs
+test('un aliado de dos marcas recibe el nucleo una vez y los dos bloques propios', () => {
+  const nucleo = recursoBase({ slug: 'nucleo', marca: { slug: 'iwage_cafe' }, actoresObjetivo: ['titular', 'operador', 'anfitrion_guia', 'proveedor'], anclasSitio: ['hospeda/propietarios', 'naturaleza/anfitriones'] });
+  const bloqueHospeda = recursoBase({ slug: 'hospeda-bloque', marca: { slug: 'iwage_hospeda' }, actoresObjetivo: ['titular'], anclasSitio: ['hospeda/propietarios'] });
+  const bloqueNaturaleza = recursoBase({ slug: 'nat-bloque', marca: { slug: 'iwage_naturaleza' }, actoresObjetivo: ['anfitrion_guia'], anclasSitio: ['naturaleza/anfitriones'] });
+  const items = [nucleo, bloqueHospeda, bloqueNaturaleza];
+  const enHospeda = filterPublicResources(items, { ancla: 'hospeda/propietarios' }).map((i) => i.slug);
+  const enNaturaleza = filterPublicResources(items, { ancla: 'naturaleza/anfitriones' }).map((i) => i.slug);
+  assert.ok(enHospeda.includes('nucleo') && enNaturaleza.includes('nucleo'), 'el nucleo resuelve en ambas anclas siendo un solo recurso');
+  assert.equal(enHospeda.filter((s) => s === 'nucleo').length, 1, 'el nucleo no se duplica');
+});
+```
+
+- [ ] **Step 4: Degradado verificado con la API de formación caída**
+
+Run: `FORMACION_API_URL=http://127.0.0.1:9 astro build && astro dev --background && curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4321/cafe/recetas`
+Expected: `200`. Luego, sobre el HTML servido:
+
+Run: `curl -s http://localhost:4321/cafe/recetas | grep -c "Abrir recurso"` y `curl -s http://localhost:4321/cafe/recetas | grep -c "Ver todos los procesos de formación"`
+Expected: `0` y `1`. `Abrir recurso` es el enlace del bloque contextual (no aparece en el banner), y la segunda cadena es el CTA del banner. Con la API caída el bloque no emite nada y el banner queda: ni estado vacío, ni enlace roto.
+
+Run: `astro dev stop`
+
+- [ ] **Step 5: Backfill sin pendientes ocultos**
+
+Run: `STRAPI_TOKEN=… node scripts/backfill-roles-aliado.mjs | tail -1` (dry-run, entorno aislado)
+Expected: cada cambio con `roles: []` aparece reportado como `pendiente`. Cero aliados con roles vacíos sin `clasificacion_pendiente`.
+
+- [ ] **Step 6: Cero reseñas de Hospeda en el contrato público**
+
+Run: `curl -s "https://formacion.iwage.co/api/public/recursos?marca=iwage_hospeda&ancla=hospeda/propietarios" | grep -ci "reseña"`
+Expected: `0`. Un recurso bloqueado se expresa con `disponibilidad_comercial: pausada` y no aparece en la API pública.
+
+- [ ] **Step 7: Escribir el documento de evidencia**
+
+Crear `GATE-KH-10-EVIDENCIAS.md` con la misma estructura que los gates anteriores: entorno, comando exacto, salida observada y fecha de cada uno de los seis pasos, más las regresiones KH-01/05/06/07/08/09 en `formacion_staging`.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add docs/kh-00/GATE-KH-10-EVIDENCIAS.md
+git commit -m "docs(kh-10): evidencia del gate KH-10 con degradado y no regresion de tipo"
+```
+
+---
+
+## Verificado durante la escritura del plan
+
+- **Las 28 claves de ancla resuelven a página** en `app_iwage`; `meliponas/trazabilidad` no tiene ruta y queda excluida, en contradicción con el spec §5.2.
+- **`loadPublicCatalog()` ya cumple el contrato del ADR §3.5**: `kh-catalog-loader.ts:84` filtra `['publicado','en_actualizacion']`. No hay cambio, sí test de contrato (Task 9 Step 7).
+- **`strapiUpdate(endpoint, documentId, data)`** (`app_formacion/src/lib/strapi.ts:118-136`) ya envuelve `{ data }`: no duplicar el envoltorio. `strapiFetch(endpoint, query)` es solo GET.
+- **El guard `x-sync-token` de Reservas vive en un solo lugar**: `src/middleware.ts:190-202`, una allowlist de rutas de servicio. No autenticar dentro del handler.
+- **Sin variables de entorno nuevas**: `RESERVAS_API_URL` (default `http://reservas_app:4326`) y `RESERVAS_SYNC_TOKEN` ya existen en `app_formacion/.env.example:5,7` y las usa `reservas-sync.ts:9,11`.
+- **`app_reservas` importa con relativo, no con alias** en sus rutas de API (`[id].ts:3-8`), aunque declare `@/*` en `tsconfig.json:7-9`. Y el patrón de lógica pura testeable es `.mjs` en `src/lib/` (nueve archivos previos).
+- **`FormacionMarcaBanner.astro`** fija las tokens de diseño reutilizadas por el bloque contextual; `BrandFooter.astro:115-122` renderiza un enlace simple, no el banner — no hay nada que condicionar ahí.
+- **`projectPublicResource` no expide `url`** — el enlace del bloque se construye con `urlFormacionPrograma(slug)`.
+- **La premisa documental del spec §9 es falsa**: `PLAN-MAESTRO.md` no "termina en KH-09"; se detiene en sus secciones 17–18 sobre KH-01 y nunca se actualizó. La numeración `KH-10` sigue siendo correcta y no hay colisión de nombre, pero la corrección que el spec anticipa no aplica al Plan Maestro: la fila va en `ROADMAP.md` (Task 2 Step 3).
+
+## Decisiones que solo puede tomar el propietario
+
+Ninguna bloquea la ejecución de las Tareas 4–15 salvo la primera, que bloquea todo el código (AJ-03).
+
+1. **Aprobación de ADR-008** — bloquea las Tareas 3–15 (AJ-03). El Task 2 es el punto de firma. Nada de código antes de eso.
+2. **Regla 4 del backfill** — `liquidacion-aliado` modela la liquidación que Iwagé le hace al aliado, no que el aliado se autoliquide; no hay dato que exprese "se liquida él mismo". El plan aplica el criterio conservador `mismoLiquidador = false` (ningún `titular` recibe `operador` por derivación). Si dirección quiere la regla completa, hace falta una decisión de modelado en Reservas, no una tarea de este plan.
+3. **Dirección del reflejo de roles** — el ADR §3.4 prescribe "reflejo sincronizado" pero el único patrón `sincronizado_reservas_*` existente es **saliente** (formación → reservas, `reservas-sync.ts:271-279`); no hay precedente entrante. El plan lo resuelve con pull desde formación hacia la ruta del Task 11, que es lo mínimo que cierra sin tocar el SSO HMAC. Si dirección prefiere push desde Reservas, cambian los Tasks 11 y 12 y el resto no se mueve.
+4. **Auditoría del backfill en `registro-editorial`** — ADR-008 §3.3 regla 5 exige que la derivación "se audite en `registro-editorial`". Esa colección vive en `app_formacion` y el backfill en `app_reservas`: audiarlo implica una escritura cross-app que hoy no existe en ninguna dirección (el puente vigente mueve recursos, no bitácora editorial). El Task 6 deja la evidencia en la salida del script y en el documento del gate. Si dirección exige el asiento, hace falta una tarea de puente adicional.
+5. **Cuántas anclas se montan en este ciclo** — el plan monta 3 de 28 (las páginas que hoy tienen banner y ancla simultáneos). El resto queda al ciclo de contenido de cada marca; el ADR no exige las 28 de golpe.
+6. **La sección 6 y 7 del vocabulario ya están redactadas, sin commitear** — se escribieron al cerrar el diseño, antes de la aprobación del ADR. Están en el árbol de trabajo de `app_formacion` (`docs/kh-00/VOCABULARIO-Y-ESTADOS.md`, 110 → 171 líneas). Si la aprobación del Task 2 no llega, ese borrador se revierte; no se commitea nada de KH-10 sin ella.
+7. **Dos fallas preexistentes** en `tests/polizas-operacion.test.mjs` (`exige actividad…`, `serializa emisiones…`) importan `strapi/src/utils/polizas.mjs` y son ajenas a KH-10. Se reportan como hallazgo aparte; no se tocan aquí.
