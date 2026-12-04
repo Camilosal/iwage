@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- **AJ-03 — sin autorización no hay implementación:** ninguna tarea de código (3 en adelante) comienza antes de que el Task 2 cierre con ADR-008 en estado `Aceptado` firmado por dirección. Hasta entonces esto es diseño.
+- **AJ-03 — sin autorización no hay implementación:** ninguna tarea de código (3 en adelante) comienza antes de que el Task 2 cierre con ADR-008 en estado `Aprobado` firmado por dirección. Hasta entonces esto es diseño.
 - **AJ-05 — entorno:** todo se ejecuta primero en `formacion_staging` y en entornos aislados de `app_reservas`. Nada toca producción en este plan.
 - **AJ-03 — no editar la copia de compatibilidad** `docs/Plan Maestro de Iwagé Conocimiento.md`.
 - **Ninguna colección nueva:** exactamente `aliado.roles`, `recurso-conocimiento.actores_objetivo`, `recurso-conocimiento.anclas_sitio`, `marca-origen.aliado_roles`, `marca-origen.sincronizado_reservas_roles_at`. El modelo sigue dentro del núcleo 6+11 de ADR-001.
@@ -35,7 +35,7 @@
 | Repo | Acción | Archivo | Responsabilidad |
 |---|---|---|---|
 | app_iwage | Modificar | `tests/schema-bitacora.test.mjs:147-151`, `tests/granja-nav-puertas.test.mjs:24` | Devolver la suite a verde tras el renombre BioCorral |
-| app_formacion | Modificar | `docs/kh-00/adr/ADR-008-…-kh10.md` | `Propuesto` → `Aceptado` |
+| app_formacion | Modificar | `docs/kh-00/adr/ADR-008-…-kh10.md` | `Propuesto` → `Aprobado` |
 | app_formacion | Modificar | `docs/kh-00/ROADMAP.md`, `docs/kh-00/INDICE-DOCUMENTACION-VIGENTE.md` | Fila KH-10 y registro maestro del ADR |
 | app_formacion | Modificar | `docs/kh-00/VOCABULARIO-Y-ESTADOS.md` | Cuatro secciones de catálogo normativo nuevas |
 | app_formacion | Crear | `tests/kh10-vocabulario-normativo.test.mjs` | Que el vocabulario normativo y el código no diverjan |
@@ -127,7 +127,7 @@ git commit -m "test(iwage): alinea los contratos de dominio con biocorral.iwage.
 - Modify: `/home/ubuntu/negocio/data/app_formacion/docs/kh-00/INDICE-DOCUMENTACION-VIGENTE.md`
 
 **Interfaces:**
-- Produces: `ADR-008: Aceptado` como precondition de las Tareas 3–15. Sin este paso, el resto del plan está bloqueado por AJ-03.
+- Produces: `ADR-008: Aprobado` como precondition de las Tareas 3–15. Sin este paso, el resto del plan está bloqueado por AJ-03.
 
 - [ ] **Step 1: Detenerse y pedir aprobación explícita a dirección**
 
@@ -138,7 +138,7 @@ No editar nada hasta que el propietario confirme por escrito la aprobación de A
 Reemplazar la línea 3 del ADR:
 
 ```markdown
-- **Estado:** **Aceptado** el `2026-12-04` por Arquitectura / Dirección. `AJ-03` satisfecho: autoriza `KH-10.1`, `KH-10.2` y `KH-10.3`. `KH-10.4` queda fuera (cada marca con su propio ciclo spec → plan).
+- **Estado:** **Aprobado** el `2026-12-04` por Arquitectura / Dirección. `AJ-03` satisfecho: autoriza `KH-10.1`, `KH-10.2` y `KH-10.3`. `KH-10.4` queda fuera (cada marca con su propio ciclo spec → plan).
 ```
 
 - [ ] **Step 3: Registrar la entrada KH-10 en el roadmap**
@@ -151,12 +151,12 @@ Añadir al final de la sección de épicas de `ROADMAP.md` (después de `KH-09`)
 
 - [ ] **Step 4: Fijar la fila en el índice de documentación vigente**
 
-Añadir la fila de ADR-008 en la tabla de `INDICE-DOCUMENTACION-VIGENTE.md` con estado `Aceptado` y fecha, junto a las de ADR-006 y ADR-007.
+Añadir la fila de ADR-008 en la tabla de `INDICE-DOCUMENTACION-VIGENTE.md` con estado `Aprobado` y fecha, junto a las de ADR-006 y ADR-007.
 
 - [ ] **Step 5: Verificar consistencia**
 
 Run: `cd /home/ubuntu/negocio/data/app_formacion && grep -rn "ADR-008" docs/kh-00/ROADMAP.md docs/kh-00/INDICE-DOCUMENTACION-VIGENTE.md docs/kh-00/CHANGELOG.md && grep -n "^\- \*\*Estado" docs/kh-00/adr/ADR-008-direccionamiento-por-actor-anclas-sitio-y-roles-aliado-kh10.md`
-Expected: ADR-008 citado en los tres documentos y el estado `Aceptado` visible.
+Expected: ADR-008 citado en los tres documentos y el estado `Aprobado` visible.
 
 - [ ] **Step 6: Commit**
 
@@ -285,6 +285,35 @@ test('un titular que no se liquida solo no recibe operador', () => {
   assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_tierras'], mismoLiquidador: true }), { roles: ['titular', 'operador'], pendiente: false });
   assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_tierras'], mismoLiquidador: false }), { roles: ['titular'], pendiente: false });
 });
+
+test('el catalogo esta congelado', () => {
+  assert.ok(Object.isFrozen(ROLES_ALIADO));
+});
+
+test('los origenes se acumulan y el orden de entrada no cambia el resultado', () => {
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_naturaleza', 'iwage_tierras'] }), { roles: ['titular', 'anfitrion_guia'], pendiente: false });
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_tierras', 'iwage_naturaleza'] }).roles, ['titular', 'anfitrion_guia']);
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: [' iwage_gestion ', 'iwage_gestion'] }).roles, ['titular'], 'recorta y dedupa');
+});
+
+test('iwage_hospeda es la misma marca que iwage_gestion', () => {
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_hospeda'] }), { roles: ['titular'], pendiente: false });
+});
+
+test('un origen permitido pero de marca de operacion propia queda pendiente', () => {
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_cafe'] }), { roles: [], pendiente: true });
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_granja', 'iwage_meliponas'] }), { roles: [], pendiente: true });
+});
+
+test('un tipo fuera del vocabulario o una llamada sin argumentos queda pendiente', () => {
+  assert.deepEqual(derivarRoles({ tipo: 'cliente', origenes: ['iwage_gestion'] }), { roles: [], pendiente: true });
+  assert.deepEqual(derivarRoles({} ), { roles: [], pendiente: true });
+});
+
+test('el operador extra solo lo gana el titular', () => {
+  assert.deepEqual(derivarRoles({ tipo: 'aliado', origenes: ['iwage_naturaleza'], mismoLiquidador: true }), { roles: ['anfitrion_guia'], pendiente: false });
+  assert.deepEqual(derivarRoles({ tipo: 'anfitrion', origenes: ['iwage_tierras'], mismoLiquidador: true }), { roles: ['anfitrion_guia'], pendiente: false });
+});
 ```
 
 - [ ] **Step 2: Correr para verlos fallar**
@@ -300,7 +329,10 @@ export const ROLES_ALIADO = Object.freeze(['titular', 'operador', 'anfitrion_gui
 const SET = new Set(ROLES_ALIADO);
 
 const TIPO_A_ROL = { anfitrion: 'anfitrion_guia', proveedor: 'proveedor', operador: 'operador' };
-const COMODIN_POR_ORIGEN = { iwage_gestion: 'titular', iwage_tierras: 'titular', iwage_naturaleza: 'anfitrion_guia' };
+// `iwage_hospeda` es alias de marca de `iwage_gestion`: ORIGEN_META (portal-ui.ts:12-24) les da
+// idéntico label/imagen/URL y el spec §2 los declara mapeados (reservas-sync.ts:86).
+const COMODIN_POR_ORIGEN = { iwage_gestion: 'titular', iwage_hospeda: 'titular', iwage_tierras: 'titular', iwage_naturaleza: 'anfitrion_guia' };
+const ORDEN_ROL = new Map(ROLES_ALIADO.map((r, i) => [r, i]));
 
 export function normalizarRoles(entrada) {
   if (!Array.isArray(entrada)) return [];
@@ -312,17 +344,20 @@ export function derivarRoles({ tipo, origenes = [], mismoLiquidador = false } = 
   if (directo) return { roles: [directo], pendiente: false };
   if (tipo !== 'aliado') return { roles: [], pendiente: true };
 
-  const rol = origenes.map((o) => COMODIN_POR_ORIGEN[o]).find(Boolean) || null;
-  if (!rol) return { roles: [], pendiente: true };
-  const roles = rol === 'titular' && mismoLiquidador ? [rol, 'operador'] : [rol];
-  return { roles, pendiente: false };
+  // Acumulables, no excluyentes (spec §4.1): un aliado con recursos de dos marcas recibe los dos
+  // roles. Se ordena por posicion del catalogo para que el backfill del Task 6 sea reproducibile
+  // sin depender del orden del array `json` que devuelve Strapi.
+  const roles = normalizarRoles(origenes.map((o) => COMODIN_POR_ORIGEN[String(o || '').trim()]));
+  if (roles.length === 0) return { roles: [], pendiente: true };
+  if (roles.includes('titular') && mismoLiquidador) roles.push('operador');
+  return { roles: roles.sort((a, b) => ORDEN_ROL.get(a) - ORDEN_ROL.get(b)), pendiente: false };
 }
 ```
 
 - [ ] **Step 4: Correr para verlos pasar**
 
 Run: `node --test tests/roles-aliado.test.mjs`
-Expected: PASS (5 tests).
+Expected: PASS (10 tests).
 
 - [ ] **Step 5: Commit**
 
