@@ -21,6 +21,6 @@ test('la nav sigue teniendo exactamente cuatro ítems de primer nivel', () => {
 
 test('BioCorral vive en el menú Más como enlace externo (aparece en el footer)', () => {
   assert.match(config, /label: 'BioCorral · software abierto'/);
-  assert.match(config, /href: 'https:\/\/gallinero\.iwage\.co'/);
+  assert.match(config, /href: 'https:\/\/biocorral\.iwage\.co'/);
   assert.match(config, /external: true/);
 });
