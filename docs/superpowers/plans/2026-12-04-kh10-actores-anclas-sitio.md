@@ -1442,7 +1442,7 @@ git commit -m "feat(aliados): lectura de roles bajo el guard de sincronizacion e
 **Interfaces:**
 - Consumes: `GET /api/admin/aliados/roles` (Task 11); `strapiFetch<T>(endpoint, query)` y `strapiUpdate(endpoint, documentId, data)` de `src/lib/strapi.ts:66,118` — este último ya envuelve `{ data }` internamente, **no** envolverlo de nuevo. Endpoints en plural: `marcas-origen`.
 - Config: reutiliza `RESERVAS_API_URL` (default `http://reservas_app:4326`) y `RESERVAS_SYNC_TOKEN`, ambos ya en `.env.example:5,7` y ya usados por `reservas-sync.ts:9,11`. **No se añade ninguna variable nueva.**
-- Produce: `sincronizarRolesAliado(): Promise<{ actualizados: number, omitidos: number, sinConfig: boolean }>`, la única exportación. `reflejarRolesEnMarca` y `normalizarRoles` quedan como funciones locales del módulo.
+- Produce: `sincronizarRolesAliado(): Promise<{ actualizados: number, omitidos: number, sinConfig: boolean, error: string | null }>`, la única exportación. `reflejarRolesEnMarca` y `normalizarRoles` quedan como funciones locales del módulo. `error` es `null` salvo cuando la propia lectura de `marcas-origen` falla (ver Step 4): la función **nunca lanza**.
 - **El módulo se ejecuta en Node, no lo lee Vite.** Este test es el primer `.ts` de `app_formacion` que `node --test` **importa para ejecutarlo** (los demás, como `kh05-studio-rubric-cert.test.mjs:35-36`, lo leen como texto). Node resuelve ESM literal: todo import relativo propio del módulo lleva extensión explícita — `from './strapi.ts'`, no `from './strapi'` — o el test muere en `ERR_MODULE_NOT_FOUND` antes de llegar a la aserción. Precedente en la casa: `app_reservas/tests/cors.test.mjs:3` importa `'../src/lib/cors.ts'`. Verificado en este harness: Node 22.23.4 estila tipos sin flags (`node --experimental-strip-types` y por defecto), así que el `.ts` se puede ejecutar; y `src/lib/strapi.ts` no tiene imports relativos propios ni usa `astro:*`, por eso es seguro importarlo.
 - **`$ne: null` no filtra nada (medido).** `appendQueryParams` (`src/lib/strapi.ts:33`) abre con `if (value === undefined || value === null) return;`, así que el operador se descarta en silencio: `buildStrapiQuery({ filters: { reservas_aliado_id: { $ne: null } }, pagination: { pageSize: 200 } })` devuelve **`?pagination[pageSize]=200`** a secas. Con `$notNull: true` devuelve `?filters[reservas_aliado_id][$notNull]=true`. Usar el primero traería **todas** las marcas, incluidas las desvinculadas, y el reconciliador las pisaría con `aliado_roles: []`.
 - **Techo de paginación propio:** `app_formacion/strapi/config/api.ts` es `defaultLimit: 50, maxLimit: 200, withCount: true`, así que `pageSize: 200` no se clampa (a diferencia de Reservas, donde `maxLimit: 100` sí clampa — ver Task 6). Con `marcas-origen` en 6 filas queda lejos del techo; si algún día se acerca, esto se pagina como `traerTodos`, no se sube el `pageSize`.
@@ -1487,7 +1487,7 @@ test('sin configuracion de Reservas no hay escritura', async () => {
   process.env.RESERVAS_SYNC_TOKEN = '';
   globalThis.fetch = async () => { throw new Error('Este test no puede tocar la red'); };
   try {
-    assert.deepEqual(await sincronizarRolesAliado(), { actualizados: 0, omitidos: 0, sinConfig: true });
+    assert.deepEqual(await sincronizarRolesAliado(), { actualizados: 0, omitidos: 0, sinConfig: true, error: null });
   } finally {
     globalThis.fetch = redOriginal;
     for (const k of ['RESERVAS_API_URL', 'RESERVAS_SYNC_TOKEN']) {
@@ -1512,12 +1512,38 @@ test('un fallo de red degrada a omitidos y no aborta el lote', async () => {
     assert.equal(res.sinConfig, false);
     assert.equal(res.omitidos, 1);
     assert.equal(res.actualizados, 0);
+    assert.equal(res.error, null, 'un aliado caido es omitidos, no error del lote');
   } finally {
     globalThis.fetch = original;
     delete process.env.RESERVAS_API_URL;
     delete process.env.RESERVAS_SYNC_TOKEN;
   }
   assert.ok(llamadas.some((l) => l.u.includes('/api/admin/aliados/roles') && l.token === 't'));
+});
+
+test('si la lectura de marcas falla, el reconciliador no lanza y lo dice', async () => {
+  const { sincronizarRolesAliado } = await import('../src/lib/roles-reflejo.ts');
+  const original = globalThis.fetch;
+  const otrasLlamadas = [];
+  process.env.RESERVAS_API_URL = 'http://reservas.local';
+  process.env.RESERVAS_SYNC_TOKEN = 't';
+  globalThis.fetch = async (u) => {
+    if (String(u).includes('marcas-origen')) return new Response('servicio no disponible', { status: 503 });
+    otrasLlamadas.push(String(u));
+    throw new Error('con las marcas caidas no debe llamarse a nadie');
+  };
+  try {
+    const res = await sincronizarRolesAliado();
+    assert.equal(res.sinConfig, false);
+    assert.equal(res.actualizados, 0);
+    assert.equal(res.omitidos, 0);
+    assert.match(String(res.error), /503/, 'el fallo tiene que ser visible: sin error no se distingue "nada que reflejar" de "no pude mirar"');
+    assert.deepEqual(otrasLlamadas, [], 'una lectura de marcas caida no escribe ni consulta aliados');
+  } finally {
+    globalThis.fetch = original;
+    delete process.env.RESERVAS_API_URL;
+    delete process.env.RESERVAS_SYNC_TOKEN;
+  }
 });
 ```
 
@@ -1545,15 +1571,20 @@ async function reflejarRolesEnMarca(documentId: string, roles: string[]): Promis
   });
 }
 
-export async function sincronizarRolesAliado(): Promise<{ actualizados: number; omitidos: number; sinConfig: boolean }> {
+export async function sincronizarRolesAliado(): Promise<{ actualizados: number; omitidos: number; sinConfig: boolean; error: string | null }> {
   const base = (process.env.RESERVAS_API_URL || 'http://reservas_app:4326').replace(/\/+$/, '');
   const token = (process.env.RESERVAS_SYNC_TOKEN || '').trim();
-  if (!token) return { actualizados: 0, omitidos: 0, sinConfig: true };
+  if (!token) return { actualizados: 0, omitidos: 0, sinConfig: true, error: null };
 
-  const marcas = await strapiFetch<{ documentId: string; reservas_aliado_id?: string | null; aliado_roles?: unknown }>('marcas-origen', {
-    filters: { reservas_aliado_id: { $notNull: true } },
-    pagination: { pageSize: 200 },
-  });
+  let marcas: { data?: Array<{ documentId: string; reservas_aliado_id?: string | null; aliado_roles?: unknown }> };
+  try {
+    marcas = await strapiFetch<{ documentId: string; reservas_aliado_id?: string | null; aliado_roles?: unknown }>('marcas-origen', {
+      filters: { reservas_aliado_id: { $notNull: true } },
+      pagination: { pageSize: 200 },
+    });
+  } catch (err: any) {
+    return { actualizados: 0, omitidos: 0, sinConfig: false, error: err?.message || 'No se pudieron leer las marcas.' };
+  }
 
   let actualizados = 0;
   let omitidos = 0;
@@ -1577,9 +1608,11 @@ export async function sincronizarRolesAliado(): Promise<{ actualizados: number; 
     }
   }
 
-  return { actualizados, omitidos, sinConfig: false };
+  return { actualizados, omitidos, sinConfig: false, error: null };
 }
 ```
+
+El cuarto campo, `error`, existe por una razón medible: `strapiFetch` **lanza** cuando Strapi responde `!ok` (`src/lib/strapi.ts:74-77`). Sin el `try/catch`, una lectura fallida de `marcas-origen` convertiría en `500` una sincronización de recursos que ya terminó bien, y el operador perdería el resultado del lote. Devolver `{0, 0, sinConfig: false}` sin más mentiría: se leería como "no había nada que reflejar". `error` es lo que separa *nada que hacer* de *no pude mirar*.
 
 `RESERVAS_API_URL` y `RESERVAS_SYNC_TOKEN` se leen **dentro de la función**, no a nivel de módulo como `reservas-sync.ts:9-11`: el reconciliador se dispara desde una ruta ya viva y debe respetar el valor del entorno en el momento de la llamada, que además es lo que hace testeable el camino `sinConfig`.
 
@@ -1587,7 +1620,7 @@ El `catch` por ítem es el mismo tolerante del patrón saliente: un aliado ilegi
 
 - [ ] **Step 5: Exponer la ejecución**
 
-Añadir la invocación a la ruta de sincronización que ya se usa para el puente, `src/pages/api/operacion/sync-reservas.ts`, junto al resto del cuerpo del handler autenticado. El import va en la lista de arriba, con la profundidad que ya usan sus vecinos (`auth` en L3, `kh-resource-loader` en L5, `operacion-recursos-auth` en L6):
+Añadir la invocación a la ruta de sincronización que ya se usa para el puente, `src/pages/api/operacion/sync-reservas.ts`, **solo en la rama global**. El import va en la lista de arriba, con la profundidad que ya usan sus vecinos (`auth` en L3, `kh-resource-loader` en L5, `operacion-recursos-auth` en L6):
 
 ```ts
 import { sincronizarRolesAliado } from '../../../lib/roles-reflejo';
@@ -1595,11 +1628,21 @@ import { sincronizarRolesAliado } from '../../../lib/roles-reflejo';
 
 Sin extensión: aquí lo resuelve Vite al compilar, no Node al ejecutar un test — al revés que dentro de `roles-reflejo.ts`, que sí lleva `'./strapi.ts'` por la razón apuntada en Interfaces.
 
+Verificado en disco el 2026-12-04: el handler tiene **dos** caminos de éxito y la ubicación importa. El primero es `if (recursoSlug) { ... return json(result, ...) }` (L47-52, sincroniza UN recurso). El segundo es el lote global:
+
 ```ts
-  const roles = await sincronizarRolesAliado();
+  try {
+    const result = await syncAllFormacionToReservas();
+    const roles = await sincronizarRolesAliado();
+    return json({ ...result, roles }, result.ok ? 200 : 207);
+  } catch (err: any) {
+    return json({ ok: false, error: err?.message || 'Error sincronizando con Reservas' }, 500);
+  }
 ```
 
-e incluirla en la respuesta JSON que ya devuelve esa ruta, como campo `roles`. No se crea ruta nueva ni cron nuevo: KH-10.2 dispara el reflejo con el mismo mecanismo que mueve los recursos.
+Sustituir ese bloque por el de arriba — la invocación entra en el `try` existente, después de `syncAllFormacionToReservas()`, y el campo `roles` se añade esparciendo `result` (que ya es objeto: la ruta devuelve `result.ok`). No ponerla en la rama `recursoSlug`: el reflejo es un barrido por marca, y dispararlo desde el botón de un solo recurso haría una llamada salida por cada marca vinculada en cada reintento puntual. `sincronizarRolesAliado` no lanza (los fallos salen por `error`), así que no cambia el código de estado del lote.
+
+No se crea ruta nueva ni cron nuevo: KH-10.2 dispara el reflejo con el mismo mecanismo que mueve los recursos.
 
 - [ ] **Step 6: Correr la suite y commit**
 
