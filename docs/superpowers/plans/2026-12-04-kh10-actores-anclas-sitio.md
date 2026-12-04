@@ -560,19 +560,33 @@ ADR-008 §3.3 regla 4 dice que un `titular` recibe además `operador` "solo si R
 Anexar a `tests/roles-aliado.test.mjs`:
 
 ```js
+// Se anexa a tests/roles-aliado.test.mjs. Falta un lector de fuentes: agregue arriba
+// `import { readFileSync } from 'node:fs';` y `import { fileURLToPath } from 'node:url';`.
+const lee = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), 'utf8');
 const { planificarBackfill } = await import('../scripts/backfill-roles-aliado.mjs');
 
 test('planificarBackfill solo toca aliados con roles vacios y reporta pendientes', () => {
   const plan = planificarBackfill([
-    { id: 1, tipo: 'anfitrion', origenes: [], roles: null },
-    { id: 2, tipo: 'aliado', origenes: [], roles: [] },
-    { id: 3, tipo: 'proveedor', origenes: [], roles: ['proveedor'] },
-  ], { origenesPorAliado: { 1: [], 2: [], 3: [] } });
+    { id: 1, documentId: 'a1', tipo: 'anfitrion', origenes: [], roles: null },
+    { id: 2, documentId: 'a2', tipo: 'aliado', origenes: [], roles: [] },
+    { id: 3, documentId: 'a3', tipo: 'proveedor', origenes: [], roles: ['proveedor'] },
+  ], { origenesPorAliado: { a1: [], a2: [], a3: [] } });
   assert.deepEqual(plan.cambios, [
-    { id: 1, roles: ['anfitrion_guia'], pendiente: false },
-    { id: 2, roles: [], pendiente: true },
+    { id: 1, documentId: 'a1', roles: ['anfitrion_guia'], pendiente: false },
+    { id: 2, documentId: 'a2', roles: [], pendiente: true },
   ]);
   assert.equal(plan.omitidos, 1);
+});
+
+test('el backfill escribe por documentId, como todos los scripts del repo', () => {
+  const src = lee('scripts/backfill-roles-aliado.mjs');
+  assert.match(src, /\$\{c\.documentId\}/, 'el PUT debe dirigirse al documentId');
+  assert.doesNotMatch(src, /\/api\/aliados\/\$\{c\.id\}/, 'Strapi 5 no resuelve PUT por id numerico');
+});
+
+test('el dry-run no escribe: la salida de fetch solo ocurre detras de --apply', () => {
+  const src = lee('scripts/backfill-roles-aliado.mjs');
+  assert.ok(src.indexOf("process.exit(0)") < src.indexOf("method: 'PUT'"), 'hay que salir antes de cualquier escritura');
 });
 ```
 
@@ -606,10 +620,10 @@ export function planificarBackfill(aliados, { origenesPorAliado }) {
     if (Array.isArray(a.roles) && a.roles.length) { omitidos += 1; continue; }
     const { roles, pendiente } = derivarRoles({
       tipo: a.tipo,
-      origenes: origenesPorAliado[a.id] || [],
+      origenes: origenesPorAliado[a.documentId] || [],
       mismoLiquidador: false,
     });
-    cambios.push({ id: a.id, roles, pendiente });
+    cambios.push({ id: a.id, documentId: a.documentId, roles, pendiente });
   }
   return { cambios, omitidos };
 }
@@ -631,17 +645,22 @@ if (process.argv[1] && process.argv[1].endsWith('backfill-roles-aliado.mjs')) {
   console.log(`${aplicar ? 'APLICANDO' : 'DRY-RUN'}: ${cambios.length} cambios, ${omitidos} ya poblados, ${cambios.filter((c) => c.pendiente).length} pendientes de clasificacion`);
   for (const c of cambios.filter((x) => x.pendiente)) console.log(`  pendiente  aliado ${c.id}`);
   if (!aplicar) process.exit(0);
+  let escritos = 0;
+  const fallos = [];
   for (const c of cambios) {
     const body = c.pendiente
-      ? { data: { roles: c.roles, metadata: { ...(aliados.find((a) => a.id === c.id)?.metadata || {}), clasificacion_pendiente: true } } }
+      ? { data: { roles: c.roles, metadata: { ...(aliados.find((a) => a.documentId === c.documentId)?.metadata || {}), clasificacion_pendiente: true } } }
       : { data: { roles: c.roles } };
-    await fetch(`${BASE}/api/aliados/${c.id}`, {
+    const res = await fetch(`${BASE}/api/aliados/${c.documentId}`, {
       method: 'PUT',
       headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+    if (!res.ok) fallos.push(`${c.documentId} -> ${res.status}`); else escritos += 1;
   }
-  console.log('backfill terminado');
+  console.log(`backfill: ${escritos} escritos, ${fallos.length} fallidos`);
+  for (const f of fallos) console.log(`  fallo  ${f}`);
+  if (fallos.length) process.exit(1);
 }
 ```
 
@@ -656,6 +675,8 @@ Run: `STRAPI_TOKEN=… node scripts/backfill-roles-aliado.mjs` (solo dry-run)
 Expected: conteo de cambios y de `pendientes de clasificacion`. Revisar la salida con el propietario. **No** correr `--apply` sin su visto bueno explícito: escribe datos.
 
 La auditoría que exige ADR-008 §3.3 regla 5 (asiento en `registro-editorial`) **no** se implementa aquí: la colección vive en `app_formacion` y no hay puente cross-app en esa dirección. La evidencia de esta ejecución es la salida del script más el documento del Task 15. Ver "Decisiones que solo puede tomar el propietario" §4.
+
+Hechos del enum que evitan una falsa alarma: `recurso-reservable.origen` (`strapi/src/api/recurso-reservable/content-types/recurso-reservable/schema.json:40-55`) **no** contiene `iwage_hospeda`; los recursos de la marca Hospeda llevan `iwage_gestion` (`src/lib/portal-ui.ts:15-24` les da idéntico label/imagen/URL). También aparecen `iwage_complementos`, `marca_personal`, `espacios_plus` y `formacion_aliado`, que quedan sin mapa a propósito: no son marcas con aliado titular, así que producen `pendiente: true` y el script los reporta, no los clasifica.
 
 - [ ] **Step 7: Commit**
 
