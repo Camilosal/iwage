@@ -28,6 +28,8 @@
 - **`disponibilidad_comercial: pausada`** es el único mecanismo de bloqueo editorial de KH-10; un recurso pausado no es enlazable desde anclas.
 - **Cero contenido de reseñas de Hospeda** visible en producción mientras no exista la entidad `reseña` ni el flujo post-estadía.
 - **Suites:** los tres repos corren `node --test tests/*.test.mjs` vía `npm test`.
+- **Nada de `astro build` ni `astro dev` contra `dist/` en los tres repos:** los sitios se sirven con `node ./dist/server/entry.mjs` y hay procesos vivos leyéndolo (y un `strapi develop` root mira los directorios: editar un `schema.json` regenera `strapi/types/**` al instante). Construir, reiniciar y desplegar son pasos del propietario en ventana de mantenimiento. Las verificaciones de esta plan son `node --test`, `npm test` y lecturas de disco; las pruebas de render se hacen con el servidor de desarrollo solo donde el plan lo dice explícitamente, y siempre con su `astro dev stop`.
+- **Ni un solo script toca la red sin el propietario:** no leer `.env`, no pedir tokens, no ejecutar el `--apply` del backfill. Los scripts de mantenimiento se entregan con el comando exacto para que los corra quien puede distinguir staging de producción.
 - **Sin enlaces relativos cross-brand** en `app_iwage`: todo enlace a otra marca usa `urlMarca(slug, path)` de `src/lib/brand-domains.ts:10`.
 
 ## File Structure
@@ -669,10 +671,12 @@ if (process.argv[1] && process.argv[1].endsWith('backfill-roles-aliado.mjs')) {
 Run: `node --test tests/roles-aliado.test.mjs && npm test`
 Expected: PASS nuevo; `npm test` sin regresiones sobre el baseline de la Tarea 1.
 
-- [ ] **Step 6: Ejecutar en el entorno aislado**
+- [ ] **Step 6: Entregar el dry-run al propietario (no ejecutarlo desde el plan)**
 
-Run: `STRAPI_TOKEN=… node scripts/backfill-roles-aliado.mjs` (solo dry-run)
+Run (lo corre el propietario, con token de staging): `STRAPI_TOKEN=… node scripts/backfill-roles-aliado.mjs` (solo dry-run)
 Expected: conteo de cambios y de `pendientes de clasificacion`. Revisar la salida con el propietario. **No** correr `--apply` sin su visto bueno explícito: escribe datos.
+
+Y tampoco el dry-run desde una tarea de este plan: pide `STRAPI_TOKEN` y lee aliados reales de una instancia viva. Desde aquí no se distingue `formacion_staging` de producción, así que el comando se entrega escrito y la evidencia es la prueba unitaria de `planificarBackfill` más la salida que produzca el propietario. El gate global de "nada toca la red sin el propietario" está en Global Constraints.
 
 La auditoría que exige ADR-008 §3.3 regla 5 (asiento en `registro-editorial`) **no** se implementa aquí: la colección vive en `app_formacion` y no hay puente cross-app en esa dirección. La evidencia de esta ejecución es la salida del script más el documento del Task 15. Ver "Decisiones que solo puede tomar el propietario" §4.
 
@@ -1123,7 +1127,7 @@ Después del bloque de `Contextos de uso` (L234-244), replicando su marcación e
 
 - [ ] **Step 5: Importar los catálogos en la página**
 
-Agregar `ACTORES_OBJETIVO, ANCLAS_SITIO` a la importación existente desde `../../lib/kh-domain-core.mjs`.
+La página ya importa desde `'../../../lib/kh-domain-core.mjs'` (la lista cierra en L16; **no** es `../../lib` — el archivo vive bajo `src/pages/operacion/recursos/`, así que son tres niveles). Agregar `ACTORES_OBJETIVO, ANCLAS_SITIO` a esa importación existente.
 
 - [ ] **Step 6: Enviar los valores**
 
@@ -1145,10 +1149,14 @@ En `src/pages/api/operacion/recursos/index.ts`, junto a L262:
 
 La validación ya cubre estos campos porque `validatePedagogicalMetadata(body)` corre antes (L155-158) y devuelve 400; no duplicar el chequeo.
 
-- [ ] **Step 8: Verificar degradado de UI con catálogo caído**
+- [ ] **Step 8: Verificar sin compilar (el build es paso del propietario, no de esta tarea)**
 
-Run: `npm run build 2>&1 | tail -5`
-Expected: build sin errores. La página debe renderizar aunque Strapi no responda: los sets de L107 usan `Array.isArray` y el patrón existente ya degrada.
+**No ejecutar `npm run build` ni `astro build` en este repo.** `package.json` define `start` como `node ./dist/server/entry.mjs` y hay procesos SSR vivos leyendo ese `dist/`; además `prebuild` (`scripts/copy-katex.mjs`) escribe dentro del árbol. Reconstruir aquí es un efecto sobre el sistema compartido, no una verificación local.
+
+Run: `node --test tests/kh10-editor-actores.test.mjs tests/kh10-actores-anclas.test.mjs && npm test`
+Expected: todo verde. La página debe degradar aunque Strapi no responda: los sets nuevos usan `Array.isArray` igual que `momentosActuales`/`contextosActuales` (L107-108), y el `try/catch` de L100-106 ya deja los catálogos vacíos.
+
+Si se quiere un gate de compilación, es del propietario en ventana de mantenimiento: `cd /home/ubuntu/negocio/data/app_formacion && npm run build`. Dejar esa frase en el reporte, no ejecutarla.
 
 - [ ] **Step 9: Commit**
 
@@ -1693,7 +1701,7 @@ Expected: `3`. El resto del registro se monta en KH-10.3.2 (fuera de este plan) 
 
 - [ ] **Step 6: Suite y commit**
 
-El `astro build` con la API de formación caída se verifica en el Task 15 Step 4, que es donde corresponde el gate.
+La verificación con la API de formación caída se hace en el Task 15 Step 4 con el servidor de desarrollo (nunca `astro build`), que es donde corresponde el gate.
 
 ```bash
 node --test tests/formacion-para-pagina.test.mjs tests/formacion-anclas.test.mjs && npm test
@@ -1746,18 +1754,24 @@ test('un aliado de dos marcas recibe el nucleo una vez y los dos bloques propios
 
 - [ ] **Step 4: Degradado verificado con la API de formación caída**
 
-Run: `FORMACION_API_URL=http://127.0.0.1:9 astro build && astro dev --background && curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4321/cafe/recetas`
+**No `astro build`.** Este sitio se sirve con `node ./dist/server/entry.mjs` y hay procesos vivos leyendo `dist/`: reconstruir es un efecto sobre producción, no una verificación. El gate se hace con el servidor de desarrollo, que no escribe `dist/` y renderiza la página en cada request (mismo modo SSR que producción).
+
+Run: `ss -ltn '(sport = :4321)'` — Expected: sin oyentes. Si 4321 está ocupado, no arrancar: reportar y usar el puerto que Astro asigne, ajustando los `curl`.
+
+Run: `FORMACION_API_URL=http://127.0.0.1:9 astro dev --background && sleep 3 && astro dev status && curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4321/cafe/recetas`
 Expected: `200`. Luego, sobre el HTML servido:
 
 Run: `curl -s http://localhost:4321/cafe/recetas | grep -c "Abrir recurso"` y `curl -s http://localhost:4321/cafe/recetas | grep -c "Ver todos los procesos de formación"`
 Expected: `0` y `1`. `Abrir recurso` es el enlace del bloque contextual (no aparece en el banner), y la segunda cadena es el CTA del banner. Con la API caída el bloque no emite nada y el banner queda: ni estado vacío, ni enlace roto.
 
-Run: `astro dev stop`
+Si el `grep -c` devuelve `0` para ambos, sospechar primero de la página vacía (el dev server no levantó o el puerto es otro) antes de dar el gate por bueno.
+
+Run: `astro dev stop` (obligatorio aunque el paso anterior haya fallado)
 
 - [ ] **Step 5: Backfill sin pendientes ocultos**
 
-Run: `STRAPI_TOKEN=… node scripts/backfill-roles-aliado.mjs | tail -1` (dry-run, entorno aislado)
-Expected: cada cambio con `roles: []` aparece reportado como `pendiente`. Cero aliados con roles vacíos sin `clasificacion_pendiente`.
+Run (el propietario, en staging): `STRAPI_TOKEN=… node scripts/backfill-roles-aliado.mjs | tail -1` (dry-run)
+Expected: cada cambio con `roles: []` aparece reportado como `pendiente`. Cero aliados con roles vacíos sin `clasificacion_pendiente`. La evidencia de este paso es la salida que pegue el propietario; el plan no ejecuta el script.
 
 - [ ] **Step 6: Cero reseñas de Hospeda en el contrato público**
 
