@@ -808,7 +808,7 @@ Expected: salida vacía. Si aparece alguna, quitar la clave de `ANCLAS_SITIO`, a
 - [ ] **Step 7: Correr los dos tests y la suite**
 
 Run: `cd /home/ubuntu/negocio/data/app_formacion && node --test tests/kh10-actores-anclas.test.mjs tests/kh10-vocabulario-normativo.test.mjs && npm test`
-Expected: PASS en los dos (4 tests nuevos + los 5 del vocabulario, ahora contra el módulo) y `npm test` sin regresiones sobre el baseline de la Tarea 1. Si el test de vocabulario falla por **orden**, el culpable es el orden de exportación en `kh-domain-core.mjs`, no el documento: el documento es la fuente normativa.
+Expected: PASS en los dos (3 tests nuevos + los 5 del vocabulario, ahora contra el módulo) y `npm test` sin regresiones sobre el baseline de la Tarea 1. Si el test de vocabulario falla por **orden**, el culpable es el orden de exportación en `kh-domain-core.mjs`, no el documento: el documento es la fuente normativa.
 
 - [ ] **Step 8: Commit (solo `app_formacion`)**
 
