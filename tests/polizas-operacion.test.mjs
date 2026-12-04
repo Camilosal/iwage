@@ -7,6 +7,10 @@ function fixtures() {
   const start = new Date(Date.now() + 48 * 60 * 60 * 1000);
   const end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
   const dateOnly = start.toISOString().slice(0, 10);
+  // La cobertura puede cruzar la medianoche UTC (start = now+48h, end = start+3h), y dentroDeVigencia
+  // corta por fecha: si la bolsa caducara el día de `start`, el fixture fallaría solo entre las 21:00
+  // y las 23:59 UTC. La vigencia de la bolsa debe abrazar la ventana de la actividad entera.
+  const hastaDate = end.toISOString().slice(0, 10);
   const input = {
     bolsa_document_id: 'bolsa-test',
     reserva_referencia: 'reserva-test-001',
@@ -26,7 +30,7 @@ function fixtures() {
     referencia_contrato_privada: 'repositorio-privado/contrato-test',
     actividades_cubiertas: ['visita-guiada'],
     vigente_desde: dateOnly,
-    vigente_hasta: dateOnly,
+    vigente_hasta: hastaDate,
     unidades_adquiridas: 1,
     prima_por_unidad: 1000,
     moneda: 'COP',
