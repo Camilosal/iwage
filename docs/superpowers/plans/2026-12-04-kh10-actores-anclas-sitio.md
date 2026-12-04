@@ -822,16 +822,16 @@ git commit -m "feat(kh-10): catalogos de actor, anclas y stages con validacion d
 ### Task 8: Campos `actores_objetivo` y `anclas_sitio` en `recurso-conocimiento`
 
 **Files:**
-- Modify: `/home/ubuntu/negocio/data/app_formacion/strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json` (junto a `momentos_necesidad` y `contextos_uso`, L139-144)
-- Modify: `/home/ubuntu/negocio/data/app_formacion/tests/kh-schemas-strapi.test.mjs` (contrato de atributos, estilo L24)
-- Test: `/home/ubuntu/negocio/data/app_formacion/tests/kh10-actores-anclas.test.mjs` (extensiones)
+- Modify: `/home/ubuntu/negocio/data/app_formacion/strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json` (después de `contextos_uso`, que cierra en L144; `momentos_necesidad` abre en L139, `draftAndPublish: true` en L11)
+- Modify: `/home/ubuntu/negocio/data/app_formacion/tests/kh10-actores-anclas.test.mjs` (anexos del Task 7)
+- Verificar sin modificar: `/home/ubuntu/negocio/data/app_formacion/tests/kh-schemas-strapi.test.mjs` (contrato de existencia, estilo L24-27 — no enumera atributos, así que no se rompe)
 
 **Interfaces:**
 - Produces: dos atributos `json` con `default: []` legibles por `projectPublicResource` (Task 9) y por el editor (Task 10).
 
 - [ ] **Step 1: Añadir la aserción de schema**
 
-Anexar a `tests/kh10-actores-anclas.test.mjs`:
+Anexar a `tests/kh10-actores-anclas.test.mjs`. El `readFileSync` va **integrado en la lista de imports que ya abre el archivo** (Task 7 lo deja con `node:test`, `node:assert/strict` y el módulo), no como un segundo `import` suelto a mitad del fichero:
 
 ```js
 import { readFileSync } from 'node:fs';
@@ -842,6 +842,9 @@ test('recurso-conocimiento declara los dos campos aditivos con default vacio', (
   assert.deepEqual(recurso.attributes.actores_objetivo.default, []);
   assert.equal(recurso.attributes.anclas_sitio.type, 'json');
   assert.deepEqual(recurso.attributes.anclas_sitio.default, []);
+  assert.equal(recurso.attributes.actores_objetivo.required, undefined, 'lista vacia es estado legal: sin ancla = visible solo en la vitrina de marca');
+  assert.equal(recurso.attributes.anclas_sitio.required, undefined, 'igual: un recurso sin ancla no puede ser ineditable');
+  assert.equal(recurso.options.draftAndPublish, true, 'KH-10 no cambia el ciclo de publicacion de Formacion');
 });
 ```
 
@@ -867,18 +870,24 @@ Después de `"contextos_uso": { "type": "json" }`:
 
 No se toca `options` (sigue `{"draftAndPublish": true}`) ni se agregan relaciones.
 
-- [ ] **Step 4: Alinear el contrato de schemas si enumera atributos**
+- [ ] **Step 4: Confirmar que el contrato de schemas no enumera atributos exhaustivamente**
+
+Verificado en disco: `tests/kh-schemas-strapi.test.mjs` usa aserciones de existencia (`assert.ok(recurso.attributes.momentos_necesidad)`), no una lista exhaustiva, así que **no** se rompe con dos atributos nuevos y **no** hay que tocarlo.
 
 Run: `node --test tests/kh-schemas-strapi.test.mjs`
-Expected: si falla por lista exhaustiva de atributos, actualizar esa aserción para incluir `actores_objetivo` y `anclas_sitio` preservando lo que mide (que el schema tiene el conjunto esperado), no borrándola.
+Expected: PASS sin cambios. Si falla, es otra cosa (leer el mensaje antes de tocar nada) — no borrar ni debilitar aserciones existentes para hacerlo pasar. No añadir aquí asserts duplicados de los del Step 1: la forma de los dos campos nuevos se prueba una sola vez.
 
 - [ ] **Step 5: Correr y commitear**
 
 ```bash
 node --test tests/kh10-actores-anclas.test.mjs tests/kh-schemas-strapi.test.mjs
-git add strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json tests/kh10-actores-anclas.test.mjs tests/kh-schemas-strapi.test.mjs
+git add strapi/src/api/recurso-conocimiento/content-types/recurso-conocimiento/schema.json tests/kh10-actores-anclas.test.mjs
 git commit -m "feat(kh-10): campos actores_objetivo y anclas_sitio en recurso-conocimiento"
 ```
+
+Este repo **no** tiene `strapi/types/generated/`: no hay tipos generados que commitear (a diferencia de `app_reservas`, donde el watcher de Strapi sí regenera `contentTypes.d.ts`). Si `git status --short` muestra un directorio `strapi/types/` recién creado, no stagear: reportarlo.
+
+El atributo nuevo es aditivo y `default: []`; en un entorno controlado Strapi aplica el esquema al reiniciar. Reiniciar la instancia viva **no** es parte de esta tarea ni de este plan: lo decide el propietario (ADR-008 autoriza KH-10 solo en staging).
 
 ---
 
