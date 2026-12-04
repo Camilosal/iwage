@@ -1901,12 +1901,12 @@ cd /home/ubuntu/negocio/data/app_reservas && npm test
 cd /home/ubuntu/negocio/data/app_formacion && npm test
 npm test
 ```
-Expected: `app_reservas` y `app_formacion` en verde. `app_iwage`: solo las 2 fallas preexistentes de `polizas-operacion` admitidas en el baseline del Task 1, nada más.
+Expected: los tres repositorios en verde. Las dos fallas de `tests/polizas-operacion.test.mjs` que el baseline del Task 1 admitía quedaron resueltas en `app_iwage 68f7a66`: no eran ajenas al reloj, eran un fixture dependiente de la hora (`vigente_hasta` fijado a la fecha de `start` cuando la ventana dura 3 h, rojo solo entre 21:00 y 23:59 UTC). Si reaparecen, es este fixture y no KH-10.
 
 - [ ] **Step 2: Suite focal del acta en Reservas**
 
-Run: `cd /home/ubuntu/negocio/data/app_reservas && node --test tests/kh06-shared-availability.test.mjs tests/admin-recursos-sync.test.mjs tests/disponibilidad-cache.test.mjs tests/formacion-mi-biblioteca.test.mjs tests/portal-ui.test.mjs tests/formacion-enrollment-outbox.test.mjs`
-Expected: verde — son los 6 archivos que el acta del 2026-12-03 declara como foco.
+Run: `cd /home/ubuntu/negocio/data/app_reservas && node --test tests/kh06-shared-availability.test.mjs tests/admin-recursos-sync.test.mjs tests/disponibilidad-cache.test.mjs tests/formacion-mi-biblioteca.test.mjs tests/portal-ui.test.mjs tests/formacion-outbox.test.mjs`
+Expected: verde — son los 6 archivos que el acta del 2026-12-03 declara como foco. Corregido en disco el 2026-12-04: `tests/formacion-enrollment-outbox.test.mjs` **no existe**; ese nombre es el de la prueba dentro de `tests/formacion-outbox.test.mjs` (`formacion-enrollment-outbox detecta recursos de formación, firma HMAC y genera SSO válido`). El hermano `tests/formacion-outbox-kh03.test.mjs` (4 pruebas de guardrail de preventa y reintentos) no está en el acta; añadirlo es decisión del propietario, no de esta tarea.
 
 - [ ] **Step 3: Pruebas específicas exigidas por el ADR**
 
@@ -1949,18 +1949,36 @@ Expected: cada cambio con `roles: []` aparece reportado como `pendiente`. Cero a
 
 - [ ] **Step 6: Cero reseñas de Hospeda en el contrato público**
 
-Run: `curl -s "https://formacion.iwage.co/api/public/recursos?marca=iwage_hospeda&ancla=hospeda/propietarios" | grep -ci "reseña"`
-Expected: `0`. Un recurso bloqueado se expresa con `disponibilidad_comercial: pausada` y no aparece en la API pública.
+**Lo ejecuta el propietario, en staging, después de desplegar.** Este paso apunta a `formacion.iwage.co` en producción: desde esta estación no se ejecuta (regla del plan: ningún script ni comando de verificación toca la red sin el propietario) y además sería falso, porque el filtro `ancla` aún no está desplegado — ADR-008 autoriza KH-10 solo en staging y `AJ-05` reserva producción para un acta de promoción aparte. Un `curl` hoy devolvería el catálogo sin filtrar y el `grep -ci "reseña"` contaría lo que el filtro debería excluir.
+
+Run (staging del propietario): `curl -s "https://<staging-formacion>/api/public/recursos?marca=iwage_hospeda&ancla=hospeda/propietarios" | grep -ci "reseña"`
+Expected: `0`. Un recurso bloqueado se expresa con `disponibilidad_comercial: pausada` y no aparece en la API pública. La evidencia que va a `GATE-KH-10-EVIDENCIAS.md` es la salida que pegue el propietario con entorno y fecha; en tanto no llegue, el paso queda registrado como **pendiente del propietario**, no como pasado.
 
 - [ ] **Step 7: Escribir el documento de evidencia**
 
-Crear `GATE-KH-10-EVIDENCIAS.md` con la misma estructura que los gates anteriores: entorno, comando exacto, salida observada y fecha de cada uno de los seis pasos, más las regresiones KH-01/05/06/07/08/09 en `formacion_staging`.
+Crear `GATE-KH-10-EVIDENCIAS.md` con la misma estructura que los gates anteriores: entorno, comando exacto, salida observada y fecha de cada paso, más las regresiones KH-01/05/06/07/08/09 en `formacion_staging`. Los pasos 5 y 6 son del propietario: en el documento quedan como **pendientes con instrucción explícita**, no como pasados.
+
+- [ ] **Step 7b: Dejar el contrato público escrito como el código lo cumple**
+
+`docs/kh-00/05-especificacion-contratos-api.md:23` (sección 2.1) sigue describiendo la fila pre-KH-10: promete `limit` con defecto `50`, máximo `100` y `page`, y no menciona `actor` ni `ancla`. KH-10 no puede cerrarse con el documento normativo describiendo un contrato que la ruta no implementa. Reemplazar ese bullet por:
+
+```md
+- **Query params:** `tipo` (`guia|plano|formato|protocolo|kit_tecnico|curso|programa_ruta|taller|evento|actividad`), `categoria`, `marca`, `nivel`, `gratis` (`true|false`), `q` (búsqueda texto), `actor` (una clave de `ACTORES_OBJETIVO`, `KH-10`), `ancla` (una clave de `ANCLAS_SITIO` en forma `marca/pagina`, `KH-10`), `limit` (entero `1..50`; ausente = catálogo completo; no hay offset ni `page`: la paginación no tiene consumidor).
+```
+
+y añadir justo debajo de la muestra de respuesta:
+
+```md
+- **Campos `KH-10` en la respuesta `200`:** `total` = coincidencias tras los filtros (no la longitud de `items` cuando hay `limit`), `totalCatalogo` = tamaño del catálogo sin filtrar, `facets.actores` y `facets.anclas` como `{ value, label, count }[]`. Un valor de `actor`/`ancla` fuera de catálogo devuelve `200` con `items: []`, no `400`.
+```
+
+Verificado en disco el 2026-12-04: la ruta devuelve `total: filtered.length` junto a `items: pagina`, y `buildCatalogFacets` produce `{ value, label, count }`. Esta fila describe el código vigente, no cambia comportamiento: si alguien quiere `page`, eso es otra tarea con su propio consumidor.
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add docs/kh-00/GATE-KH-10-EVIDENCIAS.md
-git commit -m "docs(kh-10): evidencia del gate KH-10 con degradado y no regresion de tipo"
+git add docs/kh-00/GATE-KH-10-EVIDENCIAS.md docs/kh-00/05-especificacion-contratos-api.md
+git commit -m "docs(kh-10): evidencia del gate KH-10 y contrato publico actualizado"
 ```
 
 ---
@@ -1970,7 +1988,7 @@ git commit -m "docs(kh-10): evidencia del gate KH-10 con degradado y no regresio
 - **Las 28 claves de ancla resuelven a página** en `app_iwage`; `meliponas/trazabilidad` no tiene ruta y queda excluida, en contradicción con el spec §5.2.
 - **`loadPublicCatalog()` ya cumple el contrato del ADR §3.5**: `kh-catalog-loader.ts:84` filtra `['publicado','en_actualizacion']`. No hay cambio, sí test de contrato (Task 9 Step 7).
 - **`strapiUpdate(endpoint, documentId, data)`** (`app_formacion/src/lib/strapi.ts:118-136`) ya envuelve `{ data }`: no duplicar el envoltorio. `strapiFetch(endpoint, query)` es solo GET.
-- **El guard `x-sync-token` de Reservas vive en un solo lugar**: `src/middleware.ts:190-202`, una allowlist de rutas de servicio. No autenticar dentro del handler.
+- **El guard `x-sync-token` de Reservas vive en un solo lugar**: `src/middleware.ts:190-208` (allowlist `190-195`, comparación `196-208`), una lista de rutas de servicio. No autenticar dentro del handler.
 - **Sin variables de entorno nuevas**: `RESERVAS_API_URL` (default `http://reservas_app:4326`) y `RESERVAS_SYNC_TOKEN` ya existen en `app_formacion/.env.example:5,7` y las usa `reservas-sync.ts:9,11`.
 - **`app_reservas` importa con relativo, no con alias** en sus rutas de API (`[id].ts:3-8`), aunque declare `@/*` en `tsconfig.json:7-9`. Y el patrón de lógica pura testeable es `.mjs` en `src/lib/` (nueve archivos previos).
 - **`FormacionMarcaBanner.astro`** fija las tokens de diseño reutilizadas por el bloque contextual; `BrandFooter.astro:115-122` renderiza un enlace simple, no el banner — no hay nada que condicionar ahí.
@@ -1987,4 +2005,5 @@ Ninguna bloquea la ejecución de las Tareas 4–15 salvo la primera, que bloquea
 4. **Auditoría del backfill en `registro-editorial`** — ADR-008 §3.3 regla 5 exige que la derivación "se audite en `registro-editorial`". Esa colección vive en `app_formacion` y el backfill en `app_reservas`: audiarlo implica una escritura cross-app que hoy no existe en ninguna dirección (el puente vigente mueve recursos, no bitácora editorial). El Task 6 deja la evidencia en la salida del script y en el documento del gate. Si dirección exige el asiento, hace falta una tarea de puente adicional.
 5. **Cuántas anclas se montan en este ciclo** — el plan monta 3 de 28 (las páginas que hoy tienen banner y ancla simultáneos). El resto queda al ciclo de contenido de cada marca; el ADR no exige las 28 de golpe.
 6. **La sección 6 y 7 del vocabulario ya están redactadas, sin commitear** — se escribieron al cerrar el diseño, antes de la aprobación del ADR. Están en el árbol de trabajo de `app_formacion` (`docs/kh-00/VOCABULARIO-Y-ESTADOS.md`, 110 → 171 líneas). Si la aprobación del Task 2 no llega, ese borrador se revierte; no se commitea nada de KH-10 sin ella.
-7. **Dos fallas preexistentes** en `tests/polizas-operacion.test.mjs` (`exige actividad…`, `serializa emisiones…`) importan `strapi/src/utils/polizas.mjs` y son ajenas a KH-10. Se reportan como hallazgo aparte; no se tocan aquí.
+7. **Dos fallas preexistentes** en `tests/polizas-operacion.test.mjs` — **resueltas fuera de-plan en `app_iwage 68f7a66`**, no son decisión pendiente. La causa no era ajena al reloj: el fixture fijaba `vigente_hasta` a la fecha de `start` mientras la ventana dura 3 h, y `dentroDeVigencia` corta por fecha, así que dos pruebas fallaban solo entre 21:00 y 23:59 UTC. Simulado hora por hora: el fixture viejo falla 21Z/22Z/23Z, el nuevo pasa las 24. Queda registrado porque el baseline del Task 1 las admitía como rojas y el gate de este task ya no debe esperarlas.
+8. **`docs/kh-00/05-especificacion-contratos-api.md:23` describe otro contrato para `/api/public/recursos`** (`limit` con defecto 50, máximo 100, y `page`), mientras KH-10 fija en código: sin `limit` = catálogo completo, con `limit` = recorte duradero en 50, y sin offset. El Step 7b de este task corrige la fila del documento para que el contrato vigente sea el que el código cumple; no se cambia el código porque los consumidores actuales (dos scripts de staging y el bloque contextual del Task 13) dependen de recibir el catálogo entero cuando no piden `limit`.
