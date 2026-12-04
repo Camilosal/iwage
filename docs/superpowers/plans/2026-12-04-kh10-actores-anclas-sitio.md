@@ -1019,8 +1019,11 @@ const loader = readFileSync(new URL('../src/lib/kh-catalog-loader.ts', import.me
 
 test('el catalogo publico expone solo publicado y en_actualizacion', () => {
   assert.match(loader, /\['publicado', 'en_actualizacion'\]\.includes\(r\.estado_editorial \|\| 'borrador'\)/);
+  assert.match(loader, /\['publicado', 'en_actualizacion'\]\.includes\(rawRecurso\.estado_editorial \|\| 'borrador'\)/, 'el mismo gate esta escrito dos veces (L84 y L160): anclar las dos, o una edicion futura afloja solo una');
 });
 ```
+
+Verificado en disco: `kh-catalog-loader.ts:84` y `:160` contienen literalmente esas dos expresiones. El filtro del Task 9 no toca el estado editorial — lo ancla.
 
 - [ ] **Step 8: Suite completa y commit**
 
