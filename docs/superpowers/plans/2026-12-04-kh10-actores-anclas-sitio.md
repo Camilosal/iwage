@@ -1443,6 +1443,10 @@ git commit -m "feat(aliados): lectura de roles bajo el guard de sincronizacion e
 - Consumes: `GET /api/admin/aliados/roles` (Task 11); `strapiFetch<T>(endpoint, query)` y `strapiUpdate(endpoint, documentId, data)` de `src/lib/strapi.ts:66,118` — este último ya envuelve `{ data }` internamente, **no** envolverlo de nuevo. Endpoints en plural: `marcas-origen`.
 - Config: reutiliza `RESERVAS_API_URL` (default `http://reservas_app:4326`) y `RESERVAS_SYNC_TOKEN`, ambos ya en `.env.example:5,7` y ya usados por `reservas-sync.ts:9,11`. **No se añade ninguna variable nueva.**
 - Produce: `sincronizarRolesAliado(): Promise<{ actualizados: number, omitidos: number, sinConfig: boolean }>`, la única exportación. `reflejarRolesEnMarca` y `normalizarRoles` quedan como funciones locales del módulo.
+- **El módulo se ejecuta en Node, no lo lee Vite.** Este test es el primer `.ts` de `app_formacion` que `node --test` **importa para ejecutarlo** (los demás, como `kh05-studio-rubric-cert.test.mjs:35-36`, lo leen como texto). Node resuelve ESM literal: todo import relativo propio del módulo lleva extensión explícita — `from './strapi.ts'`, no `from './strapi'` — o el test muere en `ERR_MODULE_NOT_FOUND` antes de llegar a la aserción. Precedente en la casa: `app_reservas/tests/cors.test.mjs:3` importa `'../src/lib/cors.ts'`. Verificado en este harness: Node 22.23.4 estila tipos sin flags (`node --experimental-strip-types` y por defecto), así que el `.ts` se puede ejecutar; y `src/lib/strapi.ts` no tiene imports relativos propios ni usa `astro:*`, por eso es seguro importarlo.
+- **`$ne: null` no filtra nada (medido).** `appendQueryParams` (`src/lib/strapi.ts:33`) abre con `if (value === undefined || value === null) return;`, así que el operador se descarta en silencio: `buildStrapiQuery({ filters: { reservas_aliado_id: { $ne: null } }, pagination: { pageSize: 200 } })` devuelve **`?pagination[pageSize]=200`** a secas. Con `$notNull: true` devuelve `?filters[reservas_aliado_id][$notNull]=true`. Usar el primero traería **todas** las marcas, incluidas las desvinculadas, y el reconciliador las pisaría con `aliado_roles: []`.
+- **Techo de paginación propio:** `app_formacion/strapi/config/api.ts` es `defaultLimit: 50, maxLimit: 200, withCount: true`, así que `pageSize: 200` no se clampa (a diferencia de Reservas, donde `maxLimit: 100` sí clampa — ver Task 6). Con `marcas-origen` en 6 filas queda lejos del techo; si algún día se acerca, esto se pagina como `traerTodos`, no se sube el `pageSize`.
+- **Orden:** esta tarea consume el endpoint del Task 11. Si el Task 11 no está en `main`, las llamadas a `/api/admin/aliados/roles` devuelven 401/404 y el lote entero cae a `omitidos`: no es un defecto del reconciliador, es que falta la otra mitad.
 
 - [ ] **Step 1: Añadir los atributos al schema de `marca-origen`**
 
@@ -1478,11 +1482,14 @@ test('marca-origen declara el reflejo y su sello de sincronizacion', () => {
 test('sin configuracion de Reservas no hay escritura', async () => {
   const { sincronizarRolesAliado } = await import('../src/lib/roles-reflejo.ts');
   const original = { ...process.env };
+  const redOriginal = globalThis.fetch;
   process.env.RESERVAS_API_URL = '';
   process.env.RESERVAS_SYNC_TOKEN = '';
+  globalThis.fetch = async () => { throw new Error('Este test no puede tocar la red'); };
   try {
     assert.deepEqual(await sincronizarRolesAliado(), { actualizados: 0, omitidos: 0, sinConfig: true });
   } finally {
+    globalThis.fetch = redOriginal;
     for (const k of ['RESERVAS_API_URL', 'RESERVAS_SYNC_TOKEN']) {
       if (original[k] === undefined) delete process.env[k]; else process.env[k] = original[k];
     }
@@ -1524,14 +1531,14 @@ Expected: FAIL — schema sin los atributos y módulo inexistente.
 ```ts
 // src/lib/roles-reflejo.ts
 import { ROLES_ALIADO } from './kh-domain-core.mjs';
-import { strapiFetch, strapiUpdate } from './strapi';
+import { strapiFetch, strapiUpdate } from './strapi.ts';
 
 function normalizarRoles(entrada: unknown): string[] {
   if (!Array.isArray(entrada)) return [];
   return [...new Set(entrada.map((r) => String(r || '').trim()).filter((r) => ROLES_ALIADO.includes(r)))];
 }
 
-export async function reflejarRolesEnMarca(documentId: string, roles: string[]): Promise<void> {
+async function reflejarRolesEnMarca(documentId: string, roles: string[]): Promise<void> {
   await strapiUpdate('marcas-origen', documentId, {
     aliado_roles: roles,
     sincronizado_reservas_roles_at: new Date().toISOString(),
@@ -1544,7 +1551,7 @@ export async function sincronizarRolesAliado(): Promise<{ actualizados: number; 
   if (!token) return { actualizados: 0, omitidos: 0, sinConfig: true };
 
   const marcas = await strapiFetch<{ documentId: string; reservas_aliado_id?: string | null; aliado_roles?: unknown }>('marcas-origen', {
-    filters: { reservas_aliado_id: { $ne: null } },
+    filters: { reservas_aliado_id: { $notNull: true } },
     pagination: { pageSize: 200 },
   });
 
@@ -1580,7 +1587,13 @@ El `catch` por ítem es el mismo tolerante del patrón saliente: un aliado ilegi
 
 - [ ] **Step 5: Exponer la ejecución**
 
-Añadir la invocación a la ruta de sincronización que ya se usa para el puente, `src/pages/api/operacion/sync-reservas.ts`, junto al resto del cuerpo del handler autenticado:
+Añadir la invocación a la ruta de sincronización que ya se usa para el puente, `src/pages/api/operacion/sync-reservas.ts`, junto al resto del cuerpo del handler autenticado. El import va en la lista de arriba, con la profundidad que ya usan sus vecinos (`auth` en L3, `kh-resource-loader` en L5, `operacion-recursos-auth` en L6):
+
+```ts
+import { sincronizarRolesAliado } from '../../../lib/roles-reflejo';
+```
+
+Sin extensión: aquí lo resuelve Vite al compilar, no Node al ejecutar un test — al revés que dentro de `roles-reflejo.ts`, que sí lleva `'./strapi.ts'` por la razón apuntada en Interfaces.
 
 ```ts
   const roles = await sincronizarRolesAliado();
@@ -1661,7 +1674,9 @@ Expected: FAIL — módulo inexistente.
 
 ```ts
 // src/lib/formacion-anclas.ts
-import { iwageBrandToFormacionSlug } from './formacion-hub';
+// Node no añade extensiones: `./formacion-hub` sin `.ts` revienta en ERR_MODULE_NOT_FOUND, porque el
+// test de este Step importa el modulo para ejecutarlo (precedente: tests/formacion-marcas-fase3.test.mjs:10).
+import { iwageBrandToFormacionSlug } from './formacion-hub.ts';
 
 export const ANCLAS_SITIO = [
   'hospeda/propietarios', 'hospeda/propietarios/modelo-alianzas', 'hospeda/propietarios/valoracion', 'hospeda/alojamientos', 'hospeda/ayuda',
