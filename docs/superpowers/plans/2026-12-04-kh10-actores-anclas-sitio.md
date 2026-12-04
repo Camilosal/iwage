@@ -690,12 +690,16 @@ git commit -m "feat(aliados): backfill determinista de roles con dry-run"
 ### Task 7: Catálogos y validación en `kh-domain-core.mjs` (app_formacion)
 
 **Files:**
-- Modify: `/home/ubuntu/negocio/data/app_formacion/src/lib/kh-domain-core.mjs` (catálogos L3-62; `validatePedagogicalMetadata` L291-316)
+- Modify: `/home/ubuntu/negocio/data/app_formacion/src/lib/kh-domain-core.mjs` (catálogos junto a `CONTEXTOS_USO` L53; `validatePedagogicalMetadata` L291-316, bloque `contextos_uso` L303-307)
 - Test: `/home/ubuntu/negocio/data/app_formacion/tests/kh10-actores-anclas.test.mjs`
+- Modify: `/home/ubuntu/negocio/data/app_formacion/tests/kh10-vocabulario-normativo.test.mjs` (los cuatro arrays literales de L9-16 pasan a importarse del módulo)
 
 **Interfaces:**
 - Consumes: el registro `ANCLAS_SITIO` fijado en el Task 3.
 - Produces: `ACTORES_OBJETIVO`, `ANCLAS_SITIO`, `STAGES_JOURNEY`, `ROLES_ALIADO` exportados; `validatePedagogicalMetadata(meta)` extiende su contrato devolviendo `{ ok: false, error: '…fuera de catálogo' }` también para los dos campos nuevos. Estilo preservado: **diagnósticos, nunca excepciones**.
+- **Un solo lugar para los valores canónicos.** Antes de este Task, el test de vocabulario comparaba el documento contra cuatro arrays literales suyos; así lo único que probaba era "el documento se repa a sí mismo". Aquí el módulo pasa a ser la fuente en código y el test de vocabulario importa de él: la comparación queda documento ⇄ código, que es la que puede romperse de verdad (un `cliente` añadido a `ROLES_ALIADO`, un ancla renombrada, una clave movida de sección). Los literales del Task 3 se borran en este commit, no se duplican una tercera vez.
+- **Orden obligatorio.** El test de vocabulario compara los tres catálogos de bullets en orden literal; `kh-domain-core.mjs` debe exportarlos con esa misma ordenación (`ACTORES_OBJETIVO` empieza en `cliente`). `ANCLAS_SITIO` se compara ordenada, así que su orden interna es libre.
+- Los arrays se exportan **sin** `Object.freeze`: `app_formacion` los filtra y proyecta, y un `.sort()`/`.reverse()` en sitio sobre un array congelado lanza en modo estricto. Quien los consuma (Tasks 9, 10, 13, 14) copia antes de mutar.
 - `STAGES_JOURNEY` y `ROLES_ALIADO` se declaran **sin consumidor en este plan** a propósito: son la promoción del `stage_key` de `microleccion-contextual` y el reflejo del catálogo de Reservas que exige ADR-008 §3.1. Migrar `microleccion-contextual` a usarlos es trabajo de otro ciclo. No borrarlos por "código muerto" ni añadirles un filtro que el ADR no pide.
 
 - [ ] **Step 1: Escribir el test que falla**
@@ -708,10 +712,13 @@ import {
   ACTORES_OBJETIVO, ANCLAS_SITIO, ROLES_ALIADO, STAGES_JOURNEY, validatePedagogicalMetadata,
 } from '../src/lib/kh-domain-core.mjs';
 
-test('los catalogos KH-10 coinciden con el vocabulario normativo', () => {
-  assert.deepEqual([...ROLES_ALIADO], ['titular', 'operador', 'anfitrion_guia', 'proveedor']);
-  assert.deepEqual([...ACTORES_OBJETIVO], ['cliente', 'titular', 'operador', 'anfitrion_guia', 'proveedor']);
-  assert.deepEqual([...STAGES_JOURNEY], ['tramo_inicio', 'tramo_operacion', 'tramo_decisiones', 'tramo_colectivo', 'tramo_continuidad']);
+test('los catalogos KH-10 tienen la forma y las relaciones del vocabulario', () => {
+  assert.equal(ROLES_ALIADO.includes('cliente'), false, 'cliente no es rol de aliado: es usuario del portal');
+  assert.equal(ACTORES_OBJETIVO[0], 'cliente', 'ACTORES_OBJETIVO = cliente + los cuatro roles');
+  assert.equal(ACTORES_OBJETIVO.length, 5);
+  for (const r of ROLES_ALIADO) assert.ok(ACTORES_OBJETIVO.includes(r), 'ACTORES_OBJETIVO contiene a ROLES_ALIADO');
+  assert.equal(ROLES_ALIADO.length, 4);
+  assert.equal(STAGES_JOURNEY.length, 5);
   assert.equal(ANCLAS_SITIO.length, 28);
   assert.equal(ANCLAS_SITIO.includes('meliponas/trazabilidad'), false);
   for (const a of ANCLAS_SITIO) assert.equal(a.includes('['), false, 'ningun ancla puede ser dinamica');
@@ -775,19 +782,35 @@ Dentro de `validatePedagogicalMetadata`, inmediatamente después del bloque de `
   }
 ```
 
-- [ ] **Step 5: Confirmar que las 28 claves resuelven a página**
+- [ ] **Step 5: Atar el test de vocabulario al módulo (borrar los literales del Task 3)**
 
-Verificado al escribir este plan: las 28 claves existen como `src/pages/<clave>.astro` o `src/pages/<clave>/index.astro` en `app_iwage`, y `meliponas/trazabilidad` **no** tiene ruta. Repetir la comprobación antes de cerrar, porque el registro se congela en dos lugares:
+En `tests/kh10-vocabulario-normativo.test.mjs`, las cuatro constantes declaradas en L9-16 se sustituyen por una importación desde el módulo. Las funciones de extracción (`seccion`, `backticks`, `valoresDeBullets`, `clavesDeTabla`) y los tres `test(...)` quedan **exactamente igual**: lo único que cambia es de dónde salen los arrays comparados.
 
-Run: `for p in $(grep -oE "'(hospeda|naturaleza|tierras|cafe|meliponas|granja)/[a-z/-]+'" /home/ubuntu/negocio/data/app_formacion/src/lib/kh-domain-core.mjs | tr -d "'" | sort -u); do [ -f "src/pages/$p.astro" ] || [ -f "src/pages/$p/index.astro" ] || echo "FALTA $p"; done` (desde `/home/ubuntu/negocio/data/app_iwage`)
+```js
+// se borran los cuatro arrays literales (L9-16) y se reemplazan por:
+import {
+  ACTORES_OBJETIVO, ANCLAS_SITIO, ROLES_ALIADO, STAGES_JOURNEY,
+} from '../src/lib/kh-domain-core.mjs';
+```
+
+Con esto la comparación deja de ser "documento contra una copia del documento" y pasa a ser documento ⇄ código: si `kh-domain-core.mjs` añade `cliente` a `ROLES_ALIADO`, reordena un catálogo de bullets o renombrar una ancla, este test se pone rojo. Si alguien edita el vocabulario sin editar el módulo, también. Los literales canónicos dejan de estar duplicados en tres archivos.
+
+- [ ] **Step 6: Confirmar que las 28 claves resuelven a página**
+
+Verificado por escrito este plan y vuelto a verificar en disco el 2026-12-04: las 28 claves existen como `src/pages/<clave>.astro` o `src/pages/<clave>/index.astro` en `app_iwage` (comprobación con salida vacía), y `meliponas/trazabilidad` **no** tiene ruta. Repetir la comprobación antes de cerrar, porque el registro se congela en dos lugares:
+
+Run (desde `/home/ubuntu/negocio/data/app_iwage`):
+```bash
+for p in $(grep -oE "'(hospeda|naturaleza|tierras|cafe|meliponas|granja)/[a-z/-]+'" /home/ubuntu/negocio/data/app_formacion/src/lib/kh-domain-core.mjs | tr -d "'" | sort -u); do [ -f "src/pages/$p.astro" ] || [ -f "src/pages/$p/index.astro" ] || echo "FALTA $p"; done
+```
 Expected: salida vacía. Si aparece alguna, quitar la clave de `ANCLAS_SITIO`, ajustar el `28` de los dos tests y del vocabulario, y dejar constancia en el commit.
 
-- [ ] **Step 6: Correr el test nuevo y el de vocabulario**
+- [ ] **Step 7: Correr los dos tests y la suite**
 
-Run: `node --test tests/kh10-actores-anclas.test.mjs tests/kh10-vocabulario-normativo.test.mjs`
-Expected: PASS en ambos (el de Task 3 se destraba aquí).
+Run: `cd /home/ubuntu/negocio/data/app_formacion && node --test tests/kh10-actores-anclas.test.mjs tests/kh10-vocabulario-normativo.test.mjs && npm test`
+Expected: PASS en los dos (4 tests nuevos + los 5 del vocabulario, ahora contra el módulo) y `npm test` sin regresiones sobre el baseline de la Tarea 1. Si el test de vocabulario falla por **orden**, el culpable es el orden de exportación en `kh-domain-core.mjs`, no el documento: el documento es la fuente normativa.
 
-- [ ] **Step 7: Commit (los dos repos en commits separados)**
+- [ ] **Step 8: Commit (solo `app_formacion`)**
 
 ```bash
 git add src/lib/kh-domain-core.mjs tests/kh10-actores-anclas.test.mjs tests/kh10-vocabulario-normativo.test.mjs
