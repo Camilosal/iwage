@@ -99,7 +99,7 @@ Cinco bloques; principio rector: **la matriz no duplica contenido de marca, solo
 
 **URLs:** no se crea ni se elimina ninguna URL pública. Los mapas se mudan dentro de rutas existentes. Los anchors `/granja/#organismo` y `/granja/#subsistemas` referenciados por antecedentes/documentación se re-mapean a las páginas destino; los antecedentes de Strapi con destino `/granja/#organismo` se actualizan a la nueva ruta del mapa. Si algún destino interno queda roto, redirect ligero siguiendo el patrón del ruleset v5 de Cloudflare.
 
-**SEO:** los JSON-LD existentes se conservan y mudan con su contenido (Dataset → `/granja/sistema/` junto a los datos abiertos; SoftwareApplication "El Gallinero" se mantiene en la home de granja, como hoy). Titles/descriptions de las homes no cambian. Sitemap sin cambios. Verificar por página: canonical por host, H1 único, JSON-LD válido, sin enlaces relativos cross-brand.
+**SEO:** los JSON-LD existentes se conservan y mudan con su contenido (Dataset → `/granja/sistema/` junto a los datos abiertos; SoftwareApplication "BioCorral" se mantiene en la home de granja, como hoy). Titles/descriptions de las homes no cambian. Sitemap sin cambios. Verificar por página: canonical por host, H1 único, JSON-LD válido, sin enlaces relativos cross-brand.
 
 **Contenido eliminado que se preserva en otro sitio:**
 - Modales "Granja autosustentable" y "Laboratorio vivo" → su texto se destila en la franja de historia y en `/granja/nosotros`.

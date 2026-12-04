@@ -55,7 +55,7 @@ export const granja: BrandConfig = {
         { label: 'Ayuda', href: '/granja/ayuda' },
         { label: 'Políticas y Legal', href: '/granja/ayuda?tema=politica-cancelaciones' },
         { label: 'Contacto', href: '/granja/contacto' },
-        { label: 'BioCorral · software abierto', href: 'https://gallinero.iwage.co', external: true },
+        { label: 'BioCorral · software abierto', href: 'https://biocorral.iwage.co', external: true },
       ],
     },
   ],

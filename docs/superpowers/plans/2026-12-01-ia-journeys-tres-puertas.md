@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - **Ninguna URL pública nueva ni eliminada.** Los mapas viven en `/granja/subsistemas` (hub existente). Nota: el spec menciona `/granja/sistema/`, pero esa ruta de índice no existe (solo `/granja/sistema/[subsistema]`); la regla "rutas existentes" del propio spec resuelve a `/granja/subsistemas`.
-- **JSON-LD:** Dataset viaja con los datos abiertos a `/granja/subsistemas` (con `url` actualizada); SoftwareApplication "El Gallinero" (`softwareElGallinero()`) se queda en la home de granja.
+- **JSON-LD:** Dataset viaja con los datos abiertos a `/granja/subsistemas` (con `url` actualizada); SoftwareApplication "BioCorral" (`softwareElGallinero()`) se queda en la home de granja.
 - **Titles/descriptions de las dos homes no cambian. Sitemap sin cambios.**
 - **Máximo un `BannerApoyo` por página.** En la nueva home de granja no queda ninguno (el bloque Apoyar+cierre es markup propio); en matriz queda exactamente `<BannerApoyo variante="compacta" />` una vez.
 - **Ilustración propia en SVG inline** (`currentColor` + `var(--color-accent)`), sin fotorealismo ni imágenes generadas que finjan fotos. Las imágenes de hero actuales se mantienen.
