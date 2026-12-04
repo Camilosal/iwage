@@ -464,7 +464,7 @@ for (const [ruta, llamada, persiste] of CONTRATO) {
     assert.match(src, /Roles de aliado inválidos/);
     assert.match(src, /!Array\.isArray\(body\.roles\)/, 'un payload no-array no debe borrarselo en silencio');
     assert.match(src, persiste, 'el guard valida pero el payload nunca persiste roles');
-    const escribe = src.indexOf(llamada);
+    const escribe = src.indexOf(llamada + '<'); // la llamada genérica (`strapiCreate<any>`), no la línea de import
     assert.ok(escribe > -1, `no existe la llamada ${llamada}`);
     assert.ok(src.indexOf('Roles de aliado inválidos') < escribe, 'el guard debe rechazar antes de escribir');
   });
