@@ -1442,7 +1442,7 @@ git commit -m "feat(aliados): lectura de roles bajo el guard de sincronizacion e
 **Interfaces:**
 - Consumes: `GET /api/admin/aliados/roles` (Task 11); `strapiFetch<T>(endpoint, query)` y `strapiUpdate(endpoint, documentId, data)` de `src/lib/strapi.ts:66,118` — este último ya envuelve `{ data }` internamente, **no** envolverlo de nuevo. Endpoints en plural: `marcas-origen`.
 - Config: reutiliza `RESERVAS_API_URL` (default `http://reservas_app:4326`) y `RESERVAS_SYNC_TOKEN`, ambos ya en `.env.example:5,7` y ya usados por `reservas-sync.ts:9,11`. **No se añade ninguna variable nueva.**
-- Produce: `sincronizarRolesAliado(): Promise<{ actualizados: number, omitidos: number, sinConfig: boolean, error: string | null }>`, la única exportación. `reflejarRolesEnMarca` y `normalizarRoles` quedan como funciones locales del módulo. `error` es `null` salvo cuando la propia lectura de `marcas-origen` falla (ver Step 4): la función **nunca lanza**.
+- Produce: `sincronizarRolesAliado(): Promise<{ actualizados: number, omitidos: number, sinConfig: boolean, error: string | null }>`, la única exportación. `reflejarRolesEnMarca` y `normalizarRoles` quedan como funciones locales del módulo. La función **nunca lanza**. `error` es la primera razón del lote — la lectura de `marcas-origen` caida, un `HTTP 404`/`400`/`500` del endpoint del Task 11, o una excepción de red por aliado — y solo `null` cuando se pudo mirar todo. Superficie real del endpoint (verificada en el review del Task 11): `200 | 400 falta_aliado | 401 | 404 | 500`; el `401` lo devuelve el middleware de Reservas y el resto el handler.
 - **El módulo se ejecuta en Node, no lo lee Vite.** Este test es el primer `.ts` de `app_formacion` que `node --test` **importa para ejecutarlo** (los demás, como `kh05-studio-rubric-cert.test.mjs:35-36`, lo leen como texto). Node resuelve ESM literal: todo import relativo propio del módulo lleva extensión explícita — `from './strapi.ts'`, no `from './strapi'` — o el test muere en `ERR_MODULE_NOT_FOUND` antes de llegar a la aserción. Precedente en la casa: `app_reservas/tests/cors.test.mjs:3` importa `'../src/lib/cors.ts'`. Verificado en este harness: Node 22.23.4 estila tipos sin flags (`node --experimental-strip-types` y por defecto), así que el `.ts` se puede ejecutar; y `src/lib/strapi.ts` no tiene imports relativos propios ni usa `astro:*`, por eso es seguro importarlo.
 - **`$ne: null` no filtra nada (medido).** `appendQueryParams` (`src/lib/strapi.ts:33`) abre con `if (value === undefined || value === null) return;`, así que el operador se descarta en silencio: `buildStrapiQuery({ filters: { reservas_aliado_id: { $ne: null } }, pagination: { pageSize: 200 } })` devuelve **`?pagination[pageSize]=200`** a secas. Con `$notNull: true` devuelve `?filters[reservas_aliado_id][$notNull]=true`. Usar el primero traería **todas** las marcas, incluidas las desvinculadas, y el reconciliador las pisaría con `aliado_roles: []`.
 - **Techo de paginación propio:** `app_formacion/strapi/config/api.ts` es `defaultLimit: 50, maxLimit: 200, withCount: true`, así que `pageSize: 200` no se clampa (a diferencia de Reservas, donde `maxLimit: 100` sí clampa — ver Task 6). Con `marcas-origen` en 6 filas queda lejos del techo; si algún día se acerca, esto se pagina como `traerTodos`, no se sube el `pageSize`.
@@ -1512,7 +1512,7 @@ test('un fallo de red degrada a omitidos y no aborta el lote', async () => {
     assert.equal(res.sinConfig, false);
     assert.equal(res.omitidos, 1);
     assert.equal(res.actualizados, 0);
-    assert.equal(res.error, null, 'un aliado caido es omitidos, no error del lote');
+    assert.equal(res.error, 'caido', 'el motivo del omitido tiene que verse: sin esto un puente sin desplegar se lee como "no habia nada que reflejar"');
   } finally {
     globalThis.fetch = original;
     delete process.env.RESERVAS_API_URL;
@@ -1597,22 +1597,25 @@ export async function sincronizarRolesAliado(): Promise<{ actualizados: number; 
         headers: { 'X-Sync-Token': token },
         signal: AbortSignal.timeout(4000),
       });
-      if (!res.ok) { omitidos += 1; continue; }
+      if (!res.ok) { omitidos += 1; primerFallo ||= `HTTP ${res.status}`; continue; }
       const json: any = await res.json();
       const roles = normalizarRoles(json?.roles);
       if (normalizarRoles(marca.aliado_roles).join('|') === roles.join('|')) { omitidos += 1; continue; }
       await reflejarRolesEnMarca(marca.documentId, roles);
       actualizados += 1;
-    } catch {
+    } catch (err: any) {
       omitidos += 1;
+      primerFallo ||= err?.message || 'fallo de red';
     }
   }
 
-  return { actualizados, omitidos, sinConfig: false, error: null };
+  return { actualizados, omitidos, sinConfig: false, error: primerFallo ?? null };
 }
 ```
 
-El cuarto campo, `error`, existe por una razón medible: `strapiFetch` **lanza** cuando Strapi responde `!ok` (`src/lib/strapi.ts:74-77`). Sin el `try/catch`, una lectura fallida de `marcas-origen` convertiría en `500` una sincronización de recursos que ya terminó bien, y el operador perdería el resultado del lote. Devolver `{0, 0, sinConfig: false}` sin más mentiría: se leería como "no había nada que reflejar". `error` es lo que separa *nada que hacer* de *no pude mirar*.
+Declarar `let primerFallo: string | null = null;` junto a `actualizados` y `omitidos`. `error` pasa a ser **la primera razón del lote**: la lectura de marcas caida, o el primer `HTTP 404` / `HTTP 500` / excepción de red por aliado. No pisa un error previo (por eso `||=`), y `omitidos` sigue contando igual.
+
+El cuarto campo, `error`, existe por una razón medible: `strapiFetch` **lanza** cuando Strapi responde `!ok` (`src/lib/strapi.ts:74-77`). Sin el `try/catch`, una lectura fallida de `marcas-origen` convertiría en `500` una sincronización de recursos que ya terminó bien, y el operador perdería el resultado del lote. Y el `HTTP 404` por aliado importa tanto como la lectura: **la ruta del Task 11 está inerte hasta que el propietario reconstruya `app_reservas`** (los procesos vivos sirven `dist/server/entry.mjs`, donde hoy hay 0 ocurrencias de `aliados/roles`), así que el primer lote real devolverá `omitidos = marcas vinculadas` sin más. `{0, 6, sinConfig: false}` sin `error` se lee «no había nada que reflejar»; con `error: "HTTP 404"` se lee «el puente no está desplegado todavía». `error` es lo que separa *nada que hacer* de *no pude mirar*.
 
 `RESERVAS_API_URL` y `RESERVAS_SYNC_TOKEN` se leen **dentro de la función**, no a nivel de módulo como `reservas-sync.ts:9-11`: el reconciliador se dispara desde una ruta ya viva y debe respetar el valor del entorno en el momento de la llamada, que además es lo que hace testeable el camino `sinConfig`.
 
