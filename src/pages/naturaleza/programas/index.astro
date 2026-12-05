@@ -12,10 +12,11 @@ import { getHeroBySlug } from '@/lib/heroes';
 const paquetes = await getPaquetes();
 const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
 
-const hero = await getHeroBySlug('/naturaleza/programas');
-
 const ancla = claveDeRuta('/naturaleza/programas');
-const recursosAncla = ancla ? await fetchRecursosPorAncla(ancla) : [];
+const [hero, recursosAncla] = await Promise.all([
+  getHeroBySlug('/naturaleza/programas'),
+  ancla ? fetchRecursosPorAncla(ancla) : Promise.resolve([]),
+]);
 ---
 
 <BrandLayout brand="naturaleza" title="Programas de naturaleza · Iwagé Naturaleza" description="Programas de naturaleza con anfitriones locales en el Tolima. Cada ficha detalla actividades, precio, horarios, inclusiones y lo que se coordina por separado.">

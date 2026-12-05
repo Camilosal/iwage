@@ -10,10 +10,11 @@ import { fetchRecursosPorAncla, claveDeRuta } from '@/lib/formacion-anclas';
 
 const RECETAS_URL = 'https://recetas.iwage.co/?origen=cafe';
 
-const hero = await getHeroBySlug('/cafe/recetas');
-
 const ancla = claveDeRuta('/cafe/recetas');
-const recursosAncla = ancla ? await fetchRecursosPorAncla(ancla) : [];
+const [hero, recursosAncla] = await Promise.all([
+  getHeroBySlug('/cafe/recetas'),
+  ancla ? fetchRecursosPorAncla(ancla) : Promise.resolve([]),
+]);
 ---
 
 <BrandLayout brand="cafe" title="Recetario · Café Iwagé" description="Recetario digital de Café Iwagé: métodos de extracción, preparaciones y maridajes con café de origen del corredor Ambalá, Ibagué.">
