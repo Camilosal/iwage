@@ -38,7 +38,7 @@ export async function fetchRecursosPorAncla(
   const pedido = Math.max(1, Math.min(6, limitFinito));
   // Sin parametro marca: la clave de ancla ya codifica el destino (tierras/*, cafe/*) y el filtro marca
   // de app_formacion (kh-catalog-core.mjs:430) descartaba el nucleo transversal que vive bajo una marca
-  // y se enlaza a las hermanas por part_of, contra el ADR-008 §4.1 y §4.4.
+  // y se enlaza a las hermanas por part_of, contra las invariantes 1 y 4 de ADR-008 §4.
   const params = new URLSearchParams({ ancla: clave, limit: String(pedido) });
   if (actor) params.set('actor', actor);
   try {

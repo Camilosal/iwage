@@ -32,7 +32,7 @@ test('fetchRecursosPorAncla degrada a vacio y usa timeout', async () => {
 
   assert.match(seen[2].u, /ancla=cafe%2Frecetas/);
   assert.match(seen[2].u, /actor=titular/);
-  assert.doesNotMatch(seen[2].u, /marca=/, 'la clave de ancla ya codifica el destino: filtrar por marca descarta el nucleo transversal del ADR-008 §4.1');
+  assert.doesNotMatch(seen[2].u, /marca=/, 'la clave de ancla ya codifica el destino: filtrar por marca descarta el nucleo transversal de las invariantes 1 y 4 de ADR-008 §4');
   assert.ok(seen.every((s) => s.signal), 'toda llamada lleva senal de timeout');
 });
 
