@@ -66,3 +66,15 @@ test('un 500 con cuerpo util degrada a vacio, y el timeout es un timeout real', 
     AbortSignal.timeout = originalTimeout;
   }
 });
+
+test('la lib corta a lo pedido y descarta lo que no se puede enlazar', async () => {
+  const { fetchRecursosPorAncla } = await carga();
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => Response.json({ items: [
+      { slug: 'a', titulo: 'A' }, { titulo: 'sin slug' }, null, { slug: '', titulo: 'vacio' }, { slug: 'b', titulo: 'B' }, { slug: 'c', titulo: 'C' },
+    ] });
+    const items = await fetchRecursosPorAncla('cafe/menu', '', 2);
+    assert.deepEqual(items.map((i) => i.slug), ['a', 'b'], 'corta en lo pedido y descarta lo que no se puede enlazar');
+  } finally { globalThis.fetch = original; }
+});

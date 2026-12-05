@@ -36,13 +36,17 @@ export async function fetchRecursosPorAncla(
   // Un limit no finito llegaba al endpoint como 'NaN': Number('NaN') es NaN, NaN > 0 es false y la ruta
   // devuelve el catalogo sin recortar. El default de la firma no protege de un caller que pase NaN o 2.7.
   const limitFinito = Number.isFinite(limit) ? Math.floor(limit) : 3;
-  const params = new URLSearchParams({ ancla: clave, marca: iwageBrandToFormacionSlug(marca), limit: String(Math.max(1, Math.min(6, limitFinito))) });
+  const pedido = Math.max(1, Math.min(6, limitFinito));
+  const params = new URLSearchParams({ ancla: clave, marca: iwageBrandToFormacionSlug(marca), limit: String(pedido) });
   if (actor) params.set('actor', actor);
   try {
     const res = await fetch(`${base}/api/public/recursos?${params}`, { signal: AbortSignal.timeout(2500) });
     if (!res.ok) return [];
     const json: any = await res.json();
-    return Array.isArray(json?.items) ? json.items : [];
+    // El enlace del bloque es /p/<slug>: una pieza sin slug es un enlace muerto que ademas le dice a la
+    // pagina "hay contenido" y le suprime el banner. Se filtra aqui y se recorta al limite realmente pedido.
+    const crudos = Array.isArray(json?.items) ? json.items : [];
+    return crudos.filter((r: any) => r && typeof r.slug === 'string' && r.slug).slice(0, pedido);
   } catch {
     return [];
   }

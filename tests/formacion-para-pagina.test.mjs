@@ -27,6 +27,8 @@ test('cada pagina consulta una vez, en paralelo con el hero, y suprime el banner
     assert.match(s, /Promise\.all\(\[/, `${p} encarece el TTFB sumando los dos fetches en serie`);
     assert.equal((s.match(/<FormacionMarcaBanner/g) || []).length, 1, `${p} puede mostrar banner y bloque a la vez`);
     assert.match(s, /recursosAncla\.length > 0 \?/, `${p} no suprime el banner con contenido`);
+    assert.match(s, /const \[hero, recursosAncla\] = await Promise\.all\(\[/, `${p} no fija el orden del tuple ni el await`);
+    assert.match(s, /Promise\.all\(\[\s*getHeroBySlug\(/, `${p} invierte el orden de las promesas del tuple`);
     assert.match(s, /<FormacionParaPagina recursos=\{recursosAncla\}/, `${p} no pasa los recursos resueltos`);
     assert.match(s, /: <FormacionMarcaBanner/, `${p} pierde el acceso a formacion ante fallo de la API`);
   }
