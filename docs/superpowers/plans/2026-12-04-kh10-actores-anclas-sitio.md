@@ -1444,7 +1444,7 @@ git commit -m "feat(aliados): lectura de roles bajo el guard de sincronizacion e
 - Config: reutiliza `RESERVAS_API_URL` (default `http://reservas_app:4326`) y `RESERVAS_SYNC_TOKEN`, ambos ya en `.env.example:5,7` y ya usados por `reservas-sync.ts:9,11`. **No se añade ninguna variable nueva.**
 - Produce: `sincronizarRolesAliado(): Promise<{ actualizados: number, omitidos: number, sinConfig: boolean, error: string | null }>`, la única exportación. `reflejarRolesEnMarca` y `normalizarRoles` quedan como funciones locales del módulo. La función **nunca lanza**. `error` es la primera razón del lote — la lectura de `marcas-origen` caida, un `HTTP 404`/`400`/`500` del endpoint del Task 11, o una excepción de red por aliado — y solo `null` cuando se pudo mirar todo. Superficie real del endpoint (verificada en el review del Task 11): `200 | 400 falta_aliado | 401 | 404 | 500`; el `401` lo devuelve el middleware de Reservas y el resto el handler.
 - **El módulo se ejecuta en Node, no lo lee Vite.** Este test es el primer `.ts` de `app_formacion` que `node --test` **importa para ejecutarlo** (los demás, como `kh05-studio-rubric-cert.test.mjs:35-36`, lo leen como texto). Node resuelve ESM literal: todo import relativo propio del módulo lleva extensión explícita — `from './strapi.ts'`, no `from './strapi'` — o el test muere en `ERR_MODULE_NOT_FOUND` antes de llegar a la aserción. Precedente en la casa: `app_reservas/tests/cors.test.mjs:3` importa `'../src/lib/cors.ts'`. Verificado en este harness: Node 22.23.4 estila tipos sin flags (`node --experimental-strip-types` y por defecto), así que el `.ts` se puede ejecutar; y `src/lib/strapi.ts` no tiene imports relativos propios ni usa `astro:*`, por eso es seguro importarlo.
-- **`$ne: null` no filtra nada (medido).** `appendQueryParams` (`src/lib/strapi.ts:33`) abre con `if (value === undefined || value === null) return;`, así que el operador se descarta en silencio: `buildStrapiQuery({ filters: { reservas_aliado_id: { $ne: null } }, pagination: { pageSize: 200 } })` devuelve **`?pagination[pageSize]=200`** a secas. Con `$notNull: true` devuelve `?filters[reservas_aliado_id][$notNull]=true`. Usar el primero traería **todas** las marcas, incluidas las desvinculadas, y el reconciliador las pisaría con `aliado_roles: []`.
+- **`$ne: null` no filtra nada (medido).** `appendQueryParams` (`src/lib/strapi.ts:33`) abre con `if (value === undefined || value === null) return;`, así que el operador se descarta en silencio: `buildStrapiQuery({ filters: { reservas_aliado_id: { $ne: null } }, pagination: { pageSize: 200 } })` devuelve **`?pagination[pageSize]=200`** a secas. Con `$notNull: true` devuelve `?filters[reservas_aliado_id][$notNull]=true`. Usar el primero traería **todas** las marcas, incluidas las desvinculadas. **Corregido tras el review (I1):** la pérdida de datos que esta línea prometía evitar **no existe** — el guard `if (!aliadoId) { omitidos += 1; continue; }` (`roles-reflejo.ts:38`) devuelve antes de consultar y antes de escribir, así que una marca desvinculada nunca se pisa. El costo real de `$ne: null` es de telemetría: el lote entero se paga (una lectura y una comparación por cada marca de la tabla) y `omitidos` se infla hasta dejar de significar «marcas vinculadas que no pude reflejar». `$notNull` sigue siendo el filtro correcto por eso, no por seguridad de datos; y la línea que sí protege los datos es L38, que ahora tiene prueba propia (Step 2, prueba 7).
 - **Techo de paginación propio:** `app_formacion/strapi/config/api.ts` es `defaultLimit: 50, maxLimit: 200, withCount: true`, así que `pageSize: 200` no se clampa (a diferencia de Reservas, donde `maxLimit: 100` sí clampa — ver Task 6). Con `marcas-origen` en 6 filas queda lejos del techo; si algún día se acerca, esto se pagina como `traerTodos`, no se sube el `pageSize`.
 - **Orden:** esta tarea consume el endpoint del Task 11. Si el Task 11 no está en `main`, las llamadas a `/api/admin/aliados/roles` devuelven 401/404 y el lote entero cae a `omitidos`: no es un defecto del reconciliador, es que falta la otra mitad.
 
@@ -1496,7 +1496,7 @@ test('sin configuracion de Reservas no hay escritura', async () => {
   }
 });
 
-test('un fallo de red degrada a omitidos y no aborta el lote', async () => {
+test('un fallo de red degrada a omitidos y deja la razon en error', async () => {
   const { sincronizarRolesAliado } = await import('../src/lib/roles-reflejo.ts');
   const original = globalThis.fetch;
   const llamadas = [];
@@ -1562,7 +1562,7 @@ test('el lote feliz filtra con $notNull, escribe una vez y solo guarda claves de
   };
   try {
     const res = await sincronizarRolesAliado();
-    assert.match(llamadas[0].url, /filters\[reservas_aliado_id\]\[\$notNull\]=true/, 'con $ne:null appendQueryParams (:33) descarta el filtro y vienen TODAS las marcas: las desvinculadas quedarian con aliado_roles []');
+    assert.match(llamadas[0].url, /filters\[reservas_aliado_id\]\[\$notNull\]=true/, 'con $ne:null appendQueryParams (:33) descarta el filtro y vienen TODAS las marcas: la tabla entera se lee y omitidos deja de significar nada (las desvinculadas no se pisan gracias al guard de :38, no gracias al filtro)');
     const escritura = llamadas.find((l) => l.metodo === 'PUT');
     assert.ok(escritura, 'un rol nuevo tiene que escribirse');
     assert.match(escritura.url, /\/api\/marcas-origen\/m1$/, 'la escritura va al documentId de la marca');
@@ -1602,14 +1602,60 @@ test('un 500 del endpoint de roles se cuenta como omitido y se ve en error', asy
     delete process.env.RESERVAS_SYNC_TOKEN;
   }
 });
+
+// Prueba 7 (review I2/I3): un solo lote con cinco marcas mata de golpe lo que seis pruebas de una sola
+// marca no pueden ver: el guard de :38 (la linea que REALMENTE protege los datos), `primerFallo ||=`
+// contra `=`, y `continue` contra `break`. El orden del arreglo es parte del diseno: el 404 va antes del
+// 500 para que `=` se delate, y la escritura va DESPUES de los dos fallos para que `break` se delate.
+test('un lote mixto omite la marca sin aliado sin tocarla, sigue tras los fallos y guarda el primer error', async () => {
+  const { sincronizarRolesAliado } = await import('../src/lib/roles-reflejo.ts');
+  const original = globalThis.fetch;
+  const llamadas = [];
+  process.env.RESERVAS_API_URL = 'http://reservas.local';
+  process.env.RESERVAS_SYNC_TOKEN = 't';
+  const marcas = [
+    { documentId: 'm_null', reservas_aliado_id: null, aliado_roles: ['titular'] },
+    { documentId: 'm_sync', reservas_aliado_id: 'a2', aliado_roles: ['titular'] },
+    { documentId: 'm_404', reservas_aliado_id: 'a3', aliado_roles: ['titular'] },
+    { documentId: 'm_500', reservas_aliado_id: 'a4', aliado_roles: [] },
+    { documentId: 'm_write', reservas_aliado_id: 'a5', aliado_roles: [] },
+  ];
+  globalThis.fetch = async (u, o) => {
+    const url = decodeURIComponent(String(u));
+    llamadas.push({ url, metodo: o?.method, cuerpo: o?.body });
+    if (o?.method === 'PUT') return Response.json({ data: {} });
+    if (url.includes('marcas-origen')) return Response.json({ data: marcas });
+    if (url.includes('aliado=null') || url.includes('aliado=undefined')) return Response.json({ ok: true, roles: [] });
+    if (url.includes('aliado=a2')) return Response.json({ ok: true, roles: ['titular'] });
+    if (url.includes('aliado=a3')) return new Response('no', { status: 404 });
+    if (url.includes('aliado=a4')) return new Response('no', { status: 500 });
+    if (url.includes('aliado=a5')) return Response.json({ ok: true, roles: ['operador'] });
+    throw new Error('llamada inesperada: ' + url);
+  };
+  try {
+    const res = await sincronizarRolesAliado();
+    assert.deepEqual(res, { actualizados: 1, omitidos: 4, sinConfig: false, error: 'HTTP 404' },
+      'los cuatro numeros a la vez: sin el guard de :38 m_null se escribe, con `=` en vez de `||=` error dice HTTP 500, y con `break` en vez de `continue` m_write nunca se escribe');
+    const put = llamadas.filter((l) => l.metodo === 'PUT').map((l) => l.url);
+    assert.deepEqual(put.length, 1, 'una sola escritura por lote');
+    assert.match(put[0], /\/api\/marcas-origen\/m_write$/, 'la unica escritura es la marca que cambio');
+    assert.ok(!put.some((p) => p.includes('m_null')), 'la marca desvinculada conserva sus roles: esa es la proteccion real, no el filtro');
+    assert.ok(!llamadas.some((l) => /aliado=(null|undefined)/.test(l.url)), 'sin aliado no se consulta a Reservas');
+    assert.deepEqual(JSON.parse(llamadas.find((l) => l.metodo === 'PUT').cuerpo).data.aliado_roles, ['operador']);
+  } finally {
+    globalThis.fetch = original;
+    delete process.env.RESERVAS_API_URL;
+    delete process.env.RESERVAS_SYNC_TOKEN;
+  }
+});
 ```
 
 - [ ] **Step 3: Correr para verlo fallar**
 
 Run: `cd /home/ubuntu/negocio/data/app_formacion && node --test tests/kh10-roles-reflejo.test.mjs`
-Expected: FAIL — schema sin los atributos y módulo inexistente. Son **6** pruebas en el archivo; al final la suite debe marcar **117** (111 en el BASE de esta tarea + 6).
+Expected: FAIL — schema sin los atributos y módulo inexistente. Son **7** pruebas en el archivo; al final la suite debe marcar **118** (111 en el BASE de esta tarea + 7).
 
-Las dos pruebas de más no son relleno: el lote feliz y el `HTTP 500` son las únicas que matan los cuatro mutantes que la primera versión del brief dejaba vivos — cambiar `$notNull` por `$ne: null` (que en silencio trae todas las marcas y les pisa `aliado_roles`), borrar la rama `!res.ok`, convertir la escritura en no-op, y dejar pasar claves fuera de `ROLES_ALIADO`.
+Las pruebas de más no son relleno: el lote feliz y el `HTTP 500` matan los cuatro mutantes que la primera versión del brief dejaba vivos (escribir como no-op, dejar pasar claves fuera de `ROLES_ALIADO`, borrar la rama `!res.ok`, y `$ne: null`), y la prueba 7 mata los tres que quedaban después del review: borrar el guard `!aliadoId` de L38, convertir `primerFallo ||=` en `=`, y convertir `continue` en `break`. Los tres son invisibles mientras cada prueba alimente **una sola** marca — de ahí que la 7 sea un lote de cinco con orden deliberado.
 
 - [ ] **Step 4: Implementar el reconciliador**
 
@@ -1768,6 +1814,39 @@ test('fetchRecursosPorAncla degrada a vacio y usa timeout', async () => {
   assert.match(seen[2].u, /marca=iwage_cafe/);
   assert.ok(seen.every((s) => s.signal), 'toda llamada lleva senal de timeout');
 });
+
+test('un limit sucio no puede pedir el catalogo entero', async () => {
+  const { fetchRecursosPorAncla } = await carga();
+  const original = globalThis.fetch;
+  const vistos = [];
+  try {
+    globalThis.fetch = async (u) => { vistos.push(decodeURIComponent(String(u))); return Response.json({ items: [] }); };
+    const casos = [[NaN, 3], [Infinity, 3], [-2, 1], [2.7, 2], [99, 6], [undefined, 3]];
+    for (const [entrada] of casos) await fetchRecursosPorAncla('cafe/menu', '', entrada);
+    casos.forEach(([entrada, esperado], i) => assert.match(vistos[i], new RegExp(`[?&]limit=${esperado}(&|$)`), `limit=${String(entrada)} dio ${vistos[i]}`));
+  } finally { globalThis.fetch = original; }
+  // Regla: lo no finito (NaN, Infinity) se trata como "no informado" y cae al default 3; lo finito se piso
+  // a entero y se recorta a 1..6. El mutante que esto mata es `limit: String(limit)` sin clamp — con NaN el
+  // endpoint ve Number('NaN'), NaN > 0 es false, y la ruta responde el catalogo SIN recortar (index.ts:47,
+  // hasta 250 tarjetas dentro de un bloque pensado para tres).
+});
+
+test('un 500 con cuerpo util deglada a vacio, y el timeout es un timeout real', async () => {
+  const { fetchRecursosPorAncla } = await carga();
+  const original = globalThis.fetch;
+  const originalTimeout = AbortSignal.timeout;
+  const ms = [];
+  let senalVista = null;
+  try {
+    AbortSignal.timeout = (n) => { ms.push(n); senalVista = new AbortController().signal; return senalVista; };
+    globalThis.fetch = async () => Response.json({ items: [{ slug: 'fuga', titulo: 'F' }], total: 1 }, { status: 500 });
+    assert.deepEqual(await fetchRecursosPorAncla('cafe/menu'), [], 'sin la rama !res.ok un 500 con cuerpo json filtraria items');
+    assert.deepEqual(ms, [2500], 'AbortSignal.timeout(2500): un AbortController() jamas corta la llamada');
+  } finally {
+    globalThis.fetch = original;
+    AbortSignal.timeout = originalTimeout;
+  }
+});
 ```
 
 - [ ] **Step 2: Correr para verlo fallar**
@@ -1813,7 +1892,10 @@ export async function fetchRecursosPorAncla(
 ): Promise<RecursoFormacionAncla[]> {
   const base = (process.env.FORMACION_API_URL || 'http://formacion_app:80').replace(/\/+$/, '');
   const marca = clave.split('/')[0];
-  const params = new URLSearchParams({ ancla: clave, marca: iwageBrandToFormacionSlug(marca), limit: String(Math.max(1, Math.min(6, limit))) });
+  // Un limit no finito llegaba al endpoint como 'NaN': Number('NaN') es NaN, NaN > 0 es false y la ruta
+  // devuelve el catalogo sin recortar. El default de la firma no protege de un caller que pase NaN o 2.7.
+  const limitFinito = Number.isFinite(limit) ? Math.floor(limit) : 3;
+  const params = new URLSearchParams({ ancla: clave, marca: iwageBrandToFormacionSlug(marca), limit: String(Math.max(1, Math.min(6, limitFinito))) });
   if (actor) params.set('actor', actor);
   try {
     const res = await fetch(`${base}/api/public/recursos?${params}`, { signal: AbortSignal.timeout(2500) });
@@ -1831,7 +1913,7 @@ Mismos valores que `fetchProgramasMarcaFormacion` (`formacion-hub.ts:44-61`): en
 - [ ] **Step 4: Correr para verlo pasar**
 
 Run: `node --test tests/formacion-anclas.test.mjs`
-Expected: PASS (2 tests).
+Expected: PASS (4 tests).
 
 - [ ] **Step 5: Commit**
 
