@@ -1603,10 +1603,12 @@ test('un 500 del endpoint de roles se cuenta como omitido y se ve en error', asy
   }
 });
 
-// Prueba 7 (review I2/I3): un solo lote con cinco marcas mata de golpe lo que seis pruebas de una sola
+// Prueba 7 (review I2/I3): un solo lote con varias marcas mata de golpe lo que seis pruebas de una sola
 // marca no pueden ver: el guard de :38 (la linea que REALMENTE protege los datos), `primerFallo ||=`
-// contra `=`, y `continue` contra `break`. El orden del arreglo es parte del diseno: el 404 va antes del
-// 500 para que `=` se delate, y la escritura va DESPUES de los dos fallos para que `break` se delate.
+// contra `=`, y `continue` contra `break`. Lo que hace falta, verificado por re-review con fixtures
+// reordenados (write-first, 404/500 intercambiados, alfabetico: los tres kills sobreviven): DOS fallos
+// DISTINTOS dentro del lote y al menos una marca DESPUES del primero. El orden particular no es
+// carga — quien reordena no debilita la prueba.
 test('un lote mixto omite la marca sin aliado sin tocarla, sigue tras los fallos y guarda el primer error', async () => {
   const { sincronizarRolesAliado } = await import('../src/lib/roles-reflejo.ts');
   const original = globalThis.fetch;
