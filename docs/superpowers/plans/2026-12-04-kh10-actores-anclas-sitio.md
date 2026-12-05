@@ -687,7 +687,10 @@ Luego el script completo:
 import { pathToFileURL } from 'node:url';
 import { derivarRoles, ORIGENES_MAPEADOS } from '../src/lib/roles-aliado.mjs';
 
-const BASE = (process.env.STRAPI_URL || 'http://127.0.0.1:1337').replace(/\/+$/, '');
+// 1337 es el Strapi de marca_personal (medido con docker ps); reservas vive en 127.0.0.1:1339 y en
+// staging en 1352 (docker-compose.staging.yml:41,:58). Un default errado corre el dry-run, y con
+// --apply escribe, contra la instancia equivocada si nadie exporto STRAPI_URL.
+const BASE = (process.env.STRAPI_URL || 'http://127.0.0.1:1339').replace(/\/+$/, '');
 const TOKEN = process.env.STRAPI_TOKEN;
 // strapi/config/api.ts fija maxLimit: 100 y clampa en silencio cualquier pageSize mayor.
 const PAGE_SIZE = 100;
@@ -748,7 +751,9 @@ export function cuerpoBackfill(cambio, aliado) {
 
 export async function ejecutar({ api, escribir, aplicar, log = console.log }) {
   const aliados = await traerTodos(api, 'aliados');
-  const recursos = await traerTodos(api, 'recursos-reservables', '&populate[0]=aliado');
+  // ADR-008 §3.3: los roles se derivan de los recursos ACTIVOS. Forma de query string porque aqui la URL
+  // se arma a mano; no copiar la forma de objeto de disponibles.ts:30, que habla con el cliente de Strapi.
+  const recursos = await traerTodos(api, 'recursos-reservables', '&populate[0]=aliado&filters[activo][$eq]=true');
   const porAliado = {};
   for (const r of recursos) {
     const id = r?.aliado?.documentId;
@@ -1445,7 +1450,7 @@ git commit -m "feat(aliados): lectura de roles bajo el guard de sincronizacion e
 - Produce: `sincronizarRolesAliado(): Promise<{ actualizados: number, omitidos: number, sinConfig: boolean, error: string | null }>`, la única exportación. `reflejarRolesEnMarca` y `normalizarRoles` quedan como funciones locales del módulo. La función **nunca lanza**. `error` es la primera razón del lote — la lectura de `marcas-origen` caida, un `HTTP 404`/`400`/`500` del endpoint del Task 11, o una excepción de red por aliado — y solo `null` cuando se pudo mirar todo. Superficie real del endpoint (verificada en el review del Task 11): `200 | 400 falta_aliado | 401 | 404 | 500`; el `401` lo devuelve el middleware de Reservas y el resto el handler.
 - **El módulo se ejecuta en Node, no lo lee Vite.** Este test es el primer `.ts` de `app_formacion` que `node --test` **importa para ejecutarlo** (los demás, como `kh05-studio-rubric-cert.test.mjs:35-36`, lo leen como texto). Node resuelve ESM literal: todo import relativo propio del módulo lleva extensión explícita — `from './strapi.ts'`, no `from './strapi'` — o el test muere en `ERR_MODULE_NOT_FOUND` antes de llegar a la aserción. Precedente en la casa: `app_reservas/tests/cors.test.mjs:3` importa `'../src/lib/cors.ts'`. Verificado en este harness: Node 22.23.4 estila tipos sin flags (`node --experimental-strip-types` y por defecto), así que el `.ts` se puede ejecutar; y `src/lib/strapi.ts` no tiene imports relativos propios ni usa `astro:*`, por eso es seguro importarlo.
 - **`$ne: null` no filtra nada (medido).** `appendQueryParams` (`src/lib/strapi.ts:33`) abre con `if (value === undefined || value === null) return;`, así que el operador se descarta en silencio: `buildStrapiQuery({ filters: { reservas_aliado_id: { $ne: null } }, pagination: { pageSize: 200 } })` devuelve **`?pagination[pageSize]=200`** a secas. Con `$notNull: true` devuelve `?filters[reservas_aliado_id][$notNull]=true`. Usar el primero traería **todas** las marcas, incluidas las desvinculadas. **Corregido tras el review (I1):** la pérdida de datos que esta línea prometía evitar **no existe** — el guard `if (!aliadoId) { omitidos += 1; continue; }` (`roles-reflejo.ts:38`) devuelve antes de consultar y antes de escribir, así que una marca desvinculada nunca se pisa. El costo real de `$ne: null` es de telemetría: el lote entero se paga (una lectura y una comparación por cada marca de la tabla) y `omitidos` se infla hasta dejar de significar «marcas vinculadas que no pude reflejar». `$notNull` sigue siendo el filtro correcto por eso, no por seguridad de datos; y la línea que sí protege los datos es L38, que ahora tiene prueba propia (Step 2, prueba 7).
-- **Techo de paginación propio:** `app_formacion/strapi/config/api.ts` es `defaultLimit: 50, maxLimit: 200, withCount: true`, así que `pageSize: 200` no se clampa (a diferencia de Reservas, donde `maxLimit: 100` sí clampa — ver Task 6). Con `marcas-origen` en 6 filas queda lejos del techo; si algún día se acerca, esto se pagina como `traerTodos`, no se sube el `pageSize`.
+- **Techo de paginación propio (agravado por el review final, I4 — arreglo en cola, ver `final-held-app_formacion.md`):** `app_formacion/strapi/config/api.ts:4` es `defaultLimit: 50, maxLimit: 200, withCount: true`, así que `pageSize: 200` no se clampa (a diferencia de Reservas, donde `maxLimit: 100` sí clampa — ver Task 6) — pero **es exactamente el techo**: el reconciliador pide una sola página y no hay bucle, de modo que con más de 200 marcas el resto deja de reconciliarse en silencio y para siempre. No es un «algún día»: hoy son 6 filas y el defecto ya está en el código. Dos cosas que este plan decía mal y están corregidas aquí: (a) `traerTodos` **no existe** en `app_formacion/src` — vive en `app_reservas/scripts/backfill-roles-aliado.mjs:13` —, el patrón propio del repo es el bucle `if (page >= (batch.meta?.pagination?.pageCount ?? 1)) break;` de `src/pages/api/mi-aprendizaje/licencias.ts:224`; (b) el timeout que corta un barrido largo no es el `AbortSignal` de 4 s por marca ni los `proxy_read_timeout 300s` de `nginx.conf:98,:112` (esos son de `location ^~ /admin` y de `location ~ ^/(content-manager|upload|i18n|email)`): `POST /api/operacion/sync-reservas` cae en `location /` (`nginx.conf:139`), sin timeout explícito, o sea el default de **60 s**. Remedios: bucle por `pageCount`, chunks de ~5 con `Promise.allSettled` conservando `primerFallo`/`continue`, y comparar las listas ordenando (`[...a].sort().join('|')`) para que un cambio de orden no dispare un `PUT` ni renueve `sincronizado_reservas_roles_at` en cada barrido.
 - **Orden:** esta tarea consume el endpoint del Task 11. Si el Task 11 no está en `main`, las llamadas a `/api/admin/aliados/roles` devuelven 401/404 y el lote entero cae a `omitidos`: no es un defecto del reconciliador, es que falta la otra mitad.
 
 - [ ] **Step 1: Añadir los atributos al schema de `marca-origen`**
@@ -1771,7 +1776,7 @@ git commit -m "feat(kh-10): reflejo sincronizado de roles de aliado en marca-ori
 - Test: `/home/ubuntu/negocio/data/app_iwage/tests/formacion-anclas.test.mjs`
 
 **Interfaces:**
-- Consumes: `GET /api/public/recursos?ancla=…&actor=…&marca=…` (Task 9), `iwageBrandToFormacionSlug` de `src/lib/formacion-hub.ts:26`.
+- Consumes: `GET /api/public/recursos?ancla=…&actor=…` (Task 9). **`marca` se quitó tras el review final (C1):** la clave de ancla ya codifica el destino y `filterPublicResources` (`app_formacion/src/lib/kh-catalog-core.mjs:430`) descarta todo lo de otra marca cuando `marca` viene poblado, lo que borra de la página el núcleo transversal que las invariantes 1 y 4 de ADR-008 §4 (líneas 96 y 99) mandan mostrar en las marcas hermanas. `iwageBrandToFormacionSlug` (`src/lib/formacion-hub.ts:26`) sigue existiendo para las rutas de marca del hub; este módulo ya no la importa.
 - Produces: `ANCLAS_SITIO: readonly string[]`, `claveDeRuta(path: string): string | null`, `fetchRecursosPorAncla(clave: string, actor?: string, limit?: number): Promise<RecursoFormacionAncla[]>` que degrada a `[]`. Lo consume el Task 14. El contrato de `/api/public/recursos` **no** expide `url` (`projectPublicResource` devuelve `slug`, `titulo`, `resumen`, `tipoRecurso`), así que el enlace siempre se construye con `urlFormacionPrograma(slug)`.
 
 - [ ] **Step 1: Escribir el test que falla**
@@ -1813,7 +1818,7 @@ test('fetchRecursosPorAncla degrada a vacio y usa timeout', async () => {
 
   assert.match(seen[2].u, /ancla=cafe%2Frecetas/);
   assert.match(seen[2].u, /actor=titular/);
-  assert.match(seen[2].u, /marca=iwage_cafe/);
+  assert.doesNotMatch(seen[2].u, /marca=/, 'la clave de ancla ya codifica el destino: filtrar por marca descarta el nucleo transversal (ADR-008 §4, invariantes 1 y 4)');
   assert.ok(seen.every((s) => s.signal), 'toda llamada lleva senal de timeout');
 });
 
@@ -1834,7 +1839,7 @@ test('un limit sucio no puede pedir el catalogo entero', async () => {
 });
 
 test('un 500 con cuerpo util deglada a vacio, y el timeout es un timeout real', async () => {
-  const { fetchRecursosPorAncla } = await carga();
+  const { fetchRecursosPorAncla, TIMEOUT_MS } = await carga();
   const original = globalThis.fetch;
   const originalTimeout = AbortSignal.timeout;
   const ms = [];
@@ -1843,7 +1848,7 @@ test('un 500 con cuerpo util deglada a vacio, y el timeout es un timeout real', 
     AbortSignal.timeout = (n) => { ms.push(n); senalVista = new AbortController().signal; return senalVista; };
     globalThis.fetch = async () => Response.json({ items: [{ slug: 'fuga', titulo: 'F' }], total: 1 }, { status: 500 });
     assert.deepEqual(await fetchRecursosPorAncla('cafe/menu'), [], 'sin la rama !res.ok un 500 con cuerpo json filtraria items');
-    assert.deepEqual(ms, [2500], 'AbortSignal.timeout(2500): un AbortController() jamas corta la llamada');
+    assert.deepEqual(ms, [TIMEOUT_MS], 'AbortSignal.timeout(TIMEOUT_MS): un AbortController() jamas corta la llamada');
   } finally {
     globalThis.fetch = original;
     AbortSignal.timeout = originalTimeout;
@@ -1860,10 +1865,6 @@ Expected: FAIL — módulo inexistente.
 
 ```ts
 // src/lib/formacion-anclas.ts
-// Node no añade extensiones: `./formacion-hub` sin `.ts` revienta en ERR_MODULE_NOT_FOUND, porque el
-// test de este Step importa el modulo para ejecutarlo (precedente: tests/formacion-marcas-fase3.test.mjs:10).
-import { iwageBrandToFormacionSlug } from './formacion-hub.ts';
-
 export const ANCLAS_SITIO = [
   'hospeda/propietarios', 'hospeda/propietarios/modelo-alianzas', 'hospeda/propietarios/valoracion', 'hospeda/alojamientos', 'hospeda/ayuda',
   'naturaleza/se-anfitrion', 'naturaleza/anfitriones', 'naturaleza/experiencias', 'naturaleza/programas', 'naturaleza/ayuda',
@@ -1887,20 +1888,24 @@ export function claveDeRuta(path: string): string | null {
   return ANCLAS.has(limpio) ? limpio : null;
 }
 
+// Presupuesto de timeout, extraido del literal para que el contrato ancle el valor en uso.
+export const TIMEOUT_MS = 2500;
+
 export async function fetchRecursosPorAncla(
   clave: string,
   actor = '',
   limit = 3,
 ): Promise<RecursoFormacionAncla[]> {
   const base = (process.env.FORMACION_API_URL || 'http://formacion_app:80').replace(/\/+$/, '');
-  const marca = clave.split('/')[0];
   // Un limit no finito llegaba al endpoint como 'NaN': Number('NaN') es NaN, NaN > 0 es false y la ruta
   // devuelve el catalogo sin recortar. El default de la firma no protege de un caller que pase NaN o 2.7.
   const limitFinito = Number.isFinite(limit) ? Math.floor(limit) : 3;
-  const params = new URLSearchParams({ ancla: clave, marca: iwageBrandToFormacionSlug(marca), limit: String(Math.max(1, Math.min(6, limitFinito))) });
+  // Sin marca: la clave de ancla ya es la direccion (ver Interfaces). Con marca, kh-catalog-core.mjs:430
+  // descarta el nucleo transversal y la pagina muestra menos de lo que el editor etiqueto.
+  const params = new URLSearchParams({ ancla: clave, limit: String(Math.max(1, Math.min(6, limitFinito))) });
   if (actor) params.set('actor', actor);
   try {
-    const res = await fetch(`${base}/api/public/recursos?${params}`, { signal: AbortSignal.timeout(2500) });
+    const res = await fetch(`${base}/api/public/recursos?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!res.ok) return [];
     const json: any = await res.json();
     return Array.isArray(json?.items) ? json.items : [];
