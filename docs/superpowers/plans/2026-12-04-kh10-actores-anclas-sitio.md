@@ -2078,6 +2078,10 @@ git commit -m "feat(formacion): bloque formativo por pagina con supresion condic
 
 **Files:**
 - Create: `/home/ubuntu/negocio/data/app_formacion/docs/kh-00/GATE-KH-10-EVIDENCIAS.md` (mismo formato que `GATE-KH-01…09-EVIDENCIAS.md`)
+- Modify: `/home/ubuntu/negocio/data/app_formacion/docs/kh-00/CONTRATOS-API-VIGENTES.md` (sección 2.1, dos bullets nuevos — Step 7b)
+- Modify: `/home/ubuntu/negocio/data/app_formacion/docs/kh-00/INDICE-DOCUMENTACION-VIGENTE.md` (una fila nueva en el registro maestro — Step 7c)
+
+`docs/kh-00/05-especificacion-contratos-api.md` **no se toca**: es nivel 6 (histórico) según el índice, y su encabezado ya remite al documento vigente.
 
 **Interfaces:**
 - Consumes: todo lo anterior.
@@ -2149,25 +2153,41 @@ Crear `GATE-KH-10-EVIDENCIAS.md` con la misma estructura que los gates anteriore
 
 - [ ] **Step 7b: Dejar el contrato público escrito como el código lo cumple**
 
-`docs/kh-00/05-especificacion-contratos-api.md:23` (sección 2.1) sigue describiendo la fila pre-KH-10: promete `limit` con defecto `50`, máximo `100` y `page`, y no menciona `actor` ni `ancla`. KH-10 no puede cerrarse con el documento normativo describiendo un contrato que la ruta no implementa. Reemplazar ese bullet por:
+**Dos defectos corregidos en el plan antes de despachar (verificados en disco el 2026-12-05):**
+
+1. **El documento equivocado.** Esta fila ordenaba editar `05-especificacion-contratos-api.md` llamándolo "el documento normativo". No lo es. `INDICE-DOCUMENTACION-VIGENTE.md` §1 pone los `01-`…`07-` en el nivel **6** ("Documentación histórica de KH-00") y `CONTRATOS-API-VIGENTES.md` en el nivel **4** ("Contratos técnicos y especificaciones vigentes"); el arranque del propio doc histórico declara que la spec normativa "sustituye las definiciones preliminares de `05-especificacion-contratos-api.md` (conservado como referencia histórica de `KH-00`)". Alinear un registro histórico con el código de hoy sería falsificar el registro. El documento que hay que corregir es **`docs/kh-00/CONTRATOS-API-VIGENTES.md`, sección 2.1 (línea 19)**, que hoy lista los campos de respuesta pero **no documenta ningún query param**: los filtros `actor` y `ancla` que KH-10 entrega no tienen hogar normativo. `05-…` queda intacto.
+2. **Dos parámetros que la ruta no lee.** La lista que este plan iba a dictar incluía `nivel` y `gratis`. Medido en `src/pages/api/public/recursos/index.ts:29-41` (las trece lecturas) y `src/lib/kh-catalog-core.mjs:414-427` (los trece `clean()` y sus doce comparaciones dentro del único `items.filter`): los filtros son `q`, `marca`, `categoria`, `tipo`, `modalidad`, `acceso`, `disponibilidad`, `momento`, `contexto`, `objetivo`, `ayuda`, `actor`, `ancla`, más `limit`. `nivel` y `gratis` no existen.
+
+Insertar en `CONTRATOS-API-VIGENTES.md` debajo del bullet "**Campos clave por recurso:**" (línea 21) y antes del bullet "**Nunca** expone" (línea 22):
 
 ```md
-- **Query params:** `tipo` (`guia|plano|formato|protocolo|kit_tecnico|curso|programa_ruta|taller|evento|actividad`), `categoria`, `marca`, `nivel`, `gratis` (`true|false`), `q` (búsqueda texto), `actor` (una clave de `ACTORES_OBJETIVO`, `KH-10`), `ancla` (una clave de `ANCLAS_SITIO` en forma `marca/pagina`, `KH-10`), `limit` (entero `1..50`; ausente = catálogo completo; no hay offset ni `page`: la paginación no tiene consumidor).
+- **Query params (base `KH-04`; `KH-10` añade `actor` y `ancla`):** `q` (búsqueda de texto sobre título, subtítulo, resumen, nombre de marca, nombre de categoría, etiqueta de tipo, `objetivosAplicacion` y `competenciasTags`), `marca` (slug de `marca-origen`), `categoria` (slug), `tipo` (`guia|plano|formato|protocolo|kit_tecnico|curso|programa_ruta|taller|evento|actividad`), `modalidad` (`modalidadEntrega`), `acceso` (`condicionAcceso`), `disponibilidad` (`estadoDisponibilidadVisible`), `momento` (miembro de `momentosNecesidad`), `contexto` (miembro de `contextosUso`), `objetivo` (miembro de `objetivosAplicacion`), `ayuda` (`modalidadAyudaInmediata`), `actor` (una clave de `ACTORES_OBJETIVO`, miembro de `actoresObjetivo`, `KH-10`), `ancla` (una clave de `ANCLAS_SITIO` en forma `marca/pagina`, miembro de `anclasSitio`, `KH-10`). Más `limit`: entero `1..50`; ausente, no numérico, `0` o negativo se lee como "no informado" y devuelve el catálogo completo; no hay offset ni `page` porque la paginación no tiene consumidor. **No existen `nivel` ni `gratis` como filtros**: la elegibilidad de precio se lee en `ofertas[]`.
 ```
 
-y añadir justo debajo de la muestra de respuesta:
+y debajo de la muestra de respuesta:
 
 ```md
-- **Campos `KH-10` en la respuesta `200`:** `total` = coincidencias tras los filtros (no la longitud de `items` cuando hay `limit`), `totalCatalogo` = tamaño del catálogo sin filtrar, `facets.actores` y `facets.anclas` como `{ value, label, count }[]`. Un valor de `actor`/`ancla` fuera de catálogo devuelve `200` con `items: []`, no `400`.
+- **Forma de la respuesta `200` (`KH-10`):** `{ ok, total, totalCatalogo, items, facets }` — `total` = coincidencias tras los filtros (no la longitud de `items` cuando hay `limit`), `totalCatalogo` = tamaño del catálogo sin filtrar, `facets` con las doce llaves `marcas, categorias, tipos, modalidades, accesos, disponibilidades, momentos, contextos, actores, anclas, objetivos, ayudas`, cada una como `{ value, label, count }[]` ordenada por `count` descendente y `label` ascendente en `es`. Un valor de `actor` o `ancla` fuera de catálogo devuelve `200` con `items: []`, no `400`.
 ```
 
-Verificado en disco el 2026-12-04: la ruta devuelve `total: filtered.length` junto a `items: pagina`, y `buildCatalogFacets` produce `{ value, label, count }`. Esta fila describe el código vigente, no cambia comportamiento: si alguien quiere `page`, eso es otra tarea con su propio consumidor.
+Verificado en disco el 2026-12-05: la ruta devuelve `total: filtered.length` junto a `items: pagina` (`index.ts:45-56`); `buildCatalogFacets` retorna las doce llaves listadas (`kh-catalog-core.mjs:388-410`) y `countMap` produce `{ value, label, count }` ordenado por `count` y luego `label` (`:383-385`); el recorte es `Math.max(0, Math.min(50, Number(limit) || 0))` (`index.ts:45`), de ahí que un `limit` sucio signifique "catálogo completo". El consumidor real de `limit` es `fetchRecursosPorAncla` (`app_iwage/src/lib/formacion-anclas.ts:39`), que ya lo envía sujetado a `1..6`, dentro de lo que esta fila documenta. Esta fila describe el código vigente y no cambia comportamiento: si alguien quiere `page`, eso es otra tarea con su propio consumidor.
+
+- [ ] **Step 7c: Registrar el acta en el índice de documentos vigentes**
+
+`INDICE-DOCUMENTACION-VIGENTE.md` tiene una fila por cada acta de gate (la última es "**Evidencias Cierre GATE-KH-09 (V3)**", línea 40, versión `0.3.1`). Un acta creada sin fila en el índice deja obsoleto el documento cuyo propósito declarado es "identificar inequívocamente … los documentos vigentes". Añadir la fila de `GATE-KH-10` inmediatamente debajo de la de `GATE-KH-09`, en la misma tabla, con:
+
+- Versión **`0.4.2`** — la serie la fija la fila de ADR-008 (línea 51), que es `0.4.1`; el acta es el artefacto siguiente del mismo ciclo.
+- Estado **`Pendiente`** mientras los Steps 5 y 6 no tengan salida pegada por el propietario. Nunca escribir `Validado en staging` sin esa evidencia: las filas anteriores solo dicen eso cuando el propietario ya la aportó.
+- Propósito con las capacidades reales de KH-10: `actores_objetivo` y `anclas_sitio` en `recurso-conocimiento` (Tareas 8 y 10), filtros `actor`/`ancla` y sus facetas en `/api/public/recursos` (Tarea 9), `aliado.roles` en `app_reservas` como fuente de verdad con reflejo reconciliador en `marca-origen.aliado_roles` (Tareas 11 y 12), y el bloque contextual `FormacionParaPagina` en `app_iwage` con la regla de supresión del banner (Tareas 13 y 14).
+- Ubicación [`GATE-KH-10-EVIDENCIAS.md`](./GATE-KH-10-EVIDENCIAS.md), "Documento que sustituye": `—`, Épica: `KH-10`, Responsable: `QA / Arquitectura / Dirección`.
+
+No tocar las filas de `GATE-KH-01`…`GATE-KH-09` ni los stamps de versión de `CHANGELOG.md` ni de `VOCABULARIO-Y-ESTADOS.md:1`: eso sigue siendo decisión del propietario.
 
 - [ ] **Step 8: Commit**
 
 ```bash
-git add docs/kh-00/GATE-KH-10-EVIDENCIAS.md docs/kh-00/05-especificacion-contratos-api.md
-git commit -m "docs(kh-10): evidencia del gate KH-10 y contrato publico actualizado"
+git add docs/kh-00/GATE-KH-10-EVIDENCIAS.md docs/kh-00/CONTRATOS-API-VIGENTES.md docs/kh-00/INDICE-DOCUMENTACION-VIGENTE.md
+git commit -m "docs(kh-10): evidencia del gate KH-10 y contrato publico vigente actualizado"
 ```
 
 ---
@@ -2195,4 +2215,4 @@ Ninguna bloquea la ejecución de las Tareas 4–15 salvo la primera, que bloquea
 5. **Cuántas anclas se montan en este ciclo** — el plan monta 3 de 28 (las páginas que hoy tienen banner y ancla simultáneos). El resto queda al ciclo de contenido de cada marca; el ADR no exige las 28 de golpe.
 6. **La sección 6 y 7 del vocabulario ya están redactadas, sin commitear** — se escribieron al cerrar el diseño, antes de la aprobación del ADR. Están en el árbol de trabajo de `app_formacion` (`docs/kh-00/VOCABULARIO-Y-ESTADOS.md`, 110 → 171 líneas). Si la aprobación del Task 2 no llega, ese borrador se revierte; no se commitea nada de KH-10 sin ella.
 7. **Dos fallas preexistentes** en `tests/polizas-operacion.test.mjs` — **resueltas fuera de-plan en `app_iwage 68f7a66`**, no son decisión pendiente. La causa no era ajena al reloj: el fixture fijaba `vigente_hasta` a la fecha de `start` mientras la ventana dura 3 h, y `dentroDeVigencia` corta por fecha, así que dos pruebas fallaban solo entre 21:00 y 23:59 UTC. Simulado hora por hora: el fixture viejo falla 21Z/22Z/23Z, el nuevo pasa las 24. Queda registrado porque el baseline del Task 1 las admitía como rojas y el gate de este task ya no debe esperarlas.
-8. **`docs/kh-00/05-especificacion-contratos-api.md:23` describe otro contrato para `/api/public/recursos`** (`limit` con defecto 50, máximo 100, y `page`), mientras KH-10 fija en código: sin `limit` = catálogo completo, con `limit` = recorte duradero en 50, y sin offset. El Step 7b de este task corrige la fila del documento para que el contrato vigente sea el que el código cumple; no se cambia el código porque los consumidores actuales (dos scripts de staging y el bloque contextual del Task 13) dependen de recibir el catálogo entero cuando no piden `limit`.
+8. **`docs/kh-00/CONTRATOS-API-VIGENTES.md` §2.1 no documenta ningún query param de `/api/public/recursos`**, y el documento histórico `05-especificacion-contratos-api.md:23` describe otro contrato (`limit` con defecto 50, máximo 100, y `page`, más los filtros `nivel`/`gratis` que la ruta nunca leyó), mientras KH-10 fija en código: sin `limit` = catálogo completo, con `limit` = recorte duradero en 50, y sin offset. El Step 7b de este task escribe la fila en el documento **vigente** para que el contrato normado sea el que el código cumple; el histórico se deja intacto porque el índice lo clasifica como referencia de `KH-00`. No se cambia el código porque los consumidores actuales (dos scripts de staging y el bloque contextual del Task 13) dependen de recibir el catálogo entero cuando no piden `limit`.
