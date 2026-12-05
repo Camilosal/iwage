@@ -5,12 +5,17 @@ import { getPaquetes, formatPrecioCOP } from '@/lib/naturaleza';
 import { getBrand } from '@/config/brands';
 import Hero from '@/components/Hero.astro';
 import FormacionMarcaBanner from '@/components/brand/FormacionMarcaBanner.astro';
+import FormacionParaPagina from '@/components/brand/FormacionParaPagina.astro';
+import { fetchRecursosPorAncla, claveDeRuta } from '@/lib/formacion-anclas';
 import { getHeroBySlug } from '@/lib/heroes';
 
 const paquetes = await getPaquetes();
 const waPhone = getBrand('naturaleza')?.whatsapp || '573026693366';
 
 const hero = await getHeroBySlug('/naturaleza/programas');
+
+const ancla = claveDeRuta('/naturaleza/programas');
+const recursosAncla = ancla ? await fetchRecursosPorAncla(ancla) : [];
 ---
 
 <BrandLayout brand="naturaleza" title="Programas de naturaleza · Iwagé Naturaleza" description="Programas de naturaleza con anfitriones locales en el Tolima. Cada ficha detalla actividades, precio, horarios, inclusiones y lo que se coordina por separado.">
@@ -90,5 +95,5 @@ const hero = await getHeroBySlug('/naturaleza/programas');
       )}
     </div>
   </section>
-  <FormacionMarcaBanner brandSlug="naturaleza" />
+  {recursosAncla.length > 0 ? <FormacionParaPagina recursos={recursosAncla} /> : <FormacionMarcaBanner brandSlug="naturaleza" />}
 </BrandLayout>

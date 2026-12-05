@@ -7,9 +7,14 @@ import { SELLOS_VAP } from '@/lib/tierras';
 import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 import FormacionMarcaBanner from '@/components/brand/FormacionMarcaBanner.astro';
+import FormacionParaPagina from '@/components/brand/FormacionParaPagina.astro';
+import { fetchRecursosPorAncla, claveDeRuta } from '@/lib/formacion-anclas';
 
 
 const hero = await getHeroBySlug('/tierras/protocolo-vap');
+
+const ancla = claveDeRuta('/tierras/protocolo-vap');
+const recursosAncla = ancla ? await fetchRecursosPorAncla(ancla) : [];
 ---
 
 <BrandLayout brand="tierras" title="Marco de revisión VAP · Iwagé Tierras" description="Conoce el marco interno de Iwagé para organizar información de predios rurales y consultar su alcance y límites.">
@@ -102,5 +107,5 @@ const hero = await getHeroBySlug('/tierras/protocolo-vap');
     </div>
   </section>
 
-  <FormacionMarcaBanner brandSlug="tierras" />
+  {recursosAncla.length > 0 ? <FormacionParaPagina recursos={recursosAncla} /> : <FormacionMarcaBanner brandSlug="tierras" />}
 </BrandLayout>

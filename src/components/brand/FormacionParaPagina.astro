@@ -1,0 +1,51 @@
+---
+import Icon from '@/components/shared/Icon.astro';
+import { urlFormacionPrograma } from '@/lib/formacion-hub';
+import type { RecursoFormacionAncla } from '@/lib/formacion-anclas';
+
+interface Props {
+  recursos: RecursoFormacionAncla[];
+  titulo?: string;
+}
+
+const { recursos, titulo = 'Formación para lo que estás leyendo' } = Astro.props;
+---
+
+{recursos.length > 0 && (
+  <section class="border-t border-border bg-brand-muted/40 py-14">
+    <div class="mx-auto max-w-7xl px-6">
+      <p class="font-mono text-xs font-bold uppercase tracking-widest text-brand mb-2">
+        Formación Hub · Iwagé
+      </p>
+      <h2 class="text-2xl md:text-3xl font-bold text-text-primary">{titulo}</h2>
+      <div class="iwage-card-grid mt-8">
+        {recursos.map((r) => (
+          <article class="rounded-2xl border border-border bg-white p-5 flex flex-col justify-between gap-4 shadow-xs">
+            <div>
+              {r.tipoRecurso && (
+                <span class="rounded-full bg-brand-muted px-2.5 py-0.5 text-[11px] font-semibold text-brand">
+                  {r.tipoRecurso}
+                </span>
+              )}
+              <h3 class="mt-2 text-base font-bold text-text-primary">{r.titulo}</h3>
+              {r.resumen && (
+                <p class="mt-2 text-xs text-text-secondary line-clamp-3 leading-relaxed">
+                  {r.resumen}
+                </p>
+              )}
+            </div>
+            <a
+              href={urlFormacionPrograma(r.slug)}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center justify-between pt-3 border-t border-border/60 text-xs font-bold text-brand hover:underline"
+            >
+              Abrir recurso
+              <Icon name="arrow-right" class="w-3.5 h-3.5" />
+            </a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)}

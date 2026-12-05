@@ -5,10 +5,15 @@ import Hero from '@/components/Hero.astro';
 import { getHeroBySlug } from '@/lib/heroes';
 import { registrarEventoIwage, urlConAtribucion } from '@/lib/attribution';
 import FormacionMarcaBanner from '@/components/brand/FormacionMarcaBanner.astro';
+import FormacionParaPagina from '@/components/brand/FormacionParaPagina.astro';
+import { fetchRecursosPorAncla, claveDeRuta } from '@/lib/formacion-anclas';
 
 const RECETAS_URL = 'https://recetas.iwage.co/?origen=cafe';
 
 const hero = await getHeroBySlug('/cafe/recetas');
+
+const ancla = claveDeRuta('/cafe/recetas');
+const recursosAncla = ancla ? await fetchRecursosPorAncla(ancla) : [];
 ---
 
 <BrandLayout brand="cafe" title="Recetario · Café Iwagé" description="Recetario digital de Café Iwagé: métodos de extracción, preparaciones y maridajes con café de origen del corredor Ambalá, Ibagué.">
@@ -122,7 +127,7 @@ const hero = await getHeroBySlug('/cafe/recetas');
     </div>
   </section>
 
-  <FormacionMarcaBanner brandSlug="cafe" />
+  {recursosAncla.length > 0 ? <FormacionParaPagina recursos={recursosAncla} /> : <FormacionMarcaBanner brandSlug="cafe" />}
 </BrandLayout>
 
 <script>
