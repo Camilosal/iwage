@@ -32,7 +32,7 @@ test('fetchRecursosPorAncla degrada a vacio y usa timeout', async () => {
 
   assert.match(seen[2].u, /ancla=cafe%2Frecetas/);
   assert.match(seen[2].u, /actor=titular/);
-  assert.doesNotMatch(seen[2].u, /marca=/, 'la clave de ancla ya codifica el destino: filtrar por marca descarta el nucleo transversal de las invariantes 1 y 4 de ADR-008 §4');
+  assert.ok(!seen.some((s) => s.u.includes('marca=')), 'ninguna llamada lleva marca (ADR-008 §4, invariantes 1 y 4): ancla ya codifica el destino. Es sobre las TRES llamadas porque seen[2] es la unica con actor y cafe/recetas, naturaleza/programas y tierras/protocolo-vap llaman sin actor: un marca= condicionado a !actor dejaria verde un pin de una sola URL');
   assert.ok(seen.every((s) => s.signal), 'toda llamada lleva senal de timeout');
 });
 
@@ -60,6 +60,7 @@ test('un 500 con cuerpo util degrada a vacio, y el timeout es un timeout real', 
     AbortSignal.timeout = (n) => { ms.push(n); return new AbortController().signal; };
     globalThis.fetch = async () => Response.json({ items: [{ slug: 'fuga', titulo: 'F' }], total: 1 }, { status: 500 });
     assert.deepEqual(await fetchRecursosPorAncla('cafe/menu'), [], 'sin la rama !res.ok un 500 con cuerpo json filtraria items');
+    assert.equal(TIMEOUT_MS, 2500, 'el presupuesto anclado es 2500 ms: comparar ms contra la propia constante seria autorreferente y seguiria verde si alguien la sube a 60000');
     assert.deepEqual(ms, [TIMEOUT_MS], 'AbortSignal.timeout(TIMEOUT_MS): un AbortController() jamas corta la llamada');
   } finally {
     globalThis.fetch = original;
