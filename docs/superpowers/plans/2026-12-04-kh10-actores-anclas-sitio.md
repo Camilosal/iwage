@@ -692,6 +692,10 @@ import { derivarRoles, ORIGENES_MAPEADOS } from '../src/lib/roles-aliado.mjs';
 // --apply escribe, contra la instancia equivocada si nadie exporto STRAPI_URL.
 const BASE = (process.env.STRAPI_URL || 'http://127.0.0.1:1339').replace(/\/+$/, '');
 const TOKEN = process.env.STRAPI_TOKEN;
+// El destino se imprime antes del primer fetch, no al final del reporte: si el token apunta al Strapi
+// equivocado hay que saberlo en la primera linea, no despues de reescribir roles en el proyecto vecino.
+// Va despues del guard de token (:108 del archivo) y antes del primer fetch (:124).
+console.log(`[backfill-roles] destino: ${BASE} modo: ${process.argv.includes('--apply') ? 'APPLY' : 'dry-run'}`);
 // strapi/config/api.ts fija maxLimit: 100 y clampa en silencio cualquier pageSize mayor.
 const PAGE_SIZE = 100;
 
