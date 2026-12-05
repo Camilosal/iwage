@@ -2125,7 +2125,33 @@ test('un aliado de dos marcas recibe el nucleo una vez y los dos bloques propios
 
 Run: `ss -ltn '(sport = :4321)'` — Expected: sin oyentes. Si 4321 está ocupado, no arrancar: reportar y usar el puerto que Astro asigne, ajustando los `curl`.
 
-Run: `FORMACION_API_URL=http://127.0.0.1:9 astro dev --background && sleep 3 && astro dev status && curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4321/cafe/recetas`
+**Por qué este paso necesita dos mitades.** El degradado a secas es vacío: el default de `formacionBaseUrl()` es `http://formacion_app:80` (`src/lib/formacion-anclas.ts:34`), un nombre que solo resuelve dentro de la red de Docker, así que desde el host el banner ya aparece aunque nadie averíe la API. Sin un control positivo que demuestre que el bloque **sí** aparece cuando hay datos, `0` y `1` no prueban nada. Se corre primero el control y después la caída, con el mismo servidor.
+
+El stub escucha en `127.0.0.1` y no toca Strapi ni ningún servicio vivo: es un servidor local de respuesta fija, coherente con la restricción global de no tocar la red.
+
+Run: escribir `/tmp/stub-formacion.mjs` con este contenido exacto:
+
+```js
+import { createServer } from 'node:http';
+const items = [{ slug: 'pilotes-de-prueba', titulo: 'Pilote de prueba', resumen: 'r', marca: { slug: 'iwage_cafe' }, anclasSitio: ['cafe/recetas'], estadoDisponibilidadVisible: 'disponible' }];
+createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  if (u.pathname !== '/api/public/recursos') { res.writeHead(404).end('{}'); return; }
+  const ancla = u.searchParams.get('ancla');
+  const picked = ancla ? items.filter((i) => i.anclasSitio.includes(ancla)) : items;
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ ok: true, total: picked.length, totalCatalogo: items.length, items: picked, facets: {} }));
+}).listen(8099, '127.0.0.1', () => console.log('stub listo en 8099'));
+```
+
+Run: `node /tmp/stub-formacion.mjs &` (debe quedar corriendo; se mata al final del paso).
+
+Run: `FORMACION_API_URL=http://127.0.0.1:8099 astro dev --background && sleep 3 && astro dev status && curl -s http://localhost:4321/cafe/recetas | grep -c "Abrir recurso"`
+Expected: `1` — el bloque contextual se renderiza cuando la API responde. Verificar además `curl -s http://localhost:4321/cafe/recetas | grep -c "/p/pilotes-de-prueba"` = `1`: el enlace se construye con el `slug` que devolvió la API, no con `id` ni `documentId`. El `href` completo es absoluto (`https://formacion.iwage.co/p/<slug>`, `src/lib/formacion-hub.ts:1,37`), por eso el `grep` busca solo el sufijo y no `href="/p/…`. Una tarjeta emite exactamente un ancla (`FormacionParaPagina.astro:38-46`), así que con un solo item los dos conteos son `1`.
+
+Si el control positivo da `0`, **no seguir**: hay un problema de cableado (el nombre de la variable de entorno, el puerto, o que `claveDeRuta('/cafe/recetas')` no devuelve `cafe/recetas`) y el gate no puede firmar degradación sin haber firmado primero funcionamiento.
+
+Run: `FORMACION_API_URL=http://127.0.0.1:9 astro dev --background && sleep 3 && curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4321/cafe/recetas`
 Expected: `200`. Luego, sobre el HTML servido:
 
 Run: `curl -s http://localhost:4321/cafe/recetas | grep -c "Abrir recurso"` y `curl -s http://localhost:4321/cafe/recetas | grep -c "Ver todos los procesos de formación"`
@@ -2133,7 +2159,7 @@ Expected: `0` y `1`. `Abrir recurso` es el enlace del bloque contextual (no apar
 
 Si el `grep -c` devuelve `0` para ambos, sospechar primero de la página vacía (el dev server no levantó o el puerto es otro) antes de dar el gate por bueno.
 
-Run: `astro dev stop` (obligatorio aunque el paso anterior haya fallado)
+Run: `astro dev stop` (obligatorio aunque el paso anterior haya fallado) y `kill` del stub. Borrar `/tmp/stub-formacion.mjs`.
 
 - [ ] **Step 5: Backfill sin pendientes ocultos**
 
@@ -2157,6 +2183,8 @@ Crear `GATE-KH-10-EVIDENCIAS.md` con la estructura medida en `GATE-KH-09-EVIDENC
 - **§3 Aislamiento de Producción y Estado del Servidor**: los contenedores que no se tocaron (`formacion_web`, `formacion_strapi`, `reservas_web`, `reservas_strapi`), el hecho de que `dist/server/entry.mjs` aún no contiene las rutas nuevas (Tareas 11 y 12 inertes hasta que el propietario reconstruya), y que la promoción a producción es un acta aparte (AJ-05).
 
 Los pasos 5 y 6 son del propietario: en el documento quedan como **pendientes con instrucción explícita**, no como pasados. Si la salida del propietario aún no llegó, la fila dice `Pendiente` con el comando que hay que correr; nunca se rellena con lo que se espera ver.
+
+**Nada sin resolver en el documento commiteado:** la `AAAA-MM-DD` del encabezado y los conteos de §2 salen de medir en este paso (`git rev-parse HEAD` por repo y el `# pass` real de cada `npm test`), no de copiar el ejemplo. Antes de commitear: `grep -n "AAAA-MM-DD\|<sha\|<n>\|\.\.\." docs/kh-00/GATE-KH-10-EVIDENCIAS.md` no debe devolver nada.
 
 - [ ] **Step 7b: Dejar el contrato público escrito como el código lo cumple**
 
