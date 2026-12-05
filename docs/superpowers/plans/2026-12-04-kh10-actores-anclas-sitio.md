@@ -2031,7 +2031,7 @@ const { recursos, titulo = 'Formación para lo que estás leyendo' } = Astro.pro
 )}
 ```
 
-Con `recursos = []` el componente no emite nada: ni estado vacío prometido ni enlace roto, que es lo que exige el spec §5.3.
+Con `recursos = []` el componente no emite nada: ni estado vacío prometido ni enlace roto. **Corrección de cita (verificado el 2026-12-05):** el spec `2026-12-01-ia-journeys-iwage-design.md` **no tiene §5.3** — su §5 es la home matriz y no tiene subsecciones. La autoridad real de esta regla son dos textos propios: la restricción de degradación de este plan (línea 27: «ante fallo o timeout, `FormacionParaPagina` no renderiza nada (ni estado vacío, ni enlace roto) y `FormacionMarcaBanner` permanece») y el diagnóstico de redundancia del spec (§1, línea 13: bloques duplicados y cinco puntos de CTA que se canibalizan), que es lo que motiva no acumular banner y bloque contextual en la misma página.
 
 - [ ] **Step 4: Regla de supresión en cada página**
 
