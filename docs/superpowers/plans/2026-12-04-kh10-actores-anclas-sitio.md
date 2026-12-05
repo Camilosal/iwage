@@ -2149,7 +2149,14 @@ Expected: `0`. **Corregido el 2026-12-05 (tercera afirmación mía que resultó 
 
 - [ ] **Step 7: Escribir el documento de evidencia**
 
-Crear `GATE-KH-10-EVIDENCIAS.md` con la misma estructura que los gates anteriores: entorno, comando exacto, salida observada y fecha de cada paso, más las regresiones KH-01/05/06/07/08/09 en `formacion_staging`. Los pasos 5 y 6 son del propietario: en el documento quedan como **pendientes con instrucción explícita**, no como pasados.
+Crear `GATE-KH-10-EVIDENCIAS.md` con la estructura medida en `GATE-KH-09-EVIDENCIAS.md` (61 líneas, mismo esqueleto que 01…08):
+
+- **Cabecera** con tres campos exactos: `- **Versión / Checkpoint:** \`0.4.2-kh10\` (**Gate \`KH-10\` … en staging**, bajo [\`ADR-008\`](./adr/ADR-008-direccionamiento-por-actor-anclas-sitio-y-roles-aliado-kh10.md))`, `- **Fecha de cierre técnico:** \`AAAA-MM-DD\`` y `- **Estado:** **VALIDADO EN STAGING (… ) — SIN DESPLIEGUE A PRODUCCIÓN**`. El documento lleva el sufijo `-kh10`; la fila del índice (Step 7c) lleva solo `0.4.2`. Esa disparidad es la convención vigente: GATE-KH-09 se titula `0.3.1-kh09` y su fila dice `0.3.1`.
+- **§1 Alcance Implementado** con una subsección por `KH-10.1`, `KH-10.2`, `KH-10.3` (y la nota de que `KH-10.4` quedó fuera del ciclo por el propio ADR-008).
+- **§2 Evidencias de Pruebas** como tabla `| Repositorio / Entorno | Verificación ejecutada | Resultado observado |`, una fila por repo (`app_reservas`, `app_formacion`, `app_iwage`) con el comando y el conteo real, más una fila por regresión pedida (`KH-01/05/06/07/08/09` en `formacion_staging`) y una fila para el degradado del Step 4. Entorno, comando exacto, salida observada y fecha en cada fila.
+- **§3 Aislamiento de Producción y Estado del Servidor**: los contenedores que no se tocaron (`formacion_web`, `formacion_strapi`, `reservas_web`, `reservas_strapi`), el hecho de que `dist/server/entry.mjs` aún no contiene las rutas nuevas (Tareas 11 y 12 inertes hasta que el propietario reconstruya), y que la promoción a producción es un acta aparte (AJ-05).
+
+Los pasos 5 y 6 son del propietario: en el documento quedan como **pendientes con instrucción explícita**, no como pasados. Si la salida del propietario aún no llegó, la fila dice `Pendiente` con el comando que hay que correr; nunca se rellena con lo que se espera ver.
 
 - [ ] **Step 7b: Dejar el contrato público escrito como el código lo cumple**
 
