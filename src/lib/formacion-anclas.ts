@@ -33,7 +33,10 @@ export async function fetchRecursosPorAncla(
 ): Promise<RecursoFormacionAncla[]> {
   const base = (process.env.FORMACION_API_URL || 'http://formacion_app:80').replace(/\/+$/, '');
   const marca = clave.split('/')[0];
-  const params = new URLSearchParams({ ancla: clave, marca: iwageBrandToFormacionSlug(marca), limit: String(Math.max(1, Math.min(6, limit))) });
+  // Un limit no finito llegaba al endpoint como 'NaN': Number('NaN') es NaN, NaN > 0 es false y la ruta
+  // devuelve el catalogo sin recortar. El default de la firma no protege de un caller que pase NaN o 2.7.
+  const limitFinito = Number.isFinite(limit) ? Math.floor(limit) : 3;
+  const params = new URLSearchParams({ ancla: clave, marca: iwageBrandToFormacionSlug(marca), limit: String(Math.max(1, Math.min(6, limitFinito))) });
   if (actor) params.set('actor', actor);
   try {
     const res = await fetch(`${base}/api/public/recursos?${params}`, { signal: AbortSignal.timeout(2500) });

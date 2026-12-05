@@ -35,3 +35,34 @@ test('fetchRecursosPorAncla degrada a vacio y usa timeout', async () => {
   assert.match(seen[2].u, /marca=iwage_cafe/);
   assert.ok(seen.every((s) => s.signal), 'toda llamada lleva senal de timeout');
 });
+
+test('un limit sucio no puede pedir el catalogo entero', async () => {
+  const { fetchRecursosPorAncla } = await carga();
+  const original = globalThis.fetch;
+  const vistos = [];
+  try {
+    globalThis.fetch = async (u) => { vistos.push(decodeURIComponent(String(u))); return Response.json({ items: [] }); };
+    const casos = [[NaN, 3], [Infinity, 3], [-2, 1], [2.7, 2], [99, 6], [undefined, 3]];
+    for (const [entrada] of casos) await fetchRecursosPorAncla('cafe/menu', '', entrada);
+    casos.forEach(([entrada, esperado], i) => assert.match(vistos[i], new RegExp(`[?&]limit=${esperado}(&|$)`), `limit=${String(entrada)} dio ${vistos[i]}`));
+  } finally { globalThis.fetch = original; }
+  // Regla: lo no finito (NaN, Infinity) se trata como 'no informado' y cae al default 3; lo finito se pisa
+  // a entero y se recorta a 1..6. Sin clamp, NaN llega al endpoint y la ruta responde el catalogo sin
+  // recortar (app_formacion src/pages/api/public/recursos/index.ts:47), hasta 250 tarjetas en un bloque de 3.
+});
+
+test('un 500 con cuerpo util degrada a vacio, y el timeout es un timeout real', async () => {
+  const { fetchRecursosPorAncla } = await carga();
+  const original = globalThis.fetch;
+  const originalTimeout = AbortSignal.timeout;
+  const ms = [];
+  try {
+    AbortSignal.timeout = (n) => { ms.push(n); return new AbortController().signal; };
+    globalThis.fetch = async () => Response.json({ items: [{ slug: 'fuga', titulo: 'F' }], total: 1 }, { status: 500 });
+    assert.deepEqual(await fetchRecursosPorAncla('cafe/menu'), [], 'sin la rama !res.ok un 500 con cuerpo json filtraria items');
+    assert.deepEqual(ms, [2500], 'AbortSignal.timeout(2500): un AbortController() jamas corta la llamada');
+  } finally {
+    globalThis.fetch = original;
+    AbortSignal.timeout = originalTimeout;
+  }
+});
