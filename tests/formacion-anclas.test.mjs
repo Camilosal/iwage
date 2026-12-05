@@ -32,7 +32,7 @@ test('fetchRecursosPorAncla degrada a vacio y usa timeout', async () => {
 
   assert.match(seen[2].u, /ancla=cafe%2Frecetas/);
   assert.match(seen[2].u, /actor=titular/);
-  assert.match(seen[2].u, /marca=iwage_cafe/);
+  assert.doesNotMatch(seen[2].u, /marca=/, 'la clave de ancla ya codifica el destino: filtrar por marca descarta el nucleo transversal del ADR-008 §4.1');
   assert.ok(seen.every((s) => s.signal), 'toda llamada lleva senal de timeout');
 });
 
@@ -52,7 +52,7 @@ test('un limit sucio no puede pedir el catalogo entero', async () => {
 });
 
 test('un 500 con cuerpo util degrada a vacio, y el timeout es un timeout real', async () => {
-  const { fetchRecursosPorAncla } = await carga();
+  const { fetchRecursosPorAncla, TIMEOUT_MS } = await carga();
   const original = globalThis.fetch;
   const originalTimeout = AbortSignal.timeout;
   const ms = [];
@@ -60,7 +60,7 @@ test('un 500 con cuerpo util degrada a vacio, y el timeout es un timeout real', 
     AbortSignal.timeout = (n) => { ms.push(n); return new AbortController().signal; };
     globalThis.fetch = async () => Response.json({ items: [{ slug: 'fuga', titulo: 'F' }], total: 1 }, { status: 500 });
     assert.deepEqual(await fetchRecursosPorAncla('cafe/menu'), [], 'sin la rama !res.ok un 500 con cuerpo json filtraria items');
-    assert.deepEqual(ms, [2500], 'AbortSignal.timeout(2500): un AbortController() jamas corta la llamada');
+    assert.deepEqual(ms, [TIMEOUT_MS], 'AbortSignal.timeout(TIMEOUT_MS): un AbortController() jamas corta la llamada');
   } finally {
     globalThis.fetch = original;
     AbortSignal.timeout = originalTimeout;
@@ -72,7 +72,7 @@ test('la lib corta a lo pedido y descarta lo que no se puede enlazar', async () 
   const original = globalThis.fetch;
   try {
     globalThis.fetch = async () => Response.json({ items: [
-      { slug: 'a', titulo: 'A' }, { titulo: 'sin slug' }, null, { slug: '', titulo: 'vacio' }, { slug: 'b', titulo: 'B' }, { slug: 'c', titulo: 'C' },
+      { slug: 'a', titulo: 'A' }, { titulo: 'sin slug' }, null, { slug: '', titulo: 'vacio' }, { slug: '   ', titulo: 'espacios' }, { slug: 'b', titulo: 'B' }, { slug: 'c', titulo: 'C' },
     ] });
     const items = await fetchRecursosPorAncla('cafe/menu', '', 2);
     assert.deepEqual(items.map((i) => i.slug), ['a', 'b'], 'corta en lo pedido y descarta lo que no se puede enlazar');
