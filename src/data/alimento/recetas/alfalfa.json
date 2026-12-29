@@ -10,9 +10,9 @@
   "tiempoActivo": "10 min (por cuidado)",
   "tiempoTotal": "5 días",
   "tempIdeal": "18–22 °C",
-  "basePesoG": 20.0,
+  "basePesoG": 20,
   "baseUnidad": "20 g de semilla",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "bioactivos",
@@ -50,12 +50,12 @@
   "ingredientes": [
     {
       "ref": "ing-semilla_germinar",
-      "cantidad": 20.0,
+      "cantidad": 20,
       "unidad": "g"
     },
     {
       "ref": "ing-agua",
-      "cantidad": 200.0,
+      "cantidad": 200,
       "unidad": "ml"
     }
   ],

@@ -10,9 +10,9 @@
   "tiempoActivo": "90 min (en total)",
   "tiempoTotal": "1.5 días",
   "tempIdeal": "30–32 °C",
-  "basePesoG": 500.0,
+  "basePesoG": 500,
   "baseUnidad": "500 g de soya",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "digestibilidad",
@@ -51,17 +51,17 @@
   "ingredientes": [
     {
       "ref": "ing-soya_seca",
-      "cantidad": 500.0,
+      "cantidad": 500,
       "unidad": "g"
     },
     {
       "ref": "ing-vinagre",
-      "cantidad": 40.0,
+      "cantidad": 40,
       "unidad": "ml"
     },
     {
       "ref": "ing-iniciador_tempeh",
-      "cantidad": 3.0,
+      "cantidad": 3,
       "unidad": "g"
     }
   ],

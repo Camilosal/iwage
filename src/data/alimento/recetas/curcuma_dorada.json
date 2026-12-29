@@ -10,9 +10,9 @@
   "tiempoActivo": "15 min (en total)",
   "tiempoTotal": "15 min",
   "tempIdeal": "Fuego muy bajo",
-  "basePesoG": 200.0,
+  "basePesoG": 200,
   "baseUnidad": "200 g de pasta",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "bioactivos",
@@ -50,22 +50,22 @@
   "ingredientes": [
     {
       "ref": "ing-curcuma",
-      "cantidad": 30.0,
+      "cantidad": 30,
       "unidad": "g"
     },
     {
       "ref": "ing-pimienta_negra",
-      "cantidad": 3.0,
+      "cantidad": 3,
       "unidad": "g"
     },
     {
       "ref": "ing-aceite_oliva",
-      "cantidad": 30.0,
+      "cantidad": 30,
       "unidad": "ml"
     },
     {
       "ref": "ing-agua",
-      "cantidad": 180.0,
+      "cantidad": 180,
       "unidad": "ml"
     }
   ],

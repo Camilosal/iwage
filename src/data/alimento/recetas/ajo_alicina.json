@@ -10,9 +10,9 @@
   "tiempoActivo": "5 min (más reposo)",
   "tiempoTotal": "15 min",
   "tempIdeal": "Ambiente",
-  "basePesoG": 3.0,
+  "basePesoG": 3,
   "baseUnidad": "3 dientes",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "bioactivos"
@@ -49,12 +49,12 @@
   "ingredientes": [
     {
       "ref": "ing-ajo",
-      "cantidad": 15.0,
+      "cantidad": 15,
       "unidad": "g"
     },
     {
       "ref": "ing-aceite_oliva",
-      "cantidad": 15.0,
+      "cantidad": 15,
       "unidad": "ml"
     }
   ],
@@ -99,5 +99,11 @@
     "pmc_ajo_2023",
     "pmc_ajo_proc",
     "delcopa_bot"
+  ],
+  "productos": [
+    {
+      "slug": "canasta-hortalizas-temporada",
+      "etiqueta": "Ajo y aromáticas recién cortadas"
+    }
   ]
 }

@@ -10,9 +10,9 @@
   "tiempoActivo": "20 min (en total)",
   "tiempoTotal": "8 días",
   "tempIdeal": "18–24 °C",
-  "basePesoG": 1.0,
+  "basePesoG": 1,
   "baseUnidad": "1 bandeja",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "bioactivos"
@@ -44,12 +44,12 @@
   "ingredientes": [
     {
       "ref": "ing-semilla_rabano",
-      "cantidad": 20.0,
+      "cantidad": 20,
       "unidad": "g"
     },
     {
       "ref": "ing-bandeja_sustrato",
-      "cantidad": 1.0,
+      "cantidad": 1,
       "unidad": "und"
     }
   ],

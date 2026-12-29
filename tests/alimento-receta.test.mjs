@@ -38,6 +38,13 @@ test('la ficha conserva el contrato DOM de la capa interactiva', () => {
   }
 });
 
+test('la ficha enlaza la ficha del producto, no una consulta que nadie lee', () => {
+  // /granja/tienda/index.astro no parsea parámetros: el destino real de un producto es la
+  // ruta dinámica /granja/tienda/<slug>, la misma que usan las tarjetas de la tienda.
+  assert.match(ruta, /href={`\/granja\/tienda\/\$\{e\.slug\}`}/);
+  assert.doesNotMatch(ruta, /tienda\?producto=/);
+});
+
 test('la ficha enlaza la tienda sin tumbar la página si Strapi falla', () => {
   assert.match(ruta, /enlacesTienda\(/);
   assert.match(ruta, /getProductos\(/);

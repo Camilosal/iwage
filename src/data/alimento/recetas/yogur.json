@@ -10,9 +10,9 @@
   "tiempoActivo": "30 min (en total)",
   "tiempoTotal": "8 h",
   "tempIdeal": "40–45 °C",
-  "basePesoG": 1000.0,
+  "basePesoG": 1000,
   "baseUnidad": "1 litro",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "microbiota",
@@ -50,12 +50,12 @@
   "ingredientes": [
     {
       "ref": "ing-leche",
-      "cantidad": 1000.0,
+      "cantidad": 1000,
       "unidad": "ml"
     },
     {
       "ref": "ing-yogur_cultivos",
-      "cantidad": 30.0,
+      "cantidad": 30,
       "unidad": "g"
     }
   ],

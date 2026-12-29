@@ -73,3 +73,18 @@ test('el catálogo expone el contrato DOM de la capa interactiva y los enlaces c
   // que esté primero. La sección se nombra #prep-search y conserva la clase .search-input.
   assert.doesNotMatch(pagina, /id="search-input"/);
 });
+
+test('el catálogo llega completo en el HTML: sin JavaScript se ve todo el recetario', () => {
+  const pagina = leer('src/pages/granja/preparaciones/index.astro');
+  // El contador lo escribía solo app.js, así que sin JS la línea llegaba vacía.
+  assert.match(pagina, /id="results-count"[^>]*>\{RECETAS\.length\} de \{RECETAS\.length\} recetas/);
+  // Filtrar es del cliente; el markup inicial no puede traer tarjetas ocultas ni un router de hash.
+  assert.match(pagina, /class="recipe-card prep-tarjeta"/);
+  assert.doesNotMatch(pagina, /class="recipe-card prep-tarjeta"[^>]*\shidden/);
+});
+
+test('la ficha pinta el bloque de insumos solo cuando el producto existe', () => {
+  const ficha = leer('src/pages/granja/preparaciones/receta/[id].astro');
+  assert.match(ficha, /\{insumos\.length > 0 && \(/, 'el bloque no puede aparecer vacío');
+  assert.match(ficha, /href=\{`\/granja\/tienda\/\$\{e\.slug\}`\}/);
+});

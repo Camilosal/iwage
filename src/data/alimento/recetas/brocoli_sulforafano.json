@@ -10,9 +10,9 @@
   "tiempoActivo": "10 min (más reposo)",
   "tiempoTotal": "45 min",
   "tempIdeal": "Vapor suave",
-  "basePesoG": 300.0,
+  "basePesoG": 300,
   "baseUnidad": "300 g",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "bioactivos"
@@ -49,22 +49,22 @@
   "ingredientes": [
     {
       "ref": "ing-brocoli",
-      "cantidad": 300.0,
+      "cantidad": 300,
       "unidad": "g"
     },
     {
       "ref": "ing-mostaza_polvo",
-      "cantidad": 3.0,
+      "cantidad": 3,
       "unidad": "g"
     },
     {
       "ref": "ing-aceite_oliva",
-      "cantidad": 15.0,
+      "cantidad": 15,
       "unidad": "ml"
     },
     {
       "ref": "ing-limon",
-      "cantidad": 15.0,
+      "cantidad": 15,
       "unidad": "ml"
     }
   ],
@@ -114,5 +114,11 @@
   "conocer": "La combinación clásica de brócoli y mostaza resultó ser una sinergia enzimática real entre dos plantas crucíferas. Verde vivo, firme y con toque especiado. Cocina funcional basada en evidencia Con ajo activado al final.",
   "sources": [
     "pubmed_brocoli"
+  ],
+  "productos": [
+    {
+      "slug": "canasta-hortalizas-temporada",
+      "etiqueta": "Brócoli, cuando el ciclo lo da"
+    }
   ]
 }

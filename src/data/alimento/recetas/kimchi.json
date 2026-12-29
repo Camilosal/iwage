@@ -10,7 +10,7 @@
   "tiempoActivo": "45 min (en total)",
   "tiempoTotal": "3 días",
   "tempIdeal": "18–22 °C",
-  "basePesoG": 1000.0,
+  "basePesoG": 1000,
   "baseUnidad": "1 kg de col china",
   "salPct": 2.5,
   "usaSalmuera": true,
@@ -51,22 +51,22 @@
   "ingredientes": [
     {
       "ref": "ing-col_china",
-      "cantidad": 1000.0,
+      "cantidad": 1000,
       "unidad": "g"
     },
     {
       "ref": "ing-sal",
-      "cantidad": 25.0,
+      "cantidad": 25,
       "unidad": "g"
     },
     {
       "ref": "ing-aji_hojuelas",
-      "cantidad": 30.0,
+      "cantidad": 30,
       "unidad": "g"
     },
     {
       "ref": "ing-ajo_y_jengibre",
-      "cantidad": 20.0,
+      "cantidad": 20,
       "unidad": "g"
     }
   ],
@@ -117,5 +117,11 @@
   "sources": [
     "missouri_ferm",
     "cell_2021"
+  ],
+  "productos": [
+    {
+      "slug": "canasta-hortalizas-temporada",
+      "etiqueta": "Col, rábano y aromáticas de temporada"
+    }
   ]
 }

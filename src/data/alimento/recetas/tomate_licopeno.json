@@ -10,9 +10,9 @@
   "tiempoActivo": "35 min (en total)",
   "tiempoTotal": "36 min",
   "tempIdeal": "Fuego medio-bajo",
-  "basePesoG": 600.0,
+  "basePesoG": 600,
   "baseUnidad": "600 ml",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "bioactivos",
@@ -50,22 +50,22 @@
   "ingredientes": [
     {
       "ref": "ing-tomate",
-      "cantidad": 800.0,
+      "cantidad": 800,
       "unidad": "g"
     },
     {
       "ref": "ing-aceite_oliva",
-      "cantidad": 45.0,
+      "cantidad": 45,
       "unidad": "ml"
     },
     {
       "ref": "ing-ajo",
-      "cantidad": 10.0,
+      "cantidad": 10,
       "unidad": "g"
     },
     {
       "ref": "ing-sal",
-      "cantidad": 5.0,
+      "cantidad": 5,
       "unidad": "g"
     }
   ],
@@ -118,5 +118,11 @@
   "sources": [
     "pubmed_licopeno",
     "pmc_ajo_2023"
+  ],
+  "productos": [
+    {
+      "slug": "canasta-hortalizas-temporada",
+      "etiqueta": "Tomate de temporada"
+    }
   ]
 }

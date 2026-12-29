@@ -10,9 +10,9 @@
   "tiempoActivo": "20 min (en total)",
   "tiempoTotal": "20 min",
   "tempIdeal": "90–100 °C",
-  "basePesoG": 500.0,
+  "basePesoG": 500,
   "baseUnidad": "500 ml",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "bioactivos",
@@ -45,12 +45,12 @@
   "ingredientes": [
     {
       "ref": "ing-agua",
-      "cantidad": 500.0,
+      "cantidad": 500,
       "unidad": "ml"
     },
     {
       "ref": "ing-jengibre_fresco",
-      "cantidad": 15.0,
+      "cantidad": 15,
       "unidad": "g"
     }
   ],

@@ -176,7 +176,9 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
               return (
                 <li>
                   <div class="compact-row-wrap">
-                    <input type="checkbox" class="ing-check" data-ing-check={entry.ref} aria-label={`Marcar ${ing.titulo}`} />
+                    <label class="ing-hit">
+                      <input type="checkbox" class="ing-check" data-ing-check={entry.ref} aria-label={`Marcar ${ing.titulo}`} />
+                    </label>
                     <button type="button" class="compact-row" data-detail={`ing:${entry.ref}`}>
                       <span class="compact-row-left">
                         <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="color:var(--sage)"><circle cx="12" cy="12" r="6"/></svg>
@@ -418,7 +420,7 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
                 {(receta.sources ?? []).map((sid) => {
                   const f = FUENTES[sid];
                   return f
-                    ? <li>{f.nombre} — <a href={f.url} target="_blank" rel="noopener" style="color:var(--sage);font-weight:700;">Ver</a></li>
+                    ? <li>{f.nombre} — <a class="fuente-link" href={f.url} target="_blank" rel="noopener">Ver</a></li>
                     : <li>{sid}</li>;
                 })}
               </ul>
@@ -432,7 +434,7 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
           <h2 style="font-size:1.3rem;font-weight:500;">Consigue los insumos</h2>
           <p style="margin:0;font-size:0.88rem;color:var(--muted);">Lo que hace falta para este lote, de la tienda de la granja.</p>
           <div class="step-chips">
-            {insumos.map((e) => <a class="tech-chip" href={`/granja/tienda?producto=${e.slug}`}>{e.etiqueta}</a>)}
+            {insumos.map((e) => <a class="tech-chip" href={`/granja/tienda/${e.slug}`}>{e.etiqueta}</a>)}
           </div>
         </section>
       )}

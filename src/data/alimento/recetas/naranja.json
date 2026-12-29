@@ -10,9 +10,9 @@
   "tiempoActivo": "20 min (en total)",
   "tiempoTotal": "5 h",
   "tempIdeal": "60–70 °C",
-  "basePesoG": 2.0,
+  "basePesoG": 2,
   "baseUnidad": "2 naranjas",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "aprovechamiento",
@@ -50,7 +50,7 @@
   "ingredientes": [
     {
       "ref": "ing-naranja",
-      "cantidad": 2.0,
+      "cantidad": 2,
       "unidad": "und"
     }
   ],

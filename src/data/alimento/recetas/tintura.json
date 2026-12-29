@@ -10,9 +10,9 @@
   "tiempoActivo": "20 min (en total)",
   "tiempoTotal": "28 días",
   "tempIdeal": "Ambiente, a oscuras",
-  "basePesoG": 100.0,
+  "basePesoG": 100,
   "baseUnidad": "100 ml",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "bioactivos",
@@ -45,12 +45,12 @@
   "ingredientes": [
     {
       "ref": "ing-toronjil_seco",
-      "cantidad": 20.0,
+      "cantidad": 20,
       "unidad": "g"
     },
     {
       "ref": "ing-vodka",
-      "cantidad": 100.0,
+      "cantidad": 100,
       "unidad": "ml"
     }
   ],

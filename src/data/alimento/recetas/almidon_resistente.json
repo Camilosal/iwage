@@ -10,9 +10,9 @@
   "tiempoActivo": "15 min (más frío)",
   "tiempoTotal": "1 día",
   "tempIdeal": "≤ 4 °C en nevera",
-  "basePesoG": 500.0,
+  "basePesoG": 500,
   "baseUnidad": "500 g cocidos",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "glucemia",
@@ -50,17 +50,17 @@
   "ingredientes": [
     {
       "ref": "ing-arroz_o_platano",
-      "cantidad": 250.0,
+      "cantidad": 250,
       "unidad": "g"
     },
     {
       "ref": "ing-agua",
-      "cantidad": 500.0,
+      "cantidad": 500,
       "unidad": "ml"
     },
     {
       "ref": "ing-aceite_oliva",
-      "cantidad": 10.0,
+      "cantidad": 10,
       "unidad": "ml"
     }
   ],

@@ -100,3 +100,22 @@ test('el punto clave de una técnica se publica como punto_clave, nunca como cla
     assert.ok(typeof t.punto_clave === 'string' && t.punto_clave.length > 10, `${id} sin punto_clave`);
   }
 });
+
+// Slugs que fueron verificados en el catálogo de la granja (Strapi, marca=granja,
+// stock_disponible=true) el 2026-12-29. Enlazar una receta a un slug que no esté acá falla a
+// propósito: obliga a mirar el catálogo real antes de prometer un insumo, que es como se
+// evitó inventar kits de fermentación que nadie vende.
+const SLUGS_GRANJA_VERIFICADOS = new Set(['canasta-hortalizas-temporada']);
+
+test('las recetas solo enlazan productos verificados del catálogo de la granja', () => {
+  const enlazados = new Set();
+  for (const r of RECETAS) {
+    for (const p of r.productos ?? []) {
+      assert.ok(SLUGS_GRANJA_VERIFICADOS.has(p.slug), `${r.id} enlaza ${p.slug} sin verificar en Strapi`);
+      enlazados.add(p.slug);
+    }
+  }
+  // Si el catálogo se retira, el enlace debe seguir teniendo destino: la lista de verificados
+  // no puede quedar más amplia que lo que las fichas usan.
+  for (const slug of SLUGS_GRANJA_VERIFICADOS) assert.ok(enlazados.has(slug), `${slug} verificado pero sin uso`);
+});

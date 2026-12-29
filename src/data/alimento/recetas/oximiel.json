@@ -10,9 +10,9 @@
   "tiempoActivo": "20 min (en total)",
   "tiempoTotal": "14 días",
   "tempIdeal": "Ambiente fresco",
-  "basePesoG": 300.0,
+  "basePesoG": 300,
   "baseUnidad": "300 ml",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "bioactivos",
@@ -45,17 +45,17 @@
   "ingredientes": [
     {
       "ref": "ing-jengibre_fresco",
-      "cantidad": 80.0,
+      "cantidad": 80,
       "unidad": "g"
     },
     {
       "ref": "ing-miel",
-      "cantidad": 150.0,
+      "cantidad": 150,
       "unidad": "g"
     },
     {
       "ref": "ing-vinagre",
-      "cantidad": 150.0,
+      "cantidad": 150,
       "unidad": "ml"
     }
   ],

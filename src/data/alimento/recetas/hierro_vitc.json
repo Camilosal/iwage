@@ -10,9 +10,9 @@
   "tiempoActivo": "15 min (en total)",
   "tiempoTotal": "21 min",
   "tempIdeal": "Tibio / fresco",
-  "basePesoG": 2.0,
+  "basePesoG": 2,
   "baseUnidad": "2 porciones",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "minerales",
@@ -50,22 +50,22 @@
   "ingredientes": [
     {
       "ref": "ing-lentejas_enteras",
-      "cantidad": 200.0,
+      "cantidad": 200,
       "unidad": "g"
     },
     {
       "ref": "ing-espinaca",
-      "cantidad": 100.0,
+      "cantidad": 100,
       "unidad": "g"
     },
     {
       "ref": "ing-limon",
-      "cantidad": 30.0,
+      "cantidad": 30,
       "unidad": "ml"
     },
     {
       "ref": "ing-aceite_oliva",
-      "cantidad": 15.0,
+      "cantidad": 15,
       "unidad": "ml"
     }
   ],
@@ -117,5 +117,11 @@
     "nih_vitc",
     "pubmed_cafe_fe",
     "pubmed_cafe_fe83"
+  ],
+  "productos": [
+    {
+      "slug": "canasta-hortalizas-temporada",
+      "etiqueta": "Hortalizas de hoja para el bowl"
+    }
   ]
 }

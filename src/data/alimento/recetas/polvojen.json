@@ -10,9 +10,9 @@
   "tiempoActivo": "30 min (en total)",
   "tiempoTotal": "6 h",
   "tempIdeal": "60 °C",
-  "basePesoG": 200.0,
+  "basePesoG": 200,
   "baseUnidad": "200 g frescos",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "conservacion",
@@ -50,7 +50,7 @@
   "ingredientes": [
     {
       "ref": "ing-jengibre_fresco",
-      "cantidad": 200.0,
+      "cantidad": 200,
       "unidad": "g"
     }
   ],

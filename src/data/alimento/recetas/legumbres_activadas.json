@@ -10,9 +10,9 @@
   "tiempoActivo": "10 min (más cocción)",
   "tiempoTotal": "12 h",
   "tempIdeal": "Ambiente fresco",
-  "basePesoG": 250.0,
+  "basePesoG": 250,
   "baseUnidad": "250 g secos",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "digestibilidad",
@@ -50,17 +50,17 @@
   "ingredientes": [
     {
       "ref": "ing-legumbre_seca",
-      "cantidad": 250.0,
+      "cantidad": 250,
       "unidad": "g"
     },
     {
       "ref": "ing-agua",
-      "cantidad": 1000.0,
+      "cantidad": 1000,
       "unidad": "ml"
     },
     {
       "ref": "ing-vinagre",
-      "cantidad": 15.0,
+      "cantidad": 15,
       "unidad": "ml"
     }
   ],

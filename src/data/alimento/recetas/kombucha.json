@@ -10,9 +10,9 @@
   "tiempoActivo": "30 min (en total)",
   "tiempoTotal": "10 días",
   "tempIdeal": "22–28 °C",
-  "basePesoG": 1000.0,
+  "basePesoG": 1000,
   "baseUnidad": "1 litro",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "microbiota",
@@ -50,27 +50,27 @@
   "ingredientes": [
     {
       "ref": "ing-agua",
-      "cantidad": 1000.0,
+      "cantidad": 1000,
       "unidad": "ml"
     },
     {
       "ref": "ing-azucar",
-      "cantidad": 70.0,
+      "cantidad": 70,
       "unidad": "g"
     },
     {
       "ref": "ing-te",
-      "cantidad": 5.0,
+      "cantidad": 5,
       "unidad": "g"
     },
     {
       "ref": "ing-kombucha_madre",
-      "cantidad": 100.0,
+      "cantidad": 100,
       "unidad": "ml"
     },
     {
       "ref": "ing-scoby",
-      "cantidad": 1.0,
+      "cantidad": 1,
       "unidad": "und"
     }
   ],

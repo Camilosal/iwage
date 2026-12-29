@@ -10,9 +10,9 @@
   "tiempoActivo": "15 min (en total)",
   "tiempoTotal": "2.5 días",
   "tempIdeal": "20–28 °C",
-  "basePesoG": 1500.0,
+  "basePesoG": 1500,
   "baseUnidad": "1,5 litros",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "aprovechamiento",
@@ -50,22 +50,22 @@
   "ingredientes": [
     {
       "ref": "ing-pina_cascaras",
-      "cantidad": 1.0,
+      "cantidad": 1,
       "unidad": "und"
     },
     {
       "ref": "ing-panela",
-      "cantidad": 150.0,
+      "cantidad": 150,
       "unidad": "g"
     },
     {
       "ref": "ing-agua",
-      "cantidad": 1500.0,
+      "cantidad": 1500,
       "unidad": "ml"
     },
     {
       "ref": "ing-rama_canela",
-      "cantidad": 1.0,
+      "cantidad": 1,
       "unidad": "und"
     }
   ],

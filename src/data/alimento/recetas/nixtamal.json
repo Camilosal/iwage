@@ -10,9 +10,9 @@
   "tiempoActivo": "45 min (más reposo)",
   "tiempoTotal": "12 h",
   "tempIdeal": "Cocción + reposo",
-  "basePesoG": 500.0,
+  "basePesoG": 500,
   "baseUnidad": "500 g maíz",
-  "salPct": 0.0,
+  "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [
     "minerales",
@@ -50,17 +50,17 @@
   "ingredientes": [
     {
       "ref": "ing-maiz_seco",
-      "cantidad": 500.0,
+      "cantidad": 500,
       "unidad": "g"
     },
     {
       "ref": "ing-agua",
-      "cantidad": 1500.0,
+      "cantidad": 1500,
       "unidad": "ml"
     },
     {
       "ref": "ing-cal_alimentaria",
-      "cantidad": 5.0,
+      "cantidad": 5,
       "unidad": "g"
     }
   ],

@@ -10,7 +10,7 @@
   "tiempoActivo": "30 min (en total)",
   "tiempoTotal": "21 días",
   "tempIdeal": "18–22 °C",
-  "basePesoG": 1000.0,
+  "basePesoG": 1000,
   "baseUnidad": "1 kg de repollo",
   "salPct": 2.3,
   "usaSalmuera": true,
@@ -51,12 +51,12 @@
   "ingredientes": [
     {
       "ref": "ing-repollo",
-      "cantidad": 1000.0,
+      "cantidad": 1000,
       "unidad": "g"
     },
     {
       "ref": "ing-sal",
-      "cantidad": 23.0,
+      "cantidad": 23,
       "unidad": "g"
     }
   ],
@@ -108,5 +108,11 @@
     "missouri_ferm",
     "usda_repollo",
     "cell_2021"
+  ],
+  "productos": [
+    {
+      "slug": "canasta-hortalizas-temporada",
+      "etiqueta": "Col y hortalizas de la semana"
+    }
   ]
 }
