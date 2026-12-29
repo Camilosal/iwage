@@ -24,11 +24,11 @@ const pills = CATEGORIAS_GRANJA.filter((c) => agrupados.some((g) => g.producto.c
 
 <BrandLayout
   title="Tienda de la Granja · Iwagé Granja Autosustentable"
-  description="Productos frescos de la granja autosustentable Iwagé: huevos de gallina feliz, hortalizas de temporada, plántulas nativas, compost y visitas guiadas. Corredor Ambalá, Ibagué."
+  description="Huevos, hortalizas de temporada, setas de cultivo, plántulas, compost y transformados de la granja Iwagé: velas, jabones y elaborados. Corredor Ambalá, Ibagué."
 >
   <Hero
     titulo={hero?.titulo || 'Productos de la granja'}
-    subtitulo={hero?.subtitulo || 'Cosecha de temporada, huevos, plántulas y abonos del sistema autosustentable. Todo lo que sale de la granja se documenta en la bitácora.'}
+    subtitulo={hero?.subtitulo || 'Cosecha de temporada, huevos, setas de cultivo, plántulas y abonos del sistema autosustentable, más las velas y los jabones que elaboramos con lo que da la finca. Todo se documenta en la bitácora.'}
     imagen={hero?.imagen || '/images/hero-granja.webp'}
     cta_primario_texto={hero?.cta_primario_texto}
     cta_primario_url={hero?.cta_primario_url}
@@ -122,6 +122,47 @@ const pills = CATEGORIAS_GRANJA.filter((c) => agrupados.some((g) => g.producto.c
         </div>
       </>
     )}
+  </Section>
+
+  <!-- De la planta al producto: por qué una granja vende velas y jabones -->
+  <Section>
+    <div class="rounded-3xl border border-border bg-surface-raised p-6 sm:p-10">
+      <p class="text-xs font-semibold uppercase tracking-widest text-brand">De la planta al producto</p>
+      <h2 class="mt-2 text-2xl font-bold text-text-primary sm:text-3xl">Por qué hay velas y jabones en una granja</h2>
+      <p class="mt-3 max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
+        Aquí no sembramos para pancoger: ese modelo gasta jornales y deja un margen mínimo. Priorizamos especies de alto valor
+        cuyo destino principal es la <strong class="font-semibold text-text-primary">alimentación del plantel</strong> —lo que más cuesta comprar
+        hecho afuera— y reservamos una parte de cada cosecha para transformarla en la bio-refinería. Un mismo cultivo rinde dos veces:
+        en el potrero y en el anaquel.
+      </p>
+      <ul class="mt-7 grid gap-5 sm:grid-cols-3">
+        <li class="flex items-start gap-3">
+          <Icon name="wheat" class="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+          <span>
+            <span class="block text-sm font-semibold text-text-primary">Alimento primero</span>
+            <span class="mt-1 block text-sm leading-relaxed text-text-secondary">El forraje y los granos entran al potrero antes que al catálogo. Al anaquel va solo la fracción que el sistema puede ceder sin descapitalizarse.</span>
+          </span>
+        </li>
+        <li class="flex items-start gap-3">
+          <Icon name="beaker" class="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+          <span>
+            <span class="block text-sm font-semibold text-text-primary">Transformado en casa</span>
+            <span class="mt-1 block text-sm leading-relaxed text-text-secondary">Jabones, velas y elaborados se formulan y se vacían en la granja, en lotes pequeños. Las hierbas y las flores salen del vivero; la cera y los aceites se eligen por origen y se declaran en cada ficha.</span>
+          </span>
+        </li>
+        <li class="flex items-start gap-3">
+          <Icon name="recycle" class="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+          <span>
+            <span class="block text-sm font-semibold text-text-primary">Sin sacar del ciclo</span>
+            <span class="mt-1 block text-sm leading-relaxed text-text-secondary">Aprovechamos recortes, hojas y subproductos que ya estaban en el ciclo de nutrientes. Las setas son el ejemplo más limpio: crecen sobre paja y sobre compost de la finca, y cuando el bloque se agota vuelve al montón. Ninguna línea nueva exige un cultivo adicional dedicado.</span>
+          </span>
+        </li>
+      </ul>
+      <p class="mt-6 text-xs text-text-muted">
+        Cada transformado se documenta en la <a href="/granja/bitacora" class="text-brand underline underline-offset-4">bitácora</a> y se conecta con el
+        <a href="/granja/subsistemas" class="text-brand underline underline-offset-4">subsistema</a> que lo produce.
+      </p>
+    </div>
   </Section>
 </BrandLayout>
 

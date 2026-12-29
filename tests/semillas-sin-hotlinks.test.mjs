@@ -34,8 +34,11 @@ function archivosScript(dir) {
   const out = [];
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
+    // `.cjs` entró el 2026-12-18 con la siembra de transformados de la Granja: el candado hablaba
+    // de «las semillas» pero solo barría `.mjs`, y en el directorio ya había ocho `.cjs` versionados
+    // (sembrados por Document Service) que quedaban fuera de la puerta.
     if (e.isDirectory()) out.push(...archivosScript(p));
-    else if (e.name.endsWith('.mjs')) out.push(p);
+    else if (e.name.endsWith('.mjs') || e.name.endsWith('.cjs')) out.push(p);
   }
   return out.sort();
 }

@@ -19,7 +19,7 @@
     "presentacion": { "type": "string" },
     "categoria": {
       "type": "enumeration",
-      "enum": ["miel", "caja", "kit", "asistencia", "accesorio", "propoleo", "ceras", "cosecha", "huevos", "plantas", "abono", "experiencia"],
+      "enum": ["miel", "caja", "kit", "asistencia", "accesorio", "propoleo", "ceras", "cosecha", "huevos", "plantas", "setas", "abono", "velas", "jabones", "elaborados", "experiencia"],
       "required": true
     },
     "marca": {

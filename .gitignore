@@ -51,6 +51,10 @@ strapi/scripts/*
 !strapi/scripts/importar-aptitudes-alojamientos.mjs
 !strapi/scripts/seed-demo-integracion-alojamientos.cjs
 !strapi/scripts/actualizar-horario-cafe.mjs
+# Los transformados de la Granja (velas, jabones, elaborados) se siembran como borradores con
+# este script idempotente y sin credenciales: vive de la BD del contenedor vía Document Service.
+# Se versiona para que el catálogo sea reproducible y revisable, igual que las otras semillas.
+!strapi/scripts/sembrar-transformados-granja.cjs
 !strapi/plantillas/
 !strapi/plantillas/alojamientos/
 !strapi/plantillas/alojamientos/*.csv

@@ -57,7 +57,7 @@ export interface Producto {
   precio: number;
   precio_comparativo: number | null;
   presentacion: string | null;
-  categoria: 'miel' | 'caja' | 'kit' | 'asistencia' | 'accesorio' | 'propoleo' | 'ceras' | 'cosecha' | 'huevos' | 'plantas' | 'abono' | 'experiencia';
+  categoria: 'miel' | 'caja' | 'kit' | 'asistencia' | 'accesorio' | 'propoleo' | 'ceras' | 'cosecha' | 'huevos' | 'plantas' | 'setas' | 'abono' | 'velas' | 'jabones' | 'elaborados' | 'experiencia';
   /** Marca dueña del producto ('meliponas' por defecto; 'granja' para la tienda de la granja). */
   marca?: 'meliponas' | 'granja';
   imagen: MediaItem | null;
@@ -88,7 +88,7 @@ export interface Producto {
   meta_description: string | null;
 }
 
-export type CategoriaSlug = 'miel' | 'caja' | 'kit' | 'asistencia' | 'accesorio' | 'propoleo' | 'ceras' | 'cosecha' | 'huevos' | 'plantas' | 'abono' | 'experiencia';
+export type CategoriaSlug = 'miel' | 'caja' | 'kit' | 'asistencia' | 'accesorio' | 'propoleo' | 'ceras' | 'cosecha' | 'huevos' | 'plantas' | 'setas' | 'abono' | 'velas' | 'jabones' | 'elaborados' | 'experiencia';
 
 export const CATEGORIAS: { id: CategoriaSlug; label: string }[] = [
   { id: 'miel', label: 'Miel' },
@@ -100,13 +100,25 @@ export const CATEGORIAS: { id: CategoriaSlug; label: string }[] = [
   { id: 'ceras', label: 'Ceras' },
 ];
 
-/** Categorías propias de la tienda de la Granja Autosustentable. */
+/**
+ * Categorías propias de la tienda de la Granja Autosustentable.
+ * Todo `id` aquí debe existir en el enum `categoria` de
+ * `strapi/src/api/producto/content-types/producto/schema.json`; si falta, Strapi rechaza
+ * el valor y el producto no puede guardarse en esa categoría.
+ */
 export const CATEGORIAS_GRANJA: { id: CategoriaSlug; label: string }[] = [
   { id: 'cosecha', label: 'Cosecha' },
   { id: 'huevos', label: 'Huevos' },
   { id: 'plantas', label: 'Plantas' },
+  // Setas: no piden cultivo dedicado —crecen sobre el residuo del sistema (paja, compost)—
+  // y abren la línea fresca que la píldora «Cosecha» no alcanza a nombrar.
+  { id: 'setas', label: 'Setas' },
   { id: 'abono', label: 'Abonos' },
   { id: 'miel', label: 'Miel' },
+  // Transformados: la fracción de cosecha que no va a alimentación animal se elabora.
+  { id: 'velas', label: 'Velas' },
+  { id: 'jabones', label: 'Jabones' },
+  { id: 'elaborados', label: 'Elaborados' },
   { id: 'experiencia', label: 'Experiencias' },
 ];
 
