@@ -3,6 +3,9 @@
  * Used by the RAG system to provide navigation links and by the indexer for static pages.
  */
 import type { Brand, KnowledgeChunk } from './knowledge-index';
+// Extensión explícita: este archivo se importa desde tests con `node --test`, y Node no resuelve
+// rutas relativas sin sufijo.
+import { RECETAS } from '../../data/alimento/recetas.ts';
 
 export interface SitePage {
   url: string;
@@ -127,6 +130,15 @@ export const URL_MAP: SitePage[] = [
   { url: '/granja/servicios', brand: 'granja', title: 'Servicios de la Granja', desc: 'Asesoría, diseño, instalación y acompañamiento para granjas regenerativas.', keywords: ['servicios', 'granja', 'asesoria', 'diseno', 'instalacion', 'regenerativa'] },
   { url: '/granja/experimentos', brand: 'granja', title: 'Experimentos Granja', desc: 'Fichas de experimento del laboratorio vivo: origen, hipótesis, proceso, resultado y lección de cada experimento.', keywords: ['experimentos', 'laboratorio', 'vivo', 'granja', 'ficha', 'origen', 'hipotesis', 'proceso', 'resultado', 'leccion'] },
   { url: '/granja/nosotros', brand: 'granja', title: 'Nosotros Granja', desc: 'Filosofía, equipo y propósito de la granja.', keywords: ['nosotros', 'granja', 'filosofia', 'equipo'] },
+  { url: '/granja/preparaciones', brand: 'granja', title: 'Preparaciones · Alimento como medicina', desc: 'Recetario vivo de fermentados, germinados y extracciones: recetas con lotes, temporizadores, calculadora de sal y guías de inocuidad.', keywords: ['preparaciones', 'fermentados', 'germinados', 'alimento como medicina', 'recetas', 'kimchi', 'chucrut', 'kombucha', 'inocuidad'] },
+  { url: '/granja/preparaciones/guias', brand: 'granja', title: 'Guías de inocuidad y fuentes', desc: 'Guías de seguridad alimentaria de las preparaciones fermentadas y germinadas, con fuentes verificables (FDA, USDA, FAO, PubMed).', keywords: ['inocuidad', 'guías', 'seguridad alimentaria', 'botulismo', 'brotes', 'fuentes'] },
+  ...RECETAS.map((r) => ({
+    url: `/granja/preparaciones/receta/${r.id}`,
+    brand: 'granja' as const,
+    title: `${r.titulo} · Preparaciones`,
+    desc: r.subtitulo ?? r.titulo,
+    keywords: [...(r.objetivos ?? []), r.puerta, 'preparaciones', 'fermentados', 'germinados'],
+  })),
   { url: '/granja/ayuda', brand: 'granja', title: 'Ayuda Granja', desc: 'Preguntas frecuentes sobre la granja y sus subsistemas.', keywords: ['ayuda', 'granja', 'faq'] },
   { url: '/granja/contacto', brand: 'granja', title: 'Contacto Granja', desc: 'Visitas, asesoría y consultas sobre la granja.', keywords: ['contacto', 'granja', 'visitas', 'asesoria'] },
 

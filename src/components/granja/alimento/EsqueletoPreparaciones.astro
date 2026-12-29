@@ -17,7 +17,6 @@ const { vista } = Astro.props;
 <div class="prep-app" data-prep-vista={vista}>
   <BarraPreparaciones activa={vista === 'guias' ? 'guias' : 'catalogo'} />
   <main id="app" class="container" tabindex="-1">
-    <div id="hoy-banner"></div>
     <slot />
   </main>
   <DetailDrawer />
@@ -28,3 +27,8 @@ const { vista } = Astro.props;
   <div id="toast" class="toast hidden"></div>
   <script is:inline src="/alimento/app.js" defer></script>
 </div>
+<style is:global>
+  /* El prototipo usaba <button data-open>; acá las fichas son enlaces reales para que la ruta
+     sea indexable, así que hay que quitarle al ancla el subrayado del texto corrido. */
+  .prep-app a.recipe-card { text-decoration: none; }
+</style>

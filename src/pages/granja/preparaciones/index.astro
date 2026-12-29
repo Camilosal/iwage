@@ -1,0 +1,113 @@
+---
+// Catálogo de Preparaciones: se sirve completo desde el servidor (26 fichas indexables y
+// legibles sin JS) y /alimento/app.js solo filtra esas tarjetas por los atributos data-*.
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import EsqueletoPreparaciones from '@/components/granja/alimento/EsqueletoPreparaciones.astro';
+import '@/styles/preparaciones.css';
+import { RECETAS } from '@/data/alimento/recetas';
+import { INGREDIENTES } from '@/data/alimento/ingredientes';
+import { HERRAMIENTAS } from '@/data/alimento/herramientas';
+import { TECNICAS } from '@/data/alimento/tecnicas';
+import { TIPS } from '@/data/alimento/tips';
+import { GUIAS } from '@/data/alimento/guias';
+import { FUENTES } from '@/data/alimento/fuentes';
+import { PUERTAS, datosCliente, normalizarBusqueda } from '@/lib/alimento-reglas';
+import type { Receta } from '@/data/alimento/tipos';
+
+const tecnicaTitulo = (id: string) => TECNICAS[id]?.titulo ?? '';
+const buscar = (r: Receta) => normalizarBusqueda([
+  r.titulo, r.subtitulo, ...(r.objetivos ?? []),
+  ...(r.ingredientes ?? []).map((i) => INGREDIENTES[i.ref]?.titulo ?? ''),
+  ...(r.tecnicas ?? []).map(tecnicaTitulo),
+  ...(r.tips ?? []).map((t) => TIPS[t]?.titulo ?? ''),
+].join(' '));
+
+const dificultades = [...new Set(RECETAS.map((r) => r.dificultad).filter(Boolean))] as string[];
+const evidencias = [...new Set(RECETAS.map((r) => r.evidencia).filter(Boolean))] as string[];
+const contadores = [
+  [RECETAS.length, 'recetas'],
+  [Object.keys(INGREDIENTES).length, 'ingredientes'],
+  [Object.keys(HERRAMIENTAS).length, 'herramientas'],
+  [Object.keys(TECNICAS).length, 'técnicas'],
+  [Object.keys(TIPS).length, 'micro-tips'],
+  [Object.keys(GUIAS).length, 'guías'],
+  [Object.keys(FUENTES).length, 'fuentes'],
+] as const;
+---
+<BrandLayout
+  brand="granja"
+  title="Preparaciones · Alimento como medicina"
+  description="Recetario vivo de fermentados, germinados y extracciones: recetas con lotes, temporizadores, calculadora de sal y guías de inocuidad."
+>
+  <EsqueletoPreparaciones vista="catalogo">
+    <div class="stack-lg">
+      <section class="card paper-subtle catalog-hero">
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Recetario vivo por evidencia</div>
+        <h1>Alimento como medicina</h1>
+        <p class="catalog-lead">Cuatro puertas conceptuales y {RECETAS.length} recetas con ficha editorial compacta: bloques interactivos, drawer técnico lateral, escala en vivo, pasos con cronómetro, semáforo de inocuidad y programador de lotes.</p>
+        <div class="stats-row">
+          {contadores.map(([n, etiqueta], i) => (
+            <span class:list={['pill', { 'pill-sage': i === 0 }]}>{n} {etiqueta}</span>
+          ))}
+        </div>
+        <input id="prep-search" class="search-input" type="search" placeholder="Buscar por receta, ingrediente, técnica u objetivo..." />
+        <div class="doors-row" role="group" aria-label="Puertas conceptuales">
+          {PUERTAS.map((p) => (
+            <button type="button" class:list={['door-btn', { active: p.id === 'todas' }]} data-door={p.id}>{p.nombre}</button>
+          ))}
+        </div>
+        <div class="filters-row">
+          <select id="filter-dif" class="filter-select" aria-label="Filtrar por dificultad">
+            <option value="todas">Dificultad: Todas</option>
+            {dificultades.map((d) => <option value={d}>{d}</option>)}
+          </select>
+          <select id="filter-ev" class="filter-select" aria-label="Filtrar por evidencia">
+            <option value="todas">Evidencia: Todas</option>
+            {evidencias.map((ev) => <option value={ev}>{ev}</option>)}
+          </select>
+          <button type="button" class="btn-link" id="reset-filters">Limpiar filtros</button>
+          <span id="results-count" style="font-size:0.78rem;color:var(--muted);margin-left:auto;"></span>
+        </div>
+      </section>
+
+      <div id="backup-banner" hidden>
+        <div class="card-soft" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--amber-light);border-color:rgba(184,123,59,0.35);">
+          <span style="font-size:0.84rem;">Respaldo sugerido: <strong id="backup-dirty">0</strong> cambio(s) en tu bitácora sin exportar.</span>
+          <button type="button" class="btn btn-primary btn-sm" id="banner-export-btn">Exportar JSON</button>
+        </div>
+      </div>
+
+      <div id="hoy-banner"></div>
+
+      <section id="recipe-grid" class="recipe-grid">
+        {RECETAS.map((r) => (
+          <a class="recipe-card prep-tarjeta" href={`/granja/preparaciones/receta/${r.id}`}
+            data-receta={r.id}
+            data-puerta={r.puerta}
+            data-dificultad={r.dificultad ?? ''}
+            data-evidencia={r.evidencia ?? ''}
+            data-buscar={buscar(r)}>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <span class="pill pill-sage">{r.puertaLabel}</span>
+              <span class="pill pill-amber">{r.evidencia}</span>
+            </div>
+            <h3>{r.titulo}</h3>
+            <p>{r.subtitulo}</p>
+            <div class="recipe-card-foot">
+              <span>{r.dificultad} · {r.tiempoActivo}</span>
+              <span>{r.tiempoTotal}</span>
+            </div>
+          </a>
+        ))}
+      </section>
+      <p id="empty-msg" hidden style="color:var(--muted);">No hay recetas que coincidan con tu búsqueda.</p>
+
+      <section class="card-soft">
+        <h2>Explora también</h2>
+        <p>Las preparaciones son la parte práctica de la granja: <a href="/granja/experimentos">los experimentos</a> que las respaldan y <a href="/granja/bitacora">la bitácora</a> donde se cuentan los lotes. Los insumos están en la <a href="/granja/tienda">tienda</a>.</p>
+      </section>
+    </div>
+
+    <script id="alimento-data" type="application/json" is:inline set:html={JSON.stringify(datosCliente(RECETAS))}></script>
+  </EsqueletoPreparaciones>
+</BrandLayout>

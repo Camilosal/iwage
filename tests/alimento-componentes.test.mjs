@@ -20,7 +20,7 @@ test('el esqueleto monta el script interactivo, el ancla de app.js y el contened
   assert.match(s, /data-prep-vista=\{vista\}/, 'sin data-prep-vista el JS no sabe qué vista activar');
   assert.match(s, /src="\/alimento\/app\.js"/);
   assert.match(s, /id="app"/, 'app.js monta el catálogo dentro de #app');
-  assert.match(s, /id="hoy-banner"/);
+  assert.match(s, /<slot \/>/, 'sin slot las páginas de la sección no tienen dónde escribir');
   assert.match(s, /id="toast"/);
   for (const c of ['BarraPreparaciones', 'DetailDrawer', 'PlannerModal', 'CalcModal', 'BatchesModal', 'TimerWidget']) {
     assert.match(s, new RegExp(`<${c}\\s*\\/?`), `el esqueleto no monta ${c}`);

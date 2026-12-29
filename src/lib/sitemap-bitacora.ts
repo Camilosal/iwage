@@ -179,6 +179,23 @@ export function indicesDeBitacora(entries: SlugEntry[]): SitemapUrl[] {
 }
 
 /**
+ * Preparaciones (`/granja/preparaciones`) sale de datos locales, no de Strapi: la sección,
+ * las guías de inocuidad y una URL por receta. Las recetas son contenido estable — cambian
+ * cuando se siembra el recetario, no cuando alguien comenta — por eso `monthly` y no `daily`.
+ */
+export function urlsPreparaciones(recetas: Array<{ id: string }>): SitemapUrl[] {
+  return [
+    { loc: '/granja/preparaciones', priority: 0.8, changefreq: 'weekly' },
+    { loc: '/granja/preparaciones/guias', priority: 0.6, changefreq: 'monthly' },
+    ...recetas.map((r) => ({
+      loc: `/granja/preparaciones/receta/${r.id}`,
+      priority: 0.7,
+      changefreq: 'monthly' as const,
+    })),
+  ];
+}
+
+/**
  * Versión de la clave con que el XML del sitemap se cachea en Redis.
  *
  * `src/pages/sitemap.xml.ts` guarda el documento completo y el Redis es un contenedor aparte,
@@ -188,7 +205,7 @@ export function indicesDeBitacora(entries: SlugEntry[]): SitemapUrl[] {
  * proceso nuevo escribe en una clave que todavía nadie pobló. La v1 (sin sufijo) quedó
  * envenenada en producción y no se vuelve a leer.
  */
-export const VERSION_SITEMAP = 15;
+export const VERSION_SITEMAP = 16;
 
 export function claveSitemap(): string {
   return `sitemap:xml:v${VERSION_SITEMAP}`;

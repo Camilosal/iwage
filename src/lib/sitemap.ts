@@ -18,12 +18,14 @@ import { destinoInicialReclasificado } from './granja-experimentos-legado';
 import { getProyectos } from './granja-proyectos';
 import { destinoDocumental } from './granja-rutas-documentales.mjs';
 import { PROYECTOS_CONFIRMADOS } from './proyectos-confirmados';
+import { RECETAS } from '../data/alimento/recetas';
 import { esContenidoDemo } from '../config/demo-mode';
 import { BRAND_SLUGS, type BrandSlug } from './brand-domains';
 import {
   indicesDeBitacora,
   MARCAS_BITACORA,
   STATIC_PAGES,
+  urlsPreparaciones,
   VERSION_SITEMAP,
   type SlugEntry,
   type SitemapUrl,
@@ -144,6 +146,7 @@ export async function collectSitemapUrls(): Promise<{ urls: SitemapUrl[]; failed
     priority,
     changefreq,
   }));
+  urls.push(...urlsPreparaciones(RECETAS));
   const proyectosCompletos = await getProyectos();
   if (proyectosCompletos.fallo) failed.push('proyectos-experimentales-relaciones');
 
