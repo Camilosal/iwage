@@ -1,0 +1,52 @@
+<!-- ================= MODAL PLANIFICA (PROGRAMADOR MULTI-RECETA) ================= -->
+<div id="planner-modal" class="overlay hidden anim-fade" aria-modal="true" role="dialog" aria-labelledby="planner-title">
+  <div class="modal-box anim-modal">
+    <div class="modal-head">
+      <div>
+        <span class="pill pill-sage" style="margin-bottom:4px;">Programador global</span>
+        <h3 id="planner-title" style="font-size:1.45rem;font-weight:500;">Planificar lote</h3>
+      </div>
+      <button type="button" class="icon-close" id="planner-close" aria-label="Cerrar programador">✕</button>
+    </div>
+    <div class="modal-body stack-md">
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="planner-recipe-select">Receta del lote</label>
+          <select id="planner-recipe-select"></select>
+        </div>
+        <div class="field">
+          <label for="planner-batch-name">Nombre del lote</label>
+          <input id="planner-batch-name" type="text" placeholder="Ej. Lote de cocina" />
+        </div>
+      </div>
+
+      <div class="card-soft">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span style="font-size:0.78rem;font-weight:700;">Perfil de temperatura ambiente</span>
+          <span id="planner-duration-pill" class="pill pill-amber"></span>
+        </div>
+        <div id="planner-temp-buttons" class="temp-grid"></div>
+      </div>
+
+      <div>
+        <div class="cal-head">
+          <button type="button" class="btn btn-sm" id="cal-prev">←</button>
+          <h4 id="cal-month-label" style="font-size:1.1rem;font-weight:500;text-transform:capitalize;"></h4>
+          <button type="button" class="btn btn-sm" id="cal-next">→</button>
+        </div>
+        <div class="cal-weekdays"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+        <div id="cal-grid" class="cal-grid" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="card-soft">
+        <p style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin:0 0 8px;">Hitos programados</p>
+        <div id="planner-milestones-preview" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="btn" id="planner-cancel">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="planner-save">Guardar en programador</button>
+      </div>
+    </div>
+  </div>
+</div>

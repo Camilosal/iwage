@@ -1,0 +1,94 @@
+{
+  "id": "micro",
+  "titulo": "Microverdes de rábano",
+  "subtitulo": "Una huerta del tamaño de una bandeja, con sabor intenso.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "g",
+  "evidencia": "Por verificar",
+  "dificultad": "Intermedio",
+  "tiempoActivo": "20 min (en total)",
+  "tiempoTotal": "8 días",
+  "tempIdeal": "18–24 °C",
+  "basePesoG": 1.0,
+  "baseUnidad": "1 bandeja",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "bioactivos"
+  ],
+  "perfilSabor": {
+    "Ácido": 0,
+    "Salado": 0,
+    "Dulce": 0,
+    "Amargo": 60,
+    "Umami": 20,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Potencia",
+      "cambio": "Isotiocianatos, Vitaminas concentradas, Clorofila",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Ventilación y riego por debajo para evitar mohos en sustrato.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Lava al cosechar y evita el exceso de humedad.",
+    "Cómo resolverlo: Tallos largos y pálidos: falta luz."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-semilla_rabano",
+      "cantidad": 20.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-bandeja_sustrato",
+      "cantidad": 1.0,
+      "unidad": "und"
+    }
+  ],
+  "tecnicas": [
+    "tec-luz",
+    "tec-higiene"
+  ],
+  "herramientas": [
+    "her-bandeja",
+    "her-atomizador"
+  ],
+  "tips": [],
+  "pasos": [
+    {
+      "titulo": "Siembra pareja",
+      "texto": "Esparce la semilla sobre el sustrato húmedo sin amontonarla.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Germina cubierto",
+      "texto": "Cubre 2 o 3 días manteniendo humedad suave con atomizador.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Destapa y riega abajo",
+      "texto": "Destapa, ubica en luz brillante indirecta y riega por debajo.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cosecha limpio",
+      "texto": "Corta justo sobre el sustrato entre el día 7 y 10, lava y disfruta.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Concentran compuestos vegetales y vitaminas. El sustrato se puede compostar.",
+    "senalesAlerta": "Lava al cosechar y evita el exceso de humedad.",
+    "conservacion": "Refrigerados, 5 a 7 días."
+  },
+  "conocer": "Se difundieron en la cocina de autor desde finales del siglo XX. Picantes y de color intenso. Horticultura moderna Mezcla de rábano y brócoli.",
+  "sources": []
+}

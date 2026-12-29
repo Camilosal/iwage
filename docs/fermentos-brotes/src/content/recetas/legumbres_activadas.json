@@ -1,0 +1,116 @@
+{
+  "id": "legumbres_activadas",
+  "titulo": "Legumbres activadas con remojo ácido",
+  "subtitulo": "Frijoles, garbanzos y lentejas mucho más ligeros y aprovechables.",
+  "puerta": "activar",
+  "puertaLabel": "Activar y combinar",
+  "sub": "a",
+  "evidencia": "Evidencia preliminar",
+  "dificultad": "Inicial",
+  "tiempoActivo": "10 min (más cocción)",
+  "tiempoTotal": "12 h",
+  "tempIdeal": "Ambiente fresco",
+  "basePesoG": 250.0,
+  "baseUnidad": "250 g secos",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "digestibilidad",
+    "minerales"
+  ],
+  "perfilSabor": {
+    "Ácido": 0,
+    "Salado": 20,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 60,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Fitatos, Oligosacáridos productores de gas, Lectinas (al cocer completo)",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Digestibilidad proteica, Solubilidad de hierro y zinc",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Descartar el agua de remojo, enjuagar y cocinar por completo.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "No comas frijoles crudos ni a medio cocer; el remojo no sustituye la cocción completa.",
+    "Cómo resolverlo: Siguen duras: agrega el medio ácido solo al remojo, no al agua de cocción."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-legumbre_seca",
+      "cantidad": 250.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-agua",
+      "cantidad": 1000.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-vinagre",
+      "cantidad": 15.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-higiene",
+    "tec-remojo",
+    "tec-enjuague",
+    "tec-calor"
+  ],
+  "herramientas": [
+    "her-recipiente",
+    "her-colador",
+    "her-olla"
+  ],
+  "tips": [
+    "tip-cafe-hierro",
+    "tip-citrico-hierro",
+    "tip-suero-avena",
+    "tip-descarta-agua-remojo"
+  ],
+  "pasos": [
+    {
+      "titulo": "Revisa y lava el grano",
+      "texto": "Retira piedras o granos partidos y enjuaga bajo el chorro.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Remojo tibio y ácido",
+      "texto": "Cubre con abundante agua tibia y 1 cda de vinagre, limón o suero de kéfir; deja 8 a 12 h.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Bota el agua y enjuaga",
+      "texto": "Descarta toda el agua de remojo y enjuaga muy bien en el colador.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cocina completo",
+      "texto": "Cuece en agua fresca hasta que el grano esté totalmente tierno; añade sal al final.",
+      "timerSeg": 2400
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Reduce fitatos y compuestos fermentables que causan pesadez, facilitando aprovechar minerales.",
+    "senalesAlerta": "No comas frijoles crudos ni a medio cocer; el remojo no sustituye la cocción completa.",
+    "conservacion": "Refrigeradas 4 días, o congela por porciones."
+  },
+  "conocer": "Remojar granos antes del fogón ahorra tiempo y combustible además de mejorar la tolerancia digestiva. Grano entero, cremoso y piel tierna. Cocinas tradicionales de todo el mundo Cocina con hoja de laurel o trozo pequeño de alga/comino.",
+  "sources": [
+    "pmc_fitatos",
+    "pmc_germ_2025"
+  ]
+}

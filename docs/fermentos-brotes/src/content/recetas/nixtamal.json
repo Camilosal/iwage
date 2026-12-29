@@ -1,0 +1,112 @@
+{
+  "id": "nixtamal",
+  "titulo": "Maíz nixtamalizado tradicional",
+  "subtitulo": "El proceso ancestral mesoamericano que transforma el maíz en un grano rico en calcio.",
+  "puerta": "activar",
+  "puertaLabel": "Activar y combinar",
+  "sub": "a",
+  "evidencia": "Guía oficial / extensión",
+  "dificultad": "Intermedio",
+  "tiempoActivo": "45 min (más reposo)",
+  "tiempoTotal": "12 h",
+  "tempIdeal": "Cocción + reposo",
+  "basePesoG": 500.0,
+  "baseUnidad": "500 g maíz",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "minerales",
+    "digestibilidad"
+  ],
+  "perfilSabor": {
+    "Ácido": 0,
+    "Salado": 20,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 40,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Pericarpio duro, Parte del ácido fítico",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Calcio total (hasta ~400 % según FAO), Proporción Ca/P, Digestibilidad proteica y aroma",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Cal EXCLUSIVAMENTE grado alimentario y olla de acero inoxidable (nunca aluminio).",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "NUNCA uses cal de construcción. Usa guantes al manipular la solución alcalina tibia y protege los ojos.",
+    "Cómo resolverlo: Resbaloso o sabor muy fuerte a cal: reduce cal a 0,7 % o enjuaga un ciclo más."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-maiz_seco",
+      "cantidad": 500.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-agua",
+      "cantidad": 1500.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-cal_alimentaria",
+      "cantidad": 5.0,
+      "unidad": "g"
+    }
+  ],
+  "tecnicas": [
+    "tec-higiene",
+    "tec-nixtamalizar",
+    "tec-calor",
+    "tec-enjuague",
+    "tec-molienda"
+  ],
+  "herramientas": [
+    "her-olla",
+    "her-guantes",
+    "her-colador",
+    "her-molino"
+  ],
+  "tips": [],
+  "pasos": [
+    {
+      "titulo": "Disuelve la cal alimentaria",
+      "texto": "En olla de acero (no aluminio), disuelve 5 g de cal alimentaria (1 %) en el agua fría.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cuece a hervor suave",
+      "texto": "Agrega el maíz limpio y cocina 30–40 min hasta que la piel se desprenda al frotar entre los dedos.",
+      "timerSeg": 2100
+    },
+    {
+      "titulo": "Reposa toda la noche",
+      "texto": "Apaga, tapa y deja reposar en el mismo líquido (nejayote) de 8 a 12 horas.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Lava moderado y muele",
+      "texto": "Escurre y enjuaga frotando suave para quitar exceso de cal dejando algo de hollejo nutritivo; muele o cocina.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Incrementa fuertemente el calcio biodisponible y mejora el perfil de digestibilidad del grano.",
+    "senalesAlerta": "NUNCA uses cal de construcción. Usa guantes al manipular la solución alcalina tibia y protege los ojos.",
+    "conservacion": "Masa refrigerada 3 días o grano cocido congelado."
+  },
+  "conocer": "Base de la tortilla y del maíz ancestral; permitió dietas sostenidas en maíz con alto aporte de calcio. Aroma cálido característico, masa elástica sin gomas. Mesoamérica Para arepas, tortillas, envueltos o masa madre de maíz.",
+  "sources": [
+    "fao_nixtamal"
+  ]
+}

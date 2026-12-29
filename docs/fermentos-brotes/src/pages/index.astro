@@ -1,0 +1,61 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import Topbar from '../components/Topbar.astro';
+import Footer from '../components/Footer.astro';
+import DetailDrawer from '../components/DetailDrawer.astro';
+import PlannerModal from '../components/PlannerModal.astro';
+import CalcModal from '../components/CalcModal.astro';
+import BatchesModal from '../components/BatchesModal.astro';
+import TimerWidget from '../components/TimerWidget.astro';
+
+const [
+  recetasCol,
+  ingredientesCol,
+  herramientasCol,
+  tecnicasCol,
+  tipsCol,
+  guiasCol,
+  fuentesCol,
+] = await Promise.all([
+  getCollection('recetas'),
+  getCollection('ingredientes'),
+  getCollection('herramientas'),
+  getCollection('tecnicas'),
+  getCollection('tips'),
+  getCollection('guias'),
+  getCollection('fuentes'),
+]);
+
+const toDict = (entries: Array<{ id: string; data: Record<string, any> }>) =>
+  Object.fromEntries(entries.map((entry) => [entry.id, entry.data]));
+
+const acmData = {
+  recetas: recetasCol.map((entry) => entry.data),
+  ingredientes: toDict(ingredientesCol),
+  herramientas: toDict(herramientasCol),
+  tecnicas: toDict(tecnicasCol),
+  tips: toDict(tipsCol),
+  guias: toDict(guiasCol),
+  fuentes: toDict(fuentesCol),
+};
+---
+
+<Layout title="Alimento como medicina — Fermentos y Brotes">
+  <Topbar />
+
+  <main class="container" id="app" tabindex="-1"></main>
+
+  <Footer />
+
+  <DetailDrawer />
+  <PlannerModal />
+  <CalcModal />
+  <BatchesModal />
+  <TimerWidget />
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script id="acm-data" type="application/json" is:inline set:html={JSON.stringify(acmData)}></script>
+  <script is:inline src="/app.js"></script>
+</Layout>

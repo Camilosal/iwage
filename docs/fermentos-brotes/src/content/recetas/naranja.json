@@ -1,0 +1,98 @@
+{
+  "id": "naranja",
+  "titulo": "Cáscara de naranja seca",
+  "subtitulo": "Lo que iba a la basura se vuelve aroma guardado.",
+  "puerta": "conservar",
+  "puertaLabel": "Conservar",
+  "sub": "d",
+  "evidencia": "Por verificar",
+  "dificultad": "Inicial",
+  "tiempoActivo": "20 min (en total)",
+  "tiempoTotal": "5 h",
+  "tempIdeal": "60–70 °C",
+  "basePesoG": 2.0,
+  "baseUnidad": "2 naranjas",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "aprovechamiento",
+    "conservacion"
+  ],
+  "perfilSabor": {
+    "Ácido": 20,
+    "Salado": 20,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 20,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Humedad (evita deterioro), Desperdicio orgánico",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Concentración aromática de aceites esenciales",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Retirar la parte blanca amarga y enfriar antes de cerrar el frasco.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Vigila para que no se queme. Si se empaña el frasco, falta secado.",
+    "Cómo resolverlo: Blanda: sécala más."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-naranja",
+      "cantidad": 2.0,
+      "unidad": "und"
+    }
+  ],
+  "tecnicas": [
+    "tec-higiene",
+    "tec-secado",
+    "tec-colado"
+  ],
+  "herramientas": [
+    "her-horno",
+    "her-frasco"
+  ],
+  "tips": [
+    "tip-cascaras"
+  ],
+  "pasos": [
+    {
+      "titulo": "Lava y pela fino",
+      "texto": "Lava muy bien y pela retirando la parte blanca esponjosa.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Extiende en una capa",
+      "texto": "Acomoda las cáscaras separadas en una sola capa sobre bandeja.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Seca a calor bajo",
+      "texto": "Seca en horno o deshidratador a 60–70 °C hasta que se quiebren limpiamente.",
+      "timerSeg": 3600
+    },
+    {
+      "titulo": "Enfría y guarda",
+      "texto": "Deja enfriar por completo y guarda en frasco seco y cerrado.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Aromatiza y aprovecha un residuo.",
+    "senalesAlerta": "Vigila para que no se queme. Si se empaña el frasco, falta secado.",
+    "conservacion": "Frasco seco y a oscuras, 6 meses."
+  },
+  "conocer": "Secar cáscaras y hierbas es una de las formas más antiguas de conservar. Cítrica y algo amarga. Cocinas tradicionales En polvo para mezclas.",
+  "sources": []
+}

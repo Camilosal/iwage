@@ -1,0 +1,122 @@
+{
+  "id": "kombucha",
+  "titulo": "Kombucha",
+  "subtitulo": "Un té que cobra vida y se convierte en tu bebida burbujeante de casa.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "l",
+  "evidencia": "Por verificar",
+  "dificultad": "Intermedio",
+  "tiempoActivo": "30 min (en total)",
+  "tiempoTotal": "10 días",
+  "tempIdeal": "22–28 °C",
+  "basePesoG": 1000.0,
+  "baseUnidad": "1 litro",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "microbiota",
+    "bioactivos"
+  ],
+  "perfilSabor": {
+    "Ácido": 80,
+    "Salado": 40,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 0,
+    "Especiado": 80
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Azúcar inicial del té",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Ácidos orgánicos (acético, glucónico), Efervescencia natural",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Arrancar con pH ≤ 4,5 usando kombucha madre y enfriar el té antes de inocular.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Tiene algo de alcohol y cafeína. No uses cerámica con plomo. Evítala en embarazo o defensas bajas.",
+    "Cómo resolverlo: Muy ácida: acorta los días. Sin gas: añade algo de fruta al embotellar."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-agua",
+      "cantidad": 1000.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-azucar",
+      "cantidad": 70.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-te",
+      "cantidad": 5.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-kombucha_madre",
+      "cantidad": 100.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-scoby",
+      "cantidad": 1.0,
+      "unidad": "und"
+    }
+  ],
+  "tecnicas": [
+    "tec-calor",
+    "tec-inocular",
+    "tec-incubar",
+    "tec-colado"
+  ],
+  "herramientas": [
+    "her-frasco",
+    "her-tela",
+    "her-botellas",
+    "her-ph"
+  ],
+  "tips": [
+    "tip-cafe-hierro",
+    "tip-clima-calido"
+  ],
+  "pasos": [
+    {
+      "titulo": "Infusiona y enfría",
+      "texto": "Infusiona el té, disuelve el azúcar y deja enfriar completamente a temperatura ambiente.",
+      "timerSeg": 900
+    },
+    {
+      "titulo": "Inocula y mide pH",
+      "texto": "Agrega la kombucha madre y el SCOBY. Verifica un pH inicial de 4,5 o menos.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cubre y deja reposar",
+      "texto": "Cubre el frasco con tela y banda; deja quieto, sin sol directo ni vibraciones.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Prueba y embotella",
+      "texto": "Prueba desde el día 7 (antes en calor) y embotella en botellas de presión cuando equilibre dulzor y acidez.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Alternativa a las gaseosas, con menos azúcar al fermentar.",
+    "senalesAlerta": "Tiene algo de alcohol y cafeína. No uses cerámica con plomo. Evítala en embarazo o defensas bajas.",
+    "conservacion": "Refrigerada, 1 a 3 meses."
+  },
+  "conocer": "Se difundió por Rusia y Europa del Este antes de popularizarse en el mundo. Ligeramente ácida y efervescente. Noreste de China (origen discutido) Segunda fermentación con jengibre, maracuyá o mora.",
+  "sources": []
+}

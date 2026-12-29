@@ -1,0 +1,106 @@
+{
+  "id": "mungo",
+  "titulo": "Brotes de frijol mungo",
+  "subtitulo": "Brotes jugosos y crocantes para tus salteados.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "g",
+  "evidencia": "Guía oficial / extensión",
+  "dificultad": "Inicial",
+  "tiempoActivo": "10 min (por cuidado)",
+  "tiempoTotal": "4 días",
+  "tempIdeal": "22–28 °C",
+  "basePesoG": 100.0,
+  "baseUnidad": "100 g de semilla",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "minerales",
+    "digestibilidad"
+  ],
+  "perfilSabor": {
+    "Ácido": 0,
+    "Salado": 40,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 20,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Fitatos, Inhibidores de tripsina (hasta ~39 % en 48 h)",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Vitamina C, Folato, Fibra tierna",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Oscuridad total (si ven luz amargan) y cocción/salteado antes de comer.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Cocínalos antes de comer.",
+    "Cómo resolverlo: Amargos: tuvieron luz. Mantenlos tapados."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-frijol_mungo",
+      "cantidad": 100.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-agua",
+      "cantidad": 400.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-remojo",
+    "tec-luz",
+    "tec-enjuague",
+    "tec-calor"
+  ],
+  "herramientas": [
+    "her-frasco",
+    "her-colador",
+    "her-peso"
+  ],
+  "tips": [],
+  "pasos": [
+    {
+      "titulo": "Remoja el grano",
+      "texto": "Remoja el frijol mungo entero 10 horas.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Oscuridad con peso",
+      "texto": "Mantén en oscuridad total y coloca un peso ligero si buscas tallos gruesos.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Enjuaga seguido",
+      "texto": "Enjuaga y escurre 2 o 3 veces al día.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Blanquea o saltea",
+      "texto": "Saltea o blanquea brevemente antes de servir.",
+      "timerSeg": 180
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Vitamina C, folato y fibra.",
+    "senalesAlerta": "Cocínalos antes de comer.",
+    "conservacion": "Refrigerados, 3 a 4 días."
+  },
+  "conocer": "Ingrediente clásico de las cocinas asiáticas. Gruesos, jugosos y crocantes. Subcontinente indio y este de Asia Con peso para tallos más gruesos.",
+  "sources": [
+    "fda_brotes",
+    "pmc_germ_2025"
+  ]
+}

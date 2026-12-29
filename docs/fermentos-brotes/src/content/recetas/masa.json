@@ -1,0 +1,101 @@
+{
+  "id": "masa",
+  "titulo": "Masa madre",
+  "subtitulo": "El corazón del pan lento: harina, agua y un ritmo diario.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "s",
+  "evidencia": "Evidencia preliminar",
+  "dificultad": "Intermedio",
+  "tiempoActivo": "5 min (por cuidado)",
+  "tiempoTotal": "7 días",
+  "tempIdeal": "22–26 °C",
+  "basePesoG": 100.0,
+  "baseUnidad": "100 g por refresco",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "digestibilidad",
+    "minerales"
+  ],
+  "perfilSabor": {
+    "Ácido": 80,
+    "Salado": 0,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 40,
+    "Especiado": 60
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Fitatos de la harina integral",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Ácidos orgánicos, Aromas de fermentación lenta, Disponibilidad de minerales",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Constancia diaria y temperatura estable; recuerda que el horneado elimina los microbios vivos.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Usa el descarte en arepas o tortillas.",
+    "Cómo resolverlo: Si no crece, busca un sitio más cálido y usa harina integral."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-harina_integral",
+      "cantidad": 100.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-agua",
+      "cantidad": 100.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-higiene",
+    "tec-alimentar",
+    "tec-incubar"
+  ],
+  "herramientas": [
+    "her-frasco",
+    "her-balanza"
+  ],
+  "tips": [
+    "tip-suero-avena",
+    "tip-clima-calido"
+  ],
+  "pasos": [
+    {
+      "titulo": "Mezcla inicial",
+      "texto": "Mezcla harina integral y agua sin cloro en partes iguales dentro de un frasco limpio.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Alimenta cada día",
+      "texto": "Cada día conserva una parte y aliméntala con harina y agua en partes iguales; marca el nivel con banda.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Identifica el punto",
+      "texto": "Está lista cuando duplica su volumen de forma regular con burbujas (7 a 14 días).",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Puede reducir fitatos y mejorar la textura del pan. El horneado elimina los microorganismos vivos.",
+    "senalesAlerta": "Usa el descarte en arepas o tortillas.",
+    "conservacion": "Refrigerada, aliméntala cada semana."
+  },
+  "conocer": "Fue la forma habitual de leudar el pan antes de la levadura industrial. Burbujeante, aroma ácido y frutal. Antiguo Egipto y Oriente Próximo Líquida, firme o de centeno.",
+  "sources": [
+    "pmc_fitatos"
+  ]
+}

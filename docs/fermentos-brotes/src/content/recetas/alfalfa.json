@@ -1,0 +1,105 @@
+{
+  "id": "alfalfa",
+  "titulo": "Brotes de alfalfa",
+  "subtitulo": "Hilos verdes y frescos que verás crecer día a día.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "g",
+  "evidencia": "Guía oficial / extensión",
+  "dificultad": "Inicial",
+  "tiempoActivo": "10 min (por cuidado)",
+  "tiempoTotal": "5 días",
+  "tempIdeal": "18–22 °C",
+  "basePesoG": 20.0,
+  "baseUnidad": "20 g de semilla",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "bioactivos",
+    "digestibilidad"
+  ],
+  "perfilSabor": {
+    "Ácido": 0,
+    "Salado": 20,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 0,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Inhibidores latentes de la semilla",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Clorofila (al dar luz el día 5), Vitamina K",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Semilla certificada para brotes y máxima higiene; grupos de riesgo deben cocinarlos.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Los brotes crudos tienen riesgo bacteriano. Evítalos con lupus o si estás en grupo de riesgo.",
+    "Cómo resolverlo: Pelusa en la raíz puede ser normal; olor a podrido no."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-semilla_germinar",
+      "cantidad": 20.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-agua",
+      "cantidad": 200.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-remojo",
+    "tec-enjuague",
+    "tec-luz"
+  ],
+  "herramientas": [
+    "her-frasco",
+    "her-malla"
+  ],
+  "tips": [],
+  "pasos": [
+    {
+      "titulo": "Remoja la semilla",
+      "texto": "Remoja 6 horas en agua potable.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Escurre en sombra",
+      "texto": "Escurre y guarda el frasco inclinado en un lugar oscuro y ventilado.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Enjuaga a diario",
+      "texto": "Enjuaga y escurre muy bien dos veces al día.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Da luz indirecta",
+      "texto": "El día 5 dale luz indirecta para activar el verde, seca bien y refrigera.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Muy bajos en calorías; aportan vitamina K.",
+    "senalesAlerta": "Los brotes crudos tienen riesgo bacteriano. Evítalos con lupus o si estás en grupo de riesgo.",
+    "conservacion": "Refrigerados y secos, 3 a 5 días."
+  },
+  "conocer": "Cultivada como forraje; sus brotes se popularizaron en el siglo XX. Finos y crujientes. Asia central (la planta) Mezcla con brócoli o rábano.",
+  "sources": [
+    "fda_brotes",
+    "cde_brotes",
+    "vt_brotes"
+  ]
+}

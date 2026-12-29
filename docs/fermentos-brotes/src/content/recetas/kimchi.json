@@ -1,0 +1,121 @@
+{
+  "id": "kimchi",
+  "titulo": "Kimchi",
+  "subtitulo": "Fuego y frescura en un frasco, para darle carácter al arroz de todos los días.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "s",
+  "evidencia": "Guía oficial / extensión",
+  "dificultad": "Intermedio",
+  "tiempoActivo": "45 min (en total)",
+  "tiempoTotal": "3 días",
+  "tempIdeal": "18–22 °C",
+  "basePesoG": 1000.0,
+  "baseUnidad": "1 kg de col china",
+  "salPct": 2.5,
+  "usaSalmuera": true,
+  "objetivos": [
+    "microbiota",
+    "digestibilidad",
+    "bioactivos"
+  ],
+  "perfilSabor": {
+    "Ácido": 80,
+    "Salado": 20,
+    "Dulce": 60,
+    "Amargo": 80,
+    "Umami": 80,
+    "Especiado": 40
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Azúcares simples",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Ácido láctico, Bacterias lácticas, Capsaicina y compuestos aromáticos",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Salado previo uniforme, pasta bien integrada y liberación diaria de gas.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Alto en sodio. Abre el frasco con cuidado por el gas.",
+    "Cómo resolverlo: Si burbujea mucho, presiona y libera gas."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-col_china",
+      "cantidad": 1000.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-sal",
+      "cantidad": 25.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-aji_hojuelas",
+      "cantidad": 30.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-ajo_y_jengibre",
+      "cantidad": 20.0,
+      "unidad": "g"
+    }
+  ],
+  "tecnicas": [
+    "tec-salado",
+    "tec-higiene",
+    "tec-sumergir",
+    "tec-incubar"
+  ],
+  "herramientas": [
+    "her-recipiente",
+    "her-guantes",
+    "her-frasco"
+  ],
+  "tips": [
+    "tip-sal-pesada",
+    "tip-clima-calido",
+    "tip-ajo-10"
+  ],
+  "pasos": [
+    {
+      "titulo": "Sala, enjuaga y escurre",
+      "texto": "Sala la col 2 horas para ablandarla, enjuágala con agua limpia y escúrrela bien.",
+      "timerSeg": 7200
+    },
+    {
+      "titulo": "Mezcla con la pasta",
+      "texto": "Con guantes, mezcla la col con el ají en hojuelas, ajo y jengibre hasta cubrir cada hoja.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Compacta con espacio libre",
+      "texto": "Compacta en frasco dejando al menos 3–4 cm libres arriba para la expansión del gas.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Fermenta y refrigera",
+      "texto": "Deja a temperatura ambiente (menos tiempo en clima cálido) y luego refrigera.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Fibra y bacterias lácticas si no se cocina.",
+    "senalesAlerta": "Alto en sodio. Abre el frasco con cuidado por el gas.",
+    "conservacion": "Refrigerado, hasta 3 meses; se vuelve más ácido."
+  },
+  "conocer": "Nació como conserva de invierno; el ají llegó después del siglo XVI. Su preparación colectiva, el kimjang, sigue viva. Picante, ácido y aromático. Corea Blanco sin ají, de pepino o de rábano.",
+  "sources": [
+    "missouri_ferm",
+    "cell_2021"
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "id": "hierro_vitc",
+  "titulo": "Bowl de hierro vegetal + vitamina C",
+  "subtitulo": "Cómo multiplicar el hierro vegetal de lentejas y hojas con el momento justo del limón.",
+  "puerta": "activar",
+  "puertaLabel": "Activar y combinar",
+  "sub": "c",
+  "evidencia": "Guía oficial / extensión",
+  "dificultad": "Inicial",
+  "tiempoActivo": "15 min (en total)",
+  "tiempoTotal": "21 min",
+  "tempIdeal": "Tibio / fresco",
+  "basePesoG": 2.0,
+  "baseUnidad": "2 porciones",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "minerales",
+    "digestibilidad"
+  ],
+  "perfilSabor": {
+    "Ácido": 80,
+    "Salado": 20,
+    "Dulce": 20,
+    "Amargo": 0,
+    "Umami": 40,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Bloqueo de hierro no hemo por taninos (si se evita café/té)",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Absorción intestinal de hierro no hemo",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Agregar el limón o cítrico EN FRÍO al servir y separar café/té al menos 1 hora.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "No sustituye evaluación médica ni suplementos si existe anemia diagnosticada.",
+    "Cómo resolverlo: Sabor plano: añade sal marina, comino y ajo activado."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-lentejas_enteras",
+      "cantidad": 200.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-espinaca",
+      "cantidad": 100.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-limon",
+      "cantidad": 30.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-aceite_oliva",
+      "cantidad": 15.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-calor",
+    "tec-sinergia_acida"
+  ],
+  "herramientas": [
+    "her-olla",
+    "her-colador",
+    "her-recipiente"
+  ],
+  "tips": [
+    "tip-cafe-hierro",
+    "tip-citrico-hierro",
+    "tip-curcuma-duo",
+    "tip-tomate-aceite",
+    "tip-ajo-aceite"
+  ],
+  "pasos": [
+    {
+      "titulo": "Cuece lentejas tiernas",
+      "texto": "Enjuaga (o usa lentejas previamente activadas/remojadas) y cocina en agua hasta tiernas.",
+      "timerSeg": 1200
+    },
+    {
+      "titulo": "Escalda breve o usa frescas",
+      "texto": "Si usas espinaca cocida, pásala 1 minuto por vapor o agua y escurre para bajar parte de los oxalatos.",
+      "timerSeg": 60
+    },
+    {
+      "titulo": "Mezcla con grasa y cítrico",
+      "texto": "Con el plato ya tibio o fresco, mezcla lentejas, espinaca, aceite y exprime el limón en el último instante.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cuida el horario de bebidas",
+      "texto": "Deja café, té negro o chocolate caliente para mínimo 1 hora antes o después de la comida.",
+      "timerSeg": 3600
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "La vitamina C favorece la absorción del hierro no hemo de fuentes vegetales.",
+    "senalesAlerta": "No sustituye evaluación médica ni suplementos si existe anemia diagnosticada.",
+    "conservacion": "Sin limón refrigerado 3 días; aliña justo antes de comer."
+  },
+  "conocer": "Muchas cocinas tradicionales sirven lentejas y garbanzos con chorro de limón al final por puro instinto gastronómico. Fresco, ácido, verde y reconfortante. Nutrición práctica basada en evidencia Con tomate picado, cilantro o cebolla morada.",
+  "sources": [
+    "nih_vitc",
+    "pubmed_cafe_fe",
+    "pubmed_cafe_fe83"
+  ]
+}

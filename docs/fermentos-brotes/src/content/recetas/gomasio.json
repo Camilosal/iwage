@@ -1,0 +1,105 @@
+{
+  "id": "gomasio",
+  "titulo": "Gomasio",
+  "subtitulo": "Ajonjolí tostado y sal: un pequeño ritual que cambia la mesa.",
+  "puerta": "conservar",
+  "puertaLabel": "Conservar",
+  "sub": "z",
+  "evidencia": "Uso tradicional",
+  "dificultad": "Inicial",
+  "tiempoActivo": "20 min (en total)",
+  "tiempoTotal": "20 min",
+  "tempIdeal": "Fuego bajo",
+  "basePesoG": 100.0,
+  "baseUnidad": "100 g",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "conservacion",
+    "bioactivos"
+  ],
+  "perfilSabor": {
+    "Ácido": 0,
+    "Salado": 0,
+    "Dulce": 60,
+    "Amargo": 0,
+    "Umami": 60,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Humedad superficial, Uso excesivo de sal directa en mesa",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Aromas de tostado, Acceso a lípidos y calcio de la semilla triturada",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Fuego bajo moviendo sin parar y moler tibio/frío sin convertirlo en pasta.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "El ajonjolí es un alérgeno. Si huele rancio, descarta.",
+    "Cómo resolverlo: Amargo: se tostó de más."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-ajonjoli",
+      "cantidad": 100.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-sal",
+      "cantidad": 5.0,
+      "unidad": "g"
+    }
+  ],
+  "tecnicas": [
+    "tec-higiene",
+    "tec-tostado",
+    "tec-molienda",
+    "tec-colado"
+  ],
+  "herramientas": [
+    "her-sarten",
+    "her-molino",
+    "her-frasco"
+  ],
+  "tips": [
+    "tip-sal-pesada"
+  ],
+  "pasos": [
+    {
+      "titulo": "Limpia y revisa semillas",
+      "texto": "Limpia utensilios secos y revisa que el ajonjolí huela fresco.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Tuesta moviendo siempre",
+      "texto": "Tuesta a fuego bajo moviendo sin parar hasta aroma tostado suave.",
+      "timerSeg": 480
+    },
+    {
+      "titulo": "Enfría y muele",
+      "texto": "Deja enfriar y muele con la sal hasta romper las semillas, sin hacer pasta.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Guarda cerrado",
+      "texto": "Envasa en frasco seco y hermético.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Aporta sabor y permite usar menos sal que al salar solo.",
+    "senalesAlerta": "El ajonjolí es un alérgeno. Si huele rancio, descarta.",
+    "conservacion": "En frasco cerrado, 2 a 4 semanas."
+  },
+  "conocer": "Condimento de mesa a base de sésamo y sal, común en la cocina japonesa. Tostado y salino. Japón Con algas secas.",
+  "sources": []
+}
