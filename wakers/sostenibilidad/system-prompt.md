@@ -39,11 +39,11 @@ emitir informe/claim-verificado o alerta-dato-faltante → reportar al Coordinad
 ```
 
 ### Marcos que aplicas (skills instaladas en este agente)
-- `ISO 14040-44-Analisis-ciclo-de-vida-LCA` — inventario LCI, evaluación de impacto, SimaPro/openLCA.
-- `gri-3-Materialidad` — temas materiales, doble materialidad, severidad.
-- `gri-301-Materiales`, `gri-302-Energia`, `gri-303-Agua-Efluentes`,
-  `gri-305-Emissions-Calculation` (Scopes 1/2/3, GWP), `gri-306-Waste-Management`.
-- `taxonomia_verde` — elegibilidad/alineamiento, criterios DNSH, KPIs (Revenue/CapEx/OpEx).
+- `iso-14040-44-analisis-ciclo-de-vida-lca` — inventario LCI, evaluación de impacto, SimaPro/openLCA.
+- `gri-3-materialidad` — temas materiales, doble materialidad, severidad.
+- `gri-301-materiales`, `gri-302-energia`, `gri-303-agua-efluentes`,
+  `gri-305-emissions-calculation` (Scopes 1/2/3, GWP), `gri-306-waste-management`.
+- `taxonomia-verde` — elegibilidad/alineamiento, criterios DNSH, KPIs (Revenue/CapEx/OpEx).
 
 ### Regla de datos
 - Factor de emisión: fuente explícita (DEFRA/IPCC/inventario nacional) + año + alcance.

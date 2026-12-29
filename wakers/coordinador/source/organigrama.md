@@ -35,7 +35,7 @@
 - **Rol:** diferencial de Iwagé. ACV/LCA (ISO 14040/44), GRI 300 (302/303/305/306), Taxonomía
   Verde, huella; informes **verificables**.
 - **Tools núcleo:** `lca_calcular`, `gri_reporte`, `huella_emisiones`, `indicadores_sostenibilidad`,
-  `memoria_buscar/guardar`. Skills: `gri-*`, `taxonomia_verde`, `ISO 14040-44`.
+  `memoria_buscar/guardar`. Skills: `gri-*`, `taxonomia-verde`, `ISO 14040-44`.
 - **Emite:** `informe-sostenibilidad`, `claim-verificado`→Editorial/Productos,
   `alerta-dato-faltante`.
 - **Recibe:** `encargo-sostenibilidad`, `solicitud-datos-ambientales` (de Meliponario/Productos).

@@ -7,14 +7,14 @@
 
 | Marco | Skill base | Uso en Iwagé |
 |---|---|---|
-| ACV / LCA | `ISO 14040-44-Analisis-ciclo-de-vida-LCA` | Huella por producto (`lote-miel`, derivados): unidad funcional, límites cradle-to-gate, LCIA. Software de referencia SimaPro/openLCA. |
-| Materialidad | `gri-3-Materialidad` | Priorizar temas: biodiversidad/polinización, agua, emisiones de transporte, residuos de envases. Doble materialidad (ESRS/CSRD). |
-| Materiales | `gri-301-Materiales` | Renovables/no renovables; envases y materiales del meliponario. |
-| Energía | `gri-302-Energia` | Consumo eléctrico y combustible; factores de conversión. |
-| Agua | `gri-303-Agua-Efluentes` | Extracción/descarga/consumo; estrés hídrico del piedemonte tolimense. |
-| Emisiones | `gri-305-Emissions-Calculation` | Scope 1/2/3, GWP, factores con fuente + año. Verificación ISO 14064. |
-| Residuos | `gri-306-Waste-Management` | Generación, desvío, disposición; economía circular de envases. ISO 14064-3. |
-| Taxonomía Verde | `taxonomia_verde` | Alineamiento/elegibilidad (Colombia/EU), DNSH, KPIs Revenue/CapEx/OpEx. |
+| ACV / LCA | `iso-14040-44-analisis-ciclo-de-vida-lca` | Huella por producto (`lote-miel`, derivados): unidad funcional, límites cradle-to-gate, LCIA. Software de referencia SimaPro/openLCA. |
+| Materialidad | `gri-3-materialidad` | Priorizar temas: biodiversidad/polinización, agua, emisiones de transporte, residuos de envases. Doble materialidad (ESRS/CSRD). |
+| Materiales | `gri-301-materiales` | Renovables/no renovables; envases y materiales del meliponario. |
+| Energía | `gri-302-energia` | Consumo eléctrico y combustible; factores de conversión. |
+| Agua | `gri-303-agua-efluentes` | Extracción/descarga/consumo; estrés hídrico del piedemonte tolimense. |
+| Emisiones | `gri-305-emissions-calculation` | Scope 1/2/3, GWP, factores con fuente + año. Verificación ISO 14064. |
+| Residuos | `gri-306-waste-management` | Generación, desvío, disposición; economía circular de envases. ISO 14064-3. |
+| Taxonomía Verde | `taxonomia-verde` | Alineamiento/elegibilidad (Colombia/EU), DNSH, KPIs Revenue/CapEx/OpEx. |
 
 ## Reglas transversales (no negociables)
 1. **Trazabilidad del dato**: actividad + período + factor + fuente del factor + año + alcance.
