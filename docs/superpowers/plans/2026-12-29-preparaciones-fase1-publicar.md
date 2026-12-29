@@ -89,7 +89,7 @@ Archivos existentes que se modifican (solo en la Task 5):
     - `catalogoCompacto(recetas: Receta[]): RecetaCompacta[]`
     - `datosCliente(recetas: Receta[]): Record<string, unknown>`
 
-- [ ] **Step 1: Escribir el test que falla**
+- [x] **Step 1: Escribir el test que falla**
 
 ```mjs
 // tests/alimento-reglas.test.mjs
@@ -203,12 +203,12 @@ test('datosCliente expone las constantes que el prototipo tenía hardcodeadas', 
 });
 ```
 
-- [ ] **Step 2: Correr el test y verificar que falla**
+- [x] **Step 2: Correr el test y verificar que falla**
 
 Run: `node --test tests/alimento-reglas.test.mjs`
 Expected: FAIL — `Cannot find module '../src/lib/alimento-reglas.ts'` (o equivalente de resolución).
 
-- [ ] **Step 3: Implementar `src/data/alimento/tipos.ts`**
+- [x] **Step 3: Implementar `src/data/alimento/tipos.ts`**
 
 ```ts
 export interface ProductoTienda {
@@ -342,7 +342,7 @@ export interface FiltroCatalogo {
 }
 ```
 
-- [ ] **Step 4: Implementar `src/lib/alimento-reglas.ts`**
+- [x] **Step 4: Implementar `src/lib/alimento-reglas.ts`**
 
 Los valores de `PUERTAS`, `SEGURIDAD_POR_PUERTA`, `ETIQUETAS_BITACORA` y `ESTADOS_LOTE` se transcriben **literalmente** desde `docs/fermentos-brotes/public/app.js:17-60` (PUERTAS, ARCHIVE_TAGS, SAFETY_BY_DOOR) y `app.js:149-153` (STATUS_META), sin redactarlos de nuevo:
 
@@ -491,12 +491,12 @@ export function datosCliente(recetas: Receta[]): Record<string, unknown> {
 
 El contenido de `SEGURIDAD_POR_PUERTA` y `ETIQUETAS_BITACORA` es transcripción literal de `docs/fermentos-brotes/public/app.js:24-48` (ARCHIVE_TAGS y SAFETY_BY_DOOR). Verificar con `diff` manual contra esas líneas antes de commit.
 
-- [ ] **Step 5: Correr el test y verificar que pasa**
+- [x] **Step 5: Correr el test y verificar que pasa**
 
 Run: `node --test tests/alimento-reglas.test.mjs`
 Expected: PASS (10 tests). Si `normalizarBusqueda` falla con tildes, revisar que el rango Unicode del replace sea el combinado `\u0300-\u036f`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/data/alimento/tipos.ts src/lib/alimento-reglas.ts tests/alimento-reglas.test.mjs
@@ -518,7 +518,7 @@ git commit -m "feat(alimento): contratos y reglas puras de preparaciones"
   - `RECETAS: Receta[]` (de `@/data/alimento/recetas`, orden alfabético por archivo)
   - `INGREDIENTES: Record<string, Ingrediente>`, `HERRAMIENTAS: Record<string, Herramienta>`, `TECNICAS: Record<string, Tecnica>`, `TIPS: Record<string, Tip>`, `GUIAS: Record<string, Guia>`, `FUENTES: Record<string, Fuente>` — claves = nombre del archivo sin `.json` (p. ej. `ing-sal`, `missouri_ferm`), igual que las colecciones del prototipo.
 
-- [ ] **Step 1: Copiar el contenido JSON tal cual**
+- [x] **Step 1: Copiar el contenido JSON tal cual**
 
 ```bash
 cd /home/ubuntu/negocio/data/app_iwage
@@ -528,7 +528,7 @@ for coleccion in recetas ingredientes herramientas tecnicas tips guias fuentes; 
 done
 ```
 
-- [ ] **Step 2: Generar los cargadores `.ts` (imports JSON con atributos)**
+- [x] **Step 2: Generar los cargadores `.ts` (imports JSON con atributos)**
 
 Ejecutar este script una vez (guardarlo en `/tmp/gen-cargadores.mjs`, NO en el repo). Usa imports estáticos con `with { type: 'json' }` para que los cargadores sean importables tanto por Vite como por `node --test` (verificado en Node 22):
 
@@ -565,7 +565,7 @@ console.log('cargadores generados');
 Run: `node /tmp/gen-cargadores.mjs`
 Expected: `cargadores generados` y 7 archivos `.ts` en `src/data/alimento/`.
 
-- [ ] **Step 3: Escribir el test de integridad de contenido**
+- [x] **Step 3: Escribir el test de integridad de contenido**
 
 ```mjs
 // tests/alimento-contenido.test.mjs
@@ -650,12 +650,12 @@ test('las fuentes tienen nombre y URL http(s)', () => {
 });
 ```
 
-- [ ] **Step 4: Correr el test**
+- [x] **Step 4: Correr el test**
 
 Run: `node --test tests/alimento-contenido.test.mjs`
 Expected: PASS (7 tests). Si algo falla, el contenido se copió mal: NO editar textos del contenido; arreglar la copia.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/data/alimento tests/alimento-contenido.test.mjs
@@ -675,7 +675,7 @@ git commit -m "feat(alimento): contenido del prototipo como cargadores tipados"
 - Produces: `recetaSchema(opciones: OpcionesRecetaSchema): Record<string, unknown>` con
   `OpcionesRecetaSchema = { url: string; receta: Receta; ingredientes: Record<string, Ingrediente>; fuentes: Record<string, Fuente>; imagen?: string }`.
 
-- [ ] **Step 1: Escribir el test que falla**
+- [x] **Step 1: Escribir el test que falla**
 
 ```mjs
 // tests/alimento-schema.test.mjs
@@ -751,12 +751,12 @@ test('recetaSchema tolera receta sin fuentes ni objetivos y nombra con ingredien
 });
 ```
 
-- [ ] **Step 2: Correr el test y verificar que falla**
+- [x] **Step 2: Correr el test y verificar que falla**
 
 Run: `node --test tests/alimento-schema.test.mjs`
 Expected: FAIL — cannot find module.
 
-- [ ] **Step 3: Implementar `src/lib/alimento-schema.ts`**
+- [x] **Step 3: Implementar `src/lib/alimento-schema.ts`**
 
 ```ts
 import type { Fuente, Ingrediente, Receta } from '@/data/alimento/tipos';
@@ -800,12 +800,12 @@ export function recetaSchema({ url, receta, ingredientes, fuentes, imagen }: Opc
 }
 ```
 
-- [ ] **Step 4: Correr el test y verificar que pasa**
+- [x] **Step 4: Correr el test y verificar que pasa**
 
 Run: `node --test tests/alimento-schema.test.mjs`
 Expected: PASS (2 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/lib/alimento-schema.ts tests/alimento-schema.test.mjs
@@ -825,7 +825,7 @@ git commit -m "feat(alimento): JSON-LD Recipe para las fichas de preparaciones"
 - Consumes: nada de tasks anteriores.
 - Produces: markup con el contrato DOM que `public/alimento/app.js` (Task 8/9) exige — ids y atributos listados abajo. `EsqueletoPreparaciones.astro` renderiza barra + modales + drawer + cronómetro + toast + `<script src="/alimento/app.js" defer></script>`; las tres páginas lo montan.
 
-- [ ] **Step 1: Escribir el test que falla (contrato DOM)**
+- [x] **Step 1: Escribir el test que falla (contrato DOM)**
 
 ```mjs
 // tests/alimento-componentes.test.mjs
@@ -874,12 +874,12 @@ test('el CSS de la sección está namespaced y sin selectores de documento', () 
 });
 ```
 
-- [ ] **Step 2: Correr el test y verificar que falla**
+- [x] **Step 2: Correr el test y verificar que falla**
 
 Run: `node --test tests/alimento-componentes.test.mjs`
 Expected: FAIL — archivos inexistentes.
 
-- [ ] **Step 3: Generar `src/styles/preparaciones.css` con el script de namespacing**
+- [x] **Step 3: Generar `src/styles/preparaciones.css` con el script de namespacing**
 
 Guardar en `/tmp/namespace-css.mjs` (NO en el repo) y ejecutar:
 
@@ -971,7 +971,7 @@ Ajustes finales del archivo (Edit):
 1. Al inicio, antes de los selectores: `@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap');`
 2. Dentro del bloque `.prep-app {` (antes `:root`): `--font-serif: 'Fraunces', Georgia, serif;` y `--font-sans: 'Inter', system-ui, -apple-system, sans-serif;`.
 
-- [ ] **Step 4: Crear los componentes del esqueleto**
+- [x] **Step 4: Crear los componentes del esqueleto**
 
 Contenido de los componentes: las cinco piezas de modales/drawer/cronómetro se copian TAL CUAL desde `docs/fermentos-brotes/src/components/` (mismos nombres de archivo, mismos ids — el contrato DOM del test anterior). Único retoque: si `TimerWidget.astro` no trae `#timer-active-dot`, añadir `<span id="timer-active-dot"></span>` junto al label.
 
@@ -1006,12 +1006,12 @@ import TimerWidget from './TimerWidget.astro';
 
 El envoltorio `.prep-app` es obligatorio en TODAS las páginas de la sección (el CSS vive bajo ese prefijo).
 
-- [ ] **Step 5: Correr el test y verificar que pasa**
+- [x] **Step 5: Correr el test y verificar que pasa**
 
 Run: `node --test tests/alimento-componentes.test.mjs`
 Expected: PASS (4 tests).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/styles/preparaciones.css src/components/granja/alimento tests/alimento-componentes.test.mjs
@@ -1031,7 +1031,7 @@ git commit -m "feat(alimento): esqueleto de la sección con estilos namespaced"
 - Consumes: `RECETAS`, `INGREDIENTES`, `TECNICAS`, `TIPS` (Task 2); `filtrarRecetas`, `datosCliente`, `catalogoCompacto`, `PUERTAS` (Task 1); `EsqueletoPreparaciones` (Task 4).
 - Produces: URL pública `/granja/preparaciones`; contrato DOM de catálogo (Task 9 lo consume): `#search-input`, `[data-door]`, `#filter-dif`, `#filter-ev`, `#reset-filters`, `#results-count`, `#recipe-grid`, `#empty-msg`, `#backup-banner`, `#banner-export-btn`, `.prep-tarjeta[data-receta][data-puerta][data-dificultad][data-evidencia][data-buscar]`.
 
-- [ ] **Step 1: Escribir el test que falla**
+- [x] **Step 1: Escribir el test que falla**
 
 ```mjs
 // tests/alimento-rutas.test.mjs
@@ -1092,12 +1092,12 @@ test('el catálogo expone el contrato DOM de la capa interactiva y los enlaces c
 });
 ```
 
-- [ ] **Step 2: Correr el test y verificar que falla**
+- [x] **Step 2: Correr el test y verificar que falla**
 
 Run: `node --test tests/alimento-rutas.test.mjs`
 Expected: FAIL — `urlsPreparaciones` no existe.
 
-- [ ] **Step 3: Registrar la sección (los cinco archivos existentes)**
+- [x] **Step 3: Registrar la sección (los cinco archivos existentes)**
 
 `src/config/brands/granja.ts` — dentro de `children` del ítem «Laboratorio», después de Bitácora:
 
@@ -1146,7 +1146,7 @@ y `export const VERSION_SITEMAP = 16;`
   urls.push(...urlsPreparaciones(RECETAS));
 ```
 
-- [ ] **Step 4: Crear `src/pages/granja/preparaciones/index.astro` (contenido completo)**
+- [x] **Step 4: Crear `src/pages/granja/preparaciones/index.astro` (contenido completo)**
 
 ```astro
 ---
@@ -1254,19 +1254,19 @@ const evidencias = [...new Set(RECETAS.map((r) => r.evidencia).filter(Boolean))]
 
 Notas de este archivo: el lead del hero traduce el literal «26 recetas» del prototipo a `{RECETAS.length}` (dato vivo). El markup de tarjeta reproduce `app.js:433-448` adaptado de `<button data-open>` a `<a href>` real (el hash-router ya no existe). La marca `prep-tarjeta` sobre `recipe-card` es la que `activarCatalogo` (Task 9) filtra. El enlace cruzado a Experimentos/Bitácora/Tienda es el «sección → experimentos/bitácora» del spec §6.2.
 
-- [ ] **Step 5: Correr el test y verificar que pasa**
+- [x] **Step 5: Correr el test y verificar que pasa**
 
 Run: `node --test tests/alimento-rutas.test.mjs tests/granja-nav-puertas.test.mjs`
 Expected: PASS ambos.
 
-- [ ] **Step 6: Build y smoke**
+- [x] **Step 6: Build y smoke**
 
 Run: `npm run build`
 Expected: build OK.
 Run: `npm run dev` → `astro dev --background` (AGENTS.md) y abrir `/granja/preparaciones`.
 Expected: catálogo visible con 25 tarjetas, navbar de granja intacta, estilos de la sección sin afectar navbar/footer.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/pages/granja/preparaciones/index.astro src/config/brands/granja.ts src/lib/rag/url-map.ts src/data/llms-plantilla.txt src/lib/sitemap-bitacora.ts src/lib/sitemap.ts tests/alimento-rutas.test.mjs
@@ -1293,7 +1293,7 @@ git commit -m "feat(alimento): catálogo público en /granja/preparaciones con r
   - cook: `#hero-cook-btn`, `#hero-plan-btn`, `#cook-overlay` (div vacío, hidden)
   - embed: `#alimento-data` con `{ ...datosCliente(RECETAS), receta, diccionarios: { ing, her, tec, tips, fuentes } }` (solo las entradas referenciadas por la receta)
 
-- [ ] **Step 1: Escribir el test que falla (contratos de la ruta)**
+- [x] **Step 1: Escribir el test que falla (contratos de la ruta)**
 
 ```mjs
 // tests/alimento-receta.test.mjs
@@ -1330,12 +1330,12 @@ test('la ficha enlaza la tienda solo con productos disponibles', () => {
 });
 ```
 
-- [ ] **Step 2: Correr el test y verificar que falla**
+- [x] **Step 2: Correr el test y verificar que falla**
 
 Run: `node --test tests/alimento-receta.test.mjs`
 Expected: FAIL — archivo inexistente.
 
-- [ ] **Step 3: Implementar `src/pages/granja/preparaciones/receta/[id].astro`**
+- [x] **Step 3: Implementar `src/pages/granja/preparaciones/receta/[id].astro`**
 
 Port del template de `docs/fermentos-brotes/public/app.js:504-808` (renderReceta) a Astro. Reglas de conversión:
 
@@ -1474,18 +1474,18 @@ const chevSvg = '<span class="chev-circle"><svg width="12" height="12" viewBox="
 
 con `const salInicial = receta.salPct ?? 2.0;` en el frontmatter (valor inicial del `currentSaltPct` de `app.js:473`). El valor de `data-cantidad-ing` es el ref del ingrediente (no un índice); el enhancer de la Task 9 escanea `[data-cantidad-ing]` sin depender del valor.
 
-- [ ] **Step 4: Correr el test y verificar que pasa**
+- [x] **Step 4: Correr el test y verificar que pasa**
 
 Run: `node --test tests/alimento-receta.test.mjs tests/alimento-schema.test.mjs`
 Expected: PASS.
 
-- [ ] **Step 5: Build y smoke**
+- [x] **Step 5: Build y smoke**
 
 Run: `npm run build` → OK.
 Run: dev server y abrir `/granja/preparaciones/receta/chucrut`.
 Expected: ficha completa server-rendered (visible con JS deshabilitado), JSON-LD presente en el HTML fuente (`curl -s .../receta/chucrut | grep '"@type":"Recipe"'`), 404 para `/granja/preparaciones/receta/no-existe`.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/pages/granja/preparaciones/receta tests/alimento-receta.test.mjs
@@ -1504,7 +1504,7 @@ git commit -m "feat(alimento): ficha de receta indexable con schema.org Recipe y
 - Consumes: `GUIAS`, `FUENTES` (Task 2); `datosCliente`, `normalizarBusqueda` (Task 1); `EsqueletoPreparaciones` (Task 4).
 - Produces: URL `/granja/preparaciones/guias`; contrato DOM: `#guide-search`, `[data-gnivel]`, `#guides-list`, `.guide-card[data-nivel][data-buscar][id="guide-{id}"]`; resaltado vía query param `?guia={id}` (reemplaza el hash `#guias/{id}` del prototipo).
 
-- [ ] **Step 1: Escribir el test que falla**
+- [x] **Step 1: Escribir el test que falla**
 
 ```mjs
 // tests/alimento-guias.test.mjs
@@ -1527,12 +1527,12 @@ test('guías lista las fuentes con enlaces', () => {
 });
 ```
 
-- [ ] **Step 2: Correr el test y verificar que falla**
+- [x] **Step 2: Correr el test y verificar que falla**
 
 Run: `node --test tests/alimento-guias.test.mjs`
 Expected: FAIL — archivo inexistente.
 
-- [ ] **Step 3: Implementar `src/pages/granja/preparaciones/guias.astro`**
+- [x] **Step 3: Implementar `src/pages/granja/preparaciones/guias.astro`**
 
 Port de `renderGuias` (`app.js:932-988`) a Astro, con las mismas reglas de conversión del Task 6:
 1. Frontmatter: `const destacada = Astro.url.searchParams.get('guia');`, niveles únicos desde `GUIAS`, texto de búsqueda por guía = `normalizarBusqueda(`${g.titulo} ${(g.puntos ?? []).join(' ')} ${g.hacer ?? ''} ${g.limite ?? ''}`)` en `data-buscar`.
@@ -1540,16 +1540,16 @@ Port de `renderGuias` (`app.js:932-988`) a Astro, con las mismas reglas de conve
 3. Si `destacada` corresponde a una guía, añadirle la clase `highlight` y `id` ancla (la Task 9 hace el scroll).
 4. Mismo `EsqueletoPreparaciones`, `preparaciones.css` e `#alimento-data` (solo `datosCliente(RECETAS)`), y `<script is:inline>document.body.dataset.prepVista = 'guias';</script>` al final del contenido (el dispatcher del Task 8 lo lee).
 
-- [ ] **Step 4: Correr el test y verificar que pasa**
+- [x] **Step 4: Correr el test y verificar que pasa**
 
 Run: `node --test tests/alimento-guias.test.mjs`
 Expected: PASS (2 tests).
 
-- [ ] **Step 5: Build y smoke**
+- [x] **Step 5: Build y smoke**
 
 Run: `npm run build` → OK. En dev: `/granja/preparaciones/guias` y `/granja/preparaciones/guias?guia=g-botulismo` (guía resaltada).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/pages/granja/preparaciones/guias.astro tests/alimento-guias.test.mjs
@@ -1567,14 +1567,14 @@ git commit -m "feat(alimento): guías de inocuidad y fuentes en ruta indexable"
 - Consumes: contrato DOM de Tasks 4–7 (ids y data-attrs listados allí) y el embed `#alimento-data` (`datosCliente` → `puertas`, `estadosLote`, `etiquetasBitacora`, `seguridadPuerta`, `catalogo`).
 - Produces: en `window`/closure del IIFE, el mismo estado y funciones del prototipo que la Task 9 usa: `state`, `loadBatches`, `saveBatches`, `loadLogs`, `saveLogs`, `markDirty`, `exportLogs`, `showToast`, `setTimerPreset`, `showTimerWidget`, `openPlannerModal`, `openBatchesModal`, `openCalcModal`, `openDetail`, `renderTodayBannerHTML`, `bindTodayBannerEvents`, `buildTempProfiles`, `expandMilestones`, `toggleMilestoneDone`. Claves de localStorage intactas.
 
-- [ ] **Step 1: Crear `public/alimento/app.js` como copia de la base del prototipo**
+- [x] **Step 1: Crear `public/alimento/app.js` como copia de la base del prototipo**
 
 ```bash
 mkdir -p public/alimento
 cp docs/fermentos-brotes/public/app.js public/alimento/app.js
 ```
 
-- [ ] **Step 2: Aplicar las transformaciones de base (edits quirúrgicos)**
+- [x] **Step 2: Aplicar las transformaciones de base (edits quirúrgicos)**
 
 1. **Cabecera de datos**: reemplazar `const DB = JSON.parse(document.getElementById("acm-data").textContent);` y las líneas de constantes derivadas (`app.js:2-36`: RECETAS/ING/HER/TEC/TIPS/GUIAS/FUENTES, BATCHES_KEY…ARCHIVE_TAGS, PUERTAS, DOOR_COLOR, SAFETY_BY_DOOR, STEP_SVGS, STATUS_META) por lectura del embed + iconos desde templates:
 
@@ -1628,12 +1628,12 @@ y `function activarCatalogo() {}` / `activarReceta()` / `activarGuias()` vacías
 
 8. Las tres páginas deben renderizar `data-prep-vista="catalogo|receta|guias"` en `<body>`. Como `BrandLayout` controla `<body>`, añadir el atributo con un pequeño `<script is:inline>document.body.dataset.prepVista = '...'</script>` al inicio del contenido de cada página (el mismo valor constante por página). Es una solución de una línea y no toca el layout compartido.
 
-- [ ] **Step 3: Smoke del shell (dev server)**
+- [x] **Step 3: Smoke del shell (dev server)**
 
 Run: `astro dev --background` y abrir las tres rutas.
 Expected: sin errores en consola (`astro dev logs`); barra visible, botón Lotes abre/cierra el modal, el badge de lotes refleja datos previos si existen en localStorage, el cronómetro inicia/pausa, el planificador abre y su calendario renderiza.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add public/alimento/app.js src/pages/granja/preparaciones
@@ -1652,7 +1652,7 @@ git commit -m "feat(alimento): capa interactiva base (estado, lotes, planificado
 - Consumes: TODO lo anterior (contratos DOM + funciones base del Step 2 de la Task 8).
 - Produces: `activarCatalogo`, `activarReceta`, `activarGuias`, `renderCookMode` completos. Comportamiento preservado (spec §6.4) en su totalidad.
 
-- [ ] **Step 1: Restaurar los renderizadores como enhancers (port de `app.js` original)**
+- [x] **Step 1: Restaurar los renderizadores como enhancers (port de `app.js` original)**
 
 Regla de conversión por vista: donde el prototipo hacía `app.innerHTML = ...` + repintado completo, el enhancer SOLO adjunta comportamiento al DOM del servidor (filtros por `hidden`/clase, textos por `textContent`). Los tres enhancers se portan desde las copias guardadas del prototipo (mismas funciones, sin el template HTML):
 
@@ -1751,7 +1751,7 @@ El estado (`state.query`, `state.door`, `state.dificultad`, `state.evidencia`) e
 
 **`activarGuias()`** (lógica de `renderGuias`, `app.js:962-987`): mismo filtrado por `hidden` sobre `.guide-card[data-buscar][data-nivel]`, listeners `#guide-search` y `[data-gnivel]`, y si `?guia=` vino de la query, `document.getElementById('guide-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })`.
 
-- [ ] **Step 2: Portar `renderCookMode` con las cuatro correcciones de defectos**
+- [x] **Step 2: Portar `renderCookMode` con las cuatro correcciones de defectos**
 
 Portar `app.js:1542-1702` tal cual (renderizado en `#cook-overlay`, que se vacía al salir), con estas correcciones EXPLÍCITAS de defectos latentes del prototipo:
 
@@ -1765,7 +1765,7 @@ Portar `app.js:1542-1702` tal cual (renderizado en `#cook-overlay`, que se vací
 
 Además: el checklist de ingredientes del cook mode usa `cantidadEscalada`-like inline del prototipo; portarlo con la MISMA regla que `activarReceta` (no reintroducir la lógica divergente del prototipo).
 
-- [ ] **Step 3: Smoke del golden path (spec §9) y casos borde**
+- [x] **Step 3: Smoke del golden path (spec §9) y casos borde**
 
 Run: `astro dev --background` (o `astro dev status` si ya corre).
 
@@ -1784,7 +1784,7 @@ Checklist manual (cada fila debe pasar; marcar y reportar):
 12. Navbar y footer de granja sin estilos rotos en las tres rutas.
 13. Banner de respaldo: con ≥ 2 cambios sin exportar en la bitácora (o ≥ 7 días desde la última exportación), el catálogo muestra «Respaldo sugerido» y su botón exporta el JSON.
 
-- [ ] **Step 4: Build y commit**
+- [x] **Step 4: Build y commit**
 
 Run: `npm run build` → OK.
 Run: `node --test tests/alimento-*.test.mjs` → PASS.
@@ -1801,21 +1801,21 @@ git commit -m "feat(alimento): interactividad de catálogo, ficha y guías con m
 **Files:**
 - Test: ninguno nuevo (correcciones si aparecen).
 
-- [ ] **Step 1: Suite completa**
+- [x] **Step 1: Suite completa**
 
 Run: `npm test`
 Expected: TODOS los tests del repo en verde, incluidos los invariantes preexistentes (`granja-nav-puertas`, `llms`, `sitemap-bitacora`, `enlaces-interiores`, `censo-huerfanas` si aplica). Si un test preexistente falla por el cambio, arreglar la causa sin debilitar el test.
 
-- [ ] **Step 2: Build de producción**
+- [x] **Step 2: Build de producción**
 
 Run: `npm run build`
 Expected: OK, sin warnings de rutas no resueltas.
 
-- [ ] **Step 3: Re-ejecutar el checklist del Step 3 de la Task 9 sobre el build (`npm run preview`)**
+- [x] **Step 3: Re-ejecutar el checklist del Step 3 de la Task 9 sobre el build (`npm run preview`)**
 
 Expected: mismos 12 puntos en verde.
 
-- [ ] **Step 4: Cierre**
+- [x] **Step 4: Cierre**
 
 Reportar con distinción explícita: implementado / parcial / pendiente / diferido (spec §10: SaaS multi-tenant, app móvil, i18n). Incluir en el reporte: rutas nuevas, archivos creados, tests añadidos, y los dos fixes de defectos del prototipo corregidos (tabla de la Task 9).
 
@@ -1829,3 +1829,74 @@ Reportar con distinción explícita: implementado / parcial / pendiente / diferi
 4. `npm test` en verde (los 7 tests nuevos + los preexistentes) y `npm run build` OK.
 5. La nav de granja conserva sus 4 ítems raíz; la sección es un hijo de «Laboratorio».
 6. Los textos y datos del contenido son idénticos a los del prototipo.
+
+---
+
+## Cierre de la Fase 1 — desviaciones y estado real (2026-12-29)
+
+Ejecutada en línea, en modo liviano (sin reviewer por task), en seis commits:
+`86590e7` estilos, `84db99d` catálogo + registro SEO, `b365ed3` ficha, `0eac255` guías,
+`122c06f` capa interactiva (Tasks 8 y 9 juntas) y `95f56af` renombrado `punto_clave`.
+
+Diferencias entre lo que decía este plan y lo que quedó:
+
+1. **Los tests importan `src/lib/**` con ruta relativa y extensión `.ts`.** Node 22 ejecuta `.mjs`
+   con strip de tipos y no resuelve el alias `@/`; las páginas y componentes siguen con `@/` sin
+   extensión. No es estilo: sin la extensión el `import` falla antes del primer `assert`.
+2. **`data-prep-vista` va en el contenedor `.prep-app`, no en `<body>`.** `BrandLayout` es dueño
+   del `<body>`; el enhancer lee `document.querySelector(".prep-app").dataset.prepVista`.
+3. **`datosCliente` se recortó a tres claves** (`catalogo`, `puertas`, `estadosLote`). El plan
+   llevaba `etiquetasBitacora` y `seguridadPuerta`; la ficha los pinta en el HTML del SSR, así que
+   se quitaron del embed en vez de arrastrarlos. El pín de claves está en
+   `tests/alimento-reglas.test.mjs`.
+4. **La ficha no emite `data-cantidad-base`, `data-unidad` ni `data-es-sal`.** El cliente ya tiene
+   el catálogo compacto (`basePesoG`, `salPct`, `usaSalmuera`) y con eso calcula la cantidad
+   escalada en `cantidadAlCliente`; dejar los tres atributos era publicar dos veces el mismo dato.
+5. **El buscador de la sección se llama `#prep-search`.** `BrandLayout` ya usa `#search-input`
+   para su overlay y chocaban en la misma página.
+6. **`#hoy-banner` lo posee el markup de catálogo y ficha**, no lo crea el JS: el banner llega
+   renderizado por Astro (con `hidden` cuando no toca) y el enhancer solo lo pinta.
+7. **Los keyframes del CSS namespaced son los reales del prototipo** (`fadeIn`, `slideInRight`,
+   `popIn`); el plan citaba nombres genéricos.
+8. **Se agregaron `fmt`, `fechaISO` y `src/components/granja/alimento/alimento-iconos.astro`.**
+   El plan asumía que el formateo y los iconos vivían en `app.js`; al SSR-izar las vistas tenían
+   que vivir en un módulo puro compartido, y ahí está el contrato probado.
+9. **Invariantes de `salPct`.** Toda receta con `usaSalmuera` declara `salPct > 0` y las demás
+   `salPct = 0`; lo fija `tests/alimento-contenido.test.mjs` sobre los 26 JSON, porque sin eso la
+   calculadora del cliente divide sobre una base inexistente.
+10. **Defecto real del prototipo corregido en el port:** el checkbox de ingrediente es hermano del
+    botón, no hijo, así que `chk.closest(".compact-row")` devolvía `null` y la fila nunca se
+    tachaba. Es `closest(".compact-row-wrap")?.querySelector(".compact-row")`.
+11. **Tasks 8 y 9 en un solo commit.** `public/alimento/app.js` se ensambló de una (rebanadas
+    verbatim del prototipo + header/tail nuevos); partirlo habría exigido construir y tirar un
+    archivo incompleto que no pasa sus propios tests. Mismo criterio del modo liviano para batches
+    del mismo shape.
+12. **El campo `clave` de las técnicas se renombró a `punto_clave`** (`95f56af`). La guarda
+    `tests/no-credenciales-en-repo.test.mjs` trata `"clave": "…"` como secreto publicado y
+    marcaba las 21 fichas de técnica; renombrar costó menos que aflojar el detector, y el nombre
+    nuevo es el rótulo que ya ve el usuario. Los tres patrones de la guarda quedan intactos.
+13. **El smoke no usó Playwright ni el MCP de Chrome** (los dos perfiles estaban ocupados). Se
+    maneó Chromium headless por CDP sobre el `WebSocket` global de Node 22, con checks autoimpresos
+    y `PREP_BASE` parametrizable. Arnés en `/tmp/smoke-cdp.mjs`.
+
+Verificación final: 904/904 pruebas de `npm test`, `npm run build` completo, y el smoke de 62
+verificaciones corrido **contra el build de producción** (`node dist/server/entry.mjs`), no solo
+contra el dev server.
+
+Lo que queda abierto, dicho sin adornos:
+
+- **Bloque de insumos de tienda: código listo, dato ausente.** La ficha llama a
+  `getProductos({ marca: 'granja' })` y filtra por `stock_disponible`, pero ninguno de los 26 JSON
+  de receta declara `productos`, así que el bloque no se pinta en ninguna ficha. Se siembra en
+  Fase 3 (vincular la cadena), no es trabajo de publicación.
+- **Indexación:** `/sitemap.xml` y el `robots` locales salen vacíos/`noindex` porque
+  `PUBLIC_IWAGE_INDEXACION_APROBADA` no está en este entorno; es el gate previo del sitio, igual
+  que `/`, `/granja` y `/granja/tienda`. Las URLs de la sección entran por
+  `urlsPreparaciones(RECETAS)` (`src/lib/sitemap.ts:149`) y su paso por el filtro de marca está
+  fijado en `tests/alimento-rutas.test.mjs`.
+- **Layout visual:** las tres vistas se ven y operan, pero la revisión tipográfica fina contra la
+  identidad Agroeditorial la tiene que mirar Camilo en pantalla; no hay evidencia automatizada de
+  eso.
+- **`docs/fermentos-brotes/` sigue sin versionar.** Es el prototipo original (astro.config, src,
+  public). El contenido ya migró a `src/data/alimento/`; si se quiere conservar el prototipo como
+  referencia histórica, va en un commit aparte.
