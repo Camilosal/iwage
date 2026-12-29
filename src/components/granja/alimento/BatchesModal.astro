@@ -1,0 +1,18 @@
+<!-- ================= MODAL LOTES EN CURSO ================= -->
+<div id="batches-modal" class="overlay hidden anim-fade" aria-modal="true" role="dialog" aria-labelledby="batches-title">
+  <div class="modal-box anim-modal">
+    <div class="modal-head">
+      <div>
+        <span class="pill pill-amber" style="margin-bottom:4px;">Seguimiento multi-receta</span>
+        <h3 id="batches-title" style="font-size:1.4rem;font-weight:500;">Bitácora de lotes</h3>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" id="batches-export-btn">Exportar JSON</button>
+        <label class="btn btn-sm" style="cursor:pointer;">Importar JSON <input id="batches-import-input" type="file" accept=".json,application/json" class="hidden" /></label>
+        <button type="button" class="btn btn-primary btn-sm" id="batches-new-btn">+ Nuevo lote</button>
+        <button type="button" class="icon-close" id="batches-close" aria-label="Cerrar lotes">✕</button>
+      </div>
+    </div>
+    <div id="batches-list" class="modal-body"></div>
+  </div>
+</div>

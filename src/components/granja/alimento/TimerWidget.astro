@@ -1,0 +1,13 @@
+<!-- ================= CRONÓMETRO FLOTANTE ================= -->
+<div id="timer-widget" class="timer-widget hidden anim-modal">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <span id="timer-label" style="font-size:0.78rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Cronómetro</span>
+    <button type="button" class="icon-close" style="width:26px;height:26px;font-size:0.72rem;" id="timer-close" aria-label="Ocultar cronómetro">✕</button>
+  </div>
+  <div id="timer-display" class="timer-display">05:00</div>
+  <div id="timer-presets" style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:10px;"></div>
+  <div style="display:flex;gap:8px;">
+    <button type="button" class="btn btn-primary" style="flex:1;padding:8px;" id="timer-toggle-btn">Iniciar</button>
+    <button type="button" class="btn" style="padding:8px 12px;" id="timer-reset-btn">Reiniciar</button>
+  </div>
+</div>

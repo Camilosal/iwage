@@ -1,0 +1,30 @@
+---
+// Envoltorio común de las tres rutas de Preparaciones: todo el markup queda dentro de
+// .prep-app (el CSS de la sección está namespaced bajo ese prefijo) y data-prep-vista le
+// dice a /alimento/app.js qué enhancers activar.
+import BarraPreparaciones from './BarraPreparaciones.astro';
+import DetailDrawer from './DetailDrawer.astro';
+import PlannerModal from './PlannerModal.astro';
+import CalcModal from './CalcModal.astro';
+import BatchesModal from './BatchesModal.astro';
+import TimerWidget from './TimerWidget.astro';
+
+interface Props {
+  vista: 'catalogo' | 'receta' | 'guias';
+}
+const { vista } = Astro.props;
+---
+<div class="prep-app" data-prep-vista={vista}>
+  <BarraPreparaciones activa={vista === 'guias' ? 'guias' : 'catalogo'} />
+  <main id="app" class="container" tabindex="-1">
+    <div id="hoy-banner"></div>
+    <slot />
+  </main>
+  <DetailDrawer />
+  <PlannerModal />
+  <CalcModal />
+  <BatchesModal />
+  <TimerWidget />
+  <div id="toast" class="toast hidden"></div>
+  <script is:inline src="/alimento/app.js" defer></script>
+</div>

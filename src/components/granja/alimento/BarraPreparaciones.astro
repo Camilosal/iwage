@@ -1,0 +1,33 @@
+---
+// Capa de atajos de la sección. La marca y la navegación general las aporta BrandNavbar de
+// Granja; acá solo viven los controles que operan sobre el estado local del visitante.
+interface Props {
+  activa: 'catalogo' | 'guias';
+}
+const { activa } = Astro.props;
+---
+<header class="topbar">
+  <div class="topbar-inner">
+    <nav class="top-nav" aria-label="Preparaciones">
+      <a id="nav-catalogo" class:list={['nav-pill', { active: activa === 'catalogo' }]} href="/granja/preparaciones">Catálogo</a>
+      <a id="nav-guias" class:list={['nav-pill', { active: activa === 'guias' }]} href="/granja/preparaciones/guias">Guías y fuentes</a>
+      <button type="button" class="nav-pill" id="btn-calculator" title="Calculadora adaptativa">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18h12M8 6h8l1.5 12h-11L8 6z"/></svg>
+        <span class="nav-label-sm" id="btn-calculator-label">Calculadora</span>
+      </button>
+      <button type="button" class="nav-pill" id="btn-timer" title="Cronómetro">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></svg>
+        <span class="nav-label-sm">Cronómetro</span>
+        <span class="dot-live" id="timer-active-dot"></span>
+      </button>
+      <button type="button" class="nav-pill primary" id="btn-planner" title="Planificar lote">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span class="nav-label-sm">Planifica</span>
+      </button>
+      <button type="button" class="nav-pill" id="btn-batches" title="Mis lotes en curso">
+        <span class="nav-label-sm">Lotes</span>
+        <span class="badge" id="batches-count-badge">0</span>
+      </button>
+    </nav>
+  </div>
+</header>
