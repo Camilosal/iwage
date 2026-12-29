@@ -1,0 +1,70 @@
+---
+// Guías de inocuidad y fuentes: se imprimen todas (son el respaldo citable de cada ficha) y el
+// buscador de la sección solo filtra las tarjetas ya presentes en el DOM. El resaltado que el
+// prototipo hacía con hash ahora es query param, para que la URL sea compartible e indexable.
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import EsqueletoPreparaciones from '@/components/granja/alimento/EsqueletoPreparaciones.astro';
+import '@/styles/preparaciones.css';
+import { RECETAS } from '@/data/alimento/recetas';
+import { GUIAS } from '@/data/alimento/guias';
+import { FUENTES } from '@/data/alimento/fuentes';
+import { datosCliente, normalizarBusqueda } from '@/lib/alimento-reglas';
+
+const guias = Object.values(GUIAS);
+const fuentes = Object.entries(FUENTES);
+const niveles = [...new Set(guias.map((g) => g.nivel).filter(Boolean))] as string[];
+const destacada = Astro.url.searchParams.get('guia');
+const buscarEn = (g: (typeof guias)[number]) => normalizarBusqueda(
+  `${g.titulo} ${(g.puntos ?? []).join(' ')} ${g.hacer ?? ''} ${g.limite ?? ''}`,
+);
+---
+<BrandLayout
+  brand="granja"
+  title="Guías de inocuidad y fuentes · Preparaciones"
+  description="Guías de seguridad alimentaria de las preparaciones fermentadas y germinadas, con fuentes verificables (FDA, USDA, FAO, PubMed)."
+>
+  <EsqueletoPreparaciones vista="guias">
+    <div class="stack-lg">
+      <section class="card paper-subtle catalog-hero">
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Base científica y seguridad</div>
+        <h1>Guías de inocuidad y fuentes</h1>
+        <p class="catalog-lead">Referencia completa incluida en el archivo: {guias.length} guías de inocuidad y {fuentes.length} fuentes verificables.</p>
+        <input id="guide-search" class="search-input" type="search" placeholder="Filtrar guías por tema o palabra clave..." />
+        <div class="doors-row" role="group" aria-label="Nivel de la guía">
+          <button type="button" class="door-btn active" data-gnivel="todas">Todas</button>
+          {niveles.map((n) => (
+            <button type="button" class="door-btn" data-gnivel={n}>{n}</button>
+          ))}
+        </div>
+      </section>
+
+      <section id="guides-list">
+        {guias.map((g) => (
+          <article class:list={['guide-card', 'prep-guia', { highlight: destacada === g.id }]}
+            id={`guide-${g.id}`}
+            data-nivel={g.nivel ?? ''}
+            data-buscar={buscarEn(g)}>
+            <span class="pill pill-amber" style="margin-bottom:8px;">{g.nivel || 'Guía'}</span>
+            <h3 style="font-size:1.2rem;font-weight:500;">{g.titulo}</h3>
+            <ul>{(g.puntos ?? []).map((p) => <li>{p}</li>)}</ul>
+            {g.hacer && <p style="margin:6px 0;font-size:0.86rem;"><strong>Qué hacer:</strong> {g.hacer}</p>}
+            {g.limite && <p style="margin:4px 0 0;font-size:0.84rem;color:var(--danger);"><strong>Límite:</strong> {g.limite}</p>}
+          </article>
+        ))}
+        <p id="guides-empty" hidden style="color:var(--muted);">No hay guías que coincidan con ese filtro.</p>
+      </section>
+
+      <section class="card">
+        <h2 style="font-size:1.35rem;font-weight:500;margin-bottom:10px;">Fuentes bibliográficas y técnicas ({fuentes.length})</h2>
+        {fuentes.map(([id, f]) => (
+          <div class="source-row">
+            <span><strong>{f.nombre}</strong> <small style="color:var(--muted);">({id})</small></span>
+            <a href={f.url} target="_blank" rel="noopener">Abrir enlace ↗</a>
+          </div>
+        ))}
+      </section>
+    </div>
+
+    <script id="alimento-data" type="application/json" is:inline set:html={JSON.stringify(datosCliente(RECETAS))}></script>
+  </EsqueletoPreparaciones>
+</BrandLayout>
