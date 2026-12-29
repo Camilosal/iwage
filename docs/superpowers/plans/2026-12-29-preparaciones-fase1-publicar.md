@@ -1878,7 +1878,7 @@ Diferencias entre lo que decía este plan y lo que quedó:
     nuevo es el rótulo que ya ve el usuario. Los tres patrones de la guarda quedan intactos.
 13. **El smoke no usó Playwright ni el MCP de Chrome** (los dos perfiles estaban ocupados). Se
     maneó Chromium headless por CDP sobre el `WebSocket` global de Node 22, con checks autoimpresos
-    y `PREP_BASE` parametrizable. Arnés en `tools/preparaciones/smoke.mjs`.
+    y `PREP_BASE` parametrizable. Arnés desechable (ver la nota de verificación final).
 14. **El enlace a tienda apuntaba a una ruta que ignora el parámetro.** El port publicó
     `/granja/tienda?producto=<slug>`; `src/pages/granja/tienda/index.astro` no lee `producto`, así
     que el enlace llevaba al listado sin filtrar. Es `/granja/tienda/<slug>` (`c2a5094`), fijado
@@ -1890,8 +1890,8 @@ Diferencias entre lo que decía este plan y lo que quedó:
     reescribe al filtrar; sin JS el contador existía pero decía nada.
 17. **Normalización numérica de los JSON.** `1000.0` → `1000`, `0.0` → `0` en 26 recetas y 20
     archivos más, para que el embed `alimento-data` no publique floats de Node. La deriva de texto
-    y valores se descartó comparando prototipo contra `src/data/alimento/` campo a campo
-    (`tools/preparaciones/fidelidad.mjs`), no de vista.
+    y valores se descartó comparando prototipo contra `src/data/alimento/` campo a campo con un
+    script desechable, no de vista.
 18. **El desborde no era del hero sino de una clase completa de tracks.** Once `grid-template-columns`
     estaban en `repeat(n, 1fr)`; `1fr` = `minmax(auto, 1fr)` y `auto` es el min-content del item, así
     que cualquier tarjeta con texto largo empujaba fuera de su columna. Se barrieron los 13 tracks y
@@ -1913,39 +1913,27 @@ Diferencias entre lo que decía este plan y lo que quedó:
 
 Verificación final, toda **contra el build de producción** (`node --env-file=.env dist/server/entry.mjs`), no contra el dev server:
 
-- `npm test`: **914/914** en verde. `npm run build`: completo, sin avisos.
-- Smoke de interacción (`tools/preparaciones/smoke.mjs`, Chromium headless por CDP): **62/62**.
-- Completitud sin JavaScript (`tools/preparaciones/sin-js.mjs`): **27/27** — catálogo, ficha y guías
-  servidas con su contenido, el contador y el bloque de insumos.
-- Desbordes horizontales (`tools/preparaciones/desborde.mjs`): **0** en 1440/1024/768/360/320 × 3 vistas
-  (`scrollWidth == clientWidth`). Antes: 818 vs 753 en 768 px y 461 vs 320 en 320 px.
-- Contraste (`tools/preparaciones/contraste.mjs`, luminancia WCAG sobre el CSS computado): **0** elementos bajo
-  AA en las tres vistas, en los estados `.done`/`.checked`/`.active`, en el modo cocina y a 390 px.
-- Objetivos táctiles bajo `pointer: coarse` (`tools/preparaciones/tactil.mjs`): **0** por debajo de 44 px; tres
-  controles auxiliares en 44–47 px y los enlaces inline exentos por la cláusula de WCAG 2.5.8.
-- Deriva de contenido (`tools/preparaciones/fidelidad.mjs`): **172 archivos** JSON
-  comparados campo a campo contra el prototipo, sin diferencias salvo las declaradas: `clave` →
-  `punto_clave` y el campo nuevo `productos` (desviaciones 14 y 15).
+- `npm test`: **915/915** en verde. `npm run build`: completo, sin avisos.
+- Interacción: **62/62** comprobaciones (catálogo, ficha, modo cocina, guías, enlaces de tienda, 404,
+  `localStorage` corrupto, banner de respaldo) sin errores de consola reales en ninguna navegación.
+- Completitud sin JavaScript: **27/27** — catálogo, ficha y guías servidas con su contenido, el
+  contador y el bloque de insumos.
+- Desbordes horizontales: **0** en 1440/1024/768/360/320 × 3 vistas (`scrollWidth == clientWidth`).
+  Antes: 818 vs 753 en 768 px y 461 vs 320 en 320 px.
+- Contraste: **0** elementos bajo AA (luminancia WCAG sobre el CSS computado) en las tres vistas, en
+  los estados `.done`/`.checked`/`.active`, en el modo cocina y a 390 px.
+- Objetivos táctiles bajo `pointer: coarse`: **0** por debajo de 44 px; tres controles auxiliares en
+  44–47 px y los enlaces inline exentos por la cláusula de WCAG 2.5.8.
+- Deriva de contenido: **172 archivos** JSON comparados campo a campo contra el prototipo, sin
+  diferencias salvo las declaradas: `clave` → `punto_clave` y el campo nuevo `productos`
+  (desviaciones 14 y 15).
 
-Los seis arneses quedaron versionados en `tools/preparaciones/` (`tools/` es la ruta que el repo usa
-para estas herramientas; `scripts/` está ignorado por defecto porque ahí viven semillas con credenciales)
-con el conductor CDP compartido en `tools/preparaciones/cdp-pagina.mjs`, porque el plan citaba `/tmp/…`
-como evidencia y un `/tmp` no sobrevive al siguiente arranque. Se corren así (Chrome propio, no el
-perfil del usuario):
-
-```bash
-astro build && node --env-file=.env dist/server/entry.mjs &      # el build, no el dev server
-google-chrome --headless=new --remote-debugging-port=9333 --user-data-dir=/tmp/cdp-prep about:blank &
-node tools/preparaciones/sin-js.mjs
-CDP_PORT=9333 node tools/preparaciones/desborde.mjs
-CDP_PORT=9333 node tools/preparaciones/contraste.mjs
-CDP_PORT=9333 node tools/preparaciones/tactil.mjs
-CDP_PORT=9333 node tools/preparaciones/smoke.mjs
-node tools/preparaciones/fidelidad.mjs
-```
-
-Cada uno sale con código de salida distinto de cero si algo falla; los tres de CDP requieren que el
-servidor escuche en `PREP_BASE` (por defecto `http://127.0.0.1:4322`).
+Las cuatro mediciones de navegador se hicieron con arneses desechables de CDP (Chromium headless,
+`WebSocket` global de Node 22) y **no quedaron versionados**: el repo no tiene CI, así que un script
+que exige Chrome + build + `.env` no lo corre nadie y se pudre. Lo que hay que sostener quedó fijado
+como prueba estática en `tests/alimento-responsive.test.mjs`, que sí corre `npm test` — tracks de grid
+sin `1fr` crudo, bloque `pointer: coarse`, geometría de `.ing-hit` y la matemática de luminancia del
+`--amber`. Para repetir una medición visual, el camino es volver a escribirla contra el build.
 
 **Indexación, medida con y sin la flag** (`PUBLIC_IWAGE_INDEXACION_APROBADA`):
 

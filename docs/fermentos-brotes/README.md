@@ -23,8 +23,7 @@ contiene estos cambios de port:
 | Tracks `repeat(n, 1fr)` | `minmax(0, 1fr)` / `minmax(min(Npx, 100%), 1fr)` (desbordaba en 768 y 320 px) |
 
 `src/styles/global.css` de acá es el origen de `src/styles/preparaciones.css`; el encabezado de ese
-archivo lo referencia por ruta. La comparación campo a campo se reproduce con
-`node tools/preparaciones/fidelidad.mjs`; el cierre visual se midió sobre el build con
-`tools/preparaciones/desborde.mjs`, `tools/preparaciones/tactil.mjs`,
-`tools/preparaciones/contraste.mjs` y el smoke de 62 comprobaciones
-(`tools/preparaciones/smoke.mjs`).
+archivo lo referencia por ruta. La deriva de contenido se descartó comparando los JSON campo a campo
+y el cierre visual se midió sobre el build de producción (desbordes, contraste AA, objetivos táctiles
+y 62 comprobaciones de interacción); los arneses fueron desechables y las invariants que sostienen
+quedaron fijadas en `tests/alimento-responsive.test.mjs`.
