@@ -6,7 +6,7 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "astro dev",
+    "dev": "python3 ../../scripts/llm_config.py run --project iwage -- astro dev",
     "build": "astro build",
     "preview": "astro preview",
     "test": "node --test tests/*.test.mjs",
