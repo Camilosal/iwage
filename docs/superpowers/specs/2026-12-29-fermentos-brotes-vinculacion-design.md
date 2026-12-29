@@ -1,7 +1,8 @@
 # Diseño: vinculación de «Fermentos y Brotes» (alimento como medicina) al ecosistema Iwagé
 
 **Fecha**: 2026-12-29
-**Estado**: aprobado por el usuario (dirección: sección de la marca Granja en app_iwage)
+**Estado**: aprobado por el usuario (dirección: sección de la marca Granja en app_iwage;
+acceso público con nombre intuitivo `alimento-como-medicina`)
 **Prototipo fuente**: `docs/fermentos-brotes/` (se conserva como referencia; la app viva se migra a `src/`)
 
 ## 1. Contexto
@@ -19,7 +20,11 @@ inventario/costos.
 
 Alcance confirmado con el usuario:
 
-- Primera versión para **uso interno del ecosistema** (no SaaS multi-tenant todavía).
+- **Uso público desde la primera versión**: cualquier visitante puede aprender y
+  gestionar sus preparaciones; el equipo del ecosistema gestiona el contenido. No es
+  un SaaS multi-tenant para terceros (eso queda diferido).
+- Nombre de acceso intuitivo: **`/granja/alimento-como-medicina`** (la frase que
+  define el concepto).
 - Cadena completa: preparaciones con destino **animal y humano**, con trazabilidad.
 - El prototipo combina cuatro frentes (producción, nutrición, venta, educación);
   este diseño los descompone en fases para no intentar entregarlos a la vez.
@@ -47,8 +52,9 @@ backend, ni usuarios compartidos, ni trazabilidad fuera del equipo.
 ## 3. Decisión de vinculación (aprobada)
 
 **El prototipo se integra como sección de la marca Granja en app_iwage**,
-en `granja.iwage.co/granja/alimento` (mismo patrón de rutas que
-`/granja/experimentos`, `/granja/bitacora`, `/granja/tienda`).
+en `granja.iwage.co/granja/alimento-como-medicina` (mismo patrón de rutas que
+`/granja/experimentos`, `/granja/bitacora`, `/granja/tienda`). El nombre expresa el
+concepto y es fácil de recordar y compartir.
 
 Razones: mismo stack (Astro); app_iwage ya corre en modo servidor (`output: 'server'`,
 adaptador node, Redis/Postgres disponibles) por lo que puede hospedar el estado
@@ -66,14 +72,19 @@ La app queda dueña del dominio de «preparaciones» (fórmulas, lotes, procesos
 trazabilidad lote → destino). El ecosistema se vincula por cuatro anclas:
 
 1. **Contenido/SEO** — Las colecciones del prototipo se publican como contenido de
-   app_iwage. La sección se registra en `src/lib/rag/url-map.ts`, en
-   `src/data/llms-plantilla.txt` y en la navegación de la marca
-   (`src/config/brands/granja.ts`). Es el motor editorial de «alimento como medicina».
+   app_iwage con **páginas propias por receta y guía** (indexables; el prototipo era
+   un SPA con hash-routing invisible para buscadores). La sección se registra en
+   `src/lib/rag/url-map.ts`, en `src/data/llms-plantilla.txt` y en la navegación de la
+   marca (`src/config/brands/granja.ts`). Es el motor editorial de «alimento como
+   medicina».
 2. **Catálogo/tienda** — Las preparaciones vendibles (kits, fermentados) enlazan a
    productos de `/granja/tienda` (catálogo central Strapi). Fase 1: enlaces. Fase 3:
    sincronización de ficha/precio con Odoo.
-3. **Estado compartido** — Lotes y logs pasan de `localStorage` a una API propia de
-   app_iwage (`/api/alimento/*`). `localStorage` queda como caché offline/lectura.
+3. **Estado del usuario** — El estado personal de lotes y logs vive en `localStorage`
+   (por visitante, sin cuenta: funciona igual para el público anónimo). Una API propia
+   de app_iwage (`/api/alimento/*`) añade sincronización entre dispositivos para
+   usuarios con cuenta del ecosistema (Fase 2); `localStorage` sigue como caché y
+   modo offline.
 4. **Cadena animal y costos** — Preparaciones con destino animal se anclan al catálogo
    maestro de alimentos de BioCorral (`feed-master`, módulo `feeding/`) como movimientos
    de alimento; insumos por lote se mapean al plan de cuentas (Odoo / contabilidad
@@ -83,8 +94,8 @@ trazabilidad lote → destino). El ecosistema se vincula por cuatro anclas:
 
 | Fase | Nombre | Entrega |
 |---|---|---|
-| 1 | Publicar | La app funciona dentro de app_iwage/granja con su contenido, SEO de sección y enlaces a tienda |
-| 2 | Operar | Lotes y bitácora compartidos multiusuario vía API (Postgres/Redis) |
+| 1 | Publicar | La app es pública dentro de app_iwage/granja, con páginas indexables por receta y guía, SEO de sección y enlaces a tienda |
+| 2 | Sincronizar | Lotes y bitácora sincronizados entre dispositivos para usuarios con cuenta del ecosistema (API) |
 | 3 | Vincular la cadena | Anclas BioCorral (animal) y Strapi/Odoo (venta/costos) |
 
 ## 6. Fase 1 en detalle (alcance del primer plan de implementación)
@@ -97,33 +108,45 @@ src/data/alimento/           # datos del prototipo, patrón existente de app_iwa
   tipos.ts                   # contratos TS (derivados del schema zod del prototipo)
 src/components/granja/alimento/   # DetailDrawer, PlannerModal, CalcModal,
                                   # BatchesModal, TimerWidget (adaptados del prototipo)
-src/pages/granja/alimento/index.astro   # shell de la app (SPA)
-public/alimento/app.js        # lógica cliente del prototipo (adaptada)
+src/pages/granja/alimento-como-medicina/
+  index.astro                     # catálogo (ruta real, indexable)
+  receta/[id].astro               # receta (ruta real, indexable)
+  guias.astro                     # guías (ruta real, indexable)
+public/alimento/app.js        # capa interactiva del prototipo (adaptada)
 ```
 
 Decisiones de migración:
 
+- **Rutas reales en vez de SPA con hash-routing**: el prototipo renderiza todo en un
+  contenedor `#app` con rutas `#/...`, invisible para buscadores y sin URL propia por
+  receta. Al ser un producto público, las tres vistas (catálogo, receta, guías) se
+  convierten en rutas de Astro renderizadas en servidor; la capa interactiva (lotes,
+  planificador, calculadora, temporizador, avisos de inocuidad) viaja como JS cliente
+  adjunto a esas páginas (ya vive en modales sobre la vista, así que encaja sin
+  rehacer el modelo). El hash-router se retira.
 - **Datos como módulos TS/JSON** (no content collections): app_iwage no usa
   `astro:content` y las colecciones legacy (`src/content/config.ts`) del prototipo no
   son compatibles con Astro 7 sin migrar a content layer. Se sigue el patrón vigente
   del repo (`src/data/granja/`, `hospeda-recursos.ts`). El schema zod del prototipo se
   conserva como contrato en `tipos.ts` y en tests de integridad.
-- **SPA como shell bajo una ruta**: se monta la app del prototipo (hash-routing interno
-  incluido) en `/granja/alimento`, con estilos propios namespaced en la sección para no
-  colisionar con los estilos globales de app_iwage.
+- **Estilos namespaced** de la sección para no colisionar con los estilos globales de
+  app_iwage.
 - **Astro 4 → Astro 7**: revisar APIs usadas por los `.astro` del prototipo (son pocos y
   simples: layout, slots, `set:html`). El grueso del riesgo está en `app.js`, que es JS
-  vanilla y viaja casi intacto.
+  vanilla y se adapta a las rutas reales (mismo `acm-data`, sin reescritura de la
+  lógica de lotes).
 - **Navbar y footer de la marca Granja**: los del prototipo (`Topbar`, `Footer`) se
   sustituyen por los de la marca (`Navbar`, `Footer`, `BrandLayout`); solo se conserva
   el chrome propio si la UX de pantalla completa lo requiere, sin duplicar componentes.
 
 ### 6.2 Integración de marca y SEO
 
-- Entrada «Alimento» en la navegación de `src/config/brands/granja.ts`.
-- Entradas en `src/lib/rag/url-map.ts` para `/granja/alimento` (y sus vistas
-  principales si se enrutan) con título/descripción/palabras clave.
+- Entrada «Alimento como medicina» en la navegación de `src/config/brands/granja.ts`.
+- Entradas en `src/lib/rag/url-map.ts` para `/granja/alimento-como-medicina` y para las
+  rutas de receta/guía (una entrada por contenido o patrón dinámico, según el
+  mecanismo existente) con título/descripción/palabras clave.
 - Entrada en `src/data/llms-plantilla.txt` (sección de Granja).
+- Schema.org por receta (HowTo/Article) en la página renderizada.
 - Enlaces cruzados: recetas → tienda (preparaciones/kits vendibles) y sección →
   experimentos/bitácora de la granja cuando corresponda.
 
@@ -137,17 +160,18 @@ de producto con fallback (si el producto no existe, no se muestra el enlace).
 
 Catálogo con filtros, vista de receta completa, guías, temporizador por paso,
 calculadora, planificador, modal de lotes, exportación de logs y avisos de inocuidad
-por puerta. El estado en localStorage sigue funcionando igual en la Fase 1 (se migra
-en la Fase 2).
+por puerta. El estado en localStorage funciona igual en la Fase 1 (se sincroniza
+opcionalmente con cuenta en la Fase 2).
 
 ## 7. Fases 2 y 3 (contratos, no implementación)
 
-**Fase 2 — Operar**: endpoints `/api/alimento/lotes` y `/api/alimento/logs` (CRUD de
-lotes con hitos y bitácora) sobre Postgres (patrón de bitácora existente) o Redis
-según convenga al volumen; el cliente usa `localStorage` como caché y tolera modo
-offline. Acceso interno del equipo (mecanismo de autenticación por definir al iniciar
-la fase: token de app o sesión compartida con BioCorral). Trazabilidad lote → destino
-(animal/humano) como campo de primera clase desde esta fase.
+**Fase 2 — Sincronizar**: endpoints `/api/alimento/lotes` y `/api/alimento/logs`
+(CRUD de lotes con hitos y bitácora) sobre Postgres (patrón de bitácora existente)
+para **usuarios con cuenta del ecosistema**; `localStorage` sigue como caché y modo
+offline, y el público anónimo continúa funcionando sin cuenta. Mecanismo de cuentas
+por definir al iniciar la fase (sesión compartida con tienda/naturaleza o token de
+app). Trazabilidad lote → destino (animal/humano) como campo de primera clase desde
+esta fase.
 
 **Fase 3 — Vincular la cadena**: adaptador `alimento → feed-master` de BioCorral
 (movimientos de alimento para destinos animales) y publicación de preparaciones
@@ -174,9 +198,7 @@ El prototipo no trae tests. Se establecen:
 
 ## 10. Fuera de alcance / diferido
 
-- SaaS multi-tenant y cuentas de usuarios finales (la auth de la Fase 2 es interna).
-- Páginas estáticas individuales por receta para SEO profundo (HowTo schema por
-  receta). Se decide en la revisión de la Fase 1: si el valor SEO lo exige, se añade
-  como 1b; hoy la sección completa es la superficie pública.
+- SaaS multi-tenant para terceros con cuentas propias de producto (hoy es un producto
+  público de Iwagé; las cuentas de la Fase 2 son del ecosistema).
 - App móvil y experiencia offline-first completa.
 - Traducción/i18n.
