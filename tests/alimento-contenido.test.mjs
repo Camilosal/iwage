@@ -90,3 +90,13 @@ test('las fuentes tienen nombre y URL http(s)', () => {
     assert.match(f.url, /^https?:\/\//, `${clave} con url invalida`);
   }
 });
+
+test('el punto clave de una técnica se publica como punto_clave, nunca como clave', () => {
+  // tests/no-credenciales-en-repo.test.mjs lee `"clave": "…"` como secreto publicado y las 21
+  // fichas de técnica tienen esa copia en claro. Renombrar el campo cuesta menos que aflojar la
+  // guarda, y el nombre nuevo es el rótulo que ya ve el usuario: «Punto clave / error común».
+  for (const [id, t] of Object.entries(TECNICAS)) {
+    assert.equal(t.clave, undefined, `${id} vuelve a usar el campo clave`);
+    assert.ok(typeof t.punto_clave === 'string' && t.punto_clave.length > 10, `${id} sin punto_clave`);
+  }
+});

@@ -51,6 +51,11 @@ test('pasos e ingredientes comparten una sola forma de estado entre ficha y cook
   assert.doesNotMatch(fuente, /\/sal\/\.test\(/, 'la sal se identifica por ref, no por texto del ref');
 });
 
+test('el drawer de detalle lee el punto clave renombrado', () => {
+  assert.match(fuente, /it\.punto_clave/);
+  assert.doesNotMatch(fuente, /it\.clave\b/);
+});
+
 test('la cantidad escalada se calcula en un solo lugar', () => {
   const llamadas = (fuente.match(/cantidadAlCliente\(/g) || []).length;
   assert.ok(llamadas >= 3, `cantidadAlCliente debería cubrir ficha y cook mode (llamadas: ${llamadas})`);

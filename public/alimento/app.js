@@ -284,7 +284,7 @@
         bodyEl.innerHTML = `
           <div class="detail-box sage"><p class="detail-label">Por qué funciona</p><p style="margin:0;">${esc(it["por-que"])}</p></div>
           <div style="margin-bottom:12px;"><p class="detail-label dark">Resumen</p><p style="margin:0;color:var(--muted);">${esc(it.resumen)}</p></div>
-          <div class="detail-box amber"><p class="detail-label amber">Punto clave / error común</p><p style="margin:0;">${esc(it.clave)}</p></div>
+          <div class="detail-box amber"><p class="detail-label amber">Punto clave / error común</p><p style="margin:0;">${esc(it.punto_clave)}</p></div>
         `;
       } else if (type === "tip" && TIPS[id]) {
         const it = TIPS[id];

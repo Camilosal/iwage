@@ -83,7 +83,7 @@ export interface Tecnica {
   resumen?: string;
   'por-que'?: string;
   evidencia?: string;
-  clave?: string;
+  punto_clave?: string;
 }
 
 export interface Tip {
