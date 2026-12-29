@@ -2,7 +2,7 @@
 
 **Fecha**: 2026-12-29
 **Estado**: aprobado por el usuario (dirección: sección de la marca Granja en app_iwage;
-acceso público con nombre intuitivo `alimento-como-medicina`)
+acceso público con nombre intuitivo `preparaciones`)
 **Prototipo fuente**: `docs/fermentos-brotes/` (se conserva como referencia; la app viva se migra a `src/`)
 
 ## 1. Contexto
@@ -23,8 +23,9 @@ Alcance confirmado con el usuario:
 - **Uso público desde la primera versión**: cualquier visitante puede aprender y
   gestionar sus preparaciones; el equipo del ecosistema gestiona el contenido. No es
   un SaaS multi-tenant para terceros (eso queda diferido).
-- Nombre de acceso intuitivo: **`/granja/alimento-como-medicina`** (la frase que
-  define el concepto).
+- Nombre de acceso intuitivo: **`/granja/preparaciones`** (describe lo que se gestiona
+  y es fácil de recordar y compartir; «alimento como medicina» queda como concepto
+  editorial de la sección).
 - Cadena completa: preparaciones con destino **animal y humano**, con trazabilidad.
 - El prototipo combina cuatro frentes (producción, nutrición, venta, educación);
   este diseño los descompone en fases para no intentar entregarlos a la vez.
@@ -52,9 +53,9 @@ backend, ni usuarios compartidos, ni trazabilidad fuera del equipo.
 ## 3. Decisión de vinculación (aprobada)
 
 **El prototipo se integra como sección de la marca Granja en app_iwage**,
-en `granja.iwage.co/granja/alimento-como-medicina` (mismo patrón de rutas que
-`/granja/experimentos`, `/granja/bitacora`, `/granja/tienda`). El nombre expresa el
-concepto y es fácil de recordar y compartir.
+en `granja.iwage.co/granja/preparaciones` (mismo patrón de rutas que
+`/granja/experimentos`, `/granja/bitacora`, `/granja/tienda`). El nombre describe lo
+que se gestiona y es fácil de recordar y compartir.
 
 Razones: mismo stack (Astro); app_iwage ya corre en modo servidor (`output: 'server'`,
 adaptador node, Redis/Postgres disponibles) por lo que puede hospedar el estado
@@ -108,7 +109,7 @@ src/data/alimento/           # datos del prototipo, patrón existente de app_iwa
   tipos.ts                   # contratos TS (derivados del schema zod del prototipo)
 src/components/granja/alimento/   # DetailDrawer, PlannerModal, CalcModal,
                                   # BatchesModal, TimerWidget (adaptados del prototipo)
-src/pages/granja/alimento-como-medicina/
+src/pages/granja/preparaciones/
   index.astro                     # catálogo (ruta real, indexable)
   receta/[id].astro               # receta (ruta real, indexable)
   guias.astro                     # guías (ruta real, indexable)
@@ -141,8 +142,9 @@ Decisiones de migración:
 
 ### 6.2 Integración de marca y SEO
 
-- Entrada «Alimento como medicina» en la navegación de `src/config/brands/granja.ts`.
-- Entradas en `src/lib/rag/url-map.ts` para `/granja/alimento-como-medicina` y para las
+- Entrada «Preparaciones» en la navegación de `src/config/brands/granja.ts` (el
+  concepto «alimento como medicina» queda como titular editorial de la sección).
+- Entradas en `src/lib/rag/url-map.ts` para `/granja/preparaciones` y para las
   rutas de receta/guía (una entrada por contenido o patrón dinámico, según el
   mecanismo existente) con título/descripción/palabras clave.
 - Entrada en `src/data/llms-plantilla.txt` (sección de Granja).
