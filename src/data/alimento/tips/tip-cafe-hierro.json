@@ -1,0 +1,17 @@
+{
+  "id": "tip-cafe-hierro",
+  "titulo": "Separa café y té de comidas con hierro vegetal",
+  "tipo": "sinergia_acida",
+  "detalle": "Espera al menos 1 hora antes o después de lentejas, frijol o espinaca para tomar café, té negro o cacao; sus polifenoles bloquean hierro no hemo. Reduce: Inhibición por taninos/polifenoles. Potencia: Hierro no hemo disponible.",
+  "ingIds": [
+    "ing-lentejas_enteras",
+    "ing-legumbre_seca",
+    "ing-espinaca",
+    "ing-te"
+  ],
+  "evidencia": "clinica",
+  "sources": [
+    "pubmed_cafe_fe",
+    "pubmed_cafe_fe83"
+  ]
+}

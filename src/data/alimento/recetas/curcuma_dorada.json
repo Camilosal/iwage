@@ -1,0 +1,119 @@
+{
+  "id": "curcuma_dorada",
+  "titulo": "Pasta dorada de cúrcuma y pimienta",
+  "subtitulo": "Convierte la cúrcuma en una base lista que sí se absorbe mejor.",
+  "puerta": "activar",
+  "puertaLabel": "Activar y combinar",
+  "sub": "c",
+  "evidencia": "Evidencia clínica",
+  "dificultad": "Inicial",
+  "tiempoActivo": "15 min (en total)",
+  "tiempoTotal": "15 min",
+  "tempIdeal": "Fuego muy bajo",
+  "basePesoG": 200.0,
+  "baseUnidad": "200 g de pasta",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "bioactivos",
+    "conservacion"
+  ],
+  "perfilSabor": {
+    "Ácido": 0,
+    "Salado": 0,
+    "Dulce": 0,
+    "Amargo": 40,
+    "Umami": 40,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Baja absorción de curcumina consumida sola en agua",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Biodisponibilidad de curcuminoides (piperina + grasa)",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "No quemar las especias; usar pimienta recién molida y grasa real.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Mancha telas y madera. En dosis culinarias es segura; para suplementos concentrados o uso con anticoagulantes/cálculos biliares, consulta.",
+    "Cómo resolverlo: Muy espesa: agrega 1–2 cucharadas de agua tibia al remover."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-curcuma",
+      "cantidad": 30.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-pimienta_negra",
+      "cantidad": 3.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-aceite_oliva",
+      "cantidad": 30.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-agua",
+      "cantidad": 180.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-molienda",
+    "tec-calor",
+    "tec-sinergia_lip",
+    "tec-colado"
+  ],
+  "herramientas": [
+    "her-olla",
+    "her-molino",
+    "her-frasco"
+  ],
+  "tips": [
+    "tip-curcuma-duo",
+    "tip-tomate-aceite",
+    "tip-ajo-aceite"
+  ],
+  "pasos": [
+    {
+      "titulo": "Muele la pimienta fresca",
+      "texto": "Muele la pimienta negra en grano al momento para conservar piperina y aroma.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cocina cúrcuma y agua suave",
+      "texto": "En olla pequeña mezcla cúrcuma y agua; mueve a fuego bajo 6 a 8 min hasta pasta espesa.",
+      "timerSeg": 420
+    },
+    {
+      "titulo": "Integra grasa y pimienta",
+      "texto": "Retira del fuego, espera a tibio y emulsifica con el aceite y la pimienta negra.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Envasa y rotula",
+      "texto": "Guarda en frasco de vidrio limpio con fecha y refrigera.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Resuelve el problema de la muy baja biodisponibilidad oral de la cúrcuma tomada sola.",
+    "senalesAlerta": "Mancha telas y madera. En dosis culinarias es segura; para suplementos concentrados o uso con anticoagulantes/cálculos biliares, consulta.",
+    "conservacion": "Refrigerada en vidrio, 10 a 14 días."
+  },
+  "conocer": "La leche dorada (haldi doodh) combinaba cúrcuma con grasa láctea y especias mucho antes de medirse en laboratorio. Aterciopelada, terrosa y ligeramente picante. Inspiración ayurvédica tradicional y formulación moderna Una cucharadita en leche tibia, sopas, arroz o verduras asadas.",
+  "sources": [
+    "pmc_curcuma_2024"
+  ]
+}

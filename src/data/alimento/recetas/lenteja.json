@@ -1,0 +1,107 @@
+{
+  "id": "lenteja",
+  "titulo": "Brotes de lenteja",
+  "subtitulo": "En tres días tu despensa seca despierta. Ideal para empezar.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "g",
+  "evidencia": "Guía oficial / extensión",
+  "dificultad": "Inicial",
+  "tiempoActivo": "10 min (por cuidado)",
+  "tiempoTotal": "3 días",
+  "tempIdeal": "18–24 °C",
+  "basePesoG": 100.0,
+  "baseUnidad": "100 g de semilla",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "minerales",
+    "digestibilidad"
+  ],
+  "perfilSabor": {
+    "Ácido": 0,
+    "Salado": 40,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 20,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Fitatos, Inhibidores de tripsina (hasta ~32 % en 48 h)",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Disponibilidad de hierro y zinc, Vitamina C inicial",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Escurrido impecable y cocción antes de consumir para reducir riesgo bacteriano.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Cocínalos antes de comer.",
+    "Cómo resolverlo: Olor agrio o baba: descarta."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-lentejas_enteras",
+      "cantidad": 100.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-agua",
+      "cantidad": 500.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-remojo",
+    "tec-enjuague",
+    "tec-calor"
+  ],
+  "herramientas": [
+    "her-frasco",
+    "her-malla"
+  ],
+  "tips": [
+    "tip-cafe-hierro",
+    "tip-citrico-hierro"
+  ],
+  "pasos": [
+    {
+      "titulo": "Lava y remoja",
+      "texto": "Lava y remoja las lentejas enteras 10 horas en agua potable.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Escurre e inclina",
+      "texto": "Escurre por completo y deja el frasco inclinado boca abajo con malla.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Enjuaga dos veces al día",
+      "texto": "Enjuaga con agua fresca y escurre muy bien mañana y noche.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cosecha y cocina",
+      "texto": "Cuando asome la raíz corta (día 3), cocínalos antes de comer.",
+      "timerSeg": 480
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "El remojo y la germinación reducen fitatos e inhibidores de tripsina; aportan proteína y fibra.",
+    "senalesAlerta": "Cocínalos antes de comer.",
+    "conservacion": "Refrigerados, 3 a 4 días."
+  },
+  "conocer": "La lenteja es de los primeros cultivos; germinar legumbres es práctica antigua en Asia. Sabor fresco, textura tierna. Creciente Fértil (la planta) Raíz corta para guisos, algo más larga para salteados.",
+  "sources": [
+    "fda_brotes",
+    "pmc_germ_2025"
+  ]
+}

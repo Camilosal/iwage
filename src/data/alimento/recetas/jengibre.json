@@ -1,0 +1,94 @@
+{
+  "id": "jengibre",
+  "titulo": "Decocción de jengibre",
+  "subtitulo": "Una taza cálida y picante para hacer una pausa.",
+  "puerta": "extraer",
+  "puertaLabel": "Extraer",
+  "sub": "i",
+  "evidencia": "Guía oficial / extensión",
+  "dificultad": "Inicial",
+  "tiempoActivo": "20 min (en total)",
+  "tiempoTotal": "20 min",
+  "tempIdeal": "90–100 °C",
+  "basePesoG": 500.0,
+  "baseUnidad": "500 ml",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "bioactivos",
+    "digestibilidad"
+  ],
+  "perfilSabor": {
+    "Ácido": 20,
+    "Salado": 0,
+    "Dulce": 0,
+    "Amargo": 80,
+    "Umami": 0,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Potencia",
+      "cambio": "Extracción acuosa de gingeroles y compuestos picantes",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Tapar la olla a fuego muy bajo para no evaporar compuestos volátiles.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Consulta antes si tomas anticoagulantes o estás en embarazo.",
+    "Cómo resolverlo: Muy picante: añade agua."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-agua",
+      "cantidad": 500.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-jengibre_fresco",
+      "cantidad": 15.0,
+      "unidad": "g"
+    }
+  ],
+  "tecnicas": [
+    "tec-higiene",
+    "tec-decoccion",
+    "tec-colado"
+  ],
+  "herramientas": [
+    "her-olla",
+    "her-colador"
+  ],
+  "tips": [],
+  "pasos": [
+    {
+      "titulo": "Lava y lamina",
+      "texto": "Lava bien y corta el jengibre en láminas delgadas para ampliar superficie.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Hierve tapado suave",
+      "texto": "Hierve a fuego bajo, tapado, durante 15 minutos.",
+      "timerSeg": 900
+    },
+    {
+      "titulo": "Cuela y sirve",
+      "texto": "Cuela el líquido y sirve tibio.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Uso tradicional tras las comidas. Hay estudios sobre su efecto contra las náuseas.",
+    "senalesAlerta": "Consulta antes si tomas anticoagulantes o estás en embarazo.",
+    "conservacion": "Refrigerada, 1 a 2 días."
+  },
+  "conocer": "El jengibre se usa desde hace siglos en las cocinas y tradiciones de Asia. Cálida y picante. Asia Con canela o limón al servir.",
+  "sources": [
+    "nccih_jengibre",
+    "merck_jengibre"
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "id": "tepache",
+  "titulo": "Tepache",
+  "subtitulo": "Las cáscaras de piña tienen una segunda vida, dulce y refrescante.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "l",
+  "evidencia": "Uso tradicional",
+  "dificultad": "Inicial",
+  "tiempoActivo": "15 min (en total)",
+  "tiempoTotal": "2.5 días",
+  "tempIdeal": "20–28 °C",
+  "basePesoG": 1500.0,
+  "baseUnidad": "1,5 litros",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "aprovechamiento",
+    "microbiota"
+  ],
+  "perfilSabor": {
+    "Ácido": 60,
+    "Salado": 80,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 0,
+    "Especiado": 60
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Desperdicio de cáscaras de piña, Parte del azúcar",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Bebida aromática ligeramente fermentada",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Lavar bien la piña antes de pelar y colar a tiempo antes de que avinagre.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Genera alcohol con el tiempo; contiene azúcar.",
+    "Cómo resolverlo: Sabe a vinagre: fermentó de más; úsalo para aderezos."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-pina_cascaras",
+      "cantidad": 1.0,
+      "unidad": "und"
+    },
+    {
+      "ref": "ing-panela",
+      "cantidad": 150.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-agua",
+      "cantidad": 1500.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-rama_canela",
+      "cantidad": 1.0,
+      "unidad": "und"
+    }
+  ],
+  "tecnicas": [
+    "tec-higiene",
+    "tec-maceracion",
+    "tec-colado"
+  ],
+  "herramientas": [
+    "her-frasco",
+    "her-tela",
+    "her-colador",
+    "her-botellas"
+  ],
+  "tips": [
+    "tip-cascaras"
+  ],
+  "pasos": [
+    {
+      "titulo": "Lava la piña entera",
+      "texto": "Lava muy bien la piña con agua potable y cepillo antes de pelarla.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Junta y cubre",
+      "texto": "Coloca cáscaras, panela, canela y agua en un frasco; cubre con tela y banda.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cuela y refrigera",
+      "texto": "Cuela a los 2 o 3 días (menos en calor) y refrigera de inmediato para frenar la fermentación.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Aprovecha las cáscaras: menos desperdicio.",
+    "senalesAlerta": "Genera alcohol con el tiempo; contiene azúcar.",
+    "conservacion": "Refrigerado, 3 a 5 días."
+  },
+  "conocer": "Se preparaba con maíz; hoy es común hacerlo con piña. Dulce, refrescante y efervescente. México prehispánico Con jengibre, tamarindo o un toque de ají.",
+  "sources": []
+}

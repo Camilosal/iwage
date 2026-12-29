@@ -1,0 +1,118 @@
+{
+  "id": "brocoli_sulforafano",
+  "titulo": "Brócoli con máxima mirosinasa",
+  "subtitulo": "Dos trucos simples para conservar el sulforafano al cocinar brócoli.",
+  "puerta": "activar",
+  "puertaLabel": "Activar y combinar",
+  "sub": "e",
+  "evidencia": "Evidencia clínica",
+  "dificultad": "Inicial",
+  "tiempoActivo": "10 min (más reposo)",
+  "tiempoTotal": "45 min",
+  "tempIdeal": "Vapor suave",
+  "basePesoG": 300.0,
+  "baseUnidad": "300 g",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "bioactivos"
+  ],
+  "perfilSabor": {
+    "Ácido": 40,
+    "Salado": 20,
+    "Dulce": 0,
+    "Amargo": 40,
+    "Umami": 20,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Destrucción de la enzima mirosinasa",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Sulforafano biodisponible (más de 4× al sumar mostaza en polvo)",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "No hervir en exceso; añadir la mostaza en polvo con el brócoli ya tibio, no hirviendo.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Las semillas crudas de mostaza son intensas: usa una pizca (½ a 1 cdta).",
+    "Cómo resolverlo: Sabe amargo o blando: te pasaste de tiempo en vapor."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-brocoli",
+      "cantidad": 300.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-mostaza_polvo",
+      "cantidad": 3.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-aceite_oliva",
+      "cantidad": 15.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-limon",
+      "cantidad": 15.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-activacion_enz",
+    "tec-calor",
+    "tec-sinergia_acida"
+  ],
+  "herramientas": [
+    "her-tabla_cuchillo",
+    "her-vaporera"
+  ],
+  "tips": [
+    "tip-brocoli-mostaza",
+    "tip-curcuma-duo",
+    "tip-tomate-aceite",
+    "tip-ajo-aceite",
+    "tip-citrico-hierro"
+  ],
+  "pasos": [
+    {
+      "titulo": "Corta en floretes pequeños",
+      "texto": "Lava y corta el brócoli en trozos pequeños (el corte dispara la enzima mirosinasa).",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Reposa 40 min (si tienes tiempo)",
+      "texto": "Déjalo reposar hasta 40 minutos en crudo antes de llevar al calor.",
+      "timerSeg": 2400
+    },
+    {
+      "titulo": "Cuece al vapor corto",
+      "texto": "Cocina al vapor suave 3 a 4 minutos hasta verde brillante y textura al dente.",
+      "timerSeg": 240
+    },
+    {
+      "titulo": "Espolvorea mostaza y sirve",
+      "texto": "Deja entibiar un minuto y mezcla con mostaza en polvo, aceite de oliva y limón.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Multiplica la formación y biodisponibilidad de sulforafano frente al brócoli hervido solo.",
+    "senalesAlerta": "Las semillas crudas de mostaza son intensas: usa una pizca (½ a 1 cdta).",
+    "conservacion": "Refrigerado, 2 a 3 días (añade mostaza al recalentar suave)."
+  },
+  "conocer": "La combinación clásica de brócoli y mostaza resultó ser una sinergia enzimática real entre dos plantas crucíferas. Verde vivo, firme y con toque especiado. Cocina funcional basada en evidencia Con ajo activado al final.",
+  "sources": [
+    "pubmed_brocoli"
+  ]
+}

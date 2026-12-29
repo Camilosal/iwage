@@ -1,0 +1,122 @@
+{
+  "id": "tomate_licopeno",
+  "titulo": "Salsa madre de tomate y aceite",
+  "subtitulo": "Una salsa cotidiana diseñada para extraer y absorber más licopeno.",
+  "puerta": "activar",
+  "puertaLabel": "Activar y combinar",
+  "sub": "c",
+  "evidencia": "Evidencia clínica",
+  "dificultad": "Inicial",
+  "tiempoActivo": "35 min (en total)",
+  "tiempoTotal": "36 min",
+  "tempIdeal": "Fuego medio-bajo",
+  "basePesoG": 600.0,
+  "baseUnidad": "600 ml",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "bioactivos",
+    "aprovechamiento"
+  ],
+  "perfilSabor": {
+    "Ácido": 40,
+    "Salado": 40,
+    "Dulce": 20,
+    "Amargo": 0,
+    "Umami": 100,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Pared celular rígida del tomate crudo",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Licopeno en sangre (ensayo humano con aceite de oliva)",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "No escatimar en la grasa de cocción y sumar el ajo ya reposado al final.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "No es conserva esterilizada de despensa: guarda siempre refrigerada.",
+    "Cómo resolverlo: Muy ácida: cocina 5 min más o ralla un poco de zanahoria."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-tomate",
+      "cantidad": 800.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-aceite_oliva",
+      "cantidad": 45.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-ajo",
+      "cantidad": 10.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-sal",
+      "cantidad": 5.0,
+      "unidad": "g"
+    }
+  ],
+  "tecnicas": [
+    "tec-activacion_enz",
+    "tec-sinergia_lip",
+    "tec-calor",
+    "tec-colado"
+  ],
+  "herramientas": [
+    "her-tabla_cuchillo",
+    "her-sarten",
+    "her-frasco"
+  ],
+  "tips": [
+    "tip-tomate-aceite",
+    "tip-curcuma-duo",
+    "tip-ajo-aceite",
+    "tip-ajo-10",
+    "tip-sal-pesada"
+  ],
+  "pasos": [
+    {
+      "titulo": "Pica tomate y reposa ajo",
+      "texto": "Corta los tomates maduros (con piel si quieres más licopeno) y machaca el ajo aparte para que repose 10 min.",
+      "timerSeg": 600
+    },
+    {
+      "titulo": "Cocina lento en aceite",
+      "texto": "Pocha los tomates con el aceite de oliva a fuego medio-bajo 20–25 minutos hasta reducir.",
+      "timerSeg": 1500
+    },
+    {
+      "titulo": "Suma ajo y sal al final",
+      "texto": "Apaga el fuego, agrega el ajo activado y la sal; tritura si la prefieres lisa.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Envasa o sirve",
+      "texto": "Sirve al instante o refrigera en frasco de vidrio limpio.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Estudio clínico cruzado confirmó mayor licopeno en plasma frente al tomate crudo sin aceite.",
+    "senalesAlerta": "No es conserva esterilizada de despensa: guarda siempre refrigerada.",
+    "conservacion": "Refrigerada en vidrio, 4 a 5 días; congelable 3 meses."
+  },
+  "conocer": "Cocinar tomates maduros con aceite de oliva maximiza tanto el sabor umami como la disponibilidad de carotenoides. Rojo profundo, sedosa y aromática. Cocina mediterránea y aprovechamiento de cosecha Base para pastas, huevos, granos o pizzas.",
+  "sources": [
+    "pubmed_licopeno",
+    "pmc_ajo_2023"
+  ]
+}

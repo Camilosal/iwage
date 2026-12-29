@@ -1,0 +1,107 @@
+{
+  "id": "oximiel",
+  "titulo": "Oximiel de jengibre",
+  "subtitulo": "Miel, vinagre y jengibre en un equilibrio agridulce que despierta los platos.",
+  "puerta": "extraer",
+  "puertaLabel": "Extraer",
+  "sub": "m",
+  "evidencia": "Guía oficial / extensión",
+  "dificultad": "Inicial",
+  "tiempoActivo": "20 min (en total)",
+  "tiempoTotal": "14 días",
+  "tempIdeal": "Ambiente fresco",
+  "basePesoG": 300.0,
+  "baseUnidad": "300 ml",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "bioactivos",
+    "conservacion"
+  ],
+  "perfilSabor": {
+    "Ácido": 80,
+    "Salado": 80,
+    "Dulce": 0,
+    "Amargo": 60,
+    "Umami": 0,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Potencia",
+      "cambio": "Extracción en frío de aromas y compuestos del jengibre",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Tapa no metálica/no oxidable y cero miel en menores de 12 meses.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "La miel no se da a menores de un año. El vinagre afecta el esmalte: dilúyelo.",
+    "Cómo resolverlo: Moho u olor raro: descarta."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-jengibre_fresco",
+      "cantidad": 80.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-miel",
+      "cantidad": 150.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-vinagre",
+      "cantidad": 150.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-higiene",
+    "tec-maceracion",
+    "tec-colado"
+  ],
+  "herramientas": [
+    "her-frasco",
+    "her-colador"
+  ],
+  "tips": [
+    "tip-miel-bebes"
+  ],
+  "pasos": [
+    {
+      "titulo": "Ralla y envasa",
+      "texto": "Ralla el jengibre limpio y ponlo en un frasco de vidrio seco.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cubre con miel y vinagre",
+      "texto": "Vierte la miel y el vinagre cubriendo por completo el jengibre.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Agita y cuela",
+      "texto": "Agita a diario durante dos semanas y luego cuela.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Refrigera y rotula",
+      "texto": "Guarda en frío y rotula con fecha de preparación.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Condimento o base de bebidas; uso tradicional.",
+    "senalesAlerta": "La miel no se da a menores de un año. El vinagre afecta el esmalte: dilúyelo.",
+    "conservacion": "Refrigerado, hasta 3 meses."
+  },
+  "conocer": "La mezcla de miel y vinagre se usó como preparado casero y de boticas. Agridulce y picante. Grecia antigua Con cáscara de limón.",
+  "sources": [
+    "cdph_miel",
+    "poison_miel",
+    "nccih_jengibre"
+  ]
+}

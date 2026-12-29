@@ -1,0 +1,97 @@
+{
+  "id": "tintura",
+  "titulo": "Tintura de toronjil",
+  "subtitulo": "La paciencia de la botica: toronjil conservado gota a gota.",
+  "puerta": "extraer",
+  "puertaLabel": "Extraer",
+  "sub": "t",
+  "evidencia": "Por verificar",
+  "dificultad": "Intermedio",
+  "tiempoActivo": "20 min (en total)",
+  "tiempoTotal": "28 días",
+  "tempIdeal": "Ambiente, a oscuras",
+  "basePesoG": 100.0,
+  "baseUnidad": "100 ml",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "bioactivos",
+    "conservacion"
+  ],
+  "perfilSabor": {
+    "Ácido": 20,
+    "Salado": 0,
+    "Dulce": 0,
+    "Amargo": 20,
+    "Umami": 0,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Potencia",
+      "cambio": "Extracción hidroalcohólica concentrada de la planta",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Planta seca bien identificada, alcohol potable de 40 % y frasco ámbar.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Usa solo alcohol apto para consumo. No para niños, embarazo, lactancia ni antes de conducir. Si tomas medicamentos, consulta. No definimos dosis: pídela a un profesional.",
+    "Cómo resolverlo: Planta fuera del líquido: añade alcohol."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-toronjil_seco",
+      "cantidad": 20.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-vodka",
+      "cantidad": 100.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-higiene",
+    "tec-maceracion",
+    "tec-colado"
+  ],
+  "herramientas": [
+    "her-frasco",
+    "her-colador",
+    "her-ambar"
+  ],
+  "tips": [],
+  "pasos": [
+    {
+      "titulo": "Prepara la planta seca",
+      "texto": "Pon la planta seca e identificada en un frasco limpio y seco.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cubre con alcohol potable",
+      "texto": "Cubre por completo con vodka de 40 % y tapa herméticamente.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Macera a oscuras",
+      "texto": "Guarda a oscuras y agita a diario durante 4 semanas.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cuela y rotula",
+      "texto": "Cuela, envasa en frasco ámbar y rotula planta, graduación y fecha.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Uso tradicional del toronjil para acompañar la calma. La evidencia es limitada.",
+    "senalesAlerta": "Usa solo alcohol apto para consumo. No para niños, embarazo, lactancia ni antes de conducir. Si tomas medicamentos, consulta. No definimos dosis: pídela a un profesional.",
+    "conservacion": "A oscuras, 1 a 2 años."
+  },
+  "conocer": "El alcohol permite extraer y conservar compuestos de las plantas. Intensa y herbal. Herbolaria europea Con manzanilla.",
+  "sources": []
+}

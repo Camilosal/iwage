@@ -1,0 +1,114 @@
+{
+  "id": "almidon_resistente",
+  "titulo": "Arroz, papa o plátano verde enfriado",
+  "subtitulo": "Cocina hoy, enfría rápido y transforma el almidón en alimento prebiótico.",
+  "puerta": "activar",
+  "puertaLabel": "Activar y combinar",
+  "sub": "r",
+  "evidencia": "Guía oficial / extensión",
+  "dificultad": "Inicial",
+  "tiempoActivo": "15 min (más frío)",
+  "tiempoTotal": "1 día",
+  "tempIdeal": "≤ 4 °C en nevera",
+  "basePesoG": 500.0,
+  "baseUnidad": "500 g cocidos",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "glucemia",
+    "microbiota"
+  ],
+  "perfilSabor": {
+    "Ácido": 0,
+    "Salado": 20,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 20,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Respuesta glucémica aguda frente a recién cocido",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Almidón resistente tipo 3 (fibra fermentable)",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Enfriado rápido (< 2 h en capa llana ≤ 5 cm) por seguridad frente a Bacillus cereus.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "NUNCA dejes arroz cocido enfriándose toda la noche a temperatura ambiente: Bacillus cereus produce toxinas termorresistentes.",
+    "Cómo resolverlo: Reseco al recalentar: salpica 1 cda de agua y tapa."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-arroz_o_platano",
+      "cantidad": 250.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-agua",
+      "cantidad": 500.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-aceite_oliva",
+      "cantidad": 10.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-calor",
+    "tec-retrogradacion"
+  ],
+  "herramientas": [
+    "her-olla",
+    "her-bandeja",
+    "her-nevera"
+  ],
+  "tips": [
+    "tip-arroz-frio",
+    "tip-curcuma-duo",
+    "tip-tomate-aceite",
+    "tip-ajo-aceite"
+  ],
+  "pasos": [
+    {
+      "titulo": "Cocina normalmente",
+      "texto": "Cuece el arroz (con un toque opcional de aceite), la papa con piel o el plátano verde hasta su punto.",
+      "timerSeg": 1200
+    },
+    {
+      "titulo": "Extiende en capa delgada",
+      "texto": "Pasa enseguida a una fuente amplia formando una capa de menos de 5 cm para que suelte calor rápido.",
+      "timerSeg": 900
+    },
+    {
+      "titulo": "Refrigera 24 horas",
+      "texto": "Cuando baje el vapor fuerte, refrigera tapado a ≤ 4 °C durante 24 horas (máximo 2 h afuera).",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Sirve frío o recalienta suave",
+      "texto": "Disfrútalo en ensalada fría o recaliéntalo bien (el almidón resistente tipo 3 resiste el recalentado).",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Incrementa el almidón resistente tipo 3 y modera la respuesta glucémica respecto al plato recién cocido.",
+    "senalesAlerta": "NUNCA dejes arroz cocido enfriándose toda la noche a temperatura ambiente: Bacillus cereus produce toxinas termorresistentes.",
+    "conservacion": "Refrigerado ≤ 4 °C, 3 a 4 días (recalentar solo una vez)."
+  },
+  "conocer": "Platos fríos como ensaladas de papa o arroz del día siguiente aprovecharon este efecto mucho antes de conocerse la retrogradación. Granos más sueltos y firmes. Ciencia de alimentos y cocina de aprovechamiento Con verduras fermentadas o legumbres activadas.",
+  "sources": [
+    "pubmed_arroz_rs",
+    "usda_rice_bc"
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "id": "yogur",
+  "titulo": "Yogur",
+  "subtitulo": "El clásico suave y espeso, hecho a tu gusto y sin nada que no conozcas.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "l",
+  "evidencia": "Evidencia clínica",
+  "dificultad": "Intermedio",
+  "tiempoActivo": "30 min (en total)",
+  "tiempoTotal": "8 h",
+  "tempIdeal": "40–45 °C",
+  "basePesoG": 1000.0,
+  "baseUnidad": "1 litro",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "microbiota",
+    "digestibilidad"
+  ],
+  "perfilSabor": {
+    "Ácido": 60,
+    "Salado": 40,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 20,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Parte de la lactosa",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Cultivos vivos termófilos, Textura proteica más digerible",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Bajar de 85 °C a 43 °C antes de inocular y sostener 40–45 °C sin mover.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Si no se mantiene tibio, no cuaja bien.",
+    "Cómo resolverlo: Líquido: revisa temperatura y que los cultivos estén vivos."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-leche",
+      "cantidad": 1000.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-yogur_cultivos",
+      "cantidad": 30.0,
+      "unidad": "g"
+    }
+  ],
+  "tecnicas": [
+    "tec-calor",
+    "tec-inocular",
+    "tec-incubar"
+  ],
+  "herramientas": [
+    "her-olla",
+    "her-termometro",
+    "her-yogurtera"
+  ],
+  "tips": [
+    "tip-suero-avena"
+  ],
+  "pasos": [
+    {
+      "titulo": "Calienta y enfría",
+      "texto": "Calienta la leche a 85 °C y luego enfría hasta 43 °C comprobando con termómetro.",
+      "timerSeg": 900
+    },
+    {
+      "titulo": "Mezcla el cultivo",
+      "texto": "Disuelve bien el yogur con cultivos vivos en un poco de leche tibia e intégralo al resto.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Incuba y refrigera",
+      "texto": "Mantén tibio (40–45 °C) sin mover durante 6–8 h y refrigera apenas cuaje.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Proteína, calcio y cultivos vivos.",
+    "senalesAlerta": "Si no se mantiene tibio, no cuaja bien.",
+    "conservacion": "Refrigerado, 1 a 2 semanas."
+  },
+  "conocer": "Surgió con la domesticación de animales lecheros. Suave y espeso. Asia central y Oriente Medio Griego (colado), con vainilla o bebible.",
+  "sources": [
+    "cell_2021"
+  ]
+}

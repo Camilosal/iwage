@@ -1,0 +1,102 @@
+{
+  "id": "kefir",
+  "titulo": "Kéfir de leche",
+  "subtitulo": "Unos granos que se cuidan, se comparten y cada mañana te devuelven una bebida cremosa.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "l",
+  "evidencia": "Evidencia clínica",
+  "dificultad": "Inicial",
+  "tiempoActivo": "5 min (por cuidado)",
+  "tiempoTotal": "1 día",
+  "tempIdeal": "20–25 °C",
+  "basePesoG": 1000.0,
+  "baseUnidad": "1 litro",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "microbiota",
+    "digestibilidad"
+  ],
+  "perfilSabor": {
+    "Ácido": 80,
+    "Salado": 20,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 20,
+    "Especiado": 40
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Parte de la lactosa",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Bacterias y levaduras variadas, Ácido láctico, Suero ácido útil para remojar granos",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "No usar metal agresivo ni temperaturas altas; filtrar y renovar la leche cada 24 h.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Contiene lácteo.",
+    "Cómo resolverlo: Se separa el suero: cuela antes o usa más leche."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-leche",
+      "cantidad": 1000.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-granos_kefir",
+      "cantidad": 40.0,
+      "unidad": "g"
+    }
+  ],
+  "tecnicas": [
+    "tec-inocular",
+    "tec-incubar",
+    "tec-colado"
+  ],
+  "herramientas": [
+    "her-frasco",
+    "her-colador",
+    "her-cuchara"
+  ],
+  "tips": [
+    "tip-suero-avena",
+    "tip-clima-calido"
+  ],
+  "pasos": [
+    {
+      "titulo": "Siembra los granos",
+      "texto": "Pon los granos de kéfir en la leche fresca, dentro de un frasco de vidrio limpio.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Fermenta sin sellar",
+      "texto": "Cubre con tela sin sellar y deja 24 horas (menos en clima cálido).",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Cuela y reinicia",
+      "texto": "Cuela con colador fino y pasa los granos directo a leche nueva.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Aporta microorganismos variados, proteína y calcio; suele tener menos lactosa que la leche.",
+    "senalesAlerta": "Contiene lácteo.",
+    "conservacion": "Refrigerado, cerca de 1 semana."
+  },
+  "conocer": "Pastores fermentaban leche en odres de cuero y compartían los granos entre familias. Cremoso, ácido, algo burbujeante. Montañas del Cáucaso Colado y más espeso, o segunda fermentación con fruta.",
+  "sources": [
+    "cell_2021"
+  ]
+}

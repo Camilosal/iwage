@@ -1,0 +1,100 @@
+{
+  "id": "polvojen",
+  "titulo": "Polvo de jengibre",
+  "subtitulo": "El jengibre fresco, concentrado y siempre a la mano.",
+  "puerta": "conservar",
+  "puertaLabel": "Conservar",
+  "sub": "p",
+  "evidencia": "Guía oficial / extensión",
+  "dificultad": "Inicial",
+  "tiempoActivo": "30 min (en total)",
+  "tiempoTotal": "6 h",
+  "tempIdeal": "60 °C",
+  "basePesoG": 200.0,
+  "baseUnidad": "200 g frescos",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "conservacion",
+    "bioactivos"
+  ],
+  "perfilSabor": {
+    "Ácido": 0,
+    "Salado": 0,
+    "Dulce": 0,
+    "Amargo": 100,
+    "Umami": 0,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Humedad total",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Concentración de sabor y transición de gingeroles a shogaoles",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Láminas uniformes, secado completo y molienda en frío.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Rinde poco al secar. Úsalo en pequeñas cantidades.",
+    "Cómo resolverlo: Se apelmaza: faltó secado o entró humedad."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-jengibre_fresco",
+      "cantidad": 200.0,
+      "unidad": "g"
+    }
+  ],
+  "tecnicas": [
+    "tec-higiene",
+    "tec-secado",
+    "tec-molienda",
+    "tec-colado"
+  ],
+  "herramientas": [
+    "her-horno",
+    "her-molino",
+    "her-frasco"
+  ],
+  "tips": [],
+  "pasos": [
+    {
+      "titulo": "Lava y lamina fino",
+      "texto": "Lava y corta el jengibre en láminas muy delgadas y parejas.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Seca a 60 °C",
+      "texto": "Deshidrata a calor suave hasta que las láminas se quiebren secas.",
+      "timerSeg": 3600
+    },
+    {
+      "titulo": "Enfría y muele",
+      "texto": "Deja enfriar por completo y muele en tandas cortas.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Envase seco",
+      "texto": "Guarda en frasco hermético, seco y rotulado.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Permite usar el jengibre durante meses.",
+    "senalesAlerta": "Rinde poco al secar. Úsalo en pequeñas cantidades.",
+    "conservacion": "A oscuras, hasta 6 meses."
+  },
+  "conocer": "Secar y moler especias permitió conservarlas y comerciarlas a grandes distancias. Cálido, picante y concentrado. Asia (la planta) Mezclado con canela.",
+  "sources": [
+    "nccih_jengibre"
+  ]
+}

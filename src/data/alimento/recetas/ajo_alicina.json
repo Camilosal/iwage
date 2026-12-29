@@ -1,0 +1,103 @@
+{
+  "id": "ajo_alicina",
+  "titulo": "Ajo activado en reposo",
+  "subtitulo": "Un cambio de 10 minutos que libera más alicina antes de cocinar.",
+  "puerta": "activar",
+  "puertaLabel": "Activar y combinar",
+  "sub": "e",
+  "evidencia": "Evidencia preliminar",
+  "dificultad": "Inicial",
+  "tiempoActivo": "5 min (más reposo)",
+  "tiempoTotal": "15 min",
+  "tempIdeal": "Ambiente",
+  "basePesoG": 3.0,
+  "baseUnidad": "3 dientes",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "bioactivos"
+  ],
+  "perfilSabor": {
+    "Ácido": 0,
+    "Salado": 0,
+    "Dulce": 0,
+    "Amargo": 80,
+    "Umami": 40,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Pérdida enzimática por calor inmediato",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Alicina, Compuestos organosulfurados",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Machacar en crudo y esperar 10 min completos antes de tocar calor.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "No guardes ajo picado en aceite a temperatura ambiente (riesgo de botulismo). Si tomas anticoagulantes, modera grandes cantidades crudas.",
+    "Cómo resolverlo: Muy fuerte en crudo: úsalo en comida tibia recién retirada del fuego."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-ajo",
+      "cantidad": 15.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-aceite_oliva",
+      "cantidad": 15.0,
+      "unidad": "ml"
+    }
+  ],
+  "tecnicas": [
+    "tec-activacion_enz",
+    "tec-sinergia_lip"
+  ],
+  "herramientas": [
+    "her-tabla_cuchillo",
+    "her-molino"
+  ],
+  "tips": [
+    "tip-ajo-10",
+    "tip-ajo-aceite",
+    "tip-curcuma-duo",
+    "tip-tomate-aceite"
+  ],
+  "pasos": [
+    {
+      "titulo": "Pela y machaca fino",
+      "texto": "Pela el ajo y machácalo o pícalo bien fino para romper sus células y juntar aliina con alinasa.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Reposa 10 minutos",
+      "texto": "Déjalo quieto en la tabla 10 minutos a temperatura ambiente antes de acercarlo al calor.",
+      "timerSeg": 600
+    },
+    {
+      "titulo": "Integra al final",
+      "texto": "Úsalo crudo con aceite al servir o añádelo al final de cocciones suaves; no lo frías a fuego alto.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Conserva mayor capacidad antioxidante y formación de alicina frente a cocinar el ajo recién cortado.",
+    "senalesAlerta": "No guardes ajo picado en aceite a temperatura ambiente (riesgo de botulismo). Si tomas anticoagulantes, modera grandes cantidades crudas.",
+    "conservacion": "Ideal consumir al momento; sobrante en nevera ≤ 2 días."
+  },
+  "conocer": "La práctica tradicional de majar ajo y dejarlo en el mortero mientras se prepara el guiso coincide con la cinética enzimática moderna. Aromático, intenso y picante. Cocina y bioquímica alimentaria En aderezo inmediato con limón y aceite.",
+  "sources": [
+    "pmc_ajo_2023",
+    "pmc_ajo_proc",
+    "delcopa_bot"
+  ]
+}

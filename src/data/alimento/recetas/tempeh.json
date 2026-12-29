@@ -1,0 +1,113 @@
+{
+  "id": "tempeh",
+  "titulo": "Tempeh",
+  "subtitulo": "Soya convertida en un bloque firme con sabor a nuez, lista para dorar.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "s",
+  "evidencia": "Uso tradicional",
+  "dificultad": "Avanzado",
+  "tiempoActivo": "90 min (en total)",
+  "tiempoTotal": "1.5 días",
+  "tempIdeal": "30–32 °C",
+  "basePesoG": 500.0,
+  "baseUnidad": "500 g de soya",
+  "salPct": 0.0,
+  "usaSalmuera": false,
+  "objetivos": [
+    "digestibilidad",
+    "microbiota",
+    "minerales"
+  ],
+  "perfilSabor": {
+    "Ácido": 20,
+    "Salado": 0,
+    "Dulce": 0,
+    "Amargo": 0,
+    "Umami": 80,
+    "Especiado": 0
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Fitatos y factores antinutricionales de la soya",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Proteína vegetal más digerible, Textura firme de micelio",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "Soya muy seca superficialmente antes de inocular y 30–32 °C constantes.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Puntos grises o negros pueden ser esporas; olor a amoníaco o colores raros: descarta.",
+    "Cómo resolverlo: Sin micelio: faltó calor o la soya quedó húmeda."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-soya_seca",
+      "cantidad": 500.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-vinagre",
+      "cantidad": 40.0,
+      "unidad": "ml"
+    },
+    {
+      "ref": "ing-iniciador_tempeh",
+      "cantidad": 3.0,
+      "unidad": "g"
+    }
+  ],
+  "tecnicas": [
+    "tec-remojo",
+    "tec-calor",
+    "tec-inocular",
+    "tec-incubar"
+  ],
+  "herramientas": [
+    "her-bolsas",
+    "her-termometro",
+    "her-camara"
+  ],
+  "tips": [
+    "tip-descarta-agua-remojo"
+  ],
+  "pasos": [
+    {
+      "titulo": "Remoja, pela y cocina",
+      "texto": "Remoja la soya, retira las pieles y cocina hasta tierna pero firme.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Seca bien e inocula",
+      "texto": "Seca muy bien el grano, enfría y mezcla vinagre e iniciador de tempeh.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Empaca perforado",
+      "texto": "Empaca en bolsa perforada de máximo 3 cm de grosor para que respire el micelio.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Incuba y cocina",
+      "texto": "Incuba a 30–32 °C hasta formar un bloque blanco firme; cocina siempre antes de comer.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Buena proteína vegetal y fibra.",
+    "senalesAlerta": "Puntos grises o negros pueden ser esporas; olor a amoníaco o colores raros: descarta.",
+    "conservacion": "Refrigerado 3 a 5 días, o congelado."
+  },
+  "conocer": "Alimento tradicional que aprovecha el micelio para unir las legumbres. Firme, con sabor a nuez. Isla de Java, Indonesia Mixto con quinua o arroz.",
+  "sources": [
+    "pmc_fitatos"
+  ]
+}

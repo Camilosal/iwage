@@ -1,0 +1,112 @@
+{
+  "id": "chucrut",
+  "titulo": "Chucrut",
+  "subtitulo": "Dos ingredientes y paciencia: un repollo que se vuelve crujiente, ácido y compañero de cualquier plato.",
+  "puerta": "cultivar",
+  "puertaLabel": "Cultivar",
+  "sub": "s",
+  "evidencia": "Guía oficial / extensión",
+  "dificultad": "Inicial",
+  "tiempoActivo": "30 min (en total)",
+  "tiempoTotal": "21 días",
+  "tempIdeal": "18–22 °C",
+  "basePesoG": 1000.0,
+  "baseUnidad": "1 kg de repollo",
+  "salPct": 2.3,
+  "usaSalmuera": true,
+  "objetivos": [
+    "microbiota",
+    "digestibilidad",
+    "conservacion"
+  ],
+  "perfilSabor": {
+    "Ácido": 100,
+    "Salado": 20,
+    "Dulce": 60,
+    "Amargo": 0,
+    "Umami": 40,
+    "Especiado": 20
+  },
+  "transformacion": [
+    {
+      "fase": "Reduce",
+      "cambio": "Azúcares simples fermentables, Riesgo de descomposición",
+      "efecto": "Menor carga de antinutrientes o riesgo"
+    },
+    {
+      "fase": "Potencia",
+      "cambio": "Ácido láctico, Bacterias lácticas vivas, Vitamina C preservada",
+      "efecto": "Mayor biodisponibilidad o perfil bioactivo"
+    },
+    {
+      "fase": "Variable crítica",
+      "cambio": "2–2,5 % de sal sin yodo pesada y todo sumergido bajo su salmuera.",
+      "efecto": "Factor clave para controlar el proceso"
+    }
+  ],
+  "inocuidad": [
+    "Contiene bastante sodio.",
+    "Cómo resolverlo: Si falta líquido, agrega salmuera al 2 %."
+  ],
+  "ingredientes": [
+    {
+      "ref": "ing-repollo",
+      "cantidad": 1000.0,
+      "unidad": "g"
+    },
+    {
+      "ref": "ing-sal",
+      "cantidad": 23.0,
+      "unidad": "g"
+    }
+  ],
+  "tecnicas": [
+    "tec-higiene",
+    "tec-salado",
+    "tec-sumergir",
+    "tec-incubar"
+  ],
+  "herramientas": [
+    "her-frasco",
+    "her-balanza",
+    "her-peso",
+    "her-valvula"
+  ],
+  "tips": [
+    "tip-sal-pesada",
+    "tip-clima-calido"
+  ],
+  "pasos": [
+    {
+      "titulo": "Pica fino y masajea",
+      "texto": "Pica fino el repollo y masajéalo con la sal pesada hasta que suelte su propio jugo.",
+      "timerSeg": 600
+    },
+    {
+      "titulo": "Compacta bajo líquido",
+      "texto": "Compacta en un frasco limpio presionando fuerte para sacar bolsas de aire, todo sumergido bajo su salmuera.",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Coloca peso y tapa",
+      "texto": "Pon un peso limpio sobre el repollo y tapa sin sellar a presión (o usa válvula de aire).",
+      "timerSeg": 0
+    },
+    {
+      "titulo": "Fermenta, prueba y refrigera",
+      "texto": "Deja a temperatura ambiente; prueba desde el día 7 (antes en clima cálido) y refrigera cuando te guste.",
+      "timerSeg": 0
+    }
+  ],
+  "cuidar": {
+    "senalesOk": "Sin pasteurizar aporta bacterias lácticas, además de fibra y vitamina C.",
+    "senalesAlerta": "Contiene bastante sodio.",
+    "conservacion": "Refrigerado, varios meses."
+  },
+  "conocer": "La col fermentada permitió guardar verduras en invierno y se llevó en viajes largos por mar. Ácido, crujiente y salino. Europa central y oriental Con comino, enebro, manzana o remolacha.",
+  "sources": [
+    "missouri_ferm",
+    "usda_repollo",
+    "cell_2021"
+  ]
+}
