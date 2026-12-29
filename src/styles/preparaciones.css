@@ -16,7 +16,7 @@
       --sage: #3F5E4D;
       --sage-dark: #2F483A;
       --sage-light: #EDF2EE;
-      --amber: #B87B3B;
+      --amber: #8A5A22;
       --amber-light: #FBF3EA;
       --slate: #3E5C76;
       --slate-light: #EEF3F7;
@@ -100,7 +100,7 @@
 
 .prep-app .brand-sub { font-size: 0.7rem; color: var(--muted); display: block; }
 
-.prep-app .top-nav { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+.prep-app .top-nav { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 
 .prep-app .top-nav::-webkit-scrollbar { display: none; }
 
@@ -137,6 +137,7 @@
   .prep-app .nav-label-sm { display: none; }
   .prep-app .brand-sub { display: none; }
   .prep-app .nav-pill { padding: 7px 10px; }
+  .prep-app .recipe-hero { padding: 20px 16px; gap: 16px; }
 }
 
 .prep-app .container {
@@ -151,7 +152,7 @@
 
 .prep-app .card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 24px; padding: 24px; box-shadow: var(--shadow-sm);
+      border-radius: 24px; padding: 24px; box-shadow: var(--shadow-sm); min-width: 0;
     }
 
 .prep-app .card-soft {
@@ -179,7 +180,7 @@
 
 .prep-app .today-banner-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 
-.prep-app .today-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.prep-app .today-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 10px; }
 
 .prep-app .today-task {
       display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
@@ -238,7 +239,7 @@
 
 .prep-app .btn-link:hover { text-decoration: underline; }
 
-.prep-app .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.prep-app .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 16px; }
 
 .prep-app .recipe-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
@@ -268,7 +269,7 @@
 
 .prep-app .recipe-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 22px; padding: 28px 30px; }
 
-.prep-app .recipe-hero-main { flex: 1 1 360px; max-width: 640px; }
+.prep-app .recipe-hero-main { flex: 1 1 360px; min-width: 0; max-width: 640px; }
 
 .prep-app .eyebrow {
       display: inline-flex; align-items: center; gap: 8px;
@@ -286,7 +287,7 @@
 
 .prep-app .scale-card {
       background: var(--ivory); border: 1px solid var(--border); border-radius: 18px;
-      padding: 14px 16px; min-width: 250px; flex-shrink: 0;
+      padding: 14px 16px; min-width: min(250px, 100%); flex-shrink: 0;
     }
 
 .prep-app .scale-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
@@ -295,7 +296,7 @@
 
 .prep-app .scale-meta { font-size: 0.72rem; font-weight: 700; color: var(--amber); }
 
-.prep-app .scale-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.prep-app .scale-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
 
 .prep-app .scale-btn {
       padding: 6px 4px; border-radius: 10px; border: 1px solid var(--border);
@@ -319,10 +320,10 @@
 
 .prep-app .quick-pct-btn.active { background: var(--amber); color: #fff; }
 
-.prep-app .grid-2x2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+.prep-app .grid-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 
 @media (max-width: 760px) {
-  .prep-app .grid-2x2 { grid-template-columns: 1fr; }
+  .prep-app .grid-2x2 { grid-template-columns: minmax(0, 1fr); }
 }
 
 .prep-app .block-head {
@@ -438,7 +439,7 @@
 
 .prep-app .step-svg { width: 64px; height: 64px; flex-shrink: 0; }
 
-.prep-app .semaforo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.prep-app .semaforo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
 
 .prep-app .sem-box { border-radius: 16px; padding: 14px 16px; font-size: 0.85rem; border: 1px solid var(--border); }
 
@@ -459,7 +460,7 @@
 
 .prep-app .trans-table th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 
-.prep-app .flavor-row { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.84rem; }
+.prep-app .flavor-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 40px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.84rem; }
 
 .prep-app .flavor-track { height: 9px; background: var(--surface-soft); border-radius: 999px; overflow: hidden; }
 
@@ -526,7 +527,7 @@
 .prep-app .cal-head { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 10px; }
 
 .prep-app .cal-weekdays,
-.prep-app .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.prep-app .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 
 .prep-app .cal-weekdays span { text-align: center; font-size: 0.7rem; font-weight: 700; color: var(--muted); }
 
@@ -552,10 +553,10 @@
 .prep-app .cal-day.taste .cal-dot,
 .prep-app .cal-day.finish .cal-dot { background: #fff; top: 4px; right: 4px; bottom: auto; }
 
-.prep-app .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.prep-app .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
 @media (max-width: 560px) {
-  .prep-app .form-grid-2 { grid-template-columns: 1fr; }
+  .prep-app .form-grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
 
 .prep-app .field label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--charcoal); margin-bottom: 5px; }
@@ -585,7 +586,7 @@
 
 .prep-app .btn-danger:hover { background: var(--danger-bg); }
 
-.prep-app .temp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.prep-app .temp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 
 .prep-app .temp-btn {
       padding: 9px 8px; border-radius: 12px; border: 1px solid var(--border);
@@ -594,7 +595,7 @@
 
 .prep-app .temp-btn.active { background: var(--sage); border-color: var(--sage); color: #fff; }
 
-.prep-app .calc-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 14px 0; }
+.prep-app .calc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
 
 .prep-app .calc-tile { border-radius: 16px; padding: 14px; text-align: center; border: 1px solid var(--border); background: var(--ivory); }
 
@@ -602,17 +603,17 @@
 
 .prep-app .calc-tile.amber { background: var(--amber-light); border-color: rgba(184,123,59,0.25); }
 
-.prep-app .calc-tile .val { font-family: var(--font-serif); font-size: 1.7rem; font-weight: 500; margin: 4px 0 2px; }
+.prep-app .calc-tile .val { font-family: var(--font-sans); font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
 
 .prep-app .pill-danger { background: var(--danger-bg); border-color: rgba(159,45,34,0.25); color: var(--danger); }
 
-.prep-app .batch-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.prep-app .batch-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 
 .prep-app .batch-stat { background: var(--ivory); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; text-align: center; }
 
 .prep-app .batch-stat .lbl { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
 
-.prep-app .batch-stat .num { font-family: var(--font-serif); font-size: 1.35rem; font-weight: 500; line-height: 1.2; }
+.prep-app .batch-stat .num { font-family: var(--font-sans); font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
 
 .prep-app .batch-stat.amber .num { color: var(--amber); }
 
@@ -676,6 +677,8 @@
 
 .prep-app .source-row a { color: var(--sage); font-weight: 700; text-decoration: none; }
 
+.prep-app .fuente-link { color: var(--sage); font-weight: 700; }
+
 .prep-app .source-row a:hover { text-decoration: underline; }
 
 .prep-app .timer-widget {
@@ -685,7 +688,7 @@
     }
 
 .prep-app .timer-display {
-      font-family: var(--font-serif); font-size: 2.1rem; font-weight: 500; text-align: center;
+      font-family: var(--font-sans); font-size: 2.1rem; font-weight: 600; text-align: center;
       color: var(--sage); font-variant-numeric: tabular-nums; margin: 8px 0;
     }
 
@@ -779,3 +782,61 @@
 .prep-app .cook-check-row.done { text-decoration: line-through; color: var(--muted, #6B706B); }
 
 .prep-app .cook-check-row input { width: 17px; height: 17px; accent-color: var(--sage, #3F5E4D); cursor: pointer; }
+
+/* El check de ingrediente y el botón de la fila son dos acciones distintas, así que la casilla
+   necesita su propio objetivo táctil. El label se sangra sobre el padding+borde de la tarjeta:
+   la casilla no se mueve y la fila conserva su ancho. */
+.prep-app .ing-hit {
+      display: inline-flex; align-items: center; min-height: 48px;
+      margin-left: -25px; padding-left: 25px;
+    }
+
+/* Objetivos táctiles: Preparaciones se consulta en cocina, con las manos ocupadas. En puntero
+   grueso se elevan las áreas del flujo (48px) y de los controles auxiliares (44px, mínimo
+   WCAG 2.2 AA) sin tocar la densidad de escritorio. */
+@media (pointer: coarse) {
+  .prep-app .nav-pill,
+  .prep-app .door-btn,
+  .prep-app .btn,
+  .prep-app .btn-link,
+  .prep-app .scale-btn,
+  .prep-app .mini-tab,
+  .prep-app .temp-btn,
+  .prep-app .timer-inline-btn,
+  .prep-app .filter-select,
+  .prep-app .tech-chip,
+  .prep-app .tag-chip,
+  .prep-app .compact-row,
+  .prep-app .cook-check-row,
+  .prep-app .milestone-row,
+  .prep-app .today-task,
+  .prep-app .quick-pct-btn,
+  .prep-app .back-btn { min-height: 48px; }
+
+  .prep-app .nav-pill,
+  .prep-app .quick-pct-btn,
+  .prep-app .mini-tab { min-width: 48px; justify-content: center; }
+
+  .prep-app .ing-check { width: 20px; height: 20px; }
+
+  .prep-app .source-row a { display: inline-flex; align-items: center; min-height: 44px; }
+
+  /* Enlaces inline en párrafo y listas de fuentes: WCAG 2.2 permite el objetivo menor cuando el
+     enlace está en medio de texto, pero 16px no se pulsa; se infla el alto de la caja inline. */
+  .prep-app p a,
+  .prep-app .fuente-link { padding-block: 6px; }
+
+  /* Los controles de icono no se agrandan visualmente: el pseudo-elemento extiende la zona
+     sensible sin desplazar el resto de la fila. */
+  .prep-app .check-circle,
+  .prep-app .star-btn,
+  .prep-app .cal-day,
+  .prep-app .icon-close { position: relative; }
+
+  .prep-app .check-circle::after,
+  .prep-app .star-btn::after,
+  .prep-app .cal-day::after,
+  .prep-app .icon-close::after {
+      content: ''; position: absolute; inset: -10px; border-radius: 999px;
+    }
+}

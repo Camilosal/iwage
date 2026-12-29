@@ -12,7 +12,7 @@ export const PUERTAS = [
   { id: 'todas', nombre: 'Todas', color: '#3F5E4D' },
   { id: 'cultivar', nombre: 'Cultivar', color: '#3F5E4D' },
   { id: 'activar', nombre: 'Activar y combinar', color: '#3E5C76' },
-  { id: 'extraer', nombre: 'Extraer', color: '#B87B3B' },
+  { id: 'extraer', nombre: 'Extraer', color: '#8A5A22' },
   { id: 'conservar', nombre: 'Conservar', color: '#5D6660' },
 ] as const;
 
