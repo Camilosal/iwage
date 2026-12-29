@@ -3,7 +3,8 @@
 // desbordaba en horizontal (scrollWidth 818 vs 753 y 461 vs 320) y los controles de cocina
 // medían 16–33 px. Las dos causas son estructurales —un track de grid con min-width implícito y
 // la ausencia de objetivos táctiles— así que se fijan acá, que el resto de la suite es Node y no
-// mide DOM. La verificación visual se hace con /tmp/ovf-check.mjs y /tmp/touch.mjs sobre build.
+// mide DOM. La verificación visual se hace sobre el build con tools/preparaciones/desborde.mjs
+// y tools/preparaciones/tactil.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

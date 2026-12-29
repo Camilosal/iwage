@@ -31,6 +31,12 @@ const CLAVES_FUNCIONALES = new Set([
   'contrastado', 'observacion', 'diferencia', 'no_aplica', 'pendiente',
   'intencion', 'senal', 'ficha_basica', 'rnt', 'moderacion_simple',
 ]);
+// El prototipo congelado de Preparaciones usa `clave` con el sentido de «punto clave» en sus fichas
+// de técnica (ver docs/fermentos-brotes/README.md). La copia publicada se renombró a `punto_clave`
+// para pasar esta guarda; al prototipo no se le edita el contenido porque es evidencia de origen.
+// La excepción cubre SOLO el campo `clave` bajo ESA ruta: las demás reglas —la de connection string,
+// la de bearer y el digesto quemado— siguen aplicando sobre esos mismos archivos.
+const RUTA_CLAVE_EDITORIAL = 'docs/fermentos-brotes/src/content/tecnicas/';
 // Valores que son literatura o fixture, no secreto.
 const FALSOS = /^(password|contrasena|secreto|secret|changeme|cambiar|admin|postgres|root|iwage|strapi|example|dummy|test|null|undefined|true|false|x{6,})$/i;
 const FIXTURE = /^(media-\w+-?\w*|iwg-\w+|[a-z]+-fixture-\d+|[a-z0-9-]+-for-test|REDACTADO\w*)$/i;
@@ -45,13 +51,15 @@ const QUEMADOS = new Set([
 
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
-function credencialesEnLinea(linea) {
+function credencialesEnLinea(linea, archivo = null) {
   const valores = [];
   for (const [nombre, re] of patrones) {
     for (const m of linea.matchAll(re)) {
       const v = m.groups?.valor ?? m[1];
       if (FALSOS.test(v) || FIXTURE.test(v) || REFERENCIA.test(v) || /[<>${}«*]/.test(v)) continue;
-      if (nombre === 'campo-credencial' && /^CLAVE$/i.test(m.groups.campo) && CLAVES_FUNCIONALES.has(v)) continue;
+      const campo = m.groups?.campo ?? '';
+      if (nombre === 'campo-credencial' && /^CLAVE$/i.test(campo) && CLAVES_FUNCIONALES.has(v)) continue;
+      if (nombre === 'campo-credencial' && /^CLAVE$/i.test(campo) && String(archivo).startsWith(RUTA_CLAVE_EDITORIAL)) continue;
       valores.push({ nombre, valor: v });
     }
   }
@@ -67,7 +75,7 @@ function ofensas() {
     let txt;
     try { txt = readFileSync(f, 'utf8'); } catch { continue; }
     txt.split('\n').forEach((l, i) => {
-      for (const { nombre, valor } of credencialesEnLinea(l)) {
+      for (const { nombre, valor } of credencialesEnLinea(l, f)) {
         out.push(`${f}:${i + 1} [${nombre}] len=${valor.length}`);
       }
       // Candidatos al digesto: todo token de 8+ con un dígito o un símbolo, dentro o fuera de
@@ -105,6 +113,19 @@ test('el detector no confunde las claves funcionales del wizard con secretos', (
   for (const clave of CLAVES_FUNCIONALES) {
     assert.deepEqual(credencialesEnLinea(`clave: '${clave}',`), [], `falso positivo: ${clave}`);
   }
+});
+
+test('la excepción del prototipo está acotada a la ruta y al campo', () => {
+  const linea = '"clave": "Pesar la sal a ojo es el error habitual"';
+  assert.deepEqual(credencialesEnLinea(linea, `${RUTA_CLAVE_EDITORIAL}tec-salado.json`), [], 'la excepción no aplica');
+  // Fuera de esa ruta sigue siendo credencial.
+  assert.ok(credencialesEnLinea(linea, 'src/data/alimento/tecnicas/tec-salado.json').length === 1,
+    'la excepción se escapó de la ruta del prototipo');
+  // Dentro de la ruta, las demás reglas siguen vivas.
+  assert.ok(credencialesEnLinea("const PASSWORD = 'supersecreto123';", `${RUTA_CLAVE_EDITORIAL}x.json`).length > 0,
+    'otra regla se apagó dentro del prototipo');
+  assert.ok(credencialesEnLinea('url: "redis://user:supersecreto123@host:6379"', `${RUTA_CLAVE_EDITORIAL}x.json`).length > 0,
+    'la connection string se dejó pasar dentro del prototipo');
 });
 
 test('el repo no publica credenciales en claro', () => {

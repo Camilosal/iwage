@@ -23,5 +23,8 @@ contiene estos cambios de port:
 | Tracks `repeat(n, 1fr)` | `minmax(0, 1fr)` / `minmax(min(Npx, 100%), 1fr)` (desbordaba en 768 y 320 px) |
 
 `src/styles/global.css` de acá es el origen de `src/styles/preparaciones.css`; el encabezado de ese
-archivo lo referencia por ruta. Verificado con `/tmp/ovf-check.mjs`, `/tmp/touch.mjs`,
-`/tmp/contrast.mjs` y el smoke de 62 comprobaciones sobre el build de producción.
+archivo lo referencia por ruta. La comparación campo a campo se reproduce con
+`node tools/preparaciones/fidelidad.mjs`; el cierre visual se midió sobre el build con
+`tools/preparaciones/desborde.mjs`, `tools/preparaciones/tactil.mjs`,
+`tools/preparaciones/contraste.mjs` y el smoke de 62 comprobaciones
+(`tools/preparaciones/smoke.mjs`).
