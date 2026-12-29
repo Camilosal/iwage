@@ -1,0 +1,478 @@
+---
+// Ficha de receta: todo el cuerpo se sirve desde el servidor (se lee y se indexa sin JS) y
+// /alimento/app.js añade escala, pasos marcables, drawer, lotes y modo cocina.
+import BrandLayout from '@/layouts/BrandLayout.astro';
+import EsqueletoPreparaciones from '@/components/granja/alimento/EsqueletoPreparaciones.astro';
+import '@/styles/preparaciones.css';
+import { RECETAS } from '@/data/alimento/recetas';
+import { INGREDIENTES } from '@/data/alimento/ingredientes';
+import { HERRAMIENTAS } from '@/data/alimento/herramientas';
+import { TECNICAS } from '@/data/alimento/tecnicas';
+import { TIPS } from '@/data/alimento/tips';
+import { GUIAS } from '@/data/alimento/guias';
+import { FUENTES } from '@/data/alimento/fuentes';
+import {
+  ETIQUETAS_BITACORA,
+  PUERTAS,
+  SEGURIDAD_POR_PUERTA,
+  cantidadEscalada,
+  datosCliente,
+  enlacesTienda,
+  fechaISO,
+  fmt,
+  normalizarBusqueda,
+} from '@/lib/alimento-reglas';
+import { STEP_SVGS, pickStepIcon } from '@/lib/alimento-iconos';
+import { recetaSchema } from '@/lib/alimento-schema';
+import { getProductos } from '@/lib/tienda';
+import { urlMarca } from '@/lib/brand-domains';
+
+const receta = RECETAS.find((x) => x.id === Astro.params.id);
+if (!receta) return Astro.rewrite('/404');
+
+const colorPuerta = PUERTAS.find((p) => p.id === receta.puerta)?.color ?? '#3F5E4D';
+const seguridad = SEGURIDAD_POR_PUERTA[receta.puerta] ?? SEGURIDAD_POR_PUERTA.conservar;
+const salInicial = receta.salPct || 2.0;
+const pasos = receta.pasos ?? [];
+
+// El prototipo partía los tips en dos pestañas por palabras de uso/servicio; sin JS las dos
+// listas se imprimen y el enhancer es quien esconde la que no está activa.
+const REGEX_USO = /serv|plat|bebid|toma|com|guard|nevera|frío|frio|arroz|calor|conserv/i;
+const tipsUso = (receta.tips ?? []).filter((id) => {
+  const t = TIPS[id];
+  return t && REGEX_USO.test(`${t.titulo} ${t.detalle ?? ''}`);
+});
+const tipsPrep = (receta.tips ?? []).filter((id) => !tipsUso.includes(id));
+
+const fuentesReceta = new Set(receta.sources ?? []);
+const guiasRelacionadas = fuentesReceta.size
+  ? Object.values(GUIAS).filter((g) => (g.sources ?? []).some((s) => fuentesReceta.has(s)))
+  : [];
+
+// Un paso menciona un elemento de la receta cuando su nombre aparece en el texto (por la primera
+// palabra, como en el prototipo, pero sin acentos para que «Enjuagar» encuentre «enjuague»).
+const chipsDePaso = (st: (typeof pasos)[number]) => {
+  const texto = normalizarBusqueda(`${st.titulo} ${st.texto}`);
+  const chips: Array<{ key: string; title: string }> = [];
+  for (const e of receta.ingredientes ?? []) {
+    const item = INGREDIENTES[e.ref];
+    if (item && texto.includes(normalizarBusqueda(item.titulo).split(' ')[0])) chips.push({ key: `ing:${e.ref}`, title: item.titulo });
+  }
+  for (const id of receta.herramientas ?? []) {
+    const item = HERRAMIENTAS[id];
+    if (item && texto.includes(normalizarBusqueda(item.titulo).split(' ')[0])) chips.push({ key: `her:${id}`, title: item.titulo });
+  }
+  for (const id of receta.tecnicas ?? []) {
+    const item = TECNICAS[id];
+    if (item && texto.includes(normalizarBusqueda(item.titulo).split(' ')[0])) chips.push({ key: `tec:${id}`, title: item.titulo });
+  }
+  return chips.slice(0, 5);
+};
+
+// La tienda es un servicio externo: si Strapi no responde, la ficha se publica igual sin el bloque.
+let insumos: ReturnType<typeof enlacesTienda> = [];
+try {
+  const productos = await getProductos({ marca: 'granja' });
+  insumos = enlacesTienda(receta, productos.filter((p) => p.stock_disponible).map((p) => ({ slug: p.slug, nombre: p.nombre })));
+} catch {
+  insumos = [];
+}
+
+const urlFicha = urlMarca('granja', Astro.url.pathname);
+const jsonLd = recetaSchema({ url: urlFicha, receta, ingredientes: INGREDIENTES, fuentes: FUENTES });
+
+// El embed del cliente solo lleva las entradas que esta receta referencia, no los 7 diccionarios
+// completos: la ficha pesa lo que pesa la receta.
+const soloUsados = <T,>(dicc: Record<string, T>, usadas: string[]) =>
+  Object.fromEntries(usadas.filter((k) => dicc[k]).map((k) => [k, dicc[k]]));
+const diccionarios = {
+  ing: soloUsados(INGREDIENTES, (receta.ingredientes ?? []).map((e) => e.ref)),
+  her: soloUsados(HERRAMIENTAS, receta.herramientas ?? []),
+  tec: soloUsados(TECNICAS, receta.tecnicas ?? []),
+  tips: soloUsados(TIPS, receta.tips ?? []),
+  fuentes: soloUsados(FUENTES, receta.sources ?? []),
+};
+const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
+---
+<BrandLayout
+  brand="granja"
+  title={`${receta.titulo} · Preparaciones`}
+  description={receta.subtitulo ?? receta.titulo}
+>
+  <EsqueletoPreparaciones vista="receta">
+    <a class="back-btn" href="/granja/preparaciones">← Volver al catálogo</a>
+
+    <div class="stack-lg">
+      <section class="card paper-subtle recipe-hero">
+        <div class="recipe-hero-main">
+          <div class="eyebrow">
+            <span class="eyebrow-dot" style={`background:${colorPuerta}`}></span>
+            <span>{receta.puertaLabel} · {receta.evidencia}</span>
+          </div>
+          <h1>{receta.titulo}</h1>
+          <p class="recipe-subtitle">{receta.subtitulo}</p>
+          <div class="chips-row">
+            <span class="pill">Dificultad: {receta.dificultad}</span>
+            <span class="pill">Activo: {receta.tiempoActivo}</span>
+            <span class="pill">Ciclo: {receta.tiempoTotal}</span>
+            <span class="pill">Temp: {receta.tempIdeal}</span>
+            <span class="pill pill-sage">Base: {receta.baseUnidad}</span>
+          </div>
+        </div>
+
+        <div class="scale-card">
+          <div class="scale-card-head">
+            <span class="scale-title">Escala del lote</span>
+            <span class="scale-meta" data-scale-meta>{receta.usaSalmuera ? `${fmt(salInicial)}% sal` : '1×'}</span>
+          </div>
+          <div class="scale-presets" role="group" aria-label="Escala de la receta">
+            {[0.5, 1, 2, 3].map((f) => (
+              <button type="button" class:list={['scale-btn', { active: f === 1 }]} data-scale={f}>{f}×</button>
+            ))}
+          </div>
+          <div class="scale-quick">
+            {receta.usaSalmuera ? (
+              <>
+                <span>Ajuste sal:</span>
+                <div>
+                  {[2, 2.2, 2.5].map((p) => (
+                    <button type="button" class:list={['quick-pct-btn', { active: Math.abs(salInicial - p) < 0.05 }]} data-pct={p}>{fmt(p)}%</button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <span>Rinde:</span>
+                <strong style="color:var(--charcoal);" data-rendido>{fmt(receta.basePesoG ?? 0)} ({receta.baseUnidad})</strong>
+              </>
+            )}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+            <button type="button" class="btn btn-primary btn-sm" id="hero-cook-btn" style="width:100%;">▶ Preparar ahora (paso a paso)</button>
+            <button type="button" class="btn btn-sm" id="hero-plan-btn" style="width:100%;">+ Planificar este lote</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="hoy-banner"></div>
+
+      <section class="grid-2x2" aria-label="Elementos de la receta">
+        <div class="card" style="padding:20px 22px;">
+          <div class="block-head">
+            <div class="block-title-wrap">
+              <span class="block-icon" style="background:var(--sage-light);color:var(--sage);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3a6 6 0 0 0-6 6c0 4.5 6 12 6 12s6-7.5 6-12a6 6 0 0 0-6-6z"/><circle cx="12" cy="9" r="2"/></svg>
+              </span>
+              <h2>Ingredientes</h2>
+            </div>
+            <span class="block-hint">Toca para detalle</span>
+          </div>
+          <ul class="compact-list">
+            {(receta.ingredientes ?? []).map((entry) => {
+              const ing = INGREDIENTES[entry.ref];
+              if (!ing) return null;
+              const base = cantidadEscalada(entry, receta, 1, null);
+              const texto = 'cantidad' in base ? `${fmt(base.cantidad)} ${base.unidad}` : base.nota;
+              return (
+                <li>
+                  <div class="compact-row-wrap">
+                    <input type="checkbox" class="ing-check" data-ing-check={entry.ref} aria-label={`Marcar ${ing.titulo}`} />
+                    <button type="button" class="compact-row" data-detail={`ing:${entry.ref}`}>
+                      <span class="compact-row-left">
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="color:var(--sage)"><circle cx="12" cy="12" r="6"/></svg>
+                        <span class="compact-row-title">{ing.titulo}</span>
+                      </span>
+                      <span class="compact-row-right">
+                        <span class="compact-row-meta" data-cantidad-ing={entry.ref}
+                          data-cantidad-base={entry.cantidad ?? 0}
+                          data-unidad={entry.unidad ?? 'g'}
+                          data-es-sal={entry.ref === 'ing-sal' && receta.usaSalmuera ? '1' : ''}>{texto}</span>
+                        <span class="chev-circle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span>
+                      </span>
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div class="card" style="padding:20px 22px;">
+          <div class="block-head">
+            <div class="block-title-wrap">
+              <span class="block-icon" style="background:var(--ivory);border:1px solid var(--border);color:var(--charcoal);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              </span>
+              <h2>Herramientas</h2>
+            </div>
+            <span class="block-hint">Toca para detalle</span>
+          </div>
+          <ul class="compact-list">
+            {(receta.herramientas ?? []).map((hid) => {
+              const h = HERRAMIENTAS[hid];
+              if (!h) return null;
+              return (
+                <li>
+                  <button type="button" class="compact-row" data-detail={`her:${hid}`}>
+                    <span class="compact-row-left">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--charcoal)"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+                      <span class="compact-row-title">{h.titulo}</span>
+                    </span>
+                    <span class="compact-row-right">
+                      <span class="compact-row-meta">Equipo</span>
+                      <span class="chev-circle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div class="card" style="padding:20px 22px;">
+          <div class="block-head">
+            <div class="block-title-wrap">
+              <span class="block-icon" style="background:var(--amber-light);color:var(--amber);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </span>
+              <h2>Técnicas</h2>
+            </div>
+            <span class="block-hint">Toca para detalle</span>
+          </div>
+          <ul class="compact-list">
+            {(receta.tecnicas ?? []).map((tid) => {
+              const t = TECNICAS[tid];
+              if (!t) return null;
+              return (
+                <li>
+                  <button type="button" class="compact-row" data-detail={`tec:${tid}`}>
+                    <span class="compact-row-left">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--amber)"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2 8 12.7 4 8.8l5.5-.8L12 3z"/></svg>
+                      <span class="compact-row-title">{t.titulo}</span>
+                    </span>
+                    <span class="compact-row-right">
+                      <span class="compact-row-meta">{t.evidencia}</span>
+                      <span class="chev-circle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div class="card" style="padding:20px 22px;">
+          <div class="block-head">
+            <div class="block-title-wrap">
+              <span class="block-icon" style="background:var(--sage-light);color:var(--sage);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+              </span>
+              <h2>Recomendaciones y Tips</h2>
+            </div>
+            <div class="mini-tabs" role="tablist">
+              <button type="button" class="mini-tab active" data-tips-tab="prep">Preparación</button>
+              <button type="button" class="mini-tab" data-tips-tab="use">Uso y consumo</button>
+            </div>
+          </div>
+          <ul class="compact-list" id="tips-prep">
+            {tipsPrep.map((tipId) => (
+              <li>
+                <button type="button" class="compact-row" data-detail={`tip:${tipId}`}>
+                  <span class="compact-row-left">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--sage)"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+                    <span class="compact-row-title">{TIPS[tipId]?.titulo}</span>
+                  </span>
+                  <span class="compact-row-right">
+                    <span class="compact-row-meta">{TIPS[tipId]?.evidencia || TIPS[tipId]?.tipo}</span>
+                    <span class="chev-circle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <ul class="compact-list" id="tips-use">
+            {tipsUso.map((tipId) => (
+              <li>
+                <button type="button" class="compact-row" data-detail={`tip:${tipId}`}>
+                  <span class="compact-row-left">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--sage)"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+                    <span class="compact-row-title">{TIPS[tipId]?.titulo}</span>
+                  </span>
+                  <span class="compact-row-right">
+                    <span class="compact-row-meta">{TIPS[tipId]?.evidencia || TIPS[tipId]?.tipo}</span>
+                    <span class="chev-circle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section class="stack-md" aria-label="Pasos de preparación">
+        <div class="steps-head">
+          <div>
+            <h2>Pasos de preparación</h2>
+            <p>Instrucciones directas. Pulsa cualquier chip para abrir su ficha técnica en el panel lateral.</p>
+          </div>
+          <span id="steps-progress-text" class="pill pill-sage">0 / {pasos.length} listos</span>
+        </div>
+
+        <div class="stack-sm">
+          {pasos.map((st, idx) => {
+            const num = idx + 1;
+            const icono = STEP_SVGS[pickStepIcon(st)] ?? STEP_SVGS.jar;
+            const mins = st.timerSeg > 0 ? Math.max(1, Math.round(st.timerSeg / 60)) : 0;
+            const chips = chipsDePaso(st);
+            return (
+              <article class="step-card" data-step-card={num}>
+                <div class="step-left">
+                  <button type="button" class="check-circle" data-step-toggle={num} aria-label={`Marcar paso ${num} como listo`} style="width:28px;height:28px;cursor:pointer;">✓</button>
+                  <Fragment set:html={icono} />
+                </div>
+                <div class="step-body">
+                  <div class="step-top">
+                    <h3><span class="step-num">{String(num).padStart(2, '0')}</span>{st.titulo}</h3>
+                    {mins > 0 && (
+                      <button type="button" class="timer-inline-btn" data-start-timer={mins} data-timer-label={st.titulo}>⏱ {mins} min</button>
+                    )}
+                  </div>
+                  <p class="step-text">{st.texto}</p>
+                  {chips.length > 0 && (
+                    <div class="step-chips">
+                      {chips.map((c) => (
+                        <button type="button" class="tech-chip" data-detail={c.key}>{c.title} <span class="plus">+</span></button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section class="card stack-sm">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 style="font-size:1.45rem;font-weight:500;">Control e inocuidad</h2>
+          <span class="pill pill-sage">Semáforo · {receta.puertaLabel}</span>
+        </div>
+        <div class="semaforo-grid">
+          <div class="sem-box sem-ok">
+            <strong class="sem-head">Normal / esperado</strong>
+            <p style="margin:0 0 6px;">{receta.cuidar?.senalesOk}</p>
+            <ul>{seguridad.ok.map((l) => <li>{l}</li>)}</ul>
+          </div>
+          <div class="sem-box sem-warn">
+            <strong class="sem-head">Precaución / vigilar</strong>
+            <p style="margin:0 0 6px;"><strong>Conservación:</strong> {receta.cuidar?.conservacion}</p>
+            <ul>{seguridad.warn.map((l) => <li>{l}</li>)}</ul>
+          </div>
+          <div class="sem-box sem-bad">
+            <strong class="sem-head">Descartar de inmediato</strong>
+            <ul>
+              <li>{receta.cuidar?.senalesAlerta}</li>
+              {(receta.inocuidad ?? []).map((l) => <li>{l}</li>)}
+              {seguridad.bad.map((l) => <li>{l}</li>)}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid-2x2">
+        <div class="card stack-sm">
+          <h2 style="font-size:1.3rem;font-weight:500;">Por qué funciona</h2>
+          <p style="margin:0;font-size:0.9rem;color:#2D3530;">{receta.conocer}</p>
+          <table class="trans-table">
+            <thead><tr><th>Fase</th><th>Cambio</th></tr></thead>
+            <tbody>
+              {(receta.transformacion ?? []).map((tr) => (
+                <tr><td><strong>{tr.fase}</strong></td><td>{tr.cambio}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card stack-sm">
+          <h2 style="font-size:1.3rem;font-weight:500;">Perfil de sabor esperado</h2>
+          <div style="margin-top:8px;">
+            {Object.entries(receta.perfilSabor ?? {}).map(([label, val]) => (
+              <div class="flavor-row">
+                <span>{label}</span>
+                <div class="flavor-track"><div class="flavor-fill" style={`width:${val}%`}></div></div>
+                <span style="text-align:right;color:var(--muted);font-size:0.78rem;">{val}%</span>
+              </div>
+            ))}
+          </div>
+          {guiasRelacionadas.length > 0 && (
+            <div style="padding-top:12px;border-top:1px solid var(--border);margin-top:10px;">
+              <p class="detail-label" style="margin-bottom:8px;">Guías de inocuidad relacionadas</p>
+              <div class="step-chips">
+                {guiasRelacionadas.map((g) => (
+                  <a class="tech-chip" href={`/granja/preparaciones/guias?guia=${g.id}`}>{g.titulo} →</a>
+                ))}
+              </div>
+            </div>
+          )}
+          {(receta.sources ?? []).length > 0 && (
+            <div style="padding-top:12px;border-top:1px solid var(--border);margin-top:10px;">
+              <p class="detail-label dark" style="margin-bottom:6px;">Fuentes de esta receta</p>
+              <ul style="margin:0;padding-left:18px;font-size:0.82rem;color:var(--muted);">
+                {(receta.sources ?? []).map((sid) => {
+                  const f = FUENTES[sid];
+                  return f
+                    ? <li>{f.nombre} — <a href={f.url} target="_blank" rel="noopener" style="color:var(--sage);font-weight:700;">Ver</a></li>
+                    : <li>{sid}</li>;
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {insumos.length > 0 && (
+        <section class="card stack-sm">
+          <h2 style="font-size:1.3rem;font-weight:500;">Consigue los insumos</h2>
+          <p style="margin:0;font-size:0.88rem;color:var(--muted);">Lo que hace falta para este lote, de la tienda de la granja.</p>
+          <div class="step-chips">
+            {insumos.map((e) => <a class="tech-chip" href={`/granja/tienda?producto=${e.slug}`}>{e.etiqueta}</a>)}
+          </div>
+        </section>
+      )}
+
+      <section class="card stack-sm">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 style="font-size:1.35rem;font-weight:500;">Bitácora local de esta receta</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" id="export-json">Exportar JSON</button>
+            <label class="btn btn-sm" style="cursor:pointer;">Importar JSON <input id="import-json" type="file" accept=".json,application/json" class="hidden" /></label>
+          </div>
+        </div>
+        <form id="log-form" class="stack-sm">
+          <div class="form-grid-2">
+            <div class="field"><label for="log-code">Lote / fecha</label><input id="log-code" type="text" value={fechaISO(new Date())} required /></div>
+            <div class="field"><label for="log-temp">Temperatura (°C)</label><input id="log-temp" type="text" placeholder="Ej. 24 °C" /></div>
+          </div>
+          <div class="tag-picker" id="log-tags">
+            {ETIQUETAS_BITACORA.map((t) => <button type="button" class="tag-chip" data-tag={t}>{t}</button>)}
+          </div>
+          <div class="field"><label for="log-note">Observación sensorial</label><textarea id="log-note" rows="2" placeholder="Aroma, acidez, textura, burbujas..." required></textarea></div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">Guardar entrada</button>
+            <span id="import-status" style="font-size:0.78rem;color:var(--muted);"></span>
+          </div>
+        </form>
+        <div id="log-list"></div>
+      </section>
+    </div>
+
+    <div id="cook-overlay" hidden></div>
+
+    {iconosUsados.map((id) => (
+      <template id={`ico-paso-${id}`} set:html={STEP_SVGS[id]} />
+    ))}
+
+    <script id="alimento-data" type="application/json" is:inline set:html={JSON.stringify({ ...datosCliente(RECETAS), receta, diccionarios })}></script>
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)}></script>
+  </EsqueletoPreparaciones>
+</BrandLayout>

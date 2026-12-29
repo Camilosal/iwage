@@ -112,3 +112,12 @@ test('datosCliente expone las constantes que el prototipo tenía hardcodeadas', 
   assert.ok(db.seguridadPuerta.cultivar.bad.length > 0);
   assert.equal(db.catalogo[0].id, 'chucrut');
 });
+
+test('fmt deja una decimal con coma y sin ceros colgando', async () => {
+  const { fmt, fechaISO } = await import('../src/lib/alimento-reglas.ts');
+  assert.equal(fmt(1000), '1000');
+  assert.equal(fmt(0.5), '0,5');
+  assert.equal(fmt(333.33333), '333,3');
+  assert.equal(fmt(19.999), '20');
+  assert.equal(fechaISO(new Date(2026, 0, 5)), '2026-01-05');
+});

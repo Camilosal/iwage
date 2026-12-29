@@ -97,6 +97,17 @@ export function normalizarBusqueda(valor: string): string {
   return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
 }
 
+// Una decimal, coma decimal y sin ceros colgando: 0.5\u00d7 de 1000 g es \u00ab500\u00bb, no \u00ab500.0000000000001\u00bb.
+export function fmt(valor: number): string {
+  return Number.isInteger(valor) ? String(valor) : String(Math.round(valor * 10) / 10).replace(/\.0$/, '').replace('.', ',');
+}
+
+// Fecha local en YYYY-MM-DD para el campo \u00abLote / fecha\u00bb del registro de lotes.
+export function fechaISO(fecha: Date): string {
+  const dos = (n: number) => String(n).padStart(2, '0');
+  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
+}
+
 function textoDeBusqueda(r: Receta, dicts: DiccionariosBusqueda): string {
   const ing = (r.ingredientes ?? []).map((i) => dicts.ingredientes[i.ref]?.titulo ?? '').join(' ');
   const tec = (r.tecnicas ?? []).map((id) => dicts.tecnicas[id]?.titulo ?? '').join(' ');
