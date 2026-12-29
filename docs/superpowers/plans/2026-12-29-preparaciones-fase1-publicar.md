@@ -1834,9 +1834,10 @@ Reportar con distinción explícita: implementado / parcial / pendiente / diferi
 
 ## Cierre de la Fase 1 — desviaciones y estado real (2026-12-29)
 
-Ejecutada en línea, en modo liviano (sin reviewer por task), en seis commits:
+Ejecutada en línea, en modo liviano (sin reviewer por task), en nueve commits:
 `86590e7` estilos, `84db99d` catálogo + registro SEO, `b365ed3` ficha, `0eac255` guías,
-`122c06f` capa interactiva (Tasks 8 y 9 juntas) y `95f56af` renombrado `punto_clave`.
+`122c06f` capa interactiva (Tasks 8 y 9 juntas), `95f56af` renombrado `punto_clave`,
+`c2a5094` enlaces a tienda con dato real, `ec33da7` responsive + AA, `1e0f93f` prototipo versionado.
 
 Diferencias entre lo que decía este plan y lo que quedó:
 
@@ -1877,26 +1878,106 @@ Diferencias entre lo que decía este plan y lo que quedó:
     nuevo es el rótulo que ya ve el usuario. Los tres patrones de la guarda quedan intactos.
 13. **El smoke no usó Playwright ni el MCP de Chrome** (los dos perfiles estaban ocupados). Se
     maneó Chromium headless por CDP sobre el `WebSocket` global de Node 22, con checks autoimpresos
-    y `PREP_BASE` parametrizable. Arnés en `/tmp/smoke-cdp.mjs`.
+    y `PREP_BASE` parametrizable. Arnés en `tools/preparaciones/smoke.mjs`.
+14. **El enlace a tienda apuntaba a una ruta que ignora el parámetro.** El port publicó
+    `/granja/tienda?producto=<slug>`; `src/pages/granja/tienda/index.astro` no lee `producto`, así
+    que el enlace llevaba al listado sin filtrar. Es `/granja/tienda/<slug>` (`c2a5094`), fijado
+    con test mutante en `tests/alimento-receta.test.mjs`.
+15. **Se sembró `productos` en 6 recetas y quedó un guard de slugs verificados.**
+    `SLUGS_GRANJA_VERIFICADOS` en `tests/alimento-contenido.test.mjs`: una receta no puede enlazar
+    un producto que no exista con stock, porque el bloque se publicarían como enlace muerto.
+16. **Contador de resultados servido.** `index.astro` pinta «26 de 26 recetas» y `app.js` lo
+    reescribe al filtrar; sin JS el contador existía pero decía nada.
+17. **Normalización numérica de los JSON.** `1000.0` → `1000`, `0.0` → `0` en 26 recetas y 20
+    archivos más, para que el embed `alimento-data` no publique floats de Node. La deriva de texto
+    y valores se descartó comparando prototipo contra `src/data/alimento/` campo a campo
+    (`tools/preparaciones/fidelidad.mjs`), no de vista.
+18. **El desborde no era del hero sino de una clase completa de tracks.** Once `grid-template-columns`
+    estaban en `repeat(n, 1fr)`; `1fr` = `minmax(auto, 1fr)` y `auto` es el min-content del item, así
+    que cualquier tarjeta con texto largo empujaba fuera de su columna. Se barrieron los 13 tracks y
+    el test recorre el archivo entero en vez de fijar un caso (`ec33da7`).
+19. **La casilla de ingrediente tuvo que ganar área sin mover la fila.** Marca estado mientras el
+    botón de la fila abre el detalle: dos acciones, dos objetivos. Se envolvió en
+    `<label class="ing-hit">` sangrado `-25px/25px` sobre el padding+borde de la tarjeta — la
+    casilla no se desplaza y la fila conserva su ancho (45×48 px en puntero grueso).
+20. **El ocre del prototipo no pasaba AA como texto** (3.34:1 sobre el marfil, 3.54:1 con blanco
+    encima) y se usaba en las pills de nivel de evidencia, el % de sal y el badge de lotes.
+    `--amber` → `#8A5A22`, y el color de la puerta `extraer` en `src/lib/alimento-reglas.ts` sigue
+    al token. La matemática de luminancia quedó en el test, no solo el valor.
+21. **Las cifras pasaron a la fuente de interfaz** (`.calc-tile .val`, `.batch-stat .num`,
+    `.timer-display`) y la serif se queda en `h1`–`h4`, según la guía. El cronómetro declaraba
+    `tabular-nums` que Fraunces no alinea: era un defecto, no una preferencia.
+22. **El prototipo quedó versionado y congelado** (`1e0f93f`), con README que declara que la fuente
+    de verdad es la sección publicada. El encabezado de `preparaciones.css` lo cita por ruta, y sin
+    el directorio esa trazabilidad era falsa en un clon limpio.
 
-Verificación final: 904/904 pruebas de `npm test`, `npm run build` completo, y el smoke de 62
-verificaciones corrido **contra el build de producción** (`node dist/server/entry.mjs`), no solo
-contra el dev server.
+Verificación final, toda **contra el build de producción** (`node --env-file=.env dist/server/entry.mjs`), no contra el dev server:
+
+- `npm test`: **914/914** en verde. `npm run build`: completo, sin avisos.
+- Smoke de interacción (`tools/preparaciones/smoke.mjs`, Chromium headless por CDP): **62/62**.
+- Completitud sin JavaScript (`tools/preparaciones/sin-js.mjs`): **27/27** — catálogo, ficha y guías
+  servidas con su contenido, el contador y el bloque de insumos.
+- Desbordes horizontales (`tools/preparaciones/desborde.mjs`): **0** en 1440/1024/768/360/320 × 3 vistas
+  (`scrollWidth == clientWidth`). Antes: 818 vs 753 en 768 px y 461 vs 320 en 320 px.
+- Contraste (`tools/preparaciones/contraste.mjs`, luminancia WCAG sobre el CSS computado): **0** elementos bajo
+  AA en las tres vistas, en los estados `.done`/`.checked`/`.active`, en el modo cocina y a 390 px.
+- Objetivos táctiles bajo `pointer: coarse` (`tools/preparaciones/tactil.mjs`): **0** por debajo de 44 px; tres
+  controles auxiliares en 44–47 px y los enlaces inline exentos por la cláusula de WCAG 2.5.8.
+- Deriva de contenido (`tools/preparaciones/fidelidad.mjs`): **172 archivos** JSON
+  comparados campo a campo contra el prototipo, sin diferencias salvo las declaradas: `clave` →
+  `punto_clave` y el campo nuevo `productos` (desviaciones 14 y 15).
+
+Los seis arneses quedaron versionados en `tools/preparaciones/` (`tools/` es la ruta que el repo usa
+para estas herramientas; `scripts/` está ignorado por defecto porque ahí viven semillas con credenciales)
+con el conductor CDP compartido en `tools/preparaciones/cdp-pagina.mjs`, porque el plan citaba `/tmp/…`
+como evidencia y un `/tmp` no sobrevive al siguiente arranque. Se corren así (Chrome propio, no el
+perfil del usuario):
+
+```bash
+astro build && node --env-file=.env dist/server/entry.mjs &      # el build, no el dev server
+google-chrome --headless=new --remote-debugging-port=9333 --user-data-dir=/tmp/cdp-prep about:blank &
+node tools/preparaciones/sin-js.mjs
+CDP_PORT=9333 node tools/preparaciones/desborde.mjs
+CDP_PORT=9333 node tools/preparaciones/contraste.mjs
+CDP_PORT=9333 node tools/preparaciones/tactil.mjs
+CDP_PORT=9333 node tools/preparaciones/smoke.mjs
+node tools/preparaciones/fidelidad.mjs
+```
+
+Cada uno sale con código de salida distinto de cero si algo falla; los tres de CDP requieren que el
+servidor escuche en `PREP_BASE` (por defecto `http://127.0.0.1:4322`).
+
+**Indexación, medida con y sin la flag** (`PUBLIC_IWAGE_INDEXACION_APROBADA`):
+
+| | sin la flag (hoy) | con `=true` en el build |
+| --- | --- | --- |
+| `<meta name="robots">` | `noindex, follow` | `index, follow` |
+| `/sitemap.xml` bajo `Host: granja.iwage.co` | `<urlset></urlset>` | 106 URLs, **28 de Preparaciones** (catálogo + guías + 26 fichas) |
+| canonical | `https://granja.iwage.co/...` | igual |
+
+El sitemap es **por marca**: bajo `Host: iwage.co` salen 22 URLs y ninguna de Preparaciones, así
+que la evidencia de indexación hay que pedirla contra el host de la granja. Las URLs entran por
+`urlsPreparaciones(RECETAS)` (`src/lib/sitemap-bitacora.ts`) y su paso por el filtro de marca está
+fijado en `tests/alimento-rutas.test.mjs`. Prender la flag es decisión de Camilo, no un pendiente
+de este trabajo.
 
 Lo que queda abierto, dicho sin adornos:
 
-- **Bloque de insumos de tienda: código listo, dato ausente.** La ficha llama a
-  `getProductos({ marca: 'granja' })` y filtra por `stock_disponible`, pero ninguno de los 26 JSON
-  de receta declara `productos`, así que el bloque no se pinta en ninguna ficha. Se siembra en
-  Fase 3 (vincular la cadena), no es trabajo de publicación.
-- **Indexación:** `/sitemap.xml` y el `robots` locales salen vacíos/`noindex` porque
-  `PUBLIC_IWAGE_INDEXACION_APROBADA` no está en este entorno; es el gate previo del sitio, igual
-  que `/`, `/granja` y `/granja/tienda`. Las URLs de la sección entran por
-  `urlsPreparaciones(RECETAS)` (`src/lib/sitemap.ts:149`) y su paso por el filtro de marca está
-  fijado en `tests/alimento-rutas.test.mjs`.
-- **Layout visual:** las tres vistas se ven y operan, pero la revisión tipográfica fina contra la
-  identidad Agroeditorial la tiene que mirar Camilo en pantalla; no hay evidencia automatizada de
-  eso.
-- **`docs/fermentos-brotes/` sigue sin versionar.** Es el prototipo original (astro.config, src,
-  public). El contenido ya migró a `src/data/alimento/`; si se quiere conservar el prototipo como
-  referencia histórica, va en un commit aparte.
+- **Insumos: 6 de 26 fichas enlazan.** `canasta-hortalizas-temporada` es hoy el único producto de
+  `marca: granja` con `stock_disponible` que calza con las recetas. Las otras 20 fichas no pintan
+  el bloque (fallback del spec §6.3, probado con `kombucha`). Se amplía al dar de alta productos,
+  en la fase de vincular la cadena, no de publicar.
+- **`/uploads/*` da 404 contra un servidor pelado.** Las URLs de medio son relativas de sitio
+  porque nginx las proxya a Strapi (`src/lib/media.ts:7`); sin nginx, **toda** la tienda pierde sus
+  imágenes, no solo esta sección. En el smoke se filtra como ruido de entorno con esa razón escrita.
+- **Fraunces entra por `@import` remoto** dentro de `preparaciones.css`. `BrandLayout` no expone
+  slot de `<head>`, así que la sección no puede usar el patrón del resto del sitio
+  (`preconnect` + `<link>`); se queda el `@import` con retroceso local `Georgia, serif` y fixeado
+  en el test. Unificarlo (o adoptarla en todo el sitio) es un incremento de tipografía aparte.
+- **La paleta de la sección sigue siendo la del prototipo** (`--sage #3F5E4D`, `--ivory #FAF8F4`),
+  no los tokens de la guía (`#315245`, `#F3EDE0`): `docs/GUIA_IDENTIDAD_VISUAL.md`, `tokens/`,
+  `scripts/build_tokens.py` y `docs/CHECKLIST_QA.md` **no existen en este repositorio**, así que no
+  hay tokens semánticos de dónde leerlos. Se reportó el ocre como fallo (3.34:1) y se corrigió;
+  recolorar la sección entera sin los archivos normativos sería inventárselos.
+- **Fase 2+ no tocada**: inventario y costos vinculados a los lotes, acceso autenticado de uso
+  interno, y métricas por receta.
