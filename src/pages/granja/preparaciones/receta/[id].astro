@@ -183,10 +183,7 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
                         <span class="compact-row-title">{ing.titulo}</span>
                       </span>
                       <span class="compact-row-right">
-                        <span class="compact-row-meta" data-cantidad-ing={entry.ref}
-                          data-cantidad-base={entry.cantidad ?? 0}
-                          data-unidad={entry.unidad ?? 'g'}
-                          data-es-sal={entry.ref === 'ing-sal' && receta.usaSalmuera ? '1' : ''}>{texto}</span>
+                        <span class="compact-row-meta" data-cantidad-ing={entry.ref}>{texto}</span>
                         <span class="chev-circle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></span>
                       </span>
                     </button>

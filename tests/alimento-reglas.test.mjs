@@ -104,12 +104,11 @@ test('catalogoCompacto conserva lo que el cliente necesita y nada más', () => {
   assert.equal(c.salPct, 2.3);
 });
 
-test('datosCliente expone las constantes que el prototipo tenía hardcodeadas', () => {
+test('datosCliente trae solo lo que el enhancer del cliente lee', () => {
   const db = datosCliente([chucrut]);
+  assert.deepEqual(Object.keys(db).sort(), ['catalogo', 'estadosLote', 'puertas']);
   assert.ok(Array.isArray(db.puertas));
   assert.deepEqual(Object.keys(db.estadosLote).sort(), ['completado', 'descartado', 'en_preparacion']);
-  assert.ok(Array.isArray(db.etiquetasBitacora));
-  assert.ok(db.seguridadPuerta.cultivar.bad.length > 0);
   assert.equal(db.catalogo[0].id, 'chucrut');
 });
 
