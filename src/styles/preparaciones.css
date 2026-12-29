@@ -169,7 +169,7 @@
 
 .prep-app .pill-sage { background: var(--sage-light); border-color: rgba(63,94,77,0.2); color: var(--sage); }
 
-.prep-app .pill-amber { background: var(--amber-light); border-color: rgba(184,123,59,0.28); color: var(--amber); }
+.prep-app .pill-amber { background: var(--amber-light); border-color: rgba(138,90,34,0.28); color: var(--amber); }
 
 .prep-app .pill-slate { background: var(--slate-light); border-color: rgba(62,92,118,0.25); color: var(--slate); }
 
@@ -426,11 +426,11 @@
 .prep-app .timer-inline-btn {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 5px 12px; border-radius: 999px;
-      background: var(--amber-light); border: 1px solid rgba(184,123,59,0.3);
+      background: var(--amber-light); border: 1px solid rgba(138,90,34,0.3);
       color: var(--amber); font-size: 0.76rem; font-weight: 700; cursor: pointer;
     }
 
-.prep-app .timer-inline-btn:hover { background: rgba(184,123,59,0.2); }
+.prep-app .timer-inline-btn:hover { background: rgba(138,90,34,0.2); }
 
 @media (max-width: 600px) {
   .prep-app .step-card { flex-direction: column; gap: 12px; }
@@ -449,7 +449,7 @@
 
 .prep-app .sem-ok { background: var(--sage-light); border-color: rgba(63,94,77,0.25); }
 
-.prep-app .sem-warn { background: var(--amber-light); border-color: rgba(184,123,59,0.32); }
+.prep-app .sem-warn { background: var(--amber-light); border-color: rgba(138,90,34,0.32); }
 
 .prep-app .sem-bad { background: var(--danger-bg); border-color: rgba(159,45,34,0.25); color: var(--danger); }
 
@@ -516,7 +516,7 @@
 
 .prep-app .detail-box.sage { background: var(--sage-light); border-color: rgba(63,94,77,0.2); }
 
-.prep-app .detail-box.amber { background: var(--amber-light); border-color: rgba(184,123,59,0.25); }
+.prep-app .detail-box.amber { background: var(--amber-light); border-color: rgba(138,90,34,0.25); }
 
 .prep-app .detail-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 4px; color: var(--sage); }
 
@@ -601,7 +601,7 @@
 
 .prep-app .calc-tile.sage { background: var(--sage-light); border-color: rgba(63,94,77,0.2); }
 
-.prep-app .calc-tile.amber { background: var(--amber-light); border-color: rgba(184,123,59,0.25); }
+.prep-app .calc-tile.amber { background: var(--amber-light); border-color: rgba(138,90,34,0.25); }
 
 .prep-app .calc-tile .val { font-family: var(--font-sans); font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
 
@@ -646,10 +646,6 @@
 
 .prep-app .milestone-row:hover { background: var(--surface); }
 
-.prep-app .star-btn { border: none; background: transparent; font-size: 1.1rem; cursor: pointer; color: var(--border); padding: 0 1px; }
-
-.prep-app .star-btn.on { color: var(--amber); }
-
 .prep-app .tag-picker { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .prep-app .tag-chip {
@@ -666,7 +662,7 @@
       padding: 20px; margin-bottom: 14px; box-shadow: var(--shadow-sm);
     }
 
-.prep-app .guide-card.highlight { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(184,123,59,0.28); }
+.prep-app .guide-card.highlight { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(138,90,34,0.28); }
 
 .prep-app .guide-card ul { margin: 8px 0; padding-left: 18px; color: var(--muted); font-size: 0.88rem; }
 
@@ -829,12 +825,10 @@
   /* Los controles de icono no se agrandan visualmente: el pseudo-elemento extiende la zona
      sensible sin desplazar el resto de la fila. */
   .prep-app .check-circle,
-  .prep-app .star-btn,
   .prep-app .cal-day,
   .prep-app .icon-close { position: relative; }
 
   .prep-app .check-circle::after,
-  .prep-app .star-btn::after,
   .prep-app .cal-day::after,
   .prep-app .icon-close::after {
       content: ''; position: absolute; inset: -10px; border-radius: 999px;

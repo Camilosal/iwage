@@ -109,7 +109,11 @@
       ];
     }
 
-    const loadBatches = () => { try { return JSON.parse(localStorage.getItem(BATCHES_KEY) || "[]"); } catch { return []; } };
+    // Un respaldo exportado antes de que existiera `destino` no lo trae. La regla vive en un solo
+    // sitio y la usan las dos entradas de lotes —leer del teléfono e importar un archivo—, para que
+    // el resto del código pueda asumir que el campo existe.
+    const normalizarLote = (x) => ({ ...x, destino: x.destino === "animal" ? "animal" : "humano" });
+    const loadBatches = () => { try { return JSON.parse(localStorage.getItem(BATCHES_KEY) || "[]").map(normalizarLote); } catch { return []; } };
     const getBatchStatus = (b) => b?.status || "en_preparacion";
     const STATUS_META = DB.estadosLote;
     const countActiveBatches = (list) => (list || []).filter((b) => getBatchStatus(b) === "en_preparacion").length;
@@ -392,26 +396,35 @@
         renderPlannerPreview();
       }));
     }
-    function savePlannedBatch() {
-      const r = getRecipe(state.plannerRecipeId);
-      const profiles = buildTempProfiles(r);
-      const prof = profiles.find((p) => p.tempC === state.plannerTemp) || profiles[1];
-      const milestones = expandMilestones(state.selectedStartISO, prof);
-      const nameInput = document.getElementById("planner-batch-name");
-      const batch = {
+    // Un solo lugar donde nace un lote. Programador, duplicar y modo cocina armaban el mismo literal
+    // por separado: agregar un campo era olvidarlo en dos de tres.
+    function nuevoLote({ recipeId, recipeTitle, startISO, prof, name, notes = "", destino = "humano" }) {
+      const milestones = expandMilestones(startISO, prof);
+      return {
         id: Date.now().toString(),
-        recipeId: r.id,
-        recipeTitle: r.titulo,
-        name: nameInput.value.trim() || `${r.titulo} · ${formatShortDate(state.selectedStartISO)}`,
-        startISO: state.selectedStartISO,
-        endISO: milestones.length ? milestones[milestones.length - 1].dateISO : state.selectedStartISO,
+        recipeId,
+        recipeTitle,
+        name: name || `${recipeTitle} · ${formatShortDate(startISO)}`,
+        startISO,
+        endISO: milestones.length ? milestones[milestones.length - 1].dateISO : startISO,
         temp: prof.tempC,
         status: "en_preparacion",
         closedAt: null,
         milestones,
-        rating: 0,
-        notes: ""
+        // A dónde va: 'humano' (mesa) o 'animal' (comedero) — el vínculo con BioCorral, fijado desde el nacimiento.
+        destino,
+        notes
       };
+    }
+    function savePlannedBatch() {
+      const r = getRecipe(state.plannerRecipeId);
+      const profiles = buildTempProfiles(r);
+      const prof = profiles.find((p) => p.tempC === state.plannerTemp) || profiles[1];
+      const nameInput = document.getElementById("planner-batch-name");
+      const batch = nuevoLote({
+        recipeId: r.id, recipeTitle: r.titulo, startISO: state.selectedStartISO, prof,
+        name: nameInput.value.trim(),
+      });
       state.batches.unshift(batch);
       saveBatches(state.batches);
       nameInput.value = "";
@@ -426,28 +439,6 @@
         saveBatches(state.batches);
       }
     }
-    function exportBatchICS(id) {
-      const b = state.batches.find((x) => x.id === id);
-      if (!b) return;
-      const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Alimento como medicina//Programador//ES"];
-      (b.milestones || []).forEach((m, i) => {
-        lines.push("BEGIN:VEVENT");
-        lines.push(`UID:${b.id}-${i}@alimentocomomedicina.local`);
-        lines.push(`DTSTART;VALUE=DATE:${m.dateISO.replace(/-/g, "")}`);
-        lines.push(`SUMMARY:${b.name} — ${m.label}`);
-        lines.push(`DESCRIPTION:Receta: ${b.recipeTitle} (${b.temp} °C)`);
-        lines.push("END:VEVENT");
-      });
-      lines.push("END:VCALENDAR");
-      const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${b.recipeId}-${b.startISO}.ics`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      showToast("Archivo .ics descargado");
-    }
-
     document.getElementById("btn-planner").addEventListener("click", openPlannerModal);
     document.getElementById("planner-close").addEventListener("click", closePlannerModal);
     document.getElementById("planner-cancel").addEventListener("click", closePlannerModal);
@@ -493,21 +484,10 @@
       const r = RECETAS.find((x) => x.id === b.recipeId) || RECETAS[0];
       const profiles = buildTempProfiles(r);
       const prof = profiles.find((p) => p.tempC === b.temp) || profiles[1];
-      const milestones = expandMilestones(startISO, prof);
-      state.batches.unshift({
-        id: Date.now().toString(),
-        recipeId: b.recipeId,
-        recipeTitle: b.recipeTitle,
-        name: `${b.recipeTitle} · ${formatShortDate(startISO)}`,
-        startISO,
-        endISO: milestones.length ? milestones[milestones.length - 1].dateISO : startISO,
-        temp: b.temp,
-        status: "en_preparacion",
-        closedAt: null,
-        milestones,
-        rating: 0,
-        notes: ""
-      });
+      // El duplicado conserva el destino: si el lote era para el comedero, el nuevo también lo es.
+      state.batches.unshift(nuevoLote({
+        recipeId: b.recipeId, recipeTitle: b.recipeTitle, startISO, prof, destino: b.destino,
+      }));
       saveBatches(state.batches);
       state.batchFilter = "en_preparacion";
       renderBatchesList();
@@ -547,17 +527,14 @@
           const pct = Math.round((done / total) * 100);
           return `
             <div class="batch-card ${st}">
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
-                <div>
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span style="width:9px;height:9px;border-radius:50%;background:${DOOR_COLOR[rec?.puerta] || "#3F5E4D"};display:inline-block;"></span>
-                    <h4 style="font-size:1.15rem;font-weight:500;">${esc(b.name)}</h4>
-                    <span class="pill ${stMeta.cls}">${stMeta.label}</span>
-                  </div>
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span style="width:9px;height:9px;border-radius:50%;background:${DOOR_COLOR[rec?.puerta] || "#3F5E4D"};display:inline-block;"></span>
+                  <h4 style="font-size:1.15rem;font-weight:500;">${esc(b.name)}</h4>
+                  <span class="pill ${stMeta.cls}">${stMeta.label}</span>
+                </div>
                   <p style="margin:3px 0 0;font-size:0.76rem;color:var(--muted);">${esc(b.recipeTitle)} · ${formatShortDate(b.startISO)} → ${formatShortDate(b.endISO)} · ${b.temp} °C${b.closedAt ? ` · Cierre: ${formatShortDate(b.closedAt)}` : ""}</p>
                 </div>
-                <button type="button" class="btn btn-sm" data-ics="${esc(b.id)}">.ics</button>
-              </div>
               <div style="margin-top:10px;">
                 <div style="display:flex;justify-content:space-between;font-size:0.74rem;font-weight:600;"><span>Hitos completados (${done}/${total})</span><span>${pct}%</span></div>
                 <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
@@ -572,9 +549,11 @@
                     <span style="font-size:0.72rem;color:var(--muted);font-weight:600;">${formatShortDate(m.dateISO)}</span>
                   </button>`).join("")}
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
-                <div>${[1,2,3,4,5].map((s) => `<button type="button" class="star-btn ${s <= b.rating ? "on" : ""}" data-rate="${esc(b.id)}:${s}">★</button>`).join("")}</div>
-                <span style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);">Notas / Resultado</span>
+              <div style="display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                <span style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);">Destino</span>
+                <button type="button" class="tech-chip ${b.destino === "humano" ? "selected" : ""}" aria-pressed="${b.destino === "humano"}" data-bdestino="${esc(b.id)}:humano">Mesa</button>
+                <button type="button" class="tech-chip ${b.destino === "animal" ? "selected" : ""}" aria-pressed="${b.destino === "animal"}" data-bdestino="${esc(b.id)}:animal">Comedero</button>
+                <span style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-left:auto;">Notas / Resultado</span>
               </div>
               <textarea rows="2" placeholder="Notas de cata, textura, aroma o motivo de descarte..." data-bnote="${esc(b.id)}" style="width:100%;margin-top:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-size:0.8rem;">${esc(b.notes || "")}</textarea>
               <div class="batch-actions">
@@ -600,7 +579,6 @@
         setBatchStatus(bid, st);
       }));
       wrap.querySelectorAll("[data-bdup]").forEach((b) => b.addEventListener("click", () => duplicateBatch(b.dataset.bdup)));
-      wrap.querySelectorAll("[data-ics]").forEach((b) => b.addEventListener("click", () => exportBatchICS(b.dataset.ics)));
       wrap.querySelectorAll("[data-del-batch]").forEach((b) => b.addEventListener("click", () => {
         if (!confirm("¿Eliminar este lote? Esta acción no se puede deshacer.")) return;
         state.batches = state.batches.filter((x) => x.id !== b.dataset.delBatch);
@@ -613,10 +591,10 @@
         toggleMilestoneDone(bid, Number(idx));
         renderBatchesList();
       }));
-      wrap.querySelectorAll("[data-rate]").forEach((b) => b.addEventListener("click", () => {
-        const [bid, s] = b.dataset.rate.split(":");
+      wrap.querySelectorAll("[data-bdestino]").forEach((b) => b.addEventListener("click", () => {
+        const [bid, destino] = b.dataset.bdestino.split(":");
         const batch = state.batches.find((x) => x.id === bid);
-        if (batch) { batch.rating = Number(s); saveBatches(state.batches); renderBatchesList(); }
+        if (batch) { batch.destino = destino; saveBatches(state.batches); renderBatchesList(); }
       }));
       wrap.querySelectorAll("[data-bnote]").forEach((t) => t.addEventListener("input", () => {
         const batch = state.batches.find((x) => x.id === t.dataset.bnote);
@@ -641,7 +619,7 @@
           const parsed = JSON.parse(String(reader.result));
           if (!Array.isArray(parsed)) throw new Error();
           if (confirm(`Se importarán ${parsed.length} lote(s) y reemplazarán la lista actual. ¿Continuar?`)) {
-            state.batches = parsed;
+            state.batches = parsed.map(normalizarLote);
             saveBatches(state.batches);
             renderBatchesList();
             paintHoyBanner();
@@ -1246,21 +1224,9 @@
         const startISO = toISODate(new Date());
         const profiles = buildTempProfiles(r);
         const prof = profiles.find((p) => p.tempC === state.plannerTemp) || profiles[1] || profiles[0];
-        const milestones = expandMilestones(startISO, prof);
-        state.batches.unshift({
-          id: Date.now().toString(),
-          recipeId: r.id,
-          recipeTitle: r.titulo,
-          name: `${r.titulo} · ${formatShortDate(startISO)}`,
-          startISO,
-          endISO: milestones.length ? milestones[milestones.length - 1].dateISO : startISO,
-          temp: prof.tempC,
-          status: "en_preparacion",
-          closedAt: null,
-          milestones,
-          rating: 0,
-          notes: nota
-        });
+        state.batches.unshift(nuevoLote({
+          recipeId: r.id, recipeTitle: r.titulo, startISO, prof, notes: nota,
+        }));
         saveBatches(state.batches);
         showToast("Lote guardado en la bitácora");
         salirCookMode();

@@ -58,8 +58,8 @@ en `granja.iwage.co/granja/preparaciones` (mismo patrón de rutas que
 que se gestiona y es fácil de recordar y compartir.
 
 Razones: mismo stack (Astro); app_iwage ya corre en modo servidor (`output: 'server'`,
-adaptador node, Redis/Postgres disponibles) por lo que puede hospedar el estado
-compartido de la Fase 2; el contenido cae automáticamente en el grafo de entidades,
+adaptador node, Redis/Postgres disponibles) por lo que puede hospedar estado compartido
+si algún día hace falta; el contenido cae automáticamente en el grafo de entidades,
 sitemap y llms.txt de Iwagé; y la tienda de la granja queda a un clic. Se descarta un
 servicio aparte (mayor operación sin beneficio hoy) y un módulo dentro de BioCorral
 (foco animal; el lado humano quedaría forzado).
@@ -79,13 +79,11 @@ trazabilidad lote → destino). El ecosistema se vincula por cuatro anclas:
    marca (`src/config/brands/granja.ts`). Es el motor editorial de «alimento como
    medicina».
 2. **Catálogo/tienda** — Las preparaciones vendibles (kits, fermentados) enlazan a
-   productos de `/granja/tienda` (catálogo central Strapi). Fase 1: enlaces. Fase 3:
-   sincronización de ficha/precio con Odoo.
+   productos de `/granja/tienda` (catálogo central Strapi). Fase 1 entregó enlaces; la
+   sincronización de ficha/precio con Odoo queda condicionada a §7.
 3. **Estado del usuario** — El estado personal de lotes y logs vive en `localStorage`
-   (por visitante, sin cuenta: funciona igual para el público anónimo). Una API propia
-   de app_iwage (`/api/alimento/*`) añade sincronización entre dispositivos para
-   usuarios con cuenta del ecosistema (Fase 2); `localStorage` sigue como caché y
-   modo offline.
+   (por visitante, sin cuenta: funciona igual para el público anónimo) y se traslada
+   entre dispositivos como un archivo JSON exportable. No hay API ni cuentas: ver §7.
 4. **Cadena animal y costos** — Preparaciones con destino animal se anclan al catálogo
    maestro de alimentos de BioCorral (`feed-master`, módulo `feeding/`) como movimientos
    de alimento; insumos por lote se mapean al plan de cuentas (Odoo / contabilidad
@@ -95,9 +93,12 @@ trazabilidad lote → destino). El ecosistema se vincula por cuatro anclas:
 
 | Fase | Nombre | Entrega |
 |---|---|---|
-| 1 | Publicar | La app es pública dentro de app_iwage/granja, con páginas indexables por receta y guía, SEO de sección y enlaces a tienda |
-| 2 | Sincronizar | Lotes y bitácora sincronizados entre dispositivos para usuarios con cuenta del ecosistema (API) |
-| 3 | Vincular la cadena | Anclas BioCorral (animal) y Strapi/Odoo (venta/costos) |
+| 1 | Publicar | La app es pública dentro de app_iwage/granja, con páginas indexables por receta y guía, SEO de sección y enlaces a tienda. **Hecha.** |
+| 2 | Vincular la cadena | Anclas BioCorral (animal) y Strapi/Odoo (venta/costos). **No se construye** mientras no aparezca el motivo de §7. |
+
+La fase que antes se numeraba como «Sincronizar» (API de lotes, Postgres y cuentas del
+ecosistema) salió de la tabla: no se aplazó, se descartó. Su justificación y lo que la reabren
+están en §7.
 
 ## 6. Fase 1 en detalle (alcance del primer plan de implementación)
 
@@ -162,29 +163,47 @@ de producto con fallback (si el producto no existe, no se muestra el enlace).
 
 Catálogo con filtros, vista de receta completa, guías, temporizador por paso,
 calculadora, planificador, modal de lotes, exportación de logs y avisos de inocuidad
-por puerta. El estado en localStorage funciona igual en la Fase 1 (se sincroniza
-opcionalmente con cuenta en la Fase 2).
+por puerta. El estado en localStorage es la fuente única del visitante: la Fase 1 no introdujo
+cuentas y §7 descarta la sincronización por servidor.
 
-## 7. Fases 2 y 3 (contratos, no implementación)
+## 7. Lo que se decidió no construir, y qué lo reabre
 
-**Fase 2 — Sincronizar**: endpoints `/api/alimento/lotes` y `/api/alimento/logs`
-(CRUD de lotes con hitos y bitácora) sobre Postgres (patrón de bitácora existente)
-para **usuarios con cuenta del ecosistema**; `localStorage` sigue como caché y modo
-offline, y el público anónimo continúa funcionando sin cuenta. Mecanismo de cuentas
-por definir al iniciar la fase (sesión compartida con tienda/naturaleza o token de
-app). Trazabilidad lote → destino (animal/humano) como campo de primera clase desde
-esta fase.
+**Sincronizar con cuenta (la antigua Fase 2) — no se hace.** Se había diseñado como
+`/api/alimento/lotes` + `/api/alimento/logs` sobre Postgres, con cuentas del ecosistema y
+`localStorage` degradado a caché. Nada de eso tiene hoy un motivo que lo pague:
 
-**Fase 3 — Vincular la cadena**: adaptador `alimento → feed-master` de BioCorral
-(movimientos de alimento para destinos animales) y publicación de preparaciones
-vendibles en Strapi con precio en Odoo; insumos por lote contra plan de cuentas.
+- La bitácora ya viaja entre dispositivos: **Exportar JSON** en el teléfono viejo, **Importar
+  JSON** en el nuevo. Un archivo, sin cuenta y sin servidor. La pantalla de lotes lo dice en
+  una frase, para que la persona sepa restaurar sin tener que preguntarlo.
+- No hay usuarios con cuenta en este producto: la sección es pública y anónima por diseño, y
+  el público anónimo no necesita sincronización.
+- Un backend de lotes obliga a autenticación, migraciones, pruebas de contrato y operación
+  permanente. Eso es mantenimiento de por vida a cambio de lo que hoy resuelve un archivo.
+
+Se reabre solo con evidencia, no con intención: que una persona real pida sus lotes en otro
+dispositivo sin llevar el archivo encima, o que vincular comedero exija el lote en servidor.
+Hasta entonces no se escribe tampoco el contrato, porque un contrato sin consumidor se redefine
+a la primera.
+
+**Lo que sí quedó del valor que esa fase prometía**, sin backend: `destino` (`'humano'` |
+`'animal'`) es campo de primera clase del lote. Nace en `nuevoLote()`, se edita en la tarjeta
+del lote (Mesa / Comedero), viaja en el JSON exportado y los respaldos anteriores al campo se
+normalizan al leer e al importar por la misma función (`normalizarLote`).
+
+**Vincular la cadena — no se construye todavía, y no por calendario.** El adaptador
+`alimento → feed-master`, la publicación de preparaciones vendibles en Strapi con precio en
+Odoo y los insumos por lote contra plan de cuentas se hacen cuando exista alguno de estos dos
+hechos, no antes: transformados realmente en venta en `/granja/tienda`, o lotes de comedero
+registrados en BioCorral por un productor. Mientras no haya ni uno, el vínculo es un ejercicio
+de adivinar el contrato del otro sistema, y lo que se paga con eso es refactor.
 
 ## 8. Manejo de errores y fallbacks
 
 - `localStorage` corrupto: el prototipo ya captura parseos fallidos y arranca vacío;
   se preserva.
 - Producto de tienda inexistente: se omite el enlace (6.3).
-- API de lotes no disponible (Fase 2+): la app sigue operando en local y reintenta.
+- Archivo de respaldo inválido o que no es una lista: se avisa y la bitácora actual no se
+  toca; el reemplazo pide confirmación explícita con el conteo de lotes.
 
 ## 9. Pruebas
 
@@ -196,11 +215,13 @@ El prototipo no trae tests. Se establecen:
    cantidades > 0, `salPct` en rango razonable y `timerSeg` ≥ 0.
 2. **Build**: `astro build` sin errores y smoke manual del golden path (catálogo →
    receta → iniciar lote → temporizador → exportar log).
-3. **Fase 2 en adelante**: tests de la API de lotes (contrato y persistencia).
+3. **Round-trip del respaldo**: el lote normalizado que se exporta es el que se importa
+   (`tests/alimento-app-cliente.test.mjs` fija el embudo único de construcción y de
+   normalización, que es donde la API hipotética habría tenido que replicarse).
 
 ## 10. Fuera de alcance / diferido
 
-- SaaS multi-tenant para terceros con cuentas propias de producto (hoy es un producto
-  público de Iwagé; las cuentas de la Fase 2 son del ecosistema).
+- SaaS multi-tenant para terceros con cuentas propias de producto: hoy es un producto público
+  de Iwagé y sin cuentas de usuario (ver §7).
 - App móvil y experiencia offline-first completa.
 - Traducción/i18n.

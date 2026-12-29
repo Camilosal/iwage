@@ -61,3 +61,49 @@ test('la cantidad escalada se calcula en un solo lugar', () => {
   assert.ok(llamadas >= 3, `cantidadAlCliente debería cubrir ficha y cook mode (llamadas: ${llamadas})`);
   assert.match(fuente, /ref === "ing-sal" && receta\.usaSalmuera && state\.saltPctOverride !== null/);
 });
+
+test('un lote nace en un solo lugar y declara su destino', () => {
+  // El destino (mesa o comedero) es el campo que más adelante vincula el lote con BioCorral. Pinarlo
+  // acá evita la deriva de tres literales idénticos: programador, duplicar y modo cocina.
+  assert.match(fuente, /function nuevoLote\(\{/);
+  assert.equal((fuente.match(/nuevoLote\(\{/g) || []).length, 4, 'una definición y tres llamados');
+  assert.match(fuente, /destino = "humano"/, 'el destino debe tener defecto explícito');
+  assert.match(fuente, /destino: b\.destino/, 'duplicar conserva el destino del lote original');
+  // El estado elegido se pinta con `.selected` (cambio de color): sin `aria-pressed` un lector de
+  // pantalla no distingue el chip activo, porque el único indicador sería el color.
+  const chips = fuente.match(/<button[^`]*?data-bdestino="[^"]*"[^>]*>/g) || [];
+  assert.equal(chips.length, 2, 'la tarjeta del lote expone exactamente dos chips de destino');
+  assert.ok(chips.every((c) => /aria-pressed="\$\{b\.destino === "(humano|animal)"\}"/.test(c)), 'los chips no comunican cuál está elegido');
+});
+
+test('los lotes sin `destino` se normalizan por igual al leer y al importar', () => {
+  // Un respaldo exportado antes de este campo, o la bitácora ya guardada en el teléfono, llegan sin
+  // `destino`. La regla está en una función y la llaman las dos entradas: si alguien abre una tercera
+  // y se la salta, el render de la tarjeta muestra dos chips deseleccionados y el lote es irrecuperable.
+  assert.match(fuente, /const normalizarLote = \(x\) => \(\{ \.\.\.x, destino: x\.destino === "animal" \? "animal" : "humano" \}\)/);
+  assert.match(fuente, /JSON\.parse\(localStorage\.getItem\(BATCHES_KEY\) \|\| "\[\]"\)\.map\(normalizarLote\)/, 'loadBatches no normaliza');
+  assert.match(fuente, /state\.batches = parsed\.map\(normalizarLote\)/, 'la importación no normaliza');
+  assert.equal((fuente.match(/normalizarLote/g) || []).length, 3, 'la regla se definió más de una vez');
+  assert.ok(!/destino:\s*x\.destino/.test(fuente.replace(/const normalizarLote[^\n]*/, '')), 'algún lector duplica la regla en vez de llamarla');
+});
+
+test('la bitácora no carga funciones que nadie ve', () => {
+  // Estrellas y export .ics venían del prototipo: la ficha no renderiza calificaciones y el lote ya
+  // muestra sus hitos en pantalla. Cada una era markup, handler, CSS y área táctil mantenidos a mano.
+  for (const muerta of ['star-btn', 'data-rate', 'rating', 'data-ics', 'VCALENDAR', 'exportBatchICS']) {
+    assert.ok(!fuente.includes(muerta), `sobra ${muerta} en la capa cliente`);
+  }
+  const css = readFileSync(fileURLToPath(new URL('../src/styles/preparaciones.css', import.meta.url)), 'utf8');
+  assert.ok(!css.includes('.star-btn'), 'el CSS conserva reglas de un control borrado');
+  assert.ok(!css.includes('184,123,59'), 'quedan bordes fijados al ocre anterior al ajuste de contraste');
+});
+
+test('el modal de lotes dice cómo restaurar en otro teléfono', () => {
+  const modal = readFileSync(fileURLToPath(new URL('../src/components/granja/alimento/BatchesModal.astro', import.meta.url)), 'utf8');
+  const parrafo = modal.match(/<p [^>]*>([\s\S]*?)<\/p>/)[1];
+  assert.match(parrafo, /exporta el JSON acá e impórtalo/, 'no explica el par exportar → importar');
+  assert.match(parrafo, /no sale de tus dispositivos/);
+  // Astro (`compress.smart`) se come el espacio entre texto y elementos en línea: un `<strong>` dentro
+  // de la frase se imprime pegado ("nuevo,Importar JSON"). La frase va sin etiquetas inline.
+  assert.ok(!/<(strong|em|b|a|span|code)\b/.test(parrafo), 'una etiqueta inline dentro del párrafo pega las palabras');
+});
