@@ -1,11 +1,11 @@
 /**
- * Shared LLM provider — unified interface for Meta (Muse Spark), OpenAI,
+ * Shared LLM provider — unified interface for Meta (Muse Ember), OpenAI,
  * OpenRouter, and Gemini. Implements automatic multi-provider fallback: if the
  * primary provider fails (rate-limit, quota, overload, network), the system
  * tries the remaining providers in sequence before giving up. This keeps the
  * chatbot and every AI feature answering even when Meta is briefly overloaded.
  *
- * Meta's Muse Spark models are text/chat and speak the OpenAI-compatible
+ * Meta's Muse Ember models are text/chat and speak the OpenAI-compatible
  * messages protocol on /chat/completions (drop-in with the OpenAI SDK), so they
  * share the `callOpenAICompatible` path with OpenAI and OpenRouter.
  */
@@ -75,6 +75,38 @@ function backoffMs(attempt: number): number {
  */
 export async function callLLM(messages: LLMMessage[], opts: LLMOptions = {}): Promise<LLMResult> {
   const { temperature = 0.7, maxTokens = 500, timeout = 30_000, jsonMode = false } = opts;
+  const routerBaseUrl = process.env.LLM_ROUTER_BASE_URL;
+  const routerApiKey = process.env.LLM_ROUTER_API_KEY;
+  if (routerBaseUrl && routerApiKey) {
+    const body: Record<string, unknown> = {
+      model: 'profile:text_standard',
+      messages,
+      max_tokens: maxTokens,
+      temperature,
+    };
+    if (jsonMode) body.response_format = { type: 'json_object' };
+
+    const response = await fetch(`${routerBaseUrl.replace(/\/+$/, '')}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${routerApiKey}`,
+        'X-LLM-Service': process.env.LLM_SERVICE_ID || 'iwage',
+        'X-LLM-Profile': process.env.LLM_ROUTER_PROFILE || 'text_standard',
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeout),
+    });
+    if (!response.ok) throw new Error(`LLM router error: ${response.status}`);
+    const data = await response.json();
+    const content = data.choices?.[0]?.message?.content || '';
+    return {
+      content: content.replace(/<think>[\s\S]*?<\/think>/g, '').trim(),
+      provider: response.headers.get('x-llm-provider') || 'llm-router',
+      model: response.headers.get('x-llm-model') || 'profile:text_standard',
+    };
+  }
+
   const chain = getFallbackChain();
   const errors: string[] = [];
 
@@ -125,24 +157,24 @@ async function callOpenAICompatible(
 ): Promise<LLMResult> {
   const { temperature, maxTokens, timeout, provider, jsonMode } = opts;
 
-  // Meta (Muse Spark), OpenAI and OpenRouter all speak the OpenAI-compatible
+  // Meta (Muse Ember), OpenAI and OpenRouter all speak the OpenAI-compatible
   // messages protocol on /chat/completions; only the key, base URL and default
   // model differ. Meta is the intended primary (see getProvider).
   const cfg = {
     meta: {
       apiKey: process.env.META_API_KEY,
       baseUrl: process.env.META_BASE_URL || 'https://api.meta.ai/v1',
-      model: process.env.META_MODEL || 'muse-spark-1.3-contributor',
+      model: process.env.META_MODEL || 'muse-ember-1.1',
     },
     openrouter: {
       apiKey: process.env.OPENROUTER_API_KEY,
       baseUrl: 'https://openrouter.ai/api/v1',
-      model: process.env.OPENROUTER_MODEL || 'google/gemma-4-26b-a4b-it:free',
+      model: process.env.OPENROUTER_MODEL || 'meta/muse-ember-1.1:free',
     },
     openai: {
       apiKey: process.env.OPENAI_API_KEY,
-      baseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
-      model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+      baseUrl: process.env.OPENAI_BASE_URL || 'https://opencode.ai/zen/go/v1',
+      model: process.env.OPENAI_MODEL || 'minimax-m4',
     },
   }[provider];
 
@@ -192,7 +224,7 @@ async function callGemini(
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY not configured — quota/rate-limit');
 
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
 
   // Gemini uses contents[] + systemInstruction
   const systemMsg = messages.find((m) => m.role === 'system');
