@@ -4,7 +4,7 @@
 //
 // La causa es la regla de herencia de `add_header` en nginx: un `location` herede los
 // `add_header` del bloque envolvente **solo si no declara ningún `add_header` propio**; la
-// herencia es todo-o-nada, no se suma. Como los diez locations del archivo declaran al menos uno
+// herencia es todo-o-nada, no se suma. Como los once locations del archivo declaran al menos uno
 // (Cache-Control o X-Cache-Status), perder las cabeceras era el comportamiento correcto del motor.
 // La prueba de que la regla era eso y no otra cosa: las puertas 301 legacy, que son los únicos
 // locations sin `add_header` propio, SÍ las llevaban.
@@ -51,7 +51,9 @@ const LOS_DE_STRAPI = [
   '^~ /uploads',
 ];
 
-// Censo medido el 2026-10-06. Mover esta lista es un acto deliberado, no un efecto secundario.
+// Censo medido el 2026-10-06; la entrada de `images/` entró el 2026-12-30 con la corrección del
+// `immutable` sobre los archivos sin hash de `public/`. Mover esta lista es un acto deliberado, no un
+// efecto secundario.
 const LOS_CUBIERTOS = [
   '= /api/health',
   '~* \\.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot|webp|avif)$',
@@ -60,6 +62,7 @@ const LOS_CUBIERTOS = [
   '~* ^/api/(contacto|lead)',
   '/api/',
   '/',
+  '~* ^/(images/|favicon\\.)',
 ];
 
 /** `#` abre comentario hasta el fin de línea, salvo dentro de comillas. */
@@ -107,9 +110,9 @@ function locaciones(texto) {
 
 const LOCS = locaciones(CONFIG);
 
-test('los diez locations con add_header propio están clasificados: cubierto, o de Strapi', () => {
+test('los once locations con add_header propio están clasificados: cubierto, o de Strapi', () => {
   const declaran = LOCS.filter((l) => /\badd_header\b/.test(l.cuerpo));
-  assert.equal(declaran.length, 10, `esperaba 10 locations con add_header, hay ${declaran.length}`);
+  assert.equal(declaran.length, 11, `esperaba 11 locations con add_header, hay ${declaran.length}`);
 
   const esperados = new Set([...LOS_CUBIERTOS, ...LOS_DE_STRAPI]);
   const noms = declaran.map((l) => l.nombre);
