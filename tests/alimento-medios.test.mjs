@@ -197,17 +197,12 @@ test('el content type existe, es único por clave y está habilitado para lectur
   assert.match(leer('../strapi/src/index.ts'), /'medio-preparacion'/, 'fuera de PUBLIC_APIS el endpoint responde 403 sin token');
 });
 
-test('el lote de portadas recorta a la caja del hueco y clava la clave como el lector', () => {
+test('el lote de portadas sube lo versionado y clava la clave como el lector', () => {
   const lote = leer('../scripts/publicar-portadas.mjs');
-  // El recorte tiene que ser la caja del CSS, no un número que alguien crea bonito: si
-  // `.recipe-media` cambia de proporción y el script no, `object-fit: cover` vuelve a comerse la
-  // lámina botánica que va de fondo en la portada.
-  const css = leer('../src/styles/preparaciones.css');
-  const caja = css.match(/\.recipe-media\s*\{[^}]*aspect-ratio:\s*(\d+)\s*\/\s*(\d+)/);
-  assert.ok(caja, 'no se encuentra la caja de .recipe-media en el CSS');
-  const ancho = Number(lote.match(/const ANCHO = (\d+)/)[1]);
-  const alto = Number(lote.match(/const ALTO = (\d+)/)[1]);
-  assert.equal(ancho / alto, Number(caja[1]) / Number(caja[2]), `el recorte ${ancho}x${alto} no es la caja ${caja[1]}/${caja[2]}`);
+  // Un solo codificador: si el lote de Strapi volviera a recortar por su cuenta, el CMS y el piso
+  // local servirían dos imágenes distintas de la misma receta y nadie sabría cuál ganó.
+  assert.doesNotMatch(lote, /sharp/, 'el lote vuelve a codificar: la geometría vive en preparar-portadas.mjs');
+  assert.match(lote, /join\(RAIZ, 'public\/images\/preparaciones\/portada'\)/, 'el lote no toma los archivos versionados');
 
   // La clave la deriva el script del propio dataset. Si se escribe a mano, o si se lee de una lista
   // aparte, un id renombrado deja una fila huérfana que el lector ya no va a pedir.
@@ -219,4 +214,148 @@ test('el lote de portadas recorta a la caja del hueco y clava la clave como el l
   // queda en la historia de git para siempre.
   assert.match(lote, /process\.env\.STRAPI_TOKEN/, 'el token no entra por entorno');
   assert.doesNotMatch(lote, /['"][0-9a-f]{40,}['"]/, 'hay un token escrito en el script');
+});
+
+// ── Piso local de portadas ──────────────────────────────────────────────────────────────
+// La geometría está escrita en tres lados que no se ven entre sí: el hueco (CSS), el que recorta
+// (preparar-portadas.mjs) y el que arma las URLs (alimento-medios.ts). Cuatro guardas los atan, y la
+// última mira los archivos reales: un número acordado con un webp que no existe da una <img> rota.
+const cajaDeCss = () => {
+  const css = leer('../src/styles/preparaciones.css');
+  const caja = css.match(/\.recipe-media\s*\{[^}]*aspect-ratio:\s*(\d+)\s*\/\s*(\d+)/);
+  assert.ok(caja, 'no se encuentra la caja de .recipe-media en el CSS');
+  return Number(caja[1]) / Number(caja[2]);
+};
+
+test('la proporción del hueco, del codificador y del lector son el mismo número', async () => {
+  const razon = cajaDeCss();
+  const codificador = leer('../scripts/preparar-portadas.mjs');
+  const delCodificador = codificador.match(/export const RAZON = (\d+) \/ (\d+)/);
+  assert.ok(delCodificador, 'preparar-portadas.mjs dejó de declarar su razón de aspecto');
+  assert.equal(Number(delCodificador[1]) / Number(delCodificador[2]), razon,
+    'el recorte cambia de proporción y el hueco no: object-fit: cover se come la lámina botánica');
+  const lector = leer('../src/lib/alimento-medios.ts');
+  const delLector = lector.match(/const RAZON_PORTADA = (\d+) \/ (\d+)/);
+  assert.ok(delLector, 'alimento-medios.ts dejó de declarar RAZON_PORTADA');
+  assert.equal(Number(delLector[1]) / Number(delLector[2]), razon,
+    'el alto que anuncia el srcset no es el alto del archivo');
+});
+
+test('los anchos del piso local son los anchos que el codificador escribe', async () => {
+  const anchos = (fuente, bloque) => {
+    const m = fuente.match(bloque);
+    assert.ok(m, `no se encuentra ${bloque} en el fuente`);
+    return [...m[0].matchAll(/ancho:\s*(\d+)/g)].map((x) => Number(x[1]));
+  };
+  const delCodificador = anchos(leer('../scripts/preparar-portadas.mjs'), /const FORMATOS = \[[\s\S]*?\];/);
+  const delLector = anchos(leer('../src/lib/alimento-medios.ts'), /const FORMATOS_PORTADA = \[[\s\S]*?\] as const;/);
+  assert.deepEqual(delLector, delCodificador, 'el lector pide un ancho que nadie recorta: 404 en el srcset');
+  assert.ok(delCodificador.length >= 3, 'sin escalera responsive el srcset es una sola opción');
+});
+
+test('fotoLocal arma la misma forma que fotoDe y solo para claves de receta', async () => {
+  const { fotoLocal } = await carga();
+  assert.equal(fotoLocal('paso:yogur#1', 'Paso 1'), null, 'un paso no tiene activo versionado: hay que pedirlo al CMS');
+  assert.equal(fotoLocal('receta:', 'sin id'), null);
+  assert.equal(fotoLocal('ingrediente:ing-agua', 'Agua'), null);
+  const foto = fotoLocal('receta:yogur', 'Yogur casero');
+  assert.equal(foto.width, 1000);
+  assert.equal(foto.height, 625, '16:10 de 1000 px');
+  assert.equal(foto.alt, 'Yogur casero', 'el alt del piso sale del título del JSON');
+  assert.equal(foto.srcPorSlot.portada, '/images/preparaciones/portada/yogur-1000.webp');
+  assert.equal(foto.srcPorSlot.tarjeta, '/images/preparaciones/portada/yogur-500.webp',
+    'la tarjeta mide ~240px: pedirle large sería 4x lo que se pinta');
+  assert.match(foto.srcset, /yogur-750\.webp 750w/, 'sin srcset el navegador baja el de 1000 al móvil');
+});
+
+test('los 78 webp versionados existen y miden lo que declara el lector', async () => {
+  const { fotoLocal, CLAVE } = await carga();
+  const sharp = (await import('sharp')).default;
+  const dir = fileURLToPath(new URL('../src/data/alimento/recetas/', import.meta.url));
+  const ids = readdirSync(dir).filter((f) => f.endsWith('.json'))
+    .map((f) => JSON.parse(readFileSync(dir + f, 'utf8')).id);
+  const razon = cajaDeCss();
+  const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
+  const rotos = [];
+  for (const id of ids) {
+    const foto = fotoLocal(CLAVE.receta(id), id);
+    // Se recorre el srcset, no el objeto: es la lista que el navegador va a pedir, y cada entrada
+    // lleva su propio ancho escrito junto a la URL.
+    const opciones = foto.srcset.split(',').map((s) => {
+      const [url, descriptor] = s.trim().split(' ');
+      return { url, ancho: Number(descriptor.replace('w', '')) };
+    });
+    for (const slot of Object.values(foto.srcPorSlot)) {
+      if (!opciones.some((o) => o.url === slot)) rotos.push(`${id}: el slot pide ${slot} y no está en el srcset`);
+    }
+    for (const { url, ancho } of opciones) {
+      try {
+        const meta = await sharp(publicDir + url.slice(1)).metadata();
+        // 1 px de tolerancia: Math.round sobre la razón no cae justo en entero para todos los anchos.
+        if (meta.width !== ancho || Math.abs(meta.height - ancho / razon) > 1) {
+          rotos.push(`${url} mide ${meta.width}x${meta.height} y se anuncia ${ancho}w a 16:10`);
+        }
+      } catch (e) {
+        rotos.push(`${url}: ${e.code ?? e.message.slice(0, 40)}`);
+      }
+    }
+  }
+  assert.deepEqual(rotos, [], 'el srcset anuncia archivos que no están en el repo o miden otro cuadro');
+});
+
+test('el piso local se siembra solo para las claves pedidas y el CMS lo pisa', async () => {
+  const { resolverMedios } = await carga();
+  const locales = [{ id: 'yogur', titulo: 'Yogur' }, { id: 'kefir', titulo: 'Kéfir' }];
+  // Solo se pide yogur: kefir no puede colarse al mapa y hacer que la página enlaze una foto sin hueco.
+  const { salida } = await conFetch(
+    () => resolverMedios(['receta:yogur'], locales),
+    () => respuestaMedios([]),
+  );
+  assert.deepEqual([...salida.keys()], ['receta:yogur']);
+  assert.equal(salida.get('receta:yogur').url, '/images/preparaciones/portada/yogur-1000.webp');
+
+  // El CMS gana: si el curador sube una foto mejor, pisa el piso sin tocar código.
+  const { salida: conCms } = await conFetch(
+    () => resolverMedios(['receta:yogur', 'receta:kefir'], locales),
+    () => respuestaMedios([{ clave: 'receta:yogur', imagen: IMAGEN }]),
+  );
+  assert.equal(conCms.get('receta:yogur').url, IMAGEN.url, 'Strapi dejó de mandar sobre el archivo versionado');
+  assert.equal(conCms.get('receta:kefir').url, '/images/preparaciones/portada/kefir-1000.webp',
+    'una fila del CMS borra el piso de las recetas que no tiene');
+
+  // Strapi caído no puede llevarse las portadas: el catálogo seguiría siendo lista de texto.
+  const { salida: caido } = await conFetch(
+    () => resolverMedios(['receta:yogur'], locales),
+    () => { throw new Error('red cortada'); },
+  );
+  assert.equal(caido.get('receta:yogur').url, '/images/preparaciones/portada/yogur-1000.webp');
+});
+
+test('el catálogo recicla la portada de la ficha en la tarjeta', () => {
+  const catalogo = leer('../src/pages/granja/preparaciones/index.astro');
+  const css = leer('../src/styles/preparaciones.css');
+  assert.match(catalogo, /resolverMedios\(RECETAS\.map\(\(r\) => CLAVE\.receta\(r\.id\)\), RECETAS\)/,
+    'el catálogo dejó de pedir sus propias claves o de pasar el piso local');
+  assert.match(catalogo, /slot: 'tarjeta'/, 'la tarjeta pide otro slot y se lleva el de 1000px');
+  assert.match(catalogo, /<img class="recipe-card-media" \{\.\.\.foto\} \/>/, 'la tarjeta no pinta la portada');
+  assert.match(catalogo, /\{foto && <img/, 'un <img> sin foto dentro de la tarjeta es un marco vacío');
+  // La caja vive en el CSS, no en el atributo width del <img>: sin aspect-ratio la grilla salta.
+  assert.match(css, /\.prep-app \.recipe-card-media\s*\{[^}]*aspect-ratio:\s*(\d+)\s*\/\s*(\d+)/);
+  assert.match(css, /\.prep-app \.recipe-card-media\s*\{[^}]*object-fit:\s*cover/);
+});
+
+test('la ficha anuncia su portada como og:image y la pinta al lado del título', () => {
+  const ficha = leer('../src/pages/granja/preparaciones/receta/[id].astro');
+  // `ogImageDe()` resuelve contra el origen de la marca, pero solo si le llega algo: sin el slot
+  // portada, el social card de la receta sería el hero genérico de granja.
+  assert.match(ficha, /ogImage=\{medios\.get\(CLAVE\.receta\(receta\.id\)\)\?\.srcPorSlot\.portada\}/,
+    'la ficha dejó de pasarle su portada al og:image');
+  // La portada es hermana del bloque de texto: si vuelve a ser hija, `.recipe-hero-main` (max-width
+  // 640px) le roba ancho a la imagen y el hero se desbalancea en 1440. Se mide por cierres: entre la
+  // apertura de main y el figure tienen que cerrarse eyebrow, chips-row y la propia main.
+  const desde = ficha.indexOf('class="recipe-hero-main"');
+  const hasta = ficha.indexOf('<figure class="recipe-media">');
+  assert.ok(desde > 0 && hasta > desde, 'la ficha dejó de tener main y figure en este orden');
+  const cierres = (ficha.slice(desde, hasta).match(/<\/div>/g) ?? []).length;
+  assert.ok(cierres >= 3, `solo ${cierres} </div> antes del figure: la portada volvió a vivir dentro del bloque de texto`);
 });

@@ -324,6 +324,15 @@ html.dark .prep-app {
 
 .prep-app .recipe-card:hover { transform: translateY(-2px); border-color: var(--hairline-strong); box-shadow: var(--shadow-hover); }
 
+/* Portada de la ficha reciclada en la tarjeta, sangrada a los bordes: la tarjeta tiene 20px de padding
+   y sin el margen negativo quedaría un marco blanco alrededor. `aspect-ratio` + `min-width: 0` reservan
+   la caja — 26 imágenes bajando a la vez movían la grilla entera. */
+.prep-app .recipe-card-media {
+      display: block; width: calc(100% + 40px); margin: -20px -20px 0; min-width: 0;
+      aspect-ratio: 16 / 10; object-fit: cover; border-radius: 22px 22px 0 0;
+      background: var(--surface);
+    }
+
 .prep-app .recipe-card h3 { font-size: 1.25rem; font-weight: 500; }
 
 .prep-app .recipe-card p { margin: 0; font-size: 0.88rem; color: var(--muted); flex: 1; }
@@ -346,9 +355,10 @@ html.dark .prep-app {
 .prep-app .recipe-hero-main { flex: 1 1 360px; min-width: 0; max-width: 640px; }
 
 /* El cap de 640px existe para que la columna de texto no le pise el sitio a la portada. Una receta sin
-   portada (hoy, las 26: `medios-preparacion` está vacío) no tiene con quién repartirse la tarjeta y el
-   hero queda a medias: con el ancho de página en 1440px el hueco pasó de ~350 a ~750px. Se suelta el
-   tope solo en ese caso; la prosa conserva su medida en `ch` y el `<figure>` manda cuando llega. */
+   portada —la fila del CMS caída y sin activo versionado, el caso de cualquier ficha nueva antes de
+   correr el encoder— no tiene con quién repartirse la tarjeta y el hero queda a medias: con el ancho de
+   página en 1440px el hueco pasó de ~350 a ~750px. Se suelta el tope solo en ese caso; la prosa conserva
+   su medida en `ch` y el `<figure>` manda cuando llega. */
 .prep-app .recipe-hero--sin-portada .recipe-hero-main { max-width: none; }
 
 .prep-app .eyebrow {
@@ -536,9 +546,16 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 .prep-app .step-photo { object-fit: cover; border-radius: 14px; border: 1px solid var(--hairline); background: var(--surface-soft); }
 
 /* La foto publicada ocupa el lugar de la antigua tarjeta de herramientas. La caja 16:10 se reserva en
-   el <figure>, no en el <img>: así el bloque ya tiene su alto antes de que llegue el asset y la
-   ficha no salta. `min-width: 0` porque cuelga de .recipe-hero-main, que es un flex item. */
-.prep-app .recipe-media { margin: 0 0 18px; min-width: 0; width: 460px; max-width: 100%; aspect-ratio: 16 / 10; }
+   el <figure>, no en el <img>: así el bloque ya tiene su alto antes de que llegue el asset y la ficha
+   no salta. Es hijo directo de `.recipe-hero` (flex con space-between), no de la columna de texto: dentro
+   de la columna se comía el ancho de la prosa y dejaba media tarjeta vacía. `min-width: 0` porque también
+   es flex item. */
+.prep-app .recipe-media { margin: 0; min-width: 0; width: 460px; max-width: 100%; aspect-ratio: 16 / 10; }
+
+/* Debajo de ~940px la fila ya no da para 360+460+22 y envuelve; al apilar, la portada va arriba. */
+@media (max-width: 940px) {
+  .prep-app .recipe-media { order: -1; width: 100%; }
+}
 
 .prep-app .recipe-media img {
   display: block; width: 100%; height: 100%; object-fit: cover;

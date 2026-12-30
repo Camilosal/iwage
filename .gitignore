@@ -41,6 +41,9 @@ scripts/*
 # El lote de portadas toma el token por entorno (STRAPI_TOKEN) y no escribe ningún secreto: se
 # versiona porque la geometría del recorte es un contrato con el CSS, vigilado por tests/alimento-medios.test.mjs.
 !scripts/publicar-portadas.mjs
+# El encoder es el dueño de la geometría de las portadas que viven en public/: sin él, los .webp
+# versionados no tienen procedencia reproducible.
+!scripts/preparar-portadas.mjs
 # La migración por capas no contiene credenciales y forma parte del esquema
 # versionado. Se exceptúan solo estos dos artefactos; los demás scripts locales
 # continúan ignorados por seguridad.

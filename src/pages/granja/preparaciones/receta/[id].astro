@@ -65,7 +65,9 @@ const pasos = receta.pasos ?? [];
 // los ids, así que nadie las escribe a mano y un id renombrado no deja una foto huérfana. Mapa vacío
 // —Strapi caído, filtro sin poblar, fila inexistente— significa «pinta el piso SVG de siempre», que
 // es el comportamiento de hoy y no una anomalía que haya que anunciar.
-const medios = await resolverMedios(clavesDeReceta(receta));
+// La receta se pasa como `locales`: su portada está versionada en public/ y pisa el hueco hasta que
+// el panel tenga una fila mejor, que es cuando Strapi la sustituye.
+const medios = await resolverMedios(clavesDeReceta(receta), [receta]);
 const fotoPortada = atributosImg(medios.get(CLAVE.receta(receta.id)), { slot: 'portada', altBase: receta.titulo });
 
 // El prototipo partía los tips en dos pestañas por palabras de uso/servicio; sin JS las dos
@@ -131,6 +133,7 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
   brand="granja"
   title={`${receta.titulo} · Preparaciones`}
   description={receta.subtitulo ?? receta.titulo}
+  ogImage={medios.get(CLAVE.receta(receta.id))?.srcPorSlot.portada}
 >
   <EsqueletoPreparaciones vista="receta">
     <a class="back-btn" href="/granja/preparaciones">← Volver al catálogo</a>
@@ -138,11 +141,6 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
     <div class="stack-lg">
       <section class:list={['card', 'paper-subtle', 'recipe-hero', { 'recipe-hero--sin-portada': !fotoPortada }]} data-clave={CLAVE.receta(receta.id)}>
         <div class="recipe-hero-main">
-          {fotoPortada && (
-            <figure class="recipe-media">
-              <img {...fotoPortada} />
-            </figure>
-          )}
           <div class="eyebrow">
             <span class="eyebrow-dot door-dot" style={colorPuerta ? `background:${colorPuerta}` : undefined}></span>
             <span>{receta.puertaLabel} · {receta.evidencia}</span>
@@ -161,6 +159,14 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
             <span class="pill pill-sage">Base: {receta.baseUnidad}</span>
           </div>
         </div>
+        {/* La portada es hermana del bloque de texto, no hija: `.recipe-hero` ya está en flex con
+            space-between y align-items: flex-end, que es «título a la izquierda, imagen a la derecha,
+            apoyada al pie». Colgada de la columna dejaba media tarjeta en blanco. */}
+        {fotoPortada && (
+          <figure class="recipe-media">
+            <img {...fotoPortada} />
+          </figure>
+        )}
       </section>
 
       <!-- Una sola barra para todo lo que se opera sobre esta receta: antes la escala y el ajuste de

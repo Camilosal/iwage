@@ -45,7 +45,7 @@ export interface Foto extends Omit<MediaItem, 'alt' | 'caption'> {
   height: number;
   srcset?: string;
   /** URL ya recortada al tamaño del hueco: `src` no puede ser el original de 1600 px en un cuadro de 80. */
-  srcPorSlot: Record<'mini' | 'portada', string>;
+  srcPorSlot: Record<'mini' | 'portada' | 'tarjeta', string>;
 }
 
 interface Formato {
@@ -81,7 +81,15 @@ export function fotoDe(input: unknown): Foto | null {
   candidatos.push({ url: item.url, width });
   candidatos.sort((a, b) => a.width - b.width);
   // Un solo tamaño disponible = srcset vacío: anunciarle al navegador opciones que no existen es ruido.
-  const srcset = candidatos.length > 1 ? candidatos.map((c) => `${c.url} ${c.width}w`).join(', ') : undefined;
+  // Con el piso local pasa lo contrario —el original ES el formato más ancho— y repetir la misma URL
+  // con el mismo descriptor tampoco aporta una opción.
+  const vistos = new Set<string>();
+  const escalera = candidatos.filter((c) => {
+    if (vistos.has(c.url)) return false;
+    vistos.add(c.url);
+    return true;
+  });
+  const srcset = escalera.length > 1 ? escalera.map((c) => `${c.url} ${c.width}w`).join(', ') : undefined;
   const porNombre: Record<string, string> = {};
   for (const [nombre, formato] of Object.entries(crudo.formats ?? {})) {
     const url = mediaSrc(formato?.url ?? null);
@@ -99,19 +107,60 @@ export function fotoDe(input: unknown): Foto | null {
     srcPorSlot: {
       mini: primerDisponible(['thumbnail', 'small']),
       portada: primerDisponible(['large', 'medium', 'small']),
+      // La tarjeta del catálogo mide ~240px: pedirle `large` (1000px) sería 4x lo que se pinta.
+      tarjeta: primerDisponible(['small', 'medium']),
     },
   };
 }
 
-export type Slot = 'mini' | 'portada';
+// ── Piso local de portadas ─────────────────────────────────────────────────────────────
+// Las 26 portadas están versionadas en `public/images/preparaciones/portada/` porque el lote no
+// puede subir al CMS sin un token del panel, y un activo de `public/` despliega con la app mientras
+// que un material de Strapi no. La geometría la manda `scripts/preparar-portadas.mjs`: si allá
+// cambian los anchos, cambian acá, y `tests/alimento-medios.test.mjs` compara los dos lados.
+const RUTA_PORTADAS = '/images/preparaciones/portada';
+const RAZON_PORTADA = 16 / 10;
+const FORMATOS_PORTADA = [
+  { nombre: 'large', ancho: 1000 },
+  { nombre: 'medium', ancho: 750 },
+  { nombre: 'small', ancho: 500 },
+] as const;
 
-// `mini` es el cuadro de 80 px del paso; `portada` el encabezado de la receta.
+/** Portada versionada en el repo, en la misma forma que `fotoDe` ya sabe leer. `null` si la clave no es de receta. */
+export function fotoLocal(clave: string, titulo: string): Foto | null {
+  const prefijo = 'receta:';
+  if (!clave.startsWith(prefijo)) return null;
+  const id = clave.slice(prefijo.length);
+  if (!id) return null;
+  const url = (ancho: number) => `${RUTA_PORTADAS}/${id}-${ancho}.webp`;
+  return fotoDe({
+    url: url(FORMATOS_PORTADA[0].ancho),
+    width: FORMATOS_PORTADA[0].ancho,
+    height: Math.round(FORMATOS_PORTADA[0].ancho / RAZON_PORTADA),
+    alternativeText: titulo,
+    formats: Object.fromEntries(
+      FORMATOS_PORTADA.map(({ nombre, ancho }) => [
+        nombre,
+        { url: url(ancho), width: ancho, height: Math.round(ancho / RAZON_PORTADA) },
+      ]),
+    ),
+  });
+}
+
+export type Slot = 'mini' | 'portada' | 'tarjeta';
+
+// `mini` es el cuadro de 80 px del paso; `portada` el encabezado de la receta; `tarjeta` la portada
+// reciclada en el catálogo.
 const SIZES: Record<Slot, string> = {
   mini: '80px',
-  // 75vw y no 92vw: medido en 390 px, la caja real de la portada son 292 px dentro del padding de la
-  // tarjeta. Con 92vw el navegador elegía medium (211 KB) para un hueco de 292 px; con 75vw elige
-  // small (76 KB) y el peso de la ficha entra en el presupuesto de 120 KB por receta.
+  // Medido en la ficha: la caja real de la portada son 292px en un teléfono de 390
+  // (dentro del padding de la tarjeta) y 460px en escritorio, y con este hint el navegador baja el
+  // archivo de 500 (18 KB) en los dos casos — el de 1000 (68 KB) no se pide. Un hint de 92vw o de
+  // `100vw` no cambia la elección acá, pero sí deja de describir el hueco si la tarjeta crece.
   portada: '(max-width: 768px) 75vw, 460px',
+  // `recipe-grid` es auto-fill de 280px mínimos con 20px de padding por lado: el hueco real arranca
+  // en 240px, y en una fila de una sola columna es casi el ancho de la pantalla.
+  tarjeta: '(max-width: 700px) 88vw, 240px',
 };
 
 /**
@@ -141,10 +190,25 @@ export function atributosImg(
  * `clave → foto` para las claves pedidas. Cualquier fallo devuelve mapa vacío: la sección sigue
  * sirviéndose con el piso SVG que ya tenía, que es el comportamiento correcto cuando el CMS no
  * responde y no una anomalía que haya que anunciar.
+ *
+ * `locales` son las recetas cuya portada está versionada en `public/` (ver `fotoLocal` más abajo).
+ * Se pasan desde la página y no se leen acá mismo porque `src/lib` importa los datos de alimento
+ * como tipo, no como runtime: `recetas.ts` arrastra los 26 JSON y este módulo se carga en rutas que
+ * no los necesitan.
  */
-export async function resolverMedios(claves: string[]): Promise<Map<string, Foto>> {
+export async function resolverMedios(
+  claves: string[],
+  locales: Array<{ id: string; titulo: string }> = [],
+): Promise<Map<string, Foto>> {
   const pedidas = [...new Set(claves.filter(Boolean))].slice(0, MAX_CLAVES);
-  if (pedidas.length === 0) return new Map();
+  const mapa = new Map<string, Foto>();
+  if (pedidas.length === 0) return mapa;
+  for (const r of locales) {
+    const clave = CLAVE.receta(r.id);
+    if (!pedidas.includes(clave)) continue;
+    const foto = fotoLocal(clave, r.titulo);
+    if (foto) mapa.set(clave, foto);
+  }
   try {
     // Literal, no constante: `tests/lectura-medios.test.mjs` extrae el endpoint de la llamada y le
     // exige su contrato de populate. Con `strapiFetch(ENDPOINT, …)` la guarda ve «ENDPOINT», no
@@ -155,16 +219,24 @@ export async function resolverMedios(claves: string[]): Promise<Map<string, Foto
       populate: ['imagen'],
       pagination: { pageSize: MAX_CLAVES },
     });
-    const mapa = new Map<string, Foto>();
+    // Claves ya resueltas por una fila del CMS. No es lo mismo que «está en el mapa»: ahí también
+    // viven los pisos locales, y estos sí se pisan. La primera fila gana entre duplicados porque el
+    // orden de respuesta del CMS no es contractivo.
+    const delCms = new Set<string>();
     for (const fila of res.data ?? []) {
       const entry = fila?.attributes ?? fila;
       const clave = typeof entry?.clave === 'string' ? entry.clave.trim() : '';
-      if (!clave || mapa.has(clave)) continue;
+      if (!clave || delCms.has(clave)) continue;
       const foto = fotoDe(entry.imagen);
-      if (foto) mapa.set(clave, foto);
+      // El CMS gana: si un día el curador sube una foto mejor que la generada, pisa el piso local
+      // sin tocar código.
+      if (foto) {
+        mapa.set(clave, foto);
+        delCms.add(clave);
+      }
     }
     return mapa;
   } catch {
-    return new Map();
+    return mapa;
   }
 }

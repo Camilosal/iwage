@@ -7,19 +7,23 @@
 // El script toma los ids del propio `src/data/alimento/recetas/`, así que clave y ficha no pueden
 // divergir. Y es idempotente por `clave`: se puede correr dos veces sin duplicar filas.
 //
+// El script NO codifica nada: toma los webp que ya versionó `scripts/preparar-portadas.mjs`. La
+// geometría (16:10 y los tres anchos) tiene un solo dueño, y así lo que sube al CMS es byte a byte lo
+// que sirve el piso local — si algún día cambian los anchos, cambian acá y allá a la vez.
+//
 // Uso:
-//   STRAPI_TOKEN=... node scripts/publicar-portadas.mjs --dry-run   // sin red: codifica y mide
+//   node scripts/publicar-portadas.mjs --dry-run   // sin red: mide qué se subiría
 //   STRAPI_TOKEN=... node scripts/publicar-portadas.mjs             // sube y verifica
 //
 // El token entra SOLO por entorno y nunca se imprime. Necesita crear/actualizar
 // `MedioPreparacion` y crear archivos en la biblioteca de medios.
-import { readFileSync, readdirSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import sharp from 'sharp';
 
 const RAIZ = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
-const ORIGEN = join(RAIZ, 'vibe_images');
-const STAGING = join(ORIGEN, 'portadas-webp');
+// `public/` es el destino final del activo y también el origen del lote: la misma carpeta que pisa
+// `preparar-portadas.mjs`, para que no exista un camino "subí la versión vieja".
+const PORTADAS = join(RAIZ, 'public/images/preparaciones/portada');
 const URL_BASE = process.env.STRAPI_URL || 'http://127.0.0.1:1338';
 const TOKEN = process.env.STRAPI_TOKEN || '';
 const SECO = process.argv.includes('--dry-run');
@@ -27,27 +31,22 @@ const SECO = process.argv.includes('--dry-run');
 // archivos ni cambia una portada que alguien ya corrigió en el panel.
 const FORZAR = process.argv.includes('--forzar');
 
-// 16:10 es la caja real del hueco (`.recipe-media { aspect-ratio: 16/10 }` con `object-fit: cover`).
-// Se recorta acá y no se deja al navegador: a 3:2 el cover se comía 6 % de la lámina botánica de fondo.
-// El ancho sigue la recomendación escrita en el propio schema (`1200-1600 px para portada`); lo que se
-// sirve no cambia —Strapi genera large 1000 / medium 750 / small 500 y el `sizes` del hueco elige small.
-const ANCHO = 1536;
-const ALTO = 960;
-const CALIDAD = 80;
-
 const RECETAS_DIR = join(RAIZ, 'src/data/alimento/recetas');
 const recetas = readdirSync(RECETAS_DIR)
   .filter((f) => f.endsWith('.json'))
   .map((f) => JSON.parse(readFileSync(join(RECETAS_DIR, f), 'utf8')))
   .sort((a, b) => a.id.localeCompare(b.id));
 
-// El generador deja `<id>-portada_<ts>_<hash>.png`; se toma el más reciente por si hay descartes.
-function buscarOriginal(id) {
-  const candidatos = readdirSync(ORIGEN)
-    .filter((f) => f.startsWith(`${id}-portada_`) && f.endsWith('.png'))
-    .map((f) => join(ORIGEN, f))
-    .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
-  return candidatos[0] ?? null;
+// `preparar-portadas.mjs` escribe `<id>-<ancho>.webp`; se sube el más ancho y Strapi reconstruye la
+// escalera responsive encima. Buscar el máximo (y no fijar `1000`) deja el script vivo si el lote
+// cambia de anchos.
+function portadaDe(id) {
+  const candidatos = readdirSync(PORTADAS)
+    .filter((f) => f.startsWith(`${id}-`) && f.endsWith('.webp'))
+    .map((f) => ({ f, ancho: Number(f.slice(id.length + 1, -5)) }))
+    .filter((c) => Number.isFinite(c.ancho))
+    .sort((a, b) => b.ancho - a.ancho);
+  return candidatos[0] ? join(PORTADAS, candidatos[0].f) : null;
 }
 
 async function api(ruta, opts = {}) {
@@ -66,9 +65,9 @@ async function api(ruta, opts = {}) {
   return cuerpo;
 }
 
-async function subirArchivo(webp, titulo) {
+async function subirArchivo(archivo, titulo) {
   const form = new FormData();
-  form.append('files', new Blob([webp], { type: 'image/webp' }), `${titulo.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-portada.webp`);
+  form.append('files', new Blob([readFileSync(archivo)], { type: 'image/webp' }), `${titulo.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-portada.webp`);
   // `alternativeText` es lo que lee `toMediaItem()` para el `alt`: sin él la ficha cae en el título
   // derivado por `altBase`, que sirve pero deja el alt sin autor.
   form.append('alternativeText', titulo);
@@ -88,37 +87,30 @@ function clavesExistentes() {
   return api(`/api/medios-preparacion?${qs}`);
 }
 
-mkdirSync(STAGING, { recursive: true });
-
 const filas = SECO ? { data: [] } : (await clavesExistentes());
 const porClave = new Map((filas.data ?? []).map((f) => [f.clave ?? f.attributes?.clave, f]));
 
 const resumen = [];
 for (const r of recetas) {
   const clave = `receta:${r.id}`;
-  const original = buscarOriginal(r.id);
-  if (!original) {
-    resumen.push({ id: r.id, estado: 'SIN ORIGINAL' });
+  const ruta = portadaDe(r.id);
+  if (!ruta) {
+    resumen.push({ id: r.id, estado: 'SIN PORTADA' });
     continue;
   }
-  const webp = await sharp(original)
-    .resize({ width: ANCHO, height: ALTO, fit: 'cover', position: 'centre' })
-    .webp({ quality: CALIDAD, effort: 6 })
-    .toBuffer();
+  const kb = Math.round(statSync(ruta).size / 1024);
 
   if (SECO) {
-    const { writeFileSync } = await import('node:fs');
-    writeFileSync(join(STAGING, `${r.id}.webp`), webp);
-    resumen.push({ id: r.id, estado: 'CODIFICADO', kb: Math.round(webp.length / 1024), desde: original.split('/').pop() });
+    resumen.push({ id: r.id, estado: 'LISTA', kb, desde: ruta.split('/').pop() });
     continue;
   }
 
   const fila = porClave.get(clave);
   if (fila?.imagen && !FORZAR) {
-    resumen.push({ id: r.id, estado: 'EXISTENTE', kb: Math.round(webp.length / 1024) });
+    resumen.push({ id: r.id, estado: 'EXISTENTE', kb });
     continue;
   }
-  const file = await subirArchivo(webp, r.titulo);
+  const file = await subirArchivo(ruta, r.titulo);
   const data = { clave, imagen: file.id, nota: `Portada Agroeditorial (placa botánica), ${new Date().toISOString().slice(0, 10)}` };
   if (fila?.documentId) {
     // Strapi v5 direcciona las entradas por `documentId`, no por el id numérico: medido en
@@ -134,10 +126,10 @@ const ancho = Math.max(...resumen.map((x) => x.id.length));
 for (const x of resumen) console.log(`${x.id.padEnd(ancho)}  ${x.estado.padEnd(12)} ${x.kb ? `${String(x.kb).padStart(3)} KB` : ''} ${x.desde ?? ''}`);
 
 const total = resumen.length;
-const ok = resumen.filter((x) => /CODIFICADO|PUBLICADA|ACTUALIZADA|EXISTENTE/.test(x.estado)).length;
+const ok = resumen.filter((x) => /LISTA|PUBLICADA|ACTUALIZADA|EXISTENTE/.test(x.estado)).length;
 const pesoKb = resumen.reduce((s, x) => s + (x.kb ?? 0), 0);
-console.log(`\n${ok}/${total} portadas · ${(pesoKb / 1024).toFixed(1)} MB de originales webp (los formatos responsive de Strapi pesan menos) · ${SECO ? 'dry-run, sin tocar Strapi' : URL_BASE}`);
+console.log(`\n${ok}/${total} portadas · ${(pesoKb / 1024).toFixed(1)} MB de webp versionados (Strapi recorta su propia escalera responsive encima) · ${SECO ? 'dry-run, sin tocar Strapi' : URL_BASE}`);
 if (ok !== total) {
-  console.log('faltan: ' + resumen.filter((x) => !/CODIFICADO|PUBLICADA|ACTUALIZADA|EXISTENTE/.test(x.estado)).map((x) => `${x.id} (${x.estado})`).join(', '));
+  console.log('faltan: ' + resumen.filter((x) => !/LISTA|PUBLICADA|ACTUALIZADA|EXISTENTE/.test(x.estado)).map((x) => `${x.id} (${x.estado})`).join(', '));
   process.exitCode = 1;
 }

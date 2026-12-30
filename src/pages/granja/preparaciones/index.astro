@@ -12,6 +12,7 @@ import { TIPS } from '@/data/alimento/tips';
 import { GUIAS } from '@/data/alimento/guias';
 import { FUENTES } from '@/data/alimento/fuentes';
 import { PUERTAS, baseDe, datosCliente, normalizarBusqueda, variacionesDe } from '@/lib/alimento-reglas';
+import { CLAVE, atributosImg, resolverMedios } from '@/lib/alimento-medios';
 import type { Receta } from '@/data/alimento/tipos';
 
 const tecnicaTitulo = (id: string) => TECNICAS[id]?.titulo ?? '';
@@ -36,6 +37,11 @@ for (const r of RECETAS) {
     base: vinculo ? RECETAS.find((b) => b.id === vinculo.baseId)?.titulo : undefined,
   });
 }
+// La portada de la ficha se recicla en la tarjeta: sin ella el catálogo es una lista de texto y la
+// ilustración solo aparece al entrar. Son 26 archivos ya versionados, así que la llamada no pide nada
+// a Strapi hasta que el panel tenga filas (`resolverMedios` deja que el CMS pise el piso local).
+const portadas = await resolverMedios(RECETAS.map((r) => CLAVE.receta(r.id)), RECETAS);
+
 const contadores = [
   [RECETAS.length, 'recetas'],
   [Object.keys(INGREDIENTES).length, 'ingredientes'],
@@ -94,6 +100,7 @@ const contadores = [
       <section id="recipe-grid" class="recipe-grid">
         {RECETAS.map((r) => {
           const fam = familias.get(r.id)!;
+          const foto = atributosImg(portadas.get(CLAVE.receta(r.id)), { slot: 'tarjeta', altBase: r.titulo });
           return (
             <a class="recipe-card prep-tarjeta" href={`/granja/preparaciones/receta/${r.id}`}
               data-receta={r.id}
@@ -101,6 +108,7 @@ const contadores = [
               data-dificultad={r.dificultad ?? ''}
               data-evidencia={r.evidencia ?? ''}
               data-buscar={buscar(r)}>
+              {foto && <img class="recipe-card-media" {...foto} />}
               <div style="display:flex;flex-wrap:wrap;gap:6px;">
                 <span class="pill pill-sage">{r.puertaLabel}</span>
                 <span class="pill pill-amber">{r.evidencia}</span>
