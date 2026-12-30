@@ -178,6 +178,11 @@ test('la ficha pide las claves de su receta y conserva el piso SVG cuando no hay
   assert.match(ficha, /fotoPaso \?\s*\(/, 'el paso dejó de tener dos ramas (foto | piso SVG)');
   assert.match(ficha, /STEP_SVGS\[pickStepIcon\(st\)\]/, 'se perdió el piso SVG del paso');
   assert.match(ficha, /set:html=\{icono\}/, 'el piso SVG del paso ya no se renderiza');
+  // La clave de la portada tiene que estar en el DOM cuando NO hay foto: es el momento en que alguien
+  // abre el panel para crear la fila. Si se cuelga del `<figure>`, desaparece justo entonces.
+  assert.match(ficha, /<section[^>]*recipe-hero[^>]*data-clave=\{CLAVE\.receta\(receta\.id\)\}/,
+    'la clave de la portada dejó de estar en el contenedor que siempre se pinta');
+  assert.doesNotMatch(ficha, /<figure class="recipe-media" data-clave/, 'la clave vuelve a vivir dentro del condicional');
 });
 
 test('el content type existe, es único por clave y está habilitado para lectura pública', () => {

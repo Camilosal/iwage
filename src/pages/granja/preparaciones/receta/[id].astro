@@ -110,10 +110,10 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
     <a class="back-btn" href="/granja/preparaciones">← Volver al catálogo</a>
 
     <div class="stack-lg">
-      <section class="card paper-subtle recipe-hero">
+      <section class="card paper-subtle recipe-hero" data-clave={CLAVE.receta(receta.id)}>
         <div class="recipe-hero-main">
           {fotoPortada && (
-            <figure class="recipe-media" data-clave={CLAVE.receta(receta.id)}>
+            <figure class="recipe-media">
               <img {...fotoPortada} />
             </figure>
           )}
