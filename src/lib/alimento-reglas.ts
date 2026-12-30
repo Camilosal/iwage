@@ -181,7 +181,7 @@ export function catalogoCompacto(recetas: Receta[]): RecetaCompacta[] {
   }));
 }
 
-// Lo que /alimento/app.js lee del <script id="alimento-data">: catálogo compacto, puertas (colores
+// Lo que la capa cliente (src/client/alimento-app.js) lee del <script id="alimento-data">: catálogo compacto, puertas (colores
 // del banner y los lotes) y estados de lote (etiquetas del modal). Las etiquetas de bitácora y el
 // semáforo no van acá porque la ficha los pinta en el HTML; si el cliente deja de necesitar una
 // clave, se quita del embed en vez de arrastrarla.

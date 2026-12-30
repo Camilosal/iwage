@@ -1,5 +1,5 @@
 // tests/alimento-app-cliente.test.mjs
-// public/alimento/app.js es un port del prototipo: la mayor parte llega copiada y lo que se rompe
+// src/client/alimento-app.js es un port del prototipo: la mayor parte llega copiada y lo que se rompe
 // al portar son las costuras (el router de hash, el repintado de #app, los ids renombrados) y los
 // cuatro defectos que el prototipo arrastraba en el modo «Preparar ahora». Aquí se fijan ambos; el
 // comportamiento del navegador se verifica en el smoke.
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const fuente = readFileSync(fileURLToPath(new URL('../public/alimento/app.js', import.meta.url)), 'utf8');
+const fuente = readFileSync(fileURLToPath(new URL('../src/client/alimento-app.js', import.meta.url)), 'utf8');
 
 test('no queda restos del router SPA ni del repintado de vista', () => {
   for (const resto of ['applyHash', 'syncHash', 'updateNavActive', 'function render()', 'renderCatalogo(', 'renderReceta(', 'location.hash', 'brand-home', 'app.innerHTML']) {
@@ -106,4 +106,16 @@ test('el modal de lotes dice cómo restaurar en otro teléfono', () => {
   // Astro (`compress.smart`) se come el espacio entre texto y elementos en línea: un `<strong>` dentro
   // de la frase se imprime pegado ("nuevo,Importar JSON"). La frase va sin etiquetas inline.
   assert.ok(!/<(strong|em|b|a|span|code)\b/.test(parrafo), 'una etiqueta inline dentro del párrafo pega las palabras');
+});
+
+test('la capa cliente sale con hash del bundler, no como ruta suelta', () => {
+  // El script vivía en public/alimento/app.js y se referenciaba por esa ruta fija. En producción
+  // Cloudflare responde 404 por /alimento/* sin llegar al origen (medido 2026-12-30: el mismo
+  // archivo copiado a /images/ responde 200 y a /_astro/ también), y encima nginx marca todos los
+  // .js como `immutable, 1y`, así que una URL fija quedaría envejecida en los navegadores.
+  // Pasando por el bundler la URL lleva hash: cambia con el deploy y vive bajo /_astro/.
+  const esqueleto = readFileSync(fileURLToPath(new URL('../src/components/granja/alimento/EsqueletoPreparaciones.astro', import.meta.url)), 'utf8');
+  assert.match(esqueleto, /import\s+\w+\s+from\s+'[^']+\?url'/, 'el script no pasa por el bundler');
+  assert.match(esqueleto, /<script is:inline src=\{\w+\} defer><\/script>/, 'el tag no usa la URL del bundler');
+  assert.ok(!esqueleto.includes('src="/alimento/app.js"'), 'queda una ruta fija sujeta a las reglas del borde');
 });

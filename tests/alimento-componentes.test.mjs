@@ -1,5 +1,5 @@
 // tests/alimento-componentes.test.mjs
-// La capa interactiva (/alimento/app.js, Tasks 8-9) ataca el DOM por id. Esos ids vienen del
+// La capa interactiva (src/client/alimento-app.js) ataca el DOM por id. Esos ids vienen del
 // prototipo: si uno cambia de nombre o desaparece, el build sigue verde y la sección queda
 // muda — el botón existe pero no hace nada. Este test fija el contrato entre el markup
 // servido por Astro y el JS que lo opera, y verifica que el CSS de la sección no se desborde
@@ -14,11 +14,14 @@ const leer = (archivo) => readFileSync(fileURLToPath(new URL(DIR + archivo, impo
 const css = readFileSync(fileURLToPath(new URL('../src/styles/preparaciones.css', import.meta.url)), 'utf8');
 const tieneId = (src, id) => new RegExp(`id="${id}"`).test(src);
 
-test('el esqueleto monta el script interactivo, el ancla de app.js y el contenedor toast', () => {
+test('el esqueleto monta la capa cliente, el ancla de #app y el contenedor toast', () => {
   const s = leer('EsqueletoPreparaciones.astro');
   assert.match(s, /class="prep-app"/, 'sin envoltorio .prep-app: el CSS namespaced no aplicaría');
   assert.match(s, /data-prep-vista=\{vista\}/, 'sin data-prep-vista el JS no sabe qué vista activar');
-  assert.match(s, /src="\/alimento\/app\.js"/);
+  // La forma exacta del `?url` la fija alimento-app-cliente.test.mjs; acá se prohíbe la ruta fija,
+  // que es la que el borde bloquea y la que nginx cachearía immutable por siempre.
+  assert.doesNotMatch(s, /src="\/alimento\/app\.js"/, 'la capa cliente sigue apuntando a la ruta fija');
+  assert.ok(/<script[^>]*\bdefer\b/.test(s), 'el esqueleto no monta la capa cliente');
   assert.match(s, /id="app"/, 'app.js monta el catálogo dentro de #app');
   assert.match(s, /<slot \/>/, 'sin slot las páginas de la sección no tienen dónde escribir');
   assert.match(s, /id="toast"/);
@@ -55,7 +58,7 @@ test('los modales y el drawer conservan los ids que app.js ataca', () => {
   for (const [archivo, ids] of Object.entries(idsPorArchivo)) {
     const s = leer(archivo);
     for (const id of ids) assert.ok(tieneId(s, id), `${archivo} falta #${id}`);
-    // La lógica vive en /alimento/app.js; si un componente trajera su propio script, habría dos
+    // La lógica vive en src/client/alimento-app.js; si un componente trajera su propio script, habría dos
     // dueños del mismo estado de localStorage.
     assert.doesNotMatch(s, /<script/, `${archivo} no debería traer script propio`);
   }

@@ -1,13 +1,16 @@
 ---
 // Envoltorio común de las tres rutas de Preparaciones: todo el markup queda dentro de
 // .prep-app (el CSS de la sección está namespaced bajo ese prefijo) y data-prep-vista le
-// dice a /alimento/app.js qué enhancers activar.
+// dice a la capa cliente qué enhancers activar.
 import BarraPreparaciones from './BarraPreparaciones.astro';
 import DetailDrawer from './DetailDrawer.astro';
 import PlannerModal from './PlannerModal.astro';
 import CalcModal from './CalcModal.astro';
 import BatchesModal from './BatchesModal.astro';
 import TimerWidget from './TimerWidget.astro';
+// `?url` para que Vite lo emita con hash bajo /_astro/ sin recompilarlo: conserva el deferred y el
+// scope de script clásico, y la URL cambia en cada deploy (nginx marca los .js como immutable 1y).
+import appCli from '../../../client/alimento-app.js?url';
 
 interface Props {
   vista: 'catalogo' | 'receta' | 'guias';
@@ -25,7 +28,7 @@ const { vista } = Astro.props;
   <BatchesModal />
   <TimerWidget />
   <div id="toast" class="toast hidden"></div>
-  <script is:inline src="/alimento/app.js" defer></script>
+  <script is:inline src={appCli} defer></script>
 </div>
 <style is:global>
   /* El prototipo usaba <button data-open>; acá las fichas son enlaces reales para que la ruta

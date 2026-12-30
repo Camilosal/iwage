@@ -114,7 +114,7 @@ src/pages/granja/preparaciones/
   index.astro                     # catálogo (ruta real, indexable)
   receta/[id].astro               # receta (ruta real, indexable)
   guias.astro                     # guías (ruta real, indexable)
-public/alimento/app.js        # capa interactiva del prototipo (adaptada)
+src/client/alimento-app.js    # capa interactiva del prototipo (adaptada, sale con hash)
 ```
 
 Decisiones de migración:
