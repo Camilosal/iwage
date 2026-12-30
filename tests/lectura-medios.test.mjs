@@ -10,7 +10,7 @@
  *
  * `tests/normalizar-medio.test.mjs` ya cierra ese hueco para la bitácora, que es el carril por
  * el que entró el defecto. Este archivo cierra los otros módulos: la regla es la misma,
- * aplicada a las 57 llamadas que hay ahora en el repo, leídas sobre el código SIN comentarios para
+ * aplicada a las 58 llamadas que hay ahora en el repo, leídas sobre el código SIN comentarios para
  * que la prosa no las satisfaga (la lección del mutante MT4).
  *
  * Qué NO intenta hacer, y por qué. La tentación era derivar «qué lee cada llamada» buscando los
@@ -21,8 +21,9 @@
  * qué se pobla está escrita a mano, fila por fila, y lo mecánico es el contraste contra el
  * esquema: una clave que deja de existir, o que se pide por la vía equivocada, revienta acá.
  *
- * Alcance actualizado el 2026-11-18: 57 llamadas `strapiFetch(` en `src/**`; el recuento
- * anterior de 46 correspondía al árbol del 2026-10-04 y cambió al crecer o moverse los lectores.
+ * Alcance actualizado el 2026-12-30: 58 llamadas `strapiFetch(` en `src/**` — entró
+ * `alimento-medios.ts` con los medios de Preparaciones. El recuento anterior de 57 era del
+ * 2026-11-18 y el de 46 correspondía al árbol del 2026-10-04; cambian al crecer o moverse los lectores.
  * La guarda clasifica los sitios fuente y el endpoint transparente de `llms.txt` ya no se cuenta
  * como llamada adicional porque el wrapper dejó de usarlo.
  */
@@ -84,6 +85,7 @@ const TIPO_DE = {
   'bitacoras': 'bitacora',
   'cafe-configs': 'cafe-config',
   'complementos': 'complemento',
+  'medios-preparacion': 'medio-preparacion',
   'cultivo-polinizaciones': 'cultivo-polinizacion',
   'etapa-proyectos': 'etapa-proyecto',
   'experiencias': 'experiencia',
@@ -125,6 +127,9 @@ const TIPO_DE = {
  * teste comprueba que el cuerpo no menciona ninguna clave de media del tipo.
  */
 const CONTRATOS = {
+  'src/lib/alimento-medios.ts': [
+    { ep: 'medios-preparacion', poblar: ['imagen'] },
+  ],
   'src/lib/bitacora.ts': [
     { ep: 'bitacoras', poblar: ['imagen'] },
     { ep: 'bitacoras', poblar: ['imagen'] },
@@ -321,7 +326,7 @@ test('las llamadas a Strapi del repo están clasificadas, ni una más ni una men
         'Una llamada nueva sin contrato es exactamente el C1 esperando a pasar.',
     );
   }
-  assert.equal(total, 57, `se esperaban 57 llamadas en todo src/ y hay ${total}`);
+  assert.equal(total, 58, `se esperaban 58 llamadas en todo src/ y hay ${total}`);
 });
 
 // ── 2. C1: lo que la fila consume está pedido ────────────────────────────────

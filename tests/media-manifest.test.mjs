@@ -1216,7 +1216,7 @@ test('I4 el barrido del esquema no está vacío ni apunta al lado equivocado', (
   // Sin esta, un `join` roto daría un barrido de cero archivos y los testes de
   // abajo pasarían por vacíos: el candado se quedaría mirando a otro lado.
   assert.ok(ESQUEMAS.hojas.length >= 20, `se esperaban al menos 20 content-types de src/api y el barrido trajo ${ESQUEMAS.hojas.length}`);
-  assert.equal(ESQUEMAS.hojas.length, 45, 'Incluye proyecto experimental, evidencia, evaluación VAP, los doce tipos de Alojamientos, registros de pólizas, los tres tipos del catálogo de datos externos y los tres tipos de gastos de cierre.');
+  assert.equal(ESQUEMAS.hojas.length, 46, 'Incluye proyecto experimental, evidencia, evaluación VAP, los doce tipos de Alojamientos, registros de pólizas, los tres tipos del catálogo de datos externos, los tres tipos de gastos de cierre y medio-preparación (los huecos audiovisuales de /granja/preparaciones).');
   for (const plural of ['datos-externos', 'integraciones-externas', 'ejecuciones-sincronizacion-externas']) {
     assert.ok(ESQUEMAS.porPlural.has(plural), `falta el content-type ${plural} del catálogo de datos externos`);
   }

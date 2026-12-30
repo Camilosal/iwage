@@ -40,6 +40,7 @@ const PUBLIC_APIS = [
   'proyecto-experimental',
   'evidencia',
   'regla-gasto-cierre',
+  'medio-preparacion',
 ];
 
 // These collections contain verification notes, owner rules, date blocks,

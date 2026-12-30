@@ -495,12 +495,25 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 
 .prep-app .timer-inline-btn:hover { background: var(--tint-amber); }
 
-@media (max-width: 600px) {
-  .prep-app .step-card { flex-direction: column; gap: 12px; }
-  .prep-app .step-svg { width: 52px; height: 52px; }
+/* El piso SVG y la foto del panel comparten caja deliberadamente: la foto se cuelga del mismo slot
+   que dibujaba el icono, así que con medio o sin él la tarjeta mide lo mismo y no salta al cargar.
+   OJO con el orden: la variante de 600 px tiene que ir DESPUÉS de la base. Estaba al revés y el
+   rule de 52 px no ganaba nunca (misma especificidad, declaración previa). */
+.prep-app .step-svg, .prep-app .step-photo { width: 64px; height: 64px; flex-shrink: 0; }
+
+.prep-app .step-photo { object-fit: cover; border-radius: 14px; border: 1px solid var(--hairline); background: var(--surface-soft); }
+
+.prep-app .recipe-media { margin: 0 0 18px; }
+
+.prep-app .recipe-media img {
+  display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover;
+  border-radius: 16px; border: 1px solid var(--hairline); background: var(--surface-soft);
 }
 
-.prep-app .step-svg { width: 64px; height: 64px; flex-shrink: 0; }
+@media (max-width: 600px) {
+  .prep-app .step-card { flex-direction: column; gap: 12px; }
+  .prep-app .step-svg, .prep-app .step-photo { width: 52px; height: 52px; }
+}
 
 .prep-app .semaforo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
 

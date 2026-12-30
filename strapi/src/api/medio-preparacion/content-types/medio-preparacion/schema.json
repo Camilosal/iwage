@@ -1,0 +1,34 @@
+{
+  "kind": "collectionType",
+  "collectionName": "medios_preparacion",
+  "info": {
+    "singularName": "medio-preparacion",
+    "pluralName": "medios-preparacion",
+    "displayName": "Medio de preparación",
+    "description": "Material audiovisual de /granja/preparaciones, casado por clave derivada (receta:yogur, paso:yogur#1, ingrediente:ing-agua, herramienta:her-balanza, tecnica:tec-calor, tip:tip-ajo-10). La clave la genera el sitio y está escrita en el atributo data-clave del hueco: no se escribe a mano. Sin fila, el hueco conserva su dibujo actual; subir una fila no borra nada."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "clave": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "description": "Identificador del hueco, copiado del atributo data-clave de la página"
+    },
+    "imagen": {
+      "type": "media",
+      "multiple": false,
+      "required": true,
+      "allowedTypes": [
+        "images"
+      ],
+      "description": "La portada de receta se recorta a 16:10 y el cuadro del paso es cuadrado (1:1): sube el archivo mirando cómo queda el centro. Formato recomendado WebP, ancho 1200-1600 px para portada y cuadrado para pasos. El sitio sirve los formatos que genera Strapi, así que no hace falta subir el recorte a mano."
+    },
+    "nota": {
+      "type": "text",
+      "description": "Uso interno: de dónde salió la foto, qué se ve, qué falta. No se pinta en el sitio."
+    }
+  }
+}

@@ -225,3 +225,61 @@ El prototipo no trae tests. Se establecen:
   de Iwagé y sin cuentas de usuario (ver §7).
 - App móvil y experiencia offline-first completa.
 - Traducción/i18n.
+
+---
+
+## 11. Material audiovisual gestionable (Fase 2)
+
+**Petición.** Cada receta, paso, ingrediente, herramienta, técnica y tip debería traer una imagen
+o elemento audiovisual asociado, y ese material tiene que ser editable desde el panel.
+
+**Decisiones tomadas (en este orden, con el criterio del dueño del producto).**
+
+| # | Pregunta | Decisión |
+|---|---|---|
+| 1 | Para qué sirve el material | Educar/clarificar el paso, vender la preparación y dejarlo editable por quien cuida el contenido — en ese orden de ataque |
+| 2 | Qué pieza | Mixto: foto o ilustración por receta, dibujo de gesto por paso, piso SVG en los demás huecos |
+| 3 | Dónde vive | Biblioteca de medios de Strapi, referenciado por clave |
+| 4 | Cómo se producen los pasos | Ilustración ráster editorial (no SVG puro: experiencia previa insatisfactoria) |
+
+**Mecanismo (F1, construido).** `src/lib/alimento-medios.ts` deriva las claves de los ids ya
+versionados —`receta:<id>`, `paso:<id>#<n>`, `ingrediente:<id>`, `herramienta:<id>`,
+`tecnica:<id>`, `tip:<id>`— y resuelve toda la página con **una sola** consulta
+`strapiFetch('medios-preparacion', { filters: { clave: { $in: […] } }, populate: ['imagen'] })`.
+Se eligió derivar y no añadir un campo `imagen` a los 230 JSON de `src/data/alimento/` por dos
+razones: un campo en el dato versionado obligaría a un deploy por cada foto nueva, y una clave
+derivada no puede quedar huérfana cuando un id cambia de nombre.
+
+El content type `api::medio-preparacion` (`clave` unique+required, `imagen` media single, `nota`
+interna) entra en `PUBLIC_APIS` de `strapi/src/index.ts` para que el bootstrap autorice
+`find`/`findOne` sin token, y quedó declarado en las tres guardas que cubren a un consumidor nuevo:
+`tests/lectura-medios.test.mjs` (58 llamadas, contrato de populate), `tests/media-manifest.test.mjs`
+(46 content-types barridos) y `tests/strapi-permisos-publicos.test.mjs`.
+
+**Flujo y manejo de fallos.** Cualquier fallo —Strapi caído, 500, cuerpo no JSON, la relación sin
+poblar (el C1 de bitácora), fila sin clave, material de tercero— devuelve mapa vacío y cada hueco
+pinta el piso SVG que ya tenía. No hay marco vacío ni `<img>` sin `src`: verificado en navegador
+real, el DOM de la ficha sin filas en el CMS es idéntico byte a byte al de antes del cambio, salvo
+los atributos `data-clave` agregados a propósito (son el texto que la persona copia para crear la
+fila desde el panel).
+
+**Presupuestos, medidos y no estimados.** Con una portada de 1600 px y una foto de paso:
+portada 76 KB (elige `small` de los formatos de Strapi), paso 7 KB (elige `thumbnail`), CLS 0,
+cero imágenes rotas, cero errores de consola, `alt` nunca vacío. La caja del paso es idéntica con
+foto y sin ella (52×52 en móvil, 64×64 en escritorio), así que el material no mueve la ficha. El
+primer intento pedía 211 KB en la portada porque `sizes` declaraba 92vw y el hueco real mide 75vw;
+se corrigió contra la medición.
+
+**Diferido, con su puerta de reapertura.**
+
+- **F2** 26 portadas de receta y **F3** 98 ilustraciones de paso: se producen contra este mecanismo,
+  tres muestras de estilo aprobadas antes del lote. La portada se recorta a 16:10 y el cuadro del
+  paso es 1:1 (documentado en la descripción del campo).
+- **F4** los 106 huecos de ingrediente/herramienta/técnica/tip: las claves ya existen y están
+  cubiertas por `tests/alimento-medios.test.mjs`; falta decidir si cada uno merece material.
+- **Fotos en el modo cocina**: `entrarCookMode` clona `<template id="ico-paso-*">` y sigue dibujando
+  el piso SVG. Mostrar la foto ahí exige llevar el mapa de medios a `datosCliente()`; se hace cuando
+  haya material real que lo justifique, no antes.
+- **Alta del content type en producción**: exige build y reinicio de `iwage_strapi` (solo monta el
+  volumen `uploads`, el fuente va en la imagen). Hasta ese paso el endpoint responde 404 y la
+  sección se ve exactamente como hoy.
