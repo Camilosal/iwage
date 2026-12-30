@@ -24,8 +24,67 @@
       --danger-bg: #FCECEB;
       --shadow-sm: 0 2px 10px rgba(31, 36, 33, 0.04);
       --shadow-md: 0 10px 30px rgba(31, 36, 33, 0.12);
+      --on-accent: #FFFFFF;
+      --hairline: rgba(63,94,77,0.2);
+      --hairline-mid: rgba(63,94,77,0.32);
+      --hairline-strong: rgba(63,94,77,0.48);
+      --hairline-amber: rgba(138,90,34,0.28);
+      --hairline-slate: rgba(62,92,118,0.26);
+      --hairline-danger: rgba(159,45,34,0.27);
+      --hairline-soft: rgba(231,226,216,0.8);
+      --tint-sage: rgba(237,242,238,0.45);
+      --tint-amber: rgba(138,90,34,0.2);
+      --pattern: rgba(63, 94, 77, 0.045);
+      --bar-bg: rgba(250, 248, 244, 0.92);
+      --card-veil: rgba(250,248,244,0.7);
+      --scrim: rgba(31,36,33,0.42);
+      --shadow-hover: 0 8px 22px rgba(31,36,33,0.08);
+      --shadow-drawer: -10px 0 36px rgba(31,36,33,0.18);
+      --ill-ochre: #B87B3B;
       --font-serif: 'Fraunces', Georgia, serif;
       --font-sans: 'Inter', system-ui, -apple-system, sans-serif;}
+
+/* Tema oscuro: BrandLayout pone `html.dark` (localStorage `iwage-theme`) y esta sección cuelga todo
+   de los tokens de arriba, así que acá solo se reasignan. Los pares texto/fondo pasan 4.5:1 y los
+   cuida tests/preparaciones-tema.test.mjs. No se introducen colores nuevos: los valores salen de los
+   tokens oscuros de global.css (--color-surface, --color-brand-dark, --color-accent-light). */
+html.dark .prep-app {
+      --ivory: #131311;
+      --surface: #1c1c19;
+      --surface-soft: #232320;
+      --border: #2e2e29;
+      --charcoal: #ececea;
+      --muted: #a8a8a0;
+      --sage: #7fc4a2;
+      --sage-dark: #4a9b76;
+      --sage-light: #16211c;
+      --amber: #f5c842;
+      --amber-light: #241d0c;
+      --slate: #8fb6d6;
+      --slate-light: #14202b;
+      --danger: #e79a92;
+      --danger-bg: #2a1412;
+      --shadow-sm: 0 2px 10px rgba(0,0,0,0.28);
+      --shadow-md: 0 10px 30px rgba(0,0,0,0.5);
+      --on-accent: #0f1713;
+      --hairline: rgba(127,196,162,0.28);
+      --hairline-mid: rgba(127,196,162,0.4);
+      --hairline-strong: rgba(127,196,162,0.55);
+      --hairline-amber: rgba(245,200,66,0.34);
+      --hairline-slate: rgba(143,182,214,0.32);
+      --hairline-danger: rgba(231,154,146,0.34);
+      --hairline-soft: rgba(236,236,234,0.14);
+      --tint-sage: rgba(127,196,162,0.1);
+      --tint-amber: rgba(245,200,66,0.14);
+      --pattern: rgba(127,196,162,0.07);
+      --bar-bg: rgba(19,19,17,0.92);
+      --card-veil: rgba(28,28,25,0.7);
+      --scrim: rgba(0,0,0,0.72);
+      --shadow-hover: 0 8px 22px rgba(0,0,0,0.45);
+      --shadow-drawer: -10px 0 36px rgba(0,0,0,0.6);
+      --ill-ochre: #d8a25a;
+}
+
 
 .prep-app * { box-sizing: border-box; }
 
@@ -69,7 +128,7 @@
 .prep-app .anim-modal { animation: prep-popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
 .prep-app .paper-subtle {
-      background-image: radial-gradient(rgba(63, 94, 77, 0.045) 1px, transparent 0);
+      background-image: radial-gradient(var(--pattern) 1px, transparent 0);
       background-size: 20px 20px;
     }
 
@@ -77,7 +136,7 @@
 
 .prep-app .topbar {
       position: sticky; top: 0; z-index: 30;
-      background: rgba(250, 248, 244, 0.92);
+      background: var(--bar-bg);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
@@ -92,7 +151,7 @@
     }
 
 .prep-app .brand-icon {
-      width: 34px; height: 34px; border-radius: 50%; background: var(--sage); color: #fff;
+      width: 34px; height: 34px; border-radius: 50%; background: var(--sage); color: var(--on-accent);
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
 
@@ -112,18 +171,18 @@
       cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
     }
 
-.prep-app .nav-pill:hover { border-color: rgba(63,94,77,0.5); background: var(--sage-light); }
+.prep-app .nav-pill:hover { border-color: var(--hairline-strong); background: var(--sage-light); }
 
-.prep-app .nav-pill.active { background: var(--charcoal); color: #fff; border-color: var(--charcoal); }
+.prep-app .nav-pill.active { background: var(--charcoal); color: var(--on-accent); border-color: var(--charcoal); }
 
-.prep-app .nav-pill.primary { background: var(--sage); color: #fff; border-color: var(--sage); }
+.prep-app .nav-pill.primary { background: var(--sage); color: var(--on-accent); border-color: var(--sage); }
 
 .prep-app .nav-pill.primary:hover { background: var(--sage-dark); }
 
 .prep-app .nav-pill .badge {
       display: inline-flex; align-items: center; justify-content: center;
       min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
-      background: var(--amber); color: #fff; font-size: 0.66rem; font-weight: 700;
+      background: var(--amber); color: var(--on-accent); font-size: 0.66rem; font-weight: 700;
     }
 
 .prep-app .nav-pill .dot-live {
@@ -167,14 +226,14 @@
       background: var(--ivory); border: 1px solid var(--border); color: var(--charcoal);
     }
 
-.prep-app .pill-sage { background: var(--sage-light); border-color: rgba(63,94,77,0.2); color: var(--sage); }
+.prep-app .pill-sage { background: var(--sage-light); border-color: var(--hairline); color: var(--sage); }
 
-.prep-app .pill-amber { background: var(--amber-light); border-color: rgba(138,90,34,0.28); color: var(--amber); }
+.prep-app .pill-amber { background: var(--amber-light); border-color: var(--hairline-amber); color: var(--amber); }
 
-.prep-app .pill-slate { background: var(--slate-light); border-color: rgba(62,92,118,0.25); color: var(--slate); }
+.prep-app .pill-slate { background: var(--slate-light); border-color: var(--hairline-slate); color: var(--slate); }
 
 .prep-app .today-banner {
-      background: var(--surface); border: 1px solid rgba(63,94,77,0.3);
+      background: var(--surface); border: 1px solid var(--hairline-mid);
       border-radius: 24px; padding: 20px 22px; box-shadow: var(--shadow-sm);
     }
 
@@ -188,9 +247,9 @@
       background: var(--ivory); color: var(--charcoal); cursor: pointer; transition: all 0.15s ease;
     }
 
-.prep-app .today-task:hover { border-color: rgba(63,94,77,0.5); }
+.prep-app .today-task:hover { border-color: var(--hairline-strong); }
 
-.prep-app .today-task.done { background: var(--sage-light); border-color: rgba(63,94,77,0.3); }
+.prep-app .today-task.done { background: var(--sage-light); border-color: var(--hairline-mid); }
 
 .prep-app .check-circle {
       width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border);
@@ -198,7 +257,7 @@
       background: var(--surface); transition: all 0.15s ease;
     }
 
-.prep-app .check-circle.done { background: var(--sage); border-color: var(--sage); color: #fff; }
+.prep-app .check-circle.done { background: var(--sage); border-color: var(--sage); color: var(--on-accent); }
 
 .prep-app .catalog-hero { padding: 28px; }
 
@@ -222,9 +281,9 @@
       cursor: pointer; transition: all 0.15s ease;
     }
 
-.prep-app .door-btn:hover { border-color: rgba(63,94,77,0.5); }
+.prep-app .door-btn:hover { border-color: var(--hairline-strong); }
 
-.prep-app .door-btn.active { background: var(--sage); color: #fff; border-color: var(--sage); }
+.prep-app .door-btn.active { background: var(--sage); color: var(--on-accent); border-color: var(--sage); }
 
 .prep-app .filters-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
@@ -248,7 +307,7 @@
       transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
-.prep-app .recipe-card:hover { transform: translateY(-2px); border-color: rgba(63,94,77,0.45); box-shadow: 0 8px 22px rgba(31,36,33,0.08); }
+.prep-app .recipe-card:hover { transform: translateY(-2px); border-color: var(--hairline-strong); box-shadow: var(--shadow-hover); }
 
 .prep-app .recipe-card h3 { font-size: 1.25rem; font-weight: 500; }
 
@@ -278,6 +337,10 @@
     }
 
 .prep-app .eyebrow-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sage); }
+/* El color de cada puerta viene de los datos (src/lib/alimento-reglas.ts) y es un tono del tema claro:
+   en oscuro el punto se hundiría en la tarjeta. El lift conserva el matiz de la puerta sin duplicar la
+   paleta en el modelo de datos. Cuidado en tests/preparaciones-tema.test.mjs. */
+html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 
 .prep-app .recipe-hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 500; line-height: 1.08; margin-bottom: 10px; }
 
@@ -304,13 +367,13 @@
       cursor: pointer; transition: all 0.15s ease;
     }
 
-.prep-app .scale-btn:hover { border-color: rgba(63,94,77,0.45); }
+.prep-app .scale-btn:hover { border-color: var(--hairline-strong); }
 
-.prep-app .scale-btn.active { background: var(--sage); color: #fff; border-color: var(--sage); }
+.prep-app .scale-btn.active { background: var(--sage); color: var(--on-accent); border-color: var(--sage); }
 
 .prep-app .scale-quick {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      font-size: 0.72rem; color: var(--muted); padding-top: 8px; border-top: 1px solid rgba(231,226,216,0.8);
+      font-size: 0.72rem; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--hairline-soft);
     }
 
 .prep-app .quick-pct-btn {
@@ -318,7 +381,7 @@
       font-size: 0.7rem; font-weight: 700; color: var(--muted); cursor: pointer;
     }
 
-.prep-app .quick-pct-btn.active { background: var(--amber); color: #fff; }
+.prep-app .quick-pct-btn.active { background: var(--amber); color: var(--on-accent); }
 
 .prep-app .grid-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 
@@ -343,7 +406,7 @@
 
 .prep-app .compact-list { list-style: none; padding: 0; margin: 0; }
 
-.prep-app .compact-list li { border-bottom: 1px solid rgba(231,226,216,0.65); }
+.prep-app .compact-list li { border-bottom: 1px solid var(--hairline-soft); }
 
 .prep-app .compact-list li:last-child { border-bottom: none; }
 
@@ -381,7 +444,7 @@
       font-size: 0.7rem; font-weight: 700; color: var(--muted); cursor: pointer;
     }
 
-.prep-app .mini-tab.active { background: var(--sage); color: #fff; }
+.prep-app .mini-tab.active { background: var(--sage); color: var(--on-accent); }
 
 .prep-app .steps-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; padding: 0 4px; flex-wrap: wrap; }
 
@@ -394,7 +457,7 @@
       padding: 20px 22px; display: flex; gap: 18px; align-items: flex-start; transition: all 0.16s ease;
     }
 
-.prep-app .step-card.done { border-color: rgba(63,94,77,0.45); background: rgba(237,242,238,0.45); }
+.prep-app .step-card.done { border-color: var(--hairline-strong); background: var(--tint-sage); }
 
 .prep-app .step-left { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
 
@@ -404,11 +467,11 @@
 
 .prep-app .step-top h3 { font-size: 1.18rem; font-weight: 500; }
 
-.prep-app .step-card.done .step-top h3 { color: var(--sage); text-decoration: line-through; text-decoration-color: rgba(63,94,77,0.4); }
+.prep-app .step-card.done .step-top h3 { color: var(--sage); text-decoration: line-through; text-decoration-color: var(--hairline-mid); }
 
 .prep-app .step-num { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-right: 8px; }
 
-.prep-app .step-text { margin: 0 0 12px; font-size: 0.9rem; color: #2D3530; line-height: 1.55; }
+.prep-app .step-text { margin: 0 0 12px; font-size: 0.9rem; color: var(--charcoal); line-height: 1.55; }
 
 .prep-app .step-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -419,18 +482,18 @@
       cursor: pointer; transition: all 0.14s ease;
     }
 
-.prep-app .tech-chip:hover { border-color: rgba(63,94,77,0.5); background: var(--sage-light); }
+.prep-app .tech-chip:hover { border-color: var(--hairline-strong); background: var(--sage-light); }
 
 .prep-app .tech-chip .plus { color: var(--sage); font-weight: 700; }
 
 .prep-app .timer-inline-btn {
       display: inline-flex; align-items: center; gap: 5px;
       padding: 5px 12px; border-radius: 999px;
-      background: var(--amber-light); border: 1px solid rgba(138,90,34,0.3);
+      background: var(--amber-light); border: 1px solid var(--hairline-amber);
       color: var(--amber); font-size: 0.76rem; font-weight: 700; cursor: pointer;
     }
 
-.prep-app .timer-inline-btn:hover { background: rgba(138,90,34,0.2); }
+.prep-app .timer-inline-btn:hover { background: var(--tint-amber); }
 
 @media (max-width: 600px) {
   .prep-app .step-card { flex-direction: column; gap: 12px; }
@@ -447,11 +510,11 @@
 
 .prep-app .sem-box ul { margin: 6px 0 0; padding-left: 18px; }
 
-.prep-app .sem-ok { background: var(--sage-light); border-color: rgba(63,94,77,0.25); }
+.prep-app .sem-ok { background: var(--sage-light); border-color: var(--hairline); }
 
-.prep-app .sem-warn { background: var(--amber-light); border-color: rgba(138,90,34,0.32); }
+.prep-app .sem-warn { background: var(--amber-light); border-color: var(--hairline-amber); }
 
-.prep-app .sem-bad { background: var(--danger-bg); border-color: rgba(159,45,34,0.25); color: var(--danger); }
+.prep-app .sem-bad { background: var(--danger-bg); border-color: var(--hairline-danger); color: var(--danger); }
 
 .prep-app .trans-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 8px; }
 
@@ -468,7 +531,7 @@
 
 .prep-app .overlay {
       position: fixed; inset: 0; z-index: 50;
-      background: rgba(31,36,33,0.42); backdrop-filter: blur(2px);
+      background: var(--scrim); backdrop-filter: blur(2px);
       display: flex; align-items: center; justify-content: center; padding: 16px;
     }
 
@@ -476,7 +539,7 @@
 
 .prep-app .drawer {
       width: 100%; max-width: 430px; height: 100vh; background: var(--surface);
-      border-left: 1px solid var(--border); box-shadow: -10px 0 36px rgba(31,36,33,0.18);
+      border-left: 1px solid var(--border); box-shadow: -10px 0 36px var(--shadow-drawer);
       display: flex; flex-direction: column;
     }
 
@@ -514,9 +577,9 @@
 
 .prep-app .detail-box { padding: 14px 16px; border-radius: 16px; border: 1px solid var(--border); background: var(--ivory); margin-bottom: 12px; }
 
-.prep-app .detail-box.sage { background: var(--sage-light); border-color: rgba(63,94,77,0.2); }
+.prep-app .detail-box.sage { background: var(--sage-light); border-color: var(--hairline); }
 
-.prep-app .detail-box.amber { background: var(--amber-light); border-color: rgba(138,90,34,0.25); }
+.prep-app .detail-box.amber { background: var(--amber-light); border-color: var(--hairline-amber); }
 
 .prep-app .detail-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 4px; color: var(--sage); }
 
@@ -537,21 +600,21 @@
       cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
 
-.prep-app .cal-day:hover { border-color: rgba(63,94,77,0.45); }
+.prep-app .cal-day:hover { border-color: var(--hairline-strong); }
 
-.prep-app .cal-day.start { background: var(--sage); color: #fff; font-weight: 700; border-color: var(--sage); }
+.prep-app .cal-day.start { background: var(--sage); color: var(--on-accent); font-weight: 700; border-color: var(--sage); }
 
-.prep-app .cal-day.taste { background: var(--amber); color: #fff; font-weight: 700; border-color: var(--amber); }
+.prep-app .cal-day.taste { background: var(--amber); color: var(--on-accent); font-weight: 700; border-color: var(--amber); }
 
-.prep-app .cal-day.finish { background: var(--charcoal); color: #fff; font-weight: 700; border-color: var(--charcoal); }
+.prep-app .cal-day.finish { background: var(--charcoal); color: var(--on-accent); font-weight: 700; border-color: var(--charcoal); }
 
-.prep-app .cal-day.check { background: var(--sage-light); color: var(--sage); font-weight: 700; border-color: rgba(63,94,77,0.2); }
+.prep-app .cal-day.check { background: var(--sage-light); color: var(--sage); font-weight: 700; border-color: var(--hairline); }
 
 .prep-app .cal-dot { position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--slate); }
 
 .prep-app .cal-day.start .cal-dot,
 .prep-app .cal-day.taste .cal-dot,
-.prep-app .cal-day.finish .cal-dot { background: #fff; top: 4px; right: 4px; bottom: auto; }
+.prep-app .cal-day.finish .cal-dot { background: var(--on-accent); top: 4px; right: 4px; bottom: auto; }
 
 .prep-app .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
@@ -576,13 +639,13 @@
 
 .prep-app .btn:hover { background: var(--ivory); }
 
-.prep-app .btn-primary { background: var(--sage); border-color: var(--sage); color: #fff; }
+.prep-app .btn-primary { background: var(--sage); border-color: var(--sage); color: var(--on-accent); }
 
 .prep-app .btn-primary:hover { background: var(--sage-dark); }
 
 .prep-app .btn-sm { padding: 6px 12px; font-size: 0.76rem; border-radius: 999px; }
 
-.prep-app .btn-danger { color: var(--danger); border-color: rgba(159,45,34,0.3); }
+.prep-app .btn-danger { color: var(--danger); border-color: var(--hairline-danger); }
 
 .prep-app .btn-danger:hover { background: var(--danger-bg); }
 
@@ -593,19 +656,19 @@
       background: var(--surface); color: var(--charcoal); font-size: 0.76rem; font-weight: 600; cursor: pointer;
     }
 
-.prep-app .temp-btn.active { background: var(--sage); border-color: var(--sage); color: #fff; }
+.prep-app .temp-btn.active { background: var(--sage); border-color: var(--sage); color: var(--on-accent); }
 
 .prep-app .calc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
 
 .prep-app .calc-tile { border-radius: 16px; padding: 14px; text-align: center; border: 1px solid var(--border); background: var(--ivory); }
 
-.prep-app .calc-tile.sage { background: var(--sage-light); border-color: rgba(63,94,77,0.2); }
+.prep-app .calc-tile.sage { background: var(--sage-light); border-color: var(--hairline); }
 
-.prep-app .calc-tile.amber { background: var(--amber-light); border-color: rgba(138,90,34,0.25); }
+.prep-app .calc-tile.amber { background: var(--amber-light); border-color: var(--hairline-amber); }
 
 .prep-app .calc-tile .val { font-family: var(--font-sans); font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 4px 0 2px; }
 
-.prep-app .pill-danger { background: var(--danger-bg); border-color: rgba(159,45,34,0.25); color: var(--danger); }
+.prep-app .pill-danger { background: var(--danger-bg); border-color: var(--hairline-danger); color: var(--danger); }
 
 .prep-app .batch-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
 
@@ -633,7 +696,7 @@
 
 .prep-app .batch-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 
-.prep-app .batch-card { border: 1px solid var(--border); border-radius: 18px; padding: 16px; background: rgba(250,248,244,0.7); margin-bottom: 14px; }
+.prep-app .batch-card { border: 1px solid var(--border); border-radius: 18px; padding: 16px; background: var(--card-veil); margin-bottom: 14px; }
 
 .prep-app .progress-track { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 6px; }
 
@@ -653,7 +716,7 @@
       border-radius: 999px; padding: 4px 10px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
     }
 
-.prep-app .tag-chip.selected { background: var(--sage); border-color: var(--sage); color: #fff; }
+.prep-app .tag-chip.selected { background: var(--sage); border-color: var(--sage); color: var(--on-accent); }
 
 .prep-app .log-entry { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; background: var(--ivory); margin-top: 10px; font-size: 0.85rem; }
 
@@ -662,7 +725,7 @@
       padding: 20px; margin-bottom: 14px; box-shadow: var(--shadow-sm);
     }
 
-.prep-app .guide-card.highlight { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(138,90,34,0.28); }
+.prep-app .guide-card.highlight { border-color: var(--amber); box-shadow: 0 0 0 2px var(--hairline-amber); }
 
 .prep-app .guide-card ul { margin: 8px 0; padding-left: 18px; color: var(--muted); font-size: 0.88rem; }
 
@@ -690,7 +753,7 @@
 
 .prep-app .toast {
       position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 70;
-      background: var(--charcoal); color: #fff; padding: 10px 18px; border-radius: 999px;
+      background: var(--charcoal); color: var(--on-accent); padding: 10px 18px; border-radius: 999px;
       font-size: 0.8rem; font-weight: 600; box-shadow: var(--shadow-md);
     }
 
@@ -716,23 +779,23 @@
 .prep-app .cook-progress-track {
       height: 8px;
       border-radius: 999px;
-      background: var(--surface-soft, #EFECE6);
+      background: var(--surface-soft);
       overflow: hidden;
       margin: 10px 0 4px;
     }
 
 .prep-app .cook-progress-fill {
       height: 100%;
-      background: var(--sage, #3F5E4D);
+      background: var(--sage);
       transition: width 0.25s ease;
     }
 
 .prep-app .cook-step-box {
-      background: var(--surface, #FFFFFF);
-      border: 1px solid var(--border, #E6DFD3);
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg, 18px);
       padding: 28px;
-      box-shadow: var(--shadow-sm, 0 2px 10px rgba(34,38,35,0.05));
+      box-shadow: var(--shadow-sm);
     }
 
 .prep-app .cook-step-head {
@@ -759,7 +822,7 @@
 .prep-app .cook-step-box p {
       font-size: 1.04rem;
       line-height: 1.68;
-      color: var(--charcoal, #222623);
+      color: var(--charcoal);
       margin: 0 0 18px;
     }
 
@@ -773,11 +836,11 @@
       transition: background 0.12s;
     }
 
-.prep-app .cook-check-row:hover { background: var(--surface-soft, #F5F1EB); }
+.prep-app .cook-check-row:hover { background: var(--surface-soft); }
 
-.prep-app .cook-check-row.done { text-decoration: line-through; color: var(--muted, #6B706B); }
+.prep-app .cook-check-row.done { text-decoration: line-through; color: var(--muted); }
 
-.prep-app .cook-check-row input { width: 17px; height: 17px; accent-color: var(--sage, #3F5E4D); cursor: pointer; }
+.prep-app .cook-check-row input { width: 17px; height: 17px; accent-color: var(--sage); cursor: pointer; }
 
 /* El check de ingrediente y el botón de la fila son dos acciones distintas, así que la casilla
    necesita su propio objetivo táctil. El label se sangra sobre el padding+borde de la tarjeta:

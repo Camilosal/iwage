@@ -232,7 +232,7 @@
                 <div style="min-width:0;flex:1;">
                   <div style="font-size:0.82rem;font-weight:700;${m.done ? "text-decoration:line-through;color:var(--muted);" : ""}">${esc(m.label)}</div>
                   <div style="font-size:0.72rem;color:var(--muted);display:flex;align-items:center;gap:5px;">
-                    <span style="width:7px;height:7px;border-radius:50%;background:${DOOR_COLOR[rec?.puerta] || "#3F5E4D"};display:inline-block;"></span>
+                    <span class="door-dot" style="width:7px;height:7px;border-radius:50%;background:${DOOR_COLOR[rec?.puerta] || "var(--sage)"};display:inline-block;"></span>
                     ${esc(b.name)}
                   </div>
                 </div>
@@ -529,7 +529,7 @@
             <div class="batch-card ${st}">
               <div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <span style="width:9px;height:9px;border-radius:50%;background:${DOOR_COLOR[rec?.puerta] || "#3F5E4D"};display:inline-block;"></span>
+                  <span class="door-dot" style="width:9px;height:9px;border-radius:50%;background:${DOOR_COLOR[rec?.puerta] || "var(--sage)"};display:inline-block;"></span>
                   <h4 style="font-size:1.15rem;font-weight:500;">${esc(b.name)}</h4>
                   <span class="pill ${stMeta.cls}">${stMeta.label}</span>
                 </div>
@@ -1177,7 +1177,7 @@
                 <label class="cook-check-row ${activo ? "done" : ""}">
                   <input type="checkbox" data-cook-ing="${esc(ing.ref)}" ${activo ? "checked" : ""} />
                   <span style="flex:1;">${esc(nombre)}</span>
-                  <strong style="color:var(--sage-dark, #2E4639);">${esc(cantidadAlCliente(ing, r))}</strong>
+                  <strong style="color:var(--sage-dark);">${esc(cantidadAlCliente(ing, r))}</strong>
                 </label>`;
             }).join("")}
           </section>

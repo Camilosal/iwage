@@ -70,7 +70,8 @@ test('el CSS de la sección cuelga entero de .prep-app', () => {
     .split('\n')
     .map((l) => l.trim())
     .filter((l) => l.endsWith('{') && !l.startsWith('@') && !l.startsWith('}'))
-    .filter((l) => !l.startsWith('.prep-app'));
+    // `html.dark .prep-app` sigue dentro del namespace: el `.prep-app` es obligatorio en el selector.
+    .filter((l) => !/^(\.prep-app|html\.dark \.prep-app)\b/.test(l));
   assert.deepEqual(fuera, [], 'reglas fuera del namespace: ' + fuera.join(' | '));
 });
 

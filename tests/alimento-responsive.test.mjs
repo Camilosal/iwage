@@ -84,21 +84,33 @@ const rival = (a, b) => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 
-test('el acento ocre pasa AA como texto y como fondo', () => {
-  const token = /--amber:\s*(#[0-9A-Fa-f]{6})/.exec(css);
-  assert.ok(token, 'falta el token --amber');
-  const amber = token[1];
-  const fondos = [...css.matchAll(/--(ivory|surface|surface-soft|amber-light|sage-light|slate-light|danger-bg):\s*(#[0-9A-Fa-f]{6})/g)]
-    .map((m) => [m[1], m[2]]);
-  assert.ok(fondos.length >= 6, 'no se encontraron los fondos de la sección');
-  for (const [nombre, hex] of fondos) {
-    assert.ok(rival(amber, hex) >= 4.5, `ocre sobre ${nombre} (${hex}): ${rival(amber, hex).toFixed(2)}:1 < 4.5:1`);
+test('el acento ocre pasa AA como texto y como fondo, en los dos temas', () => {
+  // El tema oscuro reasigna los mismos tokens; cruzar el ocre claro con un fondo oscuro daría verde
+  // por accidente, así que cada tema se mide con sus propios valores.
+  const tokensDe = (selector) => {
+    const i = css.indexOf(`\n${selector} {`);
+    assert.ok(i >= 0, `no existe el bloque ${selector}`);
+    const out = {};
+    for (const m of css.slice(i, css.indexOf('}', i)).matchAll(/\s*(--[\w-]+):\s*(#[0-9A-Fa-f]{6})\s*;/g)) out[m[1]] = m[2];
+    return out;
+  };
+  const temas = { claro: tokensDe('.prep-app'), oscuro: tokensDe('html.dark .prep-app') };
+  const FONDOS = ['--ivory', '--surface', '--surface-soft', '--amber-light', '--sage-light', '--slate-light', '--danger-bg'];
+  for (const [tema, tok] of Object.entries(temas)) {
+    const amber = tok['--amber'];
+    assert.ok(amber, `${tema}: falta el token --amber`);
+    assert.ok(FONDOS.every((f) => tok[f]), `${tema}: faltan fondos de la sección`);
+    for (const nombre of FONDOS) {
+      assert.ok(rival(amber, tok[nombre]) >= 4.5,
+        `${tema}: ocre sobre ${nombre} (${tok[nombre]}): ${rival(amber, tok[nombre]).toFixed(2)}:1 < 4.5:1`);
+    }
+    assert.ok(rival(tok['--on-accent'], amber) >= 4.5,
+      `${tema}: ${tok['--on-accent']} sobre ocre: ${rival(tok['--on-accent'], amber).toFixed(2)}:1 < 4.5:1`);
   }
-  assert.ok(rival('#FFFFFF', amber) >= 4.5, `blanco sobre ocre: ${rival('#FFFFFF', amber).toFixed(2)}:1 < 4.5:1`);
 
   // El punto de color de la puerta «Extraer» es el mismo acento: si el token se mueve, se mueve él.
   const reglas = readFileSync(fileURLToPath(new URL('../src/lib/alimento-reglas.ts', import.meta.url)), 'utf8');
   const puerta = /id: 'extraer'[^\n]*color:\s*'(#[0-9A-Fa-f]{6})'/.exec(reglas);
   assert.ok(puerta, 'no se encontró el color de la puerta extraer');
-  assert.equal(puerta[1].toUpperCase(), amber.toUpperCase(), 'el acento de la puerta y el token divergen');
+  assert.equal(puerta[1].toUpperCase(), temas.claro['--amber'].toUpperCase(), 'el acento de la puerta y el token divergen');
 });

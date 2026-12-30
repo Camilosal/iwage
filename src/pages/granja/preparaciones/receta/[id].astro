@@ -30,7 +30,7 @@ import { urlMarca } from '@/lib/brand-domains';
 const receta = RECETAS.find((x) => x.id === Astro.params.id);
 if (!receta) return Astro.rewrite('/404');
 
-const colorPuerta = PUERTAS.find((p) => p.id === receta.puerta)?.color ?? '#3F5E4D';
+const colorPuerta = PUERTAS.find((p) => p.id === receta.puerta)?.color ?? '';
 const seguridad = SEGURIDAD_POR_PUERTA[receta.puerta] ?? SEGURIDAD_POR_PUERTA.conservar;
 const salInicial = receta.salPct || 2.0;
 const pasos = receta.pasos ?? [];
@@ -106,7 +106,7 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
       <section class="card paper-subtle recipe-hero">
         <div class="recipe-hero-main">
           <div class="eyebrow">
-            <span class="eyebrow-dot" style={`background:${colorPuerta}`}></span>
+            <span class="eyebrow-dot door-dot" style={colorPuerta ? `background:${colorPuerta}` : undefined}></span>
             <span>{receta.puertaLabel} · {receta.evidencia}</span>
           </div>
           <h1>{receta.titulo}</h1>
@@ -381,7 +381,7 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
       <section class="grid-2x2">
         <div class="card stack-sm">
           <h2 style="font-size:1.3rem;font-weight:500;">Por qué funciona</h2>
-          <p style="margin:0;font-size:0.9rem;color:#2D3530;">{receta.conocer}</p>
+          <p style="margin:0;font-size:0.9rem;color:var(--charcoal);">{receta.conocer}</p>
           <table class="trans-table">
             <thead><tr><th>Fase</th><th>Cambio</th></tr></thead>
             <tbody>
