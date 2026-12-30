@@ -6,6 +6,8 @@
 // cambia una regla, change también el comportamiento del usuario.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import {
   cantidadEscalada,
   catalogoCompacto,
@@ -105,11 +107,23 @@ test('catalogoCompacto conserva lo que el cliente necesita y nada más', () => {
 });
 
 test('datosCliente trae solo lo que el enhancer del cliente lee', () => {
+  // El embed es JSON sin tipo: si viaja una clave que nadie consume, el blob de la página engorda y
+  // nadie se entera; si falta una que el cliente lee, el control nace mudo. Se comprueba el viaje de
+  // cada clave, no una lista copiada que hay que mantener a mano.
+  const js = readFileSync(fileURLToPath(new URL('../src/client/alimento-app.js', import.meta.url)), 'utf8');
   const db = datosCliente([chucrut]);
-  assert.deepEqual(Object.keys(db).sort(), ['catalogo', 'estadosLote', 'puertas']);
+  for (const clave of Object.keys(db)) {
+    assert.match(js, new RegExp(`DB\\.${clave}\\b`), `el embed envía ${clave} y el cliente no la lee`);
+  }
   assert.ok(Array.isArray(db.puertas));
   assert.deepEqual(Object.keys(db.estadosLote).sort(), ['completado', 'descartado', 'en_preparacion']);
   assert.equal(db.catalogo[0].id, 'chucrut');
+  // Los presets y sus etiquetas salen de la regla: el cliente no vuelve a declarar porcentajes ni
+  // nombres (así no hay un segundo dueño del «Suave/Intenso»).
+  assert.deepEqual(db.presetsSal, [2, 2.2, 2.5]);
+  assert.deepEqual(db.presetsDulzor, [0.8, 1, 1.25]);
+  assert.deepEqual(db.etiquetasDulzor, { 0.8: 'Suave', 1: 'Estándar', 1.25: 'Intenso' });
+  assert.doesNotMatch(js, /PRESETS_SAL|Suave.*Intenso/, 'el cliente trae su propia lista de presets');
 });
 
 test('fmt deja una decimal con coma y sin ceros colgando', async () => {

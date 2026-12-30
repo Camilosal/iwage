@@ -3,6 +3,7 @@
   "titulo": "Chucrut",
   "subtitulo": "Dos ingredientes y paciencia: un repollo que se vuelve crujiente, ácido y compañero de cualquier plato.",
   "puerta": "cultivar",
+  "cultivo": "fermento",
   "puertaLabel": "Cultivar",
   "sub": "s",
   "evidencia": "Guía oficial / extensión",
@@ -12,6 +13,8 @@
   "tempIdeal": "18–22 °C",
   "basePesoG": 1000,
   "baseUnidad": "1 kg de repollo",
+  "porcionG": 80,
+  "porcionNota": "Un cuarto de taza, como acompañamiento y no como vegetal del plato.",
   "salPct": 2.3,
   "usaSalmuera": true,
   "objetivos": [
@@ -113,6 +116,34 @@
     {
       "slug": "canasta-hortalizas-temporada",
       "etiqueta": "Col y hortalizas de la semana"
+    }
+  ],
+  "variaciones": [
+    {
+      "titulo": "Chucrut especiado",
+      "nota": "La alcaravea o el comino no cambian la fermentación: aportan aroma y bajan la percepción de sal, así que se pueden quedar en 2 % sin que sepa soso. Mezclar las especias con la sal antes de esparcirlas.",
+      "agrega": [
+        {
+          "titulo": "1 cdta de alcaravea molida"
+        },
+        {
+          "titulo": "1 cdta de comino molido"
+        }
+      ]
+    },
+    {
+      "titulo": "Chucrut con zanahoria",
+      "nota": "La zanahoria suma azúcar fermentable: arranca más rápido y queda más suave, con menos acidez percibida. Se ralluda junto con el repollo y se sala con el mismo peso total.",
+      "agrega": [
+        {
+          "titulo": "200 g de zanahoria rallada"
+        }
+      ]
+    },
+    {
+      "titulo": "Kimchi",
+      "recetaId": "kimchi",
+      "nota": "La misma lactofermentación con otra col, ajo, jengibre y ají: pasta de condimento en lugar de sal seca y tres días en vez de tres semanas."
     }
   ]
 }

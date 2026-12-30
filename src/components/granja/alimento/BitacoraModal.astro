@@ -1,0 +1,45 @@
+---
+// ================= MODAL BITÁCORA DE LA RECETA =================
+// Era la tarjeta más pesada de la ficha (formulario, etiquetas, exportar/importar y el listado) y
+// ocupaba el fondo de la página aunque se abre dos veces al mes. Vive en el esqueleto de la sección,
+// no en la ficha, porque el enhancer ataca por id y los modales son hermanos de #app. Este componente
+// no lleva código: el dueño del estado de localStorage sigue siendo alimento-app.js, que también pinta
+// #log-list y suma las entradas que hay para el contador del botón.
+import { ETIQUETAS_BITACORA, fechaISO } from '@/lib/alimento-reglas';
+---
+<div id="bitacora-modal" class="overlay hidden anim-fade" aria-modal="true" role="dialog" aria-labelledby="bitacora-title">
+  <div class="modal-box anim-modal">
+    <div class="modal-head">
+      <div>
+        <span class="pill pill-sage" style="margin-bottom:4px;">Solo en este dispositivo</span>
+        <h3 id="bitacora-title" style="font-size:1.4rem;font-weight:500;">Bitácora local de esta receta</h3>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" id="export-json">Exportar JSON</button>
+        <label class="btn btn-sm" style="cursor:pointer;">Importar JSON <input id="import-json" type="file" accept=".json,application/json" class="hidden" /></label>
+        <button type="button" class="icon-close" id="bitacora-close" aria-label="Cerrar bitácora">✕</button>
+      </div>
+    </div>
+    <div class="modal-body stack-sm">
+      <form id="log-form" class="stack-sm">
+        <div class="form-grid-2">
+          <div class="field"><label for="log-code">Lote / fecha</label><input id="log-code" type="text" value={fechaISO(new Date())} required /></div>
+          <div class="field"><label for="log-temp">Temperatura (°C)</label><input id="log-temp" type="text" placeholder="Ej. 24 °C" /></div>
+        </div>
+        <div class="tag-picker" id="log-tags">
+          {ETIQUETAS_BITACORA.map((t) => <button type="button" class="tag-chip" data-tag={t}>{t}</button>)}
+        </div>
+        <div class="field"><label for="log-note">Observación sensorial</label><textarea id="log-note" rows="2" placeholder="Aroma, acidez, textura, burbujas..." required></textarea></div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary">Guardar entrada</button>
+          <span id="import-status" style="font-size:0.78rem;color:var(--muted);"></span>
+        </div>
+      </form>
+      <div id="log-list"></div>
+    </div>
+    <p style="margin:0;padding:10px 20px 16px;font-size:0.78rem;color:var(--muted);border-top:1px solid var(--border);">
+      Las entradas no se suben a ningún servidor: exporta el JSON y impórtalo con ese archivo en el
+      teléfono nuevo para llevarte la bitácora.
+    </p>
+  </div>
+</div>

@@ -25,7 +25,7 @@ test('el esqueleto monta la capa cliente, el ancla de #app y el contenedor toast
   assert.match(s, /id="app"/, 'app.js monta el catálogo dentro de #app');
   assert.match(s, /<slot \/>/, 'sin slot las páginas de la sección no tienen dónde escribir');
   assert.match(s, /id="toast"/);
-  for (const c of ['BarraPreparaciones', 'DetailDrawer', 'PlannerModal', 'CalcModal', 'BatchesModal', 'TimerWidget']) {
+  for (const c of ['BarraPreparaciones', 'DetailDrawer', 'PlannerModal', 'CalcModal', 'BatchesModal', 'TimerWidget', 'BitacoraModal']) {
     assert.match(s, new RegExp(`<${c}\\s*\\/?`), `el esqueleto no monta ${c}`);
   }
 });

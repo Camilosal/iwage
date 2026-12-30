@@ -34,6 +34,13 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    optimizeDeps: {
+      // Medido en `node_modules/.vite/deps/_metadata.json`: el escáner se queda con `react-dom` pero no
+      // con el subpath que importa `@astrojs/react/client.js`. Sin optimizar, el navegador pide el CJS
+      // crudo de /node_modules y `createRoot` no existe como export nombrado: UnifiedCart nunca hidrata
+      // en dev y la consola se llena con [astro-island]. El build no pasa por acá.
+      include: ['react-dom/client'],
+    },
     server: {
       host: true,
       allowedHosts: [

@@ -1,12 +1,15 @@
 ---
 // Envoltorio común de las tres rutas de Preparaciones: todo el markup queda dentro de
 // .prep-app (el CSS de la sección está namespaced bajo ese prefijo) y data-prep-vista le
-// dice a la capa cliente qué enhancers activar.
+// dice a la capa cliente qué enhancers activar. Las herramientas de receta (calculadora, cronómetro,
+// planificador, lotes) solo salen en la barra superior cuando no hay una ficha abierta: en la ficha
+// viven en su propia barra, y un id repetido en la página deja el botón de arriba escuchando.
 import BarraPreparaciones from './BarraPreparaciones.astro';
 import DetailDrawer from './DetailDrawer.astro';
 import PlannerModal from './PlannerModal.astro';
 import CalcModal from './CalcModal.astro';
 import BatchesModal from './BatchesModal.astro';
+import BitacoraModal from './BitacoraModal.astro';
 import TimerWidget from './TimerWidget.astro';
 // `?url` para que Vite lo emita con hash bajo /_astro/ sin recompilarlo: conserva el deferred y el
 // scope de script clásico, y la URL cambia en cada deploy (nginx marca los .js como immutable 1y).
@@ -18,7 +21,7 @@ interface Props {
 const { vista } = Astro.props;
 ---
 <div class="prep-app" data-prep-vista={vista}>
-  <BarraPreparaciones activa={vista === 'guias' ? 'guias' : 'catalogo'} />
+  <BarraPreparaciones activa={vista === 'guias' ? 'guias' : 'catalogo'} herramientas={vista !== 'receta'} />
   <main id="app" class="container" tabindex="-1">
     <slot />
   </main>
@@ -26,6 +29,7 @@ const { vista } = Astro.props;
   <PlannerModal />
   <CalcModal />
   <BatchesModal />
+  {vista === 'receta' && <BitacoraModal />}
   <TimerWidget />
   <div id="toast" class="toast hidden"></div>
   <script is:inline src={appCli} defer></script>

@@ -3,6 +3,7 @@
   "titulo": "Yogur",
   "subtitulo": "El clásico suave y espeso, hecho a tu gusto y sin nada que no conozcas.",
   "puerta": "cultivar",
+  "cultivo": "fermento",
   "puertaLabel": "Cultivar",
   "sub": "l",
   "evidencia": "Evidencia clínica",
@@ -12,6 +13,8 @@
   "tempIdeal": "40–45 °C",
   "basePesoG": 1000,
   "baseUnidad": "1 litro",
+  "porcionMl": 200,
+  "porcionNota": "Un vaso; sin colar para conservar las proteínas.",
   "salPct": 0,
   "usaSalmuera": false,
   "objetivos": [

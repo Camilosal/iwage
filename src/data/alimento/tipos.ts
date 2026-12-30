@@ -28,12 +28,49 @@ export interface Cuidar {
   conservacion: string;
 }
 
+// Una variante no es una receta: es lo que cambia sobre su base. `recetaId` apunta a una ficha que ya
+// existe y merece página propia (kimchi); sin ella, `agrega`/`quita` describen el delta y la variante
+// vive solo al pie de la base. `titulo` en una entrada de `agrega` es para lo que aún no tiene ficha
+// de ingrediente: se lee como texto, no como enlace.
+export interface VariacionEntrada {
+  ref?: string;
+  titulo?: string;
+  cantidad?: number;
+  unidad?: string;
+}
+
+export interface Variacion {
+  titulo: string;
+  nota?: string;
+  agrega?: VariacionEntrada[];
+  quita?: string[];
+  recetaId?: string;
+}
+
+// Nivel semántico del aspecto, no color: la ficha decide el punto con `sem-ok|warn|bad`.
+export interface AspectoControl {
+  nivel: 'ok' | 'vigilar' | 'descartar';
+  texto: string;
+  nota?: string;
+}
+
+export interface Rendimiento {
+  cantidad: number;
+  unidad: 'g' | 'ml' | '';
+  porcion?: number;
+  porciones?: number;
+  sinDosis: boolean;
+}
+
 export interface Receta {
   id: string;
   titulo: string;
   subtitulo?: string;
   puerta: string;
   puertaLabel?: string;
+  // Qué se cultiva bajo la puerta `cultivar`: germinar una semilla o mantener un cultivo microbiano.
+  // Define el piso de Control e inocuidad; las demás puertas no lo necesitan.
+  cultivo?: 'brotes' | 'fermento';
   sub?: string;
   evidencia?: string;
   dificultad?: string;
@@ -44,6 +81,15 @@ export interface Receta {
   baseUnidad?: string;
   salPct?: number;
   usaSalmuera?: boolean;
+  // Porción servida: `porcionG`/`porcionMl` para lo que se mide, `porcionNota` para lo que se cuenta
+  // (dientes, bandejas, refrescos) y `sinDosis` donde la fuente se niega a dosificar.
+  porcionG?: number;
+  porcionMl?: number;
+  porcionNota?: string;
+  sinDosis?: boolean;
+  // Ref del único ingrediente que el gusto del usuario puede mover (azúcar, miel, panela).
+  endulzante?: string;
+  variaciones?: Variacion[];
   objetivos?: string[];
   perfilSabor?: Record<string, number>;
   transformacion?: Transformacion[];

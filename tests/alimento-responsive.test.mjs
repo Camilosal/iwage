@@ -33,16 +33,21 @@ test('ningún track de grid queda como 1fr sin minmax: la clase entera del desbo
   assert.match(css, /\.card \{[^}]*min-width: 0/);
 });
 
-test('el hero de la ficha cede: la columna principal se encoge y la escala no fuerza 250 px', () => {
+test('el hero de la ficha cede: la columna principal se encoge y la barra de controles envuelve', () => {
   assert.match(css, /\.recipe-hero-main \{[^}]*min-width: 0/);
-  assert.match(css, /\.scale-card \{[\s\S]*?min-width: min\(250px, 100%\)/);
+  // La tarjeta de escala del hero medía 250 px mínimos y partía el hero en móvil. Su reemplazo es una
+  // fila que envuelve, y el grupo de lectura (lote + porción) es el que puede estirarse.
+  assert.doesNotMatch(css, /\.scale-card/, 'volvió la tarjeta de escala del hero');
+  assert.match(css, /\.prep-app \.recipe-toolbar \{[^}]*flex-wrap: wrap/);
+  assert.match(css, /\.prep-app \.tool-readout \{[^}]*flex: 1 1 240px/);
+  assert.match(css, /\.prep-app \.tool-group \{[^}]*min-width: 0/);
 });
 
 test('bajo puntero grueso los controles del flujo miden al menos 48 px', () => {
   const bloque = css.slice(css.indexOf('@media (pointer: coarse)'));
   assert.ok(bloque.length > 100, 'falta el bloque de puntero grueso');
   assert.match(bloque, /\.prep-app \.scale-btn[\s\S]*?min-height: 48px/);
-  for (const control of ['.compact-row', '.nav-pill', '.tech-chip', '.tag-chip', '.mini-tab', '.quick-pct-btn', '.back-btn']) {
+  for (const control of ['.compact-row', '.nav-pill', '.tech-chip', '.tag-chip', '.mini-tab', '.pct-btn', '.tool-btn', '.back-btn']) {
     assert.ok(bloque.includes(control), `${control} sin objetivo táctil ampliado`);
   }
   assert.match(bloque, /min-width: 48px/);

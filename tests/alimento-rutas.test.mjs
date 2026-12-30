@@ -83,8 +83,11 @@ test('el catálogo llega completo en el HTML: sin JavaScript se ve todo el recet
   assert.doesNotMatch(pagina, /class="recipe-card prep-tarjeta"[^>]*\shidden/);
 });
 
-test('la ficha pinta el bloque de insumos solo cuando el producto existe', () => {
+test('la ficha no deja la fila de insumos vacía cuando el lote no pasa por la tienda', () => {
   const ficha = leer('src/pages/granja/preparaciones/receta/[id].astro');
-  assert.match(ficha, /\{insumos\.length > 0 && \(/, 'el bloque no puede aparecer vacío');
+  // Antes el bloque desaparecía entero; ahora comparte fila con los lotes y necesita estado vacío
+  // dicho en palabras, no un hueco. La tienda sigue enlazada a la ruta dinámica del producto.
+  assert.match(ficha, /\{insumos\.length > 0 \?/, 'la fila de insumos no distingue su estado vacío');
+  assert.match(ficha, /no tiene productos en la tienda de la granja/);
   assert.match(ficha, /href=\{`\/granja\/tienda\/\$\{e\.slug\}`\}/);
 });

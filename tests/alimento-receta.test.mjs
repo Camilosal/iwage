@@ -25,17 +25,22 @@ test('el port no dejó restos de la plantilla del prototipo', () => {
 
 test('la ficha conserva el contrato DOM de la capa interactiva', () => {
   const marcas = [
-    'id="alimento-data"', 'data-scale', 'data-pct', 'data-cantidad-ing', 'data-ing-check',
+    'id="alimento-data"', 'data-scale', 'data-cantidad-ing', 'data-ing-check',
     'data-detail', 'data-step-card', 'data-step-toggle', 'id="steps-progress-text"',
     'data-start-timer', 'data-tips-tab', 'id="tips-prep"', 'id="tips-use"',
-    'id="log-form"', 'id="log-code"', 'id="log-temp"', 'id="log-tags"', 'id="log-note"',
-    'id="log-list"', 'id="export-json"', 'id="import-json"', 'id="import-status"',
+    'data-rendido', 'data-porcion', 'data-porciones', 'id="lotes-receta"',
     'id="hero-cook-btn"', 'id="hero-plan-btn"', 'id="cook-overlay"', 'id="hoy-banner"',
     'id={`ico-paso-${id}`}',
   ];
   for (const marca of marcas) {
     assert.ok(ruta.includes(marca), `falta ${marca} en la ficha`);
   }
+  // Los ids de la bitácora ya no están: la tarjeta se mudó a BitacoraModal.astro (los cuida
+  // alimento-toolbar.test.mjs) y el ajuste de sal se metió en la calculadora, que lo aplica.
+  for (const ida of ['log-form', 'log-list', 'export-json', 'import-json']) {
+    assert.ok(!ruta.includes(`id="${ida}"`), `#${ida} volvió a la ficha`);
+  }
+  assert.ok(!ruta.includes('data-pct'), 'el ajuste de sal volvió a pintarse fuera de la calculadora');
 });
 
 test('la ficha enlaza la ficha del producto, no una consulta que nadie lee', () => {

@@ -5,6 +5,7 @@ import BrandLayout from '@/layouts/BrandLayout.astro';
 import EsqueletoPreparaciones from '@/components/granja/alimento/EsqueletoPreparaciones.astro';
 import '@/styles/preparaciones.css';
 import { RECETAS } from '@/data/alimento/recetas';
+import type { Variacion } from '@/data/alimento/tipos';
 import { INGREDIENTES } from '@/data/alimento/ingredientes';
 import { HERRAMIENTAS } from '@/data/alimento/herramientas';
 import { TECNICAS } from '@/data/alimento/tecnicas';
@@ -12,15 +13,17 @@ import { TIPS } from '@/data/alimento/tips';
 import { GUIAS } from '@/data/alimento/guias';
 import { FUENTES } from '@/data/alimento/fuentes';
 import {
-  ETIQUETAS_BITACORA,
+  NIVEL_CONTROL,
   PUERTAS,
-  SEGURIDAD_POR_PUERTA,
+  aspectosDeControl,
+  baseDe,
   cantidadEscalada,
   datosCliente,
   enlacesTienda,
-  fechaISO,
   fmt,
   normalizarBusqueda,
+  rendimiento,
+  variacionesDe,
 } from '@/lib/alimento-reglas';
 import { STEP_SVGS, pickStepIcon } from '@/lib/alimento-iconos';
 import { atributosImg, CLAVE, clavesDeReceta, resolverMedios } from '@/lib/alimento-medios';
@@ -32,8 +35,31 @@ const receta = RECETAS.find((x) => x.id === Astro.params.id);
 if (!receta) return Astro.rewrite('/404');
 
 const colorPuerta = PUERTAS.find((p) => p.id === receta.puerta)?.color ?? '';
-const seguridad = SEGURIDAD_POR_PUERTA[receta.puerta] ?? SEGURIDAD_POR_PUERTA.conservar;
+// La tarjeta de Control e inocuidad sale de una sola regla: aspectosDeControl() ya decidió qué se
+// dice y cuántas veces (venía de tres listas cruzadas y repetía la alerta de la receta).
+const aspectos = aspectosDeControl(receta);
+const rend = rendimiento(receta, 1);
 const salInicial = receta.salPct || 2.0;
+// Familia de la receta: la base declara sus variantes y el puntero inverso se deriva, así que una
+// ficha puede estar a la vez al pie de su base (variante enlazada) y mostrar las suyas.
+const variaciones = variacionesDe(receta.id, RECETAS);
+const varianteDe = baseDe(receta.id, RECETAS);
+const fichaBase = varianteDe ? RECETAS.find((x) => x.id === varianteDe.baseId) : undefined;
+// El nombre del ajuste lo decide la ficha (la calculadora no tiene receta en catálogo ni guías, y el
+// cliente no debe ser dueño de una etiqueta que ya se sabe en el servidor).
+const etiquetaCalc = receta.usaSalmuera ? 'Sal / Salmuera' : receta.endulzante ? 'Dulzor' : 'Calculadora';
+const nombreIng = (ref: string) => INGREDIENTES[ref]?.titulo ?? ref;
+// El delta de una variante se lee como signos sobre la base: + suma, − quita. Una entrada con `ref`
+// toma el nombre de su ficha de ingrediente; una sin `ref` es texto de la variante (aún no existe
+// ficha para alcaravea) y se imprime tal cual. No se enlazan a un drawer: las variantes no están en
+// los diccionarios que esta ficha embede, y un chip que abre un panel vacío es peor que texto.
+const deltaDe = (v: Variacion) => [
+  ...(v.agrega ?? []).map((e) => ({
+    signo: '+',
+    texto: `${e.cantidad ? `${fmt(e.cantidad)} ${e.unidad ?? 'g'} de ` : ''}${e.ref ? nombreIng(e.ref) : e.titulo ?? ''}`,
+  })),
+  ...(v.quita ?? []).map((ref) => ({ signo: '−', texto: nombreIng(ref) })),
+];
 const pasos = receta.pasos ?? [];
 // Material audiovisual del panel (api::medio-preparacion, strapi/src/api). Las claves se derivan de
 // los ids, así que nadie las escribe a mano y un id renombrado no deja una foto huérfana. Mapa vacío
@@ -110,7 +136,7 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
     <a class="back-btn" href="/granja/preparaciones">← Volver al catálogo</a>
 
     <div class="stack-lg">
-      <section class="card paper-subtle recipe-hero" data-clave={CLAVE.receta(receta.id)}>
+      <section class:list={['card', 'paper-subtle', 'recipe-hero', { 'recipe-hero--sin-portada': !fotoPortada }]} data-clave={CLAVE.receta(receta.id)}>
         <div class="recipe-hero-main">
           {fotoPortada && (
             <figure class="recipe-media">
@@ -120,6 +146,10 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
           <div class="eyebrow">
             <span class="eyebrow-dot door-dot" style={colorPuerta ? `background:${colorPuerta}` : undefined}></span>
             <span>{receta.puertaLabel} · {receta.evidencia}</span>
+            {variaciones.length > 0 && <span class="pill pill-sage">Receta base · {variaciones.length} variantes</span>}
+            {fichaBase && (
+              <a class="pill pill-slate" href={`/granja/preparaciones/receta/${fichaBase.id}`}>Variación de {fichaBase.titulo}</a>
+            )}
           </div>
           <h1>{receta.titulo}</h1>
           <p class="recipe-subtitle">{receta.subtitulo}</p>
@@ -131,37 +161,91 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
             <span class="pill pill-sage">Base: {receta.baseUnidad}</span>
           </div>
         </div>
+      </section>
 
-        <div class="scale-card">
-          <div class="scale-card-head">
-            <span class="scale-title">Escala del lote</span>
-            <span class="scale-meta" data-scale-meta>{receta.usaSalmuera ? `${fmt(salInicial)}% sal` : '1×'}</span>
-          </div>
-          <div class="scale-presets" role="group" aria-label="Escala de la receta">
-            {[0.5, 1, 2, 3].map((f) => (
-              <button type="button" class:list={['scale-btn', { active: f === 1 }]} data-scale={f}>{f}×</button>
-            ))}
-          </div>
-          <div class="scale-quick">
-            {receta.usaSalmuera ? (
-              <>
-                <span>Ajuste sal:</span>
-                <div>
-                  {[2, 2.2, 2.5].map((p) => (
-                    <button type="button" class:list={['quick-pct-btn', { active: Math.abs(salInicial - p) < 0.05 }]} data-pct={p}>{fmt(p)}%</button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <>
-                <span>Rinde:</span>
-                <strong style="color:var(--charcoal);" data-rendido>{fmt(receta.basePesoG ?? 0)} ({receta.baseUnidad})</strong>
-              </>
-            )}
-          </div>
-          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
-            <button type="button" class="btn btn-primary btn-sm" id="hero-cook-btn" style="width:100%;">▶ Preparar ahora (paso a paso)</button>
-            <button type="button" class="btn btn-sm" id="hero-plan-btn" style="width:100%;">+ Planificar este lote</button>
+      <!-- Una sola barra para todo lo que se opera sobre esta receta: antes la escala y el ajuste de
+           sal vivían en una tarjeta del hero y los demás atajos en la barra de la sección, así que el
+           usuario tenía dos menus para un solo lote. El ajuste de sal/dulzor se metió dentro de la
+           calculadora, que es donde se aplica. -->
+      <section class="recipe-toolbar" aria-label="Controles de la receta">
+        <div class="tool-group" role="group" aria-label="Escala de la receta">
+          <span class="tool-label">Escala</span>
+          {[0.5, 1, 2, 3].map((f) => (
+            <button type="button" class:list={['scale-btn', { active: f === 1 }]} data-scale={f}>{f}×</button>
+          ))}
+        </div>
+        <div class="tool-group tool-readout">
+          <span class="tool-label">Lote</span>
+          <!-- La unidad del lote sale de la porción declarada: si la receta no midió su producto en g
+               ni ml (dientes, bandejas, «100 g por refresco»), escalar se dice como múltiplo de la base
+               y no se le pone una unidad que nadie declaró. -->
+          <strong data-rendido>{rend.unidad ? `${fmt(rend.cantidad)} ${rend.unidad}` : `1× ${receta.baseUnidad}`}</strong>
+          <span class="tool-meta" data-scale-meta>{receta.usaSalmuera ? `${fmt(salInicial)}% sal` : '1×'}</span>
+          {rend.porciones != null && (
+            <span class="tool-portion">
+              Porción <span data-porcion>{fmt(rend.porcion!)} {rend.unidad}</span>
+              <span class="tool-sep">·</span>
+              <span data-porciones>≈{rend.porciones} porciones</span>
+            </span>
+          )}
+          {rend.porciones == null && (
+            <p class="tool-note">{rend.sinDosis ? 'Sin dosis definida: la fuente no fija cuánto tomar.' : receta.porcionNota}</p>
+          )}
+        </div>
+        <div class="tool-actions">
+          <button type="button" class="tool-btn primary" id="hero-cook-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            Preparar ahora
+          </button>
+          <button type="button" class="tool-btn" id="btn-calculator" title="Ajustar sal o dulzor del lote">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18h12M8 6h8l1.5 12h-11L8 6z"/></svg>
+            <span id="btn-calculator-label">{etiquetaCalc}</span>
+          </button>
+          <button type="button" class="tool-btn" id="btn-timer" title="Cronómetro">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></svg>
+            Cronómetro
+            <span class="dot-live" id="timer-active-dot"></span>
+          </button>
+          <button type="button" class="tool-btn" id="hero-plan-btn" title="Planificar este lote">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            Planificar lote
+          </button>
+          <button type="button" class="tool-btn" id="btn-batches" title="Mis lotes en curso">
+            Lotes
+            <span class="badge" id="batches-count-badge">0</span>
+          </button>
+          <button type="button" class="tool-btn" id="btn-bitacora" title="Bitácora local de esta receta">
+            Bitácora
+            <span class="badge" id="bitacora-count-badge">0</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Insumos y lotes comparten fila justo debajo del título: son las dos cosas que decide quién
+           va a preparar (qué compro y qué tengo ya en marcha). Sin lotes de este producto, la rejilla
+           pasa a una columna y los insumos ocupan todo el ancho — data-lotes lo cambia la capa cliente
+           porque los lotes viven en localStorage y el servidor no puede saber si hay. -->
+      <section class="insumos-row card" data-lotes="no" aria-label="Insumos y lotes de esta receta">
+        <div class="insumos-col stack-sm">
+          <h2 style="font-size:1.3rem;font-weight:500;">Consigue los insumos</h2>
+          <p style="margin:0;font-size:0.88rem;color:var(--muted);">Lo que hace falta para este lote, de la tienda de la granja.</p>
+          {insumos.length > 0 ? (
+            <div class="step-chips">
+              {insumos.map((e) => <a class="tech-chip" href={`/granja/tienda/${e.slug}`}>{e.etiqueta}</a>)}
+            </div>
+          ) : (
+            <p style="margin:0;font-size:0.86rem;color:var(--muted);">Este lote se arma con lo que ya hay en la cocina: no tiene productos en la tienda de la granja.</p>
+          )}
+        </div>
+        <div class="lotes-col" id="lotes-receta">
+          <h2 style="font-size:1.3rem;font-weight:500;">Tus lotes de esta receta</h2>
+          <!-- El servidor no puede saber si hay lotes (viven en localStorage): pinta el piso vacío y
+               la capa cliente lo reemplaza, además de pasar data-lotes a «si» para partir la fila. -->
+          <div class="stack-sm" data-lotes-lista>
+            <p class="lotes-empty" style="margin:0;font-size:0.86rem;color:var(--muted);">
+              Los lotes que lleves en este dispositivo aparecen acá. Aún no hay ninguno de {receta.titulo}:
+              se planifican desde el botón de la barra.
+            </p>
           </div>
         </div>
       </section>
@@ -376,26 +460,21 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
           <h2 style="font-size:1.45rem;font-weight:500;">Control e inocuidad</h2>
           <span class="pill pill-sage">Semáforo · {receta.puertaLabel}</span>
         </div>
-        <div class="semaforo-grid">
-          <div class="sem-box sem-ok">
-            <strong class="sem-head">Normal / esperado</strong>
-            <p style="margin:0 0 6px;">{receta.cuidar?.senalesOk}</p>
-            <ul>{seguridad.ok.map((l) => <li>{l}</li>)}</ul>
-          </div>
-          <div class="sem-box sem-warn">
-            <strong class="sem-head">Precaución / vigilar</strong>
-            <p style="margin:0 0 6px;"><strong>Conservación:</strong> {receta.cuidar?.conservacion}</p>
-            <ul>{seguridad.warn.map((l) => <li>{l}</li>)}</ul>
-          </div>
-          <div class="sem-box sem-bad">
-            <strong class="sem-head">Descartar de inmediato</strong>
-            <ul>
-              <li>{receta.cuidar?.senalesAlerta}</li>
-              {(receta.inocuidad ?? []).map((l) => <li>{l}</li>)}
-              {seguridad.bad.map((l) => <li>{l}</li>)}
-            </ul>
-          </div>
-        </div>
+        <!-- Una viñeta por aspecto, sin subtarjetas: antes eran tres cajas y el mismo hecho se leía
+             dos veces (la alerta de la receta repetida dentro de «Descartar de inmediato»). El punto
+             lleva el nivel; el texto no necesita un título encima para entenderse. -->
+        <ul class="risk-list">
+          {aspectos.map((a) => (
+            <li class:list={['risk-item', `risk-${a.nivel}`]}>
+              <span class="risk-dot" aria-hidden="true"></span>
+              <span class="risk-txt">
+                <span class="risk-tag">{NIVEL_CONTROL[a.nivel]}</span>
+                {a.texto}
+                {a.nota && <span class="risk-nota">Cómo resolverlo: {a.nota}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section class="grid-2x2">
@@ -449,40 +528,58 @@ const iconosUsados = [...new Set(pasos.map((st) => pickStepIcon(st)))];
         </div>
       </section>
 
-      {insumos.length > 0 && (
-        <section class="card stack-sm">
-          <h2 style="font-size:1.3rem;font-weight:500;">Consigue los insumos</h2>
-          <p style="margin:0;font-size:0.88rem;color:var(--muted);">Lo que hace falta para este lote, de la tienda de la granja.</p>
-          <div class="step-chips">
-            {insumos.map((e) => <a class="tech-chip" href={`/granja/tienda/${e.slug}`}>{e.etiqueta}</a>)}
+      {(variaciones.length > 0 || varianteDe) && (
+        <section class="card stack-sm recipe-family">
+          <div class="family-head">
+            <h2 style="font-size:1.35rem;font-weight:500;">
+              {fichaBase ? `Variación de ${fichaBase.titulo}` : `Variantes de ${receta.titulo}`}
+            </h2>
+            <!-- La variante no es una receta más: es el delta sobre una base. Mientras el delta sea lo
+                 único que cambia, vive acá y no duplica ficha, ruta ni JSON-LD. -->
+            <p style="margin:0;font-size:0.86rem;color:var(--muted);">
+              Una variante es lo que cambia sobre su base, no un registro nuevo. Solo se le hace ficha
+              propia cuando cambia el proceso, no los condimentos.
+            </p>
           </div>
+
+          {varianteDe && fichaBase && (
+            <div class="var-card delta-block">
+              <h3 class="var-title">Qué cambia sobre {fichaBase.titulo}</h3>
+              {deltaDe(varianteDe.variacion).length > 0 && (
+                <ul class="delta-list">
+                  {deltaDe(varianteDe.variacion).map((d) => (
+                    <li class={d.signo === '+' ? 'delta-add' : 'delta-sub'}>{d.signo} {d.texto}</li>
+                  ))}
+                </ul>
+              )}
+              {varianteDe.variacion.nota && <p class="var-nota">{varianteDe.variacion.nota}</p>}
+              <a class="family-link" href={`/granja/preparaciones/receta/${fichaBase.id}`}>← Ir a la receta base: {fichaBase.titulo}</a>
+            </div>
+          )}
+
+          {variaciones.length > 0 && (
+            <div class="var-grid">
+              {variaciones.map((v) => (
+                <article class="var-card">
+                  {v.recetaId ? (
+                    <a class="var-title" href={`/granja/preparaciones/receta/${v.recetaId}`}>{v.titulo} →</a>
+                  ) : (
+                    <h3 class="var-title">{v.titulo}</h3>
+                  )}
+                  {deltaDe(v).length > 0 && (
+                    <ul class="delta-list">
+                      {deltaDe(v).map((d) => (
+                        <li class={d.signo === '+' ? 'delta-add' : 'delta-sub'}>{d.signo} {d.texto}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {v.nota && <p class="var-nota">{v.nota}</p>}
+                </article>
+              ))}
+            </div>
+          )}
         </section>
       )}
-
-      <section class="card stack-sm">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-          <h2 style="font-size:1.35rem;font-weight:500;">Bitácora local de esta receta</h2>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm" id="export-json">Exportar JSON</button>
-            <label class="btn btn-sm" style="cursor:pointer;">Importar JSON <input id="import-json" type="file" accept=".json,application/json" class="hidden" /></label>
-          </div>
-        </div>
-        <form id="log-form" class="stack-sm">
-          <div class="form-grid-2">
-            <div class="field"><label for="log-code">Lote / fecha</label><input id="log-code" type="text" value={fechaISO(new Date())} required /></div>
-            <div class="field"><label for="log-temp">Temperatura (°C)</label><input id="log-temp" type="text" placeholder="Ej. 24 °C" /></div>
-          </div>
-          <div class="tag-picker" id="log-tags">
-            {ETIQUETAS_BITACORA.map((t) => <button type="button" class="tag-chip" data-tag={t}>{t}</button>)}
-          </div>
-          <div class="field"><label for="log-note">Observación sensorial</label><textarea id="log-note" rows="2" placeholder="Aroma, acidez, textura, burbujas..." required></textarea></div>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <button type="submit" class="btn btn-primary">Guardar entrada</button>
-            <span id="import-status" style="font-size:0.78rem;color:var(--muted);"></span>
-          </div>
-        </form>
-        <div id="log-list"></div>
-      </section>
     </div>
 
     <div id="cook-overlay" hidden></div>

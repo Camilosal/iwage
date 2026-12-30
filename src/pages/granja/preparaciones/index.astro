@@ -11,7 +11,7 @@ import { TECNICAS } from '@/data/alimento/tecnicas';
 import { TIPS } from '@/data/alimento/tips';
 import { GUIAS } from '@/data/alimento/guias';
 import { FUENTES } from '@/data/alimento/fuentes';
-import { PUERTAS, datosCliente, normalizarBusqueda } from '@/lib/alimento-reglas';
+import { PUERTAS, baseDe, datosCliente, normalizarBusqueda, variacionesDe } from '@/lib/alimento-reglas';
 import type { Receta } from '@/data/alimento/tipos';
 
 const tecnicaTitulo = (id: string) => TECNICAS[id]?.titulo ?? '';
@@ -24,6 +24,18 @@ const buscar = (r: Receta) => normalizarBusqueda([
 
 const dificultades = [...new Set(RECETAS.map((r) => r.dificultad).filter(Boolean))] as string[];
 const evidencias = [...new Set(RECETAS.map((r) => r.evidencia).filter(Boolean))] as string[];
+// Familia de cada tarjeta: la base cuenta sus variantes y la hija enlazada dice de qué base viene. La
+// relación la declara solo la base (src/data/alimento/recetas/*.json → variaciones), así que el viaje
+// de vuelta se deriva y no puede contradecirse. Ninguna receta se filtra del catálogo: las fichas
+// enlazadas son rutas indexables igual que las bases.
+const familias = new Map<string, { variantes: number; base?: string }>();
+for (const r of RECETAS) {
+  const vinculo = baseDe(r.id, RECETAS);
+  familias.set(r.id, {
+    variantes: variacionesDe(r.id, RECETAS).length,
+    base: vinculo ? RECETAS.find((b) => b.id === vinculo.baseId)?.titulo : undefined,
+  });
+}
 const contadores = [
   [RECETAS.length, 'recetas'],
   [Object.keys(INGREDIENTES).length, 'ingredientes'],
@@ -80,25 +92,30 @@ const contadores = [
       <div id="hoy-banner"></div>
 
       <section id="recipe-grid" class="recipe-grid">
-        {RECETAS.map((r) => (
-          <a class="recipe-card prep-tarjeta" href={`/granja/preparaciones/receta/${r.id}`}
-            data-receta={r.id}
-            data-puerta={r.puerta}
-            data-dificultad={r.dificultad ?? ''}
-            data-evidencia={r.evidencia ?? ''}
-            data-buscar={buscar(r)}>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              <span class="pill pill-sage">{r.puertaLabel}</span>
-              <span class="pill pill-amber">{r.evidencia}</span>
-            </div>
-            <h3>{r.titulo}</h3>
-            <p>{r.subtitulo}</p>
-            <div class="recipe-card-foot">
-              <span>{r.dificultad} · {r.tiempoActivo}</span>
-              <span>{r.tiempoTotal}</span>
-            </div>
-          </a>
-        ))}
+        {RECETAS.map((r) => {
+          const fam = familias.get(r.id)!;
+          return (
+            <a class="recipe-card prep-tarjeta" href={`/granja/preparaciones/receta/${r.id}`}
+              data-receta={r.id}
+              data-puerta={r.puerta}
+              data-dificultad={r.dificultad ?? ''}
+              data-evidencia={r.evidencia ?? ''}
+              data-buscar={buscar(r)}>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <span class="pill pill-sage">{r.puertaLabel}</span>
+                <span class="pill pill-amber">{r.evidencia}</span>
+                {fam.variantes > 0 && <span class="pill pill-sage">Base · {fam.variantes} variantes</span>}
+                {fam.base && <span class="pill pill-slate">Variación de {fam.base}</span>}
+              </div>
+              <h3>{r.titulo}</h3>
+              <p>{r.subtitulo}</p>
+              <div class="recipe-card-foot">
+                <span>{r.dificultad} · {r.tiempoActivo}</span>
+                <span>{r.tiempoTotal}</span>
+              </div>
+            </a>
+          );
+        })}
       </section>
       <p id="empty-msg" hidden style="color:var(--muted);">No hay recetas que coincidan con tu búsqueda.</p>
 

@@ -142,7 +142,7 @@ html.dark .prep-app {
     }
 
 .prep-app .topbar-inner {
-      max-width: 1040px; margin: 0 auto; padding: 0 18px; height: 64px;
+      max-width: 1440px; margin: 0 auto; padding: 0 18px; height: 64px;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
 
@@ -163,7 +163,10 @@ html.dark .prep-app {
 
 .prep-app .top-nav::-webkit-scrollbar { display: none; }
 
-.prep-app .nav-pill {
+/* .tool-btn es la misma píldora de la topbar: los controles de la barra de la receta no necesitan
+   una segunda definición, y si la tuvieran cualquiera de las dos se iría del resto de la sección. */
+.prep-app .nav-pill,
+.prep-app .tool-btn {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 7px 12px; border-radius: 999px;
       border: 1px solid var(--border); background: var(--surface);
@@ -171,26 +174,32 @@ html.dark .prep-app {
       cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
     }
 
-.prep-app .nav-pill:hover { border-color: var(--hairline-strong); background: var(--sage-light); }
+.prep-app .nav-pill:hover,
+.prep-app .tool-btn:hover { border-color: var(--hairline-strong); background: var(--sage-light); }
 
 .prep-app .nav-pill.active { background: var(--charcoal); color: var(--on-accent); border-color: var(--charcoal); }
 
-.prep-app .nav-pill.primary { background: var(--sage); color: var(--on-accent); border-color: var(--sage); }
+.prep-app .nav-pill.primary,
+.prep-app .tool-btn.primary { background: var(--sage); color: var(--on-accent); border-color: var(--sage); }
 
-.prep-app .nav-pill.primary:hover { background: var(--sage-dark); }
+.prep-app .nav-pill.primary:hover,
+.prep-app .tool-btn.primary:hover { background: var(--sage-dark); }
 
-.prep-app .nav-pill .badge {
+.prep-app .nav-pill .badge,
+.prep-app .tool-btn .badge {
       display: inline-flex; align-items: center; justify-content: center;
       min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
       background: var(--amber); color: var(--on-accent); font-size: 0.66rem; font-weight: 700;
     }
 
-.prep-app .nav-pill .dot-live {
+.prep-app .nav-pill .dot-live,
+.prep-app .tool-btn .dot-live {
       width: 8px; height: 8px; border-radius: 50%; background: var(--amber);
       display: none;
     }
 
-.prep-app .nav-pill .dot-live.on { display: inline-block; }
+.prep-app .nav-pill .dot-live.on,
+.prep-app .tool-btn .dot-live.on { display: inline-block; }
 
 @media (max-width: 640px) {
   .prep-app .nav-label-sm { display: none; }
@@ -200,7 +209,7 @@ html.dark .prep-app {
 }
 
 .prep-app .container {
-      flex: 1; max-width: 1040px; width: 100%; margin: 0 auto; padding: 28px 18px 64px;
+      flex: 1; max-width: 1440px; width: 100%; margin: 0 auto; padding: 28px 18px 64px;
     }
 
 .prep-app .stack-lg > * + * { margin-top: 28px; }
@@ -231,6 +240,12 @@ html.dark .prep-app {
 .prep-app .pill-amber { background: var(--amber-light); border-color: var(--hairline-amber); color: var(--amber); }
 
 .prep-app .pill-slate { background: var(--slate-light); border-color: var(--hairline-slate); color: var(--slate); }
+
+/* Una píldora que enlaza (anuncia la familia de la receta) no carga el subrayado del texto corrido;
+   el anillo de foco lo pone el navegador porque acá no se quita. */
+.prep-app a.pill { text-decoration: none; }
+
+.prep-app a.pill:hover { border-color: var(--hairline-strong); }
 
 .prep-app .today-banner {
       background: var(--surface); border: 1px solid var(--hairline-mid);
@@ -330,6 +345,12 @@ html.dark .prep-app {
 
 .prep-app .recipe-hero-main { flex: 1 1 360px; min-width: 0; max-width: 640px; }
 
+/* El cap de 640px existe para que la columna de texto no le pise el sitio a la portada. Una receta sin
+   portada (hoy, las 26: `medios-preparacion` está vacío) no tiene con quién repartirse la tarjeta y el
+   hero queda a medias: con el ancho de página en 1440px el hueco pasó de ~350 a ~750px. Se suelta el
+   tope solo en ese caso; la prosa conserva su medida en `ch` y el `<figure>` manda cuando llega. */
+.prep-app .recipe-hero--sin-portada .recipe-hero-main { max-width: none; }
+
 .prep-app .eyebrow {
       display: inline-flex; align-items: center; gap: 8px;
       font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--sage);
@@ -344,44 +365,55 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 
 .prep-app .recipe-hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 500; line-height: 1.08; margin-bottom: 10px; }
 
-.prep-app .recipe-subtitle { font-size: 1.04rem; color: var(--muted); margin: 0 0 14px; line-height: 1.5; }
+.prep-app .recipe-subtitle { font-size: 1.04rem; color: var(--muted); margin: 0 0 14px; line-height: 1.5; max-width: 62ch; }
 
 .prep-app .chips-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.prep-app .scale-card {
+/* Una sola barra para la receta: escala, lectura del lote y los atajos que antes vivían en la topbar
+   de la sección. Envuelve antes que desbordar — en cocina se mira de reojo y se pulsa con la mano
+   ocupada, así que la fila no puede quedar cortada. */
+.prep-app .recipe-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
       background: var(--ivory); border: 1px solid var(--border); border-radius: 18px;
-      padding: 14px 16px; min-width: min(250px, 100%); flex-shrink: 0;
+      padding: 14px 16px;
     }
 
-.prep-app .scale-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.prep-app .tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 
-.prep-app .scale-title { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.prep-app .tool-label {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin-right: 2px;
+    }
 
-.prep-app .scale-meta { font-size: 0.72rem; font-weight: 700; color: var(--amber); }
+.prep-app .tool-readout { align-items: baseline; gap: 10px; flex: 1 1 240px; }
 
-.prep-app .scale-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.prep-app .tool-readout strong {
+      font-family: var(--font-sans); font-size: 1.05rem; font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+.prep-app .tool-meta { font-size: 0.72rem; font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+
+.prep-app .tool-portion {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums;
+    }
+
+.prep-app .tool-sep { color: var(--hairline-strong); }
+
+.prep-app .tool-note { flex: 1 1 100%; margin: 0; font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+
+.prep-app .tool-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
 
 .prep-app .scale-btn {
-      padding: 6px 4px; border-radius: 10px; border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--surface); color: var(--charcoal); font-size: 0.75rem; font-weight: 700;
-      cursor: pointer; transition: all 0.15s ease;
+      font-variant-numeric: tabular-nums; cursor: pointer; transition: all 0.15s ease;
     }
 
 .prep-app .scale-btn:hover { border-color: var(--hairline-strong); }
 
 .prep-app .scale-btn.active { background: var(--sage); color: var(--on-accent); border-color: var(--sage); }
-
-.prep-app .scale-quick {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      font-size: 0.72rem; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--hairline-soft);
-    }
-
-.prep-app .quick-pct-btn {
-      border: none; background: transparent; padding: 2px 6px; border-radius: 6px;
-      font-size: 0.7rem; font-weight: 700; color: var(--muted); cursor: pointer;
-    }
-
-.prep-app .quick-pct-btn.active { background: var(--amber); color: var(--on-accent); }
 
 .prep-app .grid-2x2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 
@@ -503,10 +535,13 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 
 .prep-app .step-photo { object-fit: cover; border-radius: 14px; border: 1px solid var(--hairline); background: var(--surface-soft); }
 
-.prep-app .recipe-media { margin: 0 0 18px; }
+/* La foto publicada ocupa el lugar de la antigua tarjeta de herramientas. La caja 16:10 se reserva en
+   el <figure>, no en el <img>: así el bloque ya tiene su alto antes de que llegue el asset y la
+   ficha no salta. `min-width: 0` porque cuelga de .recipe-hero-main, que es un flex item. */
+.prep-app .recipe-media { margin: 0 0 18px; min-width: 0; width: 460px; max-width: 100%; aspect-ratio: 16 / 10; }
 
 .prep-app .recipe-media img {
-  display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover;
+  display: block; width: 100%; height: 100%; object-fit: cover;
   border-radius: 16px; border: 1px solid var(--hairline); background: var(--surface-soft);
 }
 
@@ -515,19 +550,108 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
   .prep-app .step-svg, .prep-app .step-photo { width: 52px; height: 52px; }
 }
 
-.prep-app .semaforo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; margin-top: 12px; }
+/* Insumos + lotes comparten fila justo bajo el título. El servidor pinta `data-lotes="no"` (no puede
+   ver el localStorage) y la capa cliente lo pasa a "si" cuando hay lotes en curso: sin lista que
+   mostrar, los insumos se quedan con todo el ancho en vez de partir la tarjeta por la mitad. */
+.prep-app .insumos-row { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
 
-.prep-app .sem-box { border-radius: 16px; padding: 14px 16px; font-size: 0.85rem; border: 1px solid var(--border); }
+.prep-app .insumos-row[data-lotes="si"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 
-.prep-app .sem-box strong.sem-head { display: block; margin-bottom: 6px; font-size: 0.84rem; }
+.prep-app .insumos-row[data-lotes="no"] { grid-template-columns: minmax(0, 1fr); }
 
-.prep-app .sem-box ul { margin: 6px 0 0; padding-left: 18px; }
+.prep-app .insumos-col,
+.prep-app .lotes-col { min-width: 0; }
 
-.prep-app .sem-ok { background: var(--sage-light); border-color: var(--hairline); }
+.prep-app .insumos-row[data-lotes="si"] .lotes-col { border-left: 1px solid var(--hairline-soft); padding-left: 18px; }
 
-.prep-app .sem-warn { background: var(--amber-light); border-color: var(--hairline-amber); }
+.prep-app .lote-mini {
+      border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: 14px;
+      padding: 10px 12px; background: var(--surface); font-size: 0.84rem;
+    }
 
-.prep-app .sem-bad { background: var(--danger-bg); border-color: var(--hairline-danger); color: var(--danger); }
+.prep-app .lote-mini-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+.prep-app .lote-mini p { margin: 4px 0 0; font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.prep-app .lote-mini.completado { border-left-color: var(--sage); }
+
+.prep-app .lote-mini.descartado { border-left-color: var(--danger); }
+
+/* Una viñeta por aspecto de control, repartidas en columnas del mismo ancho. Sin subtarjetas y sin
+   sangría: el nivel lo dice la etiqueta de palabra (no solo el color) y el punto solo escanea rápido. */
+.prep-app .risk-list {
+      display: grid; gap: 10px 22px; margin: 0; padding: 0; list-style: none;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+    }
+
+.prep-app .risk-item { display: flex; align-items: flex-start; gap: 10px; font-size: 0.86rem; line-height: 1.5; }
+
+.prep-app .risk-dot {
+      flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%; margin-top: 6px;
+      background: var(--sage);
+    }
+
+.prep-app .risk-vigilar .risk-dot { background: var(--amber); }
+
+.prep-app .risk-descartar .risk-dot { background: var(--danger); }
+
+.prep-app .risk-txt { min-width: 0; }
+
+.prep-app .risk-tag {
+      display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px;
+      border: 1px solid var(--hairline); background: var(--sage-light); color: var(--sage);
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    }
+
+.prep-app .risk-vigilar .risk-tag { background: var(--amber-light); border-color: var(--hairline-amber); color: var(--amber); }
+
+.prep-app .risk-descartar .risk-tag { background: var(--danger-bg); border-color: var(--hairline-danger); color: var(--danger); }
+
+.prep-app .risk-nota { display: block; margin-top: 3px; font-size: 0.8rem; color: var(--muted); }
+
+/* Familia de la receta: la variante es un delta sobre su base, no un registro nuevo. La rejilla deja
+   cada variante en su tarjeta con lo que agrega (+) y lo que quita (−) escritos como los declara la
+   ficha base. */
+.prep-app .family-head { display: grid; gap: 4px; }
+
+.prep-app .var-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+
+.prep-app .var-card {
+      border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
+      background: var(--surface);
+    }
+
+.prep-app .var-card.delta-block { background: var(--ivory); }
+
+.prep-app .var-title { display: block; font-family: var(--font-serif); font-size: 1rem; font-weight: 600; margin: 0 0 8px; }
+
+.prep-app a.var-title { color: var(--sage); text-decoration: none; }
+
+.prep-app a.var-title:hover { text-decoration: underline; }
+
+.prep-app .delta-list {
+      display: grid; gap: 4px; margin: 0; padding: 0; list-style: none;
+      font-size: 0.84rem; font-variant-numeric: tabular-nums;
+    }
+
+.prep-app .delta-add { color: var(--sage); }
+
+.prep-app .delta-sub { color: var(--danger); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+.prep-app .var-nota { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+
+.prep-app .family-link {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+      font-size: 0.82rem; font-weight: 600; color: var(--sage);
+    }
+
+/* Después de las reglas de arriba, no antes: en móvil la fila se partía igual que en escritorio porque
+   un media query previo pierde contra la misma especificidad declarada después. */
+@media (max-width: 760px) {
+  .prep-app .insumos-row[data-lotes="si"] { grid-template-columns: minmax(0, 1fr); }
+  .prep-app .insumos-row[data-lotes="si"] .lotes-col { border-left: 0; padding-left: 0; }
+  .prep-app .tool-actions { margin-left: 0; }
+}
 
 .prep-app .trans-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 8px; }
 
@@ -671,6 +795,26 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 
 .prep-app .temp-btn.active { background: var(--sage); border-color: var(--sage); color: var(--on-accent); }
 
+/* Bloques de la calculadora: sal (o dulzor) primero, luego la escala libre. El ajuste vive acá y no en
+   la barra de la ficha, así que los presets necesitan su propia fila de botones. */
+.prep-app .calc-block { border-top: 1px solid var(--hairline-soft); padding-top: 14px; margin-top: 14px; }
+
+.prep-app .calc-block:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+
+.prep-app .calc-pct-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+
+.prep-app .pct-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.prep-app .pct-btn {
+      padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--charcoal); font-size: 0.76rem; font-weight: 700;
+      font-variant-numeric: tabular-nums; cursor: pointer; transition: all 0.15s ease;
+    }
+
+.prep-app .pct-btn:hover { border-color: var(--hairline-strong); }
+
+.prep-app .pct-btn.on { background: var(--sage); border-color: var(--sage); color: var(--on-accent); }
+
 .prep-app .calc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
 
 .prep-app .calc-tile { border-radius: 16px; padding: 14px; text-align: center; border: 1px solid var(--border); background: var(--ivory); }
@@ -776,7 +920,7 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
     }
 
 .prep-app .footer-inner {
-      max-width: 1040px; margin: 0 auto; display: flex; flex-wrap: wrap;
+      max-width: 1440px; margin: 0 auto; display: flex; flex-wrap: wrap;
       align-items: center; justify-content: space-between; gap: 10px;
     }
 
@@ -882,11 +1026,13 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
   .prep-app .cook-check-row,
   .prep-app .milestone-row,
   .prep-app .today-task,
-  .prep-app .quick-pct-btn,
+  .prep-app .pct-btn,
+  .prep-app .tool-btn,
+  .prep-app .family-link,
   .prep-app .back-btn { min-height: 48px; }
 
   .prep-app .nav-pill,
-  .prep-app .quick-pct-btn,
+  .prep-app .pct-btn,
   .prep-app .mini-tab { min-width: 48px; justify-content: center; }
 
   .prep-app .ing-check { width: 20px; height: 20px; }

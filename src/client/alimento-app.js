@@ -27,6 +27,9 @@
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     const fmt = (v) => Number.isInteger(v) ? String(v) : (Math.round(v * 10) / 10).toString().replace(/\.0$/, "").replace(".", ",");
+    // Un preset (2,5% de sal, 1,25× de dulzor) es un número declarado, no una medición: pasado por fmt()
+    // se achica a una decimal y el botón promete 1,3× mientras aplica 1,25×.
+    const fmtDeclarado = (v) => String(v).replace(".", ",");
     const toISODate = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     const addDays = (iso, days) => {
       const [y,m,d] = iso.split("-").map(Number);
@@ -120,6 +123,9 @@
     const saveBatches = (list) => {
       localStorage.setItem(BATCHES_KEY, JSON.stringify(list));
       document.getElementById("batches-count-badge").textContent = countActiveBatches(list);
+      // La fila de insumos muestra los lotes de la receta y cambia de ancho según haya: cualquier
+      // mutation de lotes (planificador, modo cocina, modal, import) pasa por acá.
+      pintarLotesReceta();
     };
     const loadLogs = () => { try { return JSON.parse(localStorage.getItem(LOGS_KEY) || "[]"); } catch { return []; } };
     const saveLogs = (logs) => localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
@@ -151,6 +157,7 @@
       slug: null,
       scaleFactor: 1,
       saltPctOverride: null,
+      dulzorFactor: 1,
       tipsTab: "prep",
       completedSteps: {},
       checkedIngs: {},
@@ -439,7 +446,11 @@
         saveBatches(state.batches);
       }
     }
-    document.getElementById("btn-planner").addEventListener("click", openPlannerModal);
+    // En la ficha de receta el planificador vive en su barra de herramientas como «Planificar lote»,
+    // así que #btn-planner solo existe en catálogo y guías. Un getElementById null aquí tumbaría todo
+    // lo que viene después en el enhancer.
+    const btnPlanner = document.getElementById("btn-planner");
+    if (btnPlanner) btnPlanner.addEventListener("click", openPlannerModal);
     document.getElementById("planner-close").addEventListener("click", closePlannerModal);
     document.getElementById("planner-cancel").addEventListener("click", closePlannerModal);
     document.getElementById("planner-save").addEventListener("click", savePlannedBatch);
@@ -638,22 +649,48 @@
     document.getElementById("batches-modal").addEventListener("click", (e) => { if (e.target.id === "batches-modal") closeBatchesModal(); });
 
     /* ===== CALCULADORA ADAPTATIVA ===== */
+    // Dueña del ajuste de sal y de dulzor: antes el porcentaje tenía dos dueños (los botones rápidos
+    // del hero y la temperatura de la calculadora) y la temperatura ganaba siempre, así que escribir
+    // un porcentaje era imposible. Ahora la temperatura recomienda, el campo se edita, y nada toca la
+    // receta hasta «Aplicar». El dulzor solo aparece si la receta declaró un edulcorante.
     function openCalcModal() {
-      const r = getRecipe();
+      // En la ficha manda el JSON completo: `DB.catalogo` es compacto (id, puerta, salPct, basePesoG,
+      // usaSalmuera) y no trae `endulzante`, así que con getRecipe() el bloque de dulzor no nacía nunca.
+      const r = DB.receta || getRecipe();
+      const conReceta = Boolean(DB.receta);
+      const conSal = conReceta && r.usaSalmuera;
+      const conDulzor = conReceta && Boolean(r.endulzante);
       const body = document.getElementById("calc-modal-body");
-      if (DB.receta && r.usaSalmuera) {
-        document.getElementById("calc-modal-eyebrow").textContent = "Lactofermentación";
-        document.getElementById("calc-modal-title").textContent = "Calculadora Sal / Salmuera";
-        const baseW = Math.round(r.basePesoG * state.scaleFactor);
-        body.innerHTML = `
+      document.getElementById("calc-modal-eyebrow").textContent = conSal ? "Lactofermentación" : "Escala general";
+      document.getElementById("calc-modal-title").textContent = conSal ? "Calculadora Sal / Salmuera" : "Calculadora de sal / proporción";
+
+      const baseW = Math.round((r.basePesoG || 0) * state.scaleFactor);
+      let pct = state.saltPctOverride ?? r.salPct ?? 2;
+      let dulzor = state.dulzorFactor || 1;
+
+      const salHtml = conSal ? `
+        <div class="calc-block">
           <div class="field" style="margin-bottom:14px;">
             <label for="calc-weight">Peso neto del vegetal (g)</label>
             <input id="calc-weight" type="number" min="100" step="50" value="${baseW}" />
           </div>
+          <div class="field" style="margin-bottom:14px;">
+            <div class="calc-pct-head">
+              <label for="calc-pct">Porcentaje de sal</label>
+              <span class="pill pill-sage" id="calc-pct-flag">coincide con el recomendado</span>
+            </div>
+            <input id="calc-pct" type="number" min="0.5" max="10" step="0.1" value="${pct}" />
+            <div class="pct-row" role="group" aria-label="Porcentajes habituales">
+              ${(DB.presetsSal || []).map((p) => {
+                const on = Math.abs(p - pct) < 0.05 ? " on" : "";
+                return `<button type="button" class="pct-btn${on}" data-pct=${p}>${fmtDeclarado(p)}%</button>`;
+              }).join("")}
+            </div>
+          </div>
           <div class="field">
             <div style="display:flex;justify-content:space-between;font-size:0.76rem;font-weight:700;margin-bottom:6px;">
               <span>Temperatura ambiente</span>
-              <span id="calc-temp-label" style="color:var(--sage);">24 °C (2,2%)</span>
+              <span id="calc-temp-label" style="color:var(--sage);">24 °C</span>
             </div>
             <input id="calc-temp" type="range" min="15" max="32" value="24" style="width:100%;accent-color:var(--sage);" />
           </div>
@@ -661,30 +698,31 @@
             <div class="calc-tile sage"><div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;color:var(--sage);">Salado en seco</div><div class="val" id="calc-dry">—</div><div style="font-size:0.72rem;color:var(--muted);">sal sin yodo</div></div>
             <div class="calc-tile amber"><div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;color:var(--amber);">Salmuera extra</div><div class="val" id="calc-brine">—</div><div style="font-size:0.72rem;color:var(--muted);">en 250 ml agua</div></div>
           </div>
-          <button type="button" class="btn btn-primary" style="width:100%;" id="calc-apply">Aplicar porcentaje a la receta</button>
-        `;
-        let lastPct = r.salPct || 2.2;
-        const update = () => {
-          const w = Math.max(50, Number(document.getElementById("calc-weight").value) || 1000);
-          const t = Number(document.getElementById("calc-temp").value) || 24;
-          lastPct = t > 25 ? 2.5 : (t >= 22 ? 2.2 : 2.0);
-          document.getElementById("calc-temp-label").textContent = `${t} °C (${fmt(lastPct)}% recomendado)`;
-          document.getElementById("calc-dry").textContent = `${fmt(w * lastPct / 100)} g`;
-          document.getElementById("calc-brine").textContent = `${fmt(250 * lastPct / 100)} g`;
-        };
-        update();
-        document.getElementById("calc-weight").addEventListener("input", update);
-        document.getElementById("calc-temp").addEventListener("input", update);
-        document.getElementById("calc-apply").addEventListener("click", () => {
-          state.saltPctOverride = lastPct;
-          closeCalcModal();
-          aplicarEscala();
-          showToast(`Ajustado a ${fmt(lastPct)}% de sal`);
-        });
-      } else {
-        document.getElementById("calc-modal-eyebrow").textContent = "Escala general";
-        document.getElementById("calc-modal-title").textContent = "Calculadora de sal / proporción";
-        body.innerHTML = `
+        </div>` : "";
+
+      const dulzorHtml = conDulzor ? `
+        <div class="calc-block">
+          <div class="calc-pct-head">
+            <label for="calc-dulzor">Dulzor del ${esc((ING[r.endulzante] || {}).titulo || "edulcorante")}</label>
+            <span class="pill" id="calc-dulzor-label">${DB.etiquetasDulzor[dulzor] || "Estándar"}</span>
+          </div>
+          <div class="pct-row" id="calc-dulzor" role="group" aria-label="Factores de dulzor">
+            ${(DB.presetsDulzor || []).map((f) => {
+              const on = f === dulzor ? " on" : "";
+              return `<button type="button" class="pct-btn${on}" data-dulzor=${f}>${fmtDeclarado(f)}×</button>`;
+            }).join("")}
+          </div>
+          <p style="margin:8px 0 0;font-size:0.78rem;color:var(--muted);">
+            Mueve solo la cantidad de edulcorante de la ficha. Es gusto del comensal, no una dosis.
+          </p>
+        </div>` : "";
+
+      const aplicarHtml = (conSal || conDulzor)
+        ? `<button type="button" class="btn btn-primary" style="width:100%;" id="calc-apply">Aplicar a la receta</button>`
+        : "";
+
+      const libreHtml = `
+        <div class="calc-block calc-libre">
           <div class="field" style="margin-bottom:14px;">
             <label for="calc-gen-w">Peso o volumen base (g o ml)</label>
             <input id="calc-gen-w" type="number" min="50" step="50" value="1000" />
@@ -696,15 +734,68 @@
           <div class="calc-tiles">
             <div class="calc-tile sage" style="grid-column:span 2;"><div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;color:var(--sage);">Cantidad exacta</div><div class="val" id="calc-gen-out">20 g</div><div style="font-size:0.72rem;color:var(--muted);">sobre la base ingresada</div></div>
           </div>
-        `;
-        const upd = () => {
-          const w = Number(document.getElementById("calc-gen-w").value) || 0;
-          const p = Number(document.getElementById("calc-gen-p").value) || 0;
-          document.getElementById("calc-gen-out").textContent = `${fmt(w * p / 100)} g`;
-        };
-        document.getElementById("calc-gen-w").addEventListener("input", upd);
-        document.getElementById("calc-gen-p").addEventListener("input", upd);
+        </div>`;
+
+      body.innerHTML = [salHtml, dulzorHtml, aplicarHtml, libreHtml].filter(Boolean).join("");
+
+      const recomendadoPorTemp = (t) => (t > 25 ? 2.5 : t >= 22 ? 2.2 : 2);
+      const pintarSal = () => {
+        const w = Math.max(50, Number(document.getElementById("calc-weight").value) || 1000);
+        const t = Number(document.getElementById("calc-temp").value) || 24;
+        const rec = recomendadoPorTemp(t);
+        document.getElementById("calc-temp-label").textContent = `${t} °C · recomendado ${fmt(rec)}%`;
+        const flag = document.getElementById("calc-pct-flag");
+        const coincide = Math.abs(pct - rec) < 0.05;
+        flag.textContent = coincide ? "coincide con el recomendado" : "porcentaje escrito a mano";
+        flag.className = `pill ${coincide ? "pill-sage" : "pill-amber"}`;
+        document.getElementById("calc-dry").textContent = `${fmt(w * pct / 100)} g`;
+        document.getElementById("calc-brine").textContent = `${fmt(250 * pct / 100)} g`;
+        body.querySelectorAll("[data-pct]").forEach((b) => b.classList.toggle("on", Math.abs(Number(b.dataset.pct) - pct) < 0.05));
+      };
+      if (conSal) {
+        document.getElementById("calc-weight").addEventListener("input", pintarSal);
+        document.getElementById("calc-temp").addEventListener("input", pintarSal);
+        document.getElementById("calc-pct").addEventListener("input", () => {
+          pct = Number(document.getElementById("calc-pct").value) || 0;
+          pintarSal();
+        });
+        body.querySelectorAll("[data-pct]").forEach((btn) => btn.addEventListener("click", () => {
+          pct = Number(btn.dataset.pct);
+          document.getElementById("calc-pct").value = String(pct);
+          pintarSal();
+        }));
+        pintarSal();
       }
+      const pintarDulzor = () => {
+        document.getElementById("calc-dulzor-label").textContent = DB.etiquetasDulzor[dulzor] || "Estándar";
+        body.querySelectorAll("[data-dulzor]").forEach((b) => b.classList.toggle("on", Number(b.dataset.dulzor) === dulzor));
+      };
+      if (conDulzor) {
+        body.querySelectorAll("[data-dulzor]").forEach((btn) => btn.addEventListener("click", () => {
+          dulzor = Number(btn.dataset.dulzor);
+          pintarDulzor();
+        }));
+        pintarDulzor();
+      }
+      const aplicar = document.getElementById("calc-apply");
+      if (aplicar) aplicar.addEventListener("click", () => {
+        state.saltPctOverride = conSal ? pct : state.saltPctOverride;
+        state.dulzorFactor = conDulzor ? dulzor : state.dulzorFactor;
+        closeCalcModal();
+        aplicarEscala();
+        const partes = [];
+        if (conSal) partes.push(`${fmtDeclarado(pct)}% de sal`);
+        if (conDulzor) partes.push(`dulzor ${fmtDeclarado(dulzor)}×`);
+        showToast(`Ajustado: ${partes.join(" y ")}`);
+      });
+
+      const upd = () => {
+        const w = Number(document.getElementById("calc-gen-w").value) || 0;
+        const p = Number(document.getElementById("calc-gen-p").value) || 0;
+        document.getElementById("calc-gen-out").textContent = `${fmt(w * p / 100)} g`;
+      };
+      document.getElementById("calc-gen-w").addEventListener("input", upd);
+      document.getElementById("calc-gen-p").addEventListener("input", upd);
       document.getElementById("calc-modal").classList.remove("hidden");
       document.body.style.overflow = "hidden";
     }
@@ -772,6 +863,7 @@
         closePlannerModal();
         closeCalcModal();
         closeBatchesModal();
+        cerrarBitacora();
       }
     });
 
@@ -804,7 +896,24 @@
         const pct = state.saltPctOverride ?? receta.salPct ?? 2.0;
         return `${fmt((receta.basePesoG || 0) * escala * (pct / 100))} ${entry.unidad || "g"}`;
       }
+      if (entry.ref === receta.endulzante && state.dulzorFactor !== 1) {
+        return `${fmt(Math.round(entry.cantidad * escala * state.dulzorFactor * 10) / 10)} ${entry.unidad || "g"}`;
+      }
       return `${fmt(Number(entry.cantidad) * escala)} ${entry.unidad || "g"}`;
+    }
+
+    // Espejo de rendimiento() en src/lib/alimento-reglas.ts. La capa cliente se sirve con `?url` y no
+    // pasa por el bundler, así que no puede importar la regla: se copia y el texto del cálculo queda
+    // fijado literalmente en tests/alimento-porcion.test.mjs para que las dos no se separen.
+    function rendimientoCliente(escala) {
+      const r = DB.receta;
+      if (!r) return null;
+      const cantidad = Math.round((r.basePesoG || 0) * escala * 10) / 10;
+      if (r.sinDosis) return { cantidad, unidad: "", porcion: undefined, porciones: undefined, sinDosis: true };
+      const porcion = r.porcionG || r.porcionMl;
+      const unidad = r.porcionG ? "g" : r.porcionMl ? "ml" : "";
+      const porciones = porcion && cantidad >= porcion ? Math.floor((r.basePesoG || 0) * escala / porcion) : undefined;
+      return { cantidad, unidad, porcion, porciones, sinDosis: false };
     }
 
     // «Hoy toca» vive en el catálogo y en la ficha; los hitos se re pintan tras cualquier cambio
@@ -890,7 +999,9 @@
       pintaGrid();
     }
 
-    // Escala y porcentaje de sal: reescribe solo los textos de cantidad y el estado de los botones.
+    // Escala, sal y dulzor: reescribe solo los textos que cambian con el lote (cantidades, tamaño del
+    // lote y porciones) y el estado de los botones. El porcentaje ya no se pinta acá: vive dentro de la
+    // calculadora, que es donde se elige.
     function aplicarEscala() {
       const r = DB.receta;
       if (!r) return;
@@ -901,12 +1012,50 @@
         if (!entrada || entrada.cantidad == null) return;
         el.textContent = cantidadAlCliente(entrada, r);
       });
+      const rend = rendimientoCliente(escala);
       const meta = document.querySelector("[data-scale-meta]");
       if (meta) meta.textContent = r.usaSalmuera ? `${fmt(salPct)}% sal` : `${fmt(escala)}×`;
       const rendido = document.querySelector("[data-rendido]");
-      if (rendido) rendido.textContent = `${fmt((r.basePesoG || 0) * escala)} (${r.baseUnidad || ""})`;
+      // Sin porción numérica no hay unidad que ponerle al lote: se dice como múltiplo de la base.
+      if (rendido) rendido.textContent = rend.unidad ? `${fmt(rend.cantidad)} ${rend.unidad}` : `${fmt(escala)}× ${r.baseUnidad || ""}`;
+      const porcion = document.querySelector("[data-porcion]");
+      if (porcion) porcion.textContent = `${fmt(rend.porcion)} ${rend.unidad}`;
+      const porciones = document.querySelector("[data-porciones]");
+      if (porciones) porciones.textContent = rend.porciones ? `≈${rend.porciones} porciones` : "la base no alcanza una porción";
       document.querySelectorAll("[data-scale]").forEach((b) => b.classList.toggle("active", Number(b.dataset.scale) === escala));
-      document.querySelectorAll("[data-pct]").forEach((b) => b.classList.toggle("active", state.saltPctOverride !== null && Number(b.dataset.pct) === state.saltPctOverride));
+    }
+
+    // «Tus lotes de esta receta» es la media de la fila de insumos. data-lotes en la fila es lo que
+    // decide si los insumos van a una columna (sin lotes) o se parten el ancho con la lista.
+    function pintarLotesReceta() {
+      const fila = document.querySelector(".insumos-row");
+      const cont = document.getElementById("lotes-receta");
+      const lista = cont && cont.querySelector("[data-lotes-lista]");
+      if (!fila || !lista || !DB.receta) return;
+      const r = DB.receta;
+      const lotes = state.batches.filter((b) => b.recipeId === r.id);
+      const activos = lotes.filter((b) => getBatchStatus(b) === "en_preparacion");
+      fila.dataset.lotes = activos.length ? "si" : "no";
+      if (!lotes.length) {
+        lista.innerHTML = `<p class="lotes-empty" style="margin:0;font-size:0.86rem;color:var(--muted);">
+          Los lotes que lleves en este dispositivo aparecen acá. Aún no hay ninguno de ${esc(r.titulo)}:
+          se planifican desde el botón de la barra.
+        </p>`;
+        return;
+      }
+      lista.innerHTML = lotes.map((b) => {
+        const stMeta = STATUS_META[getBatchStatus(b)];
+        const total = (b.milestones || []).length || 1;
+        const done = (b.milestones || []).filter((m) => m.done).length;
+        return `
+          <div class="lote-mini ${getBatchStatus(b)}">
+            <div class="lote-mini-top">
+              <strong>${esc(b.name)}</strong>
+              <span class="pill ${stMeta.cls}">${stMeta.label}</span>
+            </div>
+            <p>${formatShortDate(b.startISO)} → ${formatShortDate(b.endISO)} · ${b.temp} °C · hitos ${done}/${total}</p>
+          </div>`;
+      }).join("");
     }
 
     function pintarPasosFicha() {
@@ -951,10 +1100,6 @@
         state.scaleFactor = Number(btn.dataset.scale);
         aplicarEscala();
       }));
-      document.querySelectorAll("[data-pct]").forEach((btn) => btn.addEventListener("click", () => {
-        state.saltPctOverride = Number(btn.dataset.pct);
-        aplicarEscala();
-      }));
       document.querySelectorAll("[data-ing-check]").forEach((chk) => chk.addEventListener("change", () => {
         const marcados = setIngMarcado(r.id);
         if (chk.checked) marcados.add(chk.dataset.ingCheck); else marcados.delete(chk.dataset.ingCheck);
@@ -984,9 +1129,22 @@
       pintarIngredientesFicha();
       pintarTipsFicha();
       aplicarEscala();
-      // Bitácora JSON
+      pintarLotesReceta();
+      activarBitacora(r);
+    }
+
+    // La bitácora es un modal (BitacoraModal.astro) montado por el esqueleto de la sección. Los modales
+    // son hermanos de #app, así que las consultas van al documento: buscándolos dentro del main no los
+    // ve y el formulario quedaba mudo. El estado sigue siendo de localStorage, dueño único = acá.
+    function activarBitacora(r) {
+      const modal = document.getElementById("bitacora-modal");
+      if (!modal) return;
       const selectedTags = new Set();
-      app.querySelectorAll("#log-tags [data-tag]").forEach((btn) => btn.addEventListener("click", () => {
+      const pintarBadge = () => {
+        const n = loadLogs().filter((x) => x.recipeId === r.id).length;
+        document.getElementById("bitacora-count-badge").textContent = n;
+      };
+      document.querySelectorAll("#log-tags [data-tag]").forEach((btn) => btn.addEventListener("click", () => {
         const t = btn.dataset.tag;
         if (selectedTags.has(t)) selectedTags.delete(t); else selectedTags.add(t);
         btn.classList.toggle("selected", selectedTags.has(t));
@@ -1008,6 +1166,7 @@
           markDirty();
           paintLogs();
         }));
+        pintarBadge();
       };
       paintLogs();
       document.getElementById("log-form").addEventListener("submit", (e) => {
@@ -1027,7 +1186,7 @@
         saveLogs(all);
         markDirty();
         selectedTags.clear();
-        app.querySelectorAll("#log-tags [data-tag]").forEach((b) => b.classList.remove("selected"));
+        document.querySelectorAll("#log-tags [data-tag]").forEach((b) => b.classList.remove("selected"));
         document.getElementById("log-note").value = "";
         paintLogs();
         showToast("Entrada guardada en bitácora");
@@ -1052,7 +1211,19 @@
         };
         reader.readAsText(file);
       });
-
+      document.getElementById("btn-bitacora").addEventListener("click", abrirBitacora);
+      document.getElementById("bitacora-close").addEventListener("click", cerrarBitacora);
+      modal.addEventListener("click", (e) => { if (e.target.id === "bitacora-modal") cerrarBitacora(); });
+    }
+    function abrirBitacora() {
+      document.getElementById("bitacora-modal").classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+    }
+    // Escape corre en las tres vistas y la bitácora solo se monta en la ficha.
+    function cerrarBitacora() {
+      const m = document.getElementById("bitacora-modal");
+      if (m) m.classList.add("hidden");
+      document.body.style.overflow = "";
     }
 
     function activarGuias() {
@@ -1238,8 +1409,6 @@
     document.getElementById("batches-count-badge").textContent = countActiveBatches(state.batches);
     if (DB.receta) {
       state.slug = DB.receta.id;
-      // El botón de la barra pasa a llamarse Sal/Salmuera cuando el porcentaje manda sobre la escala.
-      if (DB.receta.usaSalmuera) document.getElementById("btn-calculator-label").textContent = "Sal/Salmuera";
     }
     paintHoyBanner();
     activarVista();
