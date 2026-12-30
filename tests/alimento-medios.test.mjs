@@ -49,9 +49,15 @@ const IMAGEN = {
 };
 
 test('las claves se derivan de los ids, sin que nadie las escriba a mano', async () => {
-  const { CLAVE } = await carga();
+  const { CLAVE, idDeVariante } = await carga();
   assert.equal(CLAVE.receta('yogur'), 'receta:yogur');
   assert.equal(CLAVE.paso('yogur', 1), 'paso:yogur#1');
+  // La variante sin ficha propia es una receta a efectos de imagen: su clave vive en el espacio
+  // `receta:` para heredar la lista blanca del content type y el piso local sin abrir un prefijo nuevo.
+  assert.equal(idDeVariante('chucrut', 'Chucrut especiado'), 'chucrut-especiado');
+  assert.equal(CLAVE.variante('chucrut', 'Chucrut especiado'), 'receta:chucrut-especiado');
+  // Un título que ya nombra a la base no duplica el prefijo (y el archivo no se llama dos maneras).
+  assert.equal(idDeVariante('chucrut', 'Chucrut'), 'chucrut');
 });
 
 test('solo hay claves para los huecos que pintan algo', async () => {
@@ -59,11 +65,11 @@ test('solo hay claves para los huecos que pintan algo', async () => {
   // Cuatro familias vivían acá sin consumidor: el drawer rutea con `ing:`/`her:`/`tec:`/`tip:` y no
   // pide fotos. Una clave nueva tiene que llegar con su hueco en la página y su fila en la descripción
   // del content type, o el panel invita a subir un material que no se ve.
-  assert.deepEqual(Object.keys(CLAVE).sort(), ['paso', 'receta']);
+  assert.deepEqual(Object.keys(CLAVE).sort(), ['paso', 'receta', 'variante']);
   const fichero = leer('../src/client/alimento-app.js');
   const prefijos = [...fichero.matchAll(/type === "(\w+)"/g)].map((m) => m[1]);
   assert.ok(prefijos.length >= 4, 'el drawer cambió de forma: hay que volver a mirar los espacios de nombres');
-  for (const clave of ['receta:yogur', 'paso:yogur#1']) {
+  for (const clave of ['receta:yogur', 'paso:yogur#1', 'receta:chucrut-especiado']) {
     const [prefijo] = clave.split(':');
     assert.ok(!prefijos.includes(prefijo), `la clave ${clave} colisiona con el ruteado del drawer`);
   }
@@ -174,6 +180,10 @@ test('la ficha pide las claves de su receta y conserva el piso SVG cuando no hay
   const ficha = leer('../src/pages/granja/preparaciones/receta/[id].astro');
   assert.match(ficha, /import \{[^}]*resolverMedios[^}]*\} from '@\/lib\/alimento-medios'/);
   assert.match(ficha, /clavesDeReceta\(receta\)/, 'la ficha no pide las claves de la receta que muestra');
+  // Las variantes con ficha propia se sirven con la clave de esa receta; las que son puro delta piden
+  // la suya, y el piso local tiene que recibirlas o la imagen de la variante no existe.
+  assert.match(ficha, /idDeVariante\(receta\.id, v\.titulo\)/, 'la ficha dejó de derivar la clave de sus variantes');
+  assert.match(ficha, /var-media/, 'la ficha no pinta la imagen de la variante');
   assert.match(ficha, /medios\.get\(/, 'la ficha no consulta el mapa de medios');
   // El piso es el contrato de regresión: si mañana Strapi responde mal, la ficha sigue igual que hoy.
   assert.match(ficha, /fotoPaso \?\s*\(/, 'el paso dejó de tener dos ramas (foto | piso SVG)');
@@ -207,8 +217,12 @@ test('el lote de portadas sube lo versionado y clava la clave como el lector', (
 
   // La clave la deriva el script del propio dataset. Si se escribe a mano, o si se lee de una lista
   // aparte, un id renombrado deja una fila huérfana que el lector ya no va a pedir.
-  assert.match(lote, /`receta:\$\{r\.id\}`/, 'el lote escribe la clave distinta a CLAVE.receta()');
+  assert.match(lote, /`receta:\$\{o\.id\}`/, 'el lote escribe la clave distinta a CLAVE.receta()');
   assert.match(lote, /join\(RAIZ, 'src\/data\/alimento\/recetas'\)/, 'el lote deja de tomar los ids del dataset');
+  // Un solo dueño del listado de portadas: si el que recorta y el que sube derivaran los nombres por su
+  // cuenta, el CMS y el piso local servirían dos juegos distintos para la misma ficha.
+  assert.match(lote, /portadasDeDataset/, 'el lote vuelve a inventariar las portadas a mano');
+  assert.match(leer('../scripts/preparar-portadas.mjs'), /portadasDeDataset/, 'el recorte vuelve a inventariar a mano');
   // Idempotencia: reabrir el lote no puede volver a subir 26 archivos ni pisar una portada ya corregida.
   assert.match(lote, /!FORZAR/, 'el lote vuelve a sobrescribir una clave que ya tiene imagen');
   // El token entra por entorno: `seed-experimentos-via-api.mjs` dejó uno escrito en el fuente y así
@@ -269,12 +283,15 @@ test('fotoLocal arma la misma forma que fotoDe y solo para claves de receta', as
   assert.match(foto.srcset, /yogur-750\.webp 750w/, 'sin srcset el navegador baja el de 1000 al móvil');
 });
 
-test('los 78 webp versionados existen y miden lo que declara el lector', async () => {
-  const { fotoLocal, CLAVE } = await carga();
+test('los 84 webp versionados existen y miden lo que declara el lector', async () => {
+  const { fotoLocal, CLAVE, portadasDeDataset } = await carga();
   const sharp = (await import('sharp')).default;
   const dir = fileURLToPath(new URL('../src/data/alimento/recetas/', import.meta.url));
-  const ids = readdirSync(dir).filter((f) => f.endsWith('.json'))
-    .map((f) => JSON.parse(readFileSync(dir + f, 'utf8')).id);
+  // Recetas y variantes sin ficha propia: la variante pide su portada con el mismo mecanismo que la
+  // base, así que un archivo que falta es un <img> roto en la ficha, no un hueco teórico.
+  const ids = portadasDeDataset(
+    readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(dir + f, 'utf8'))),
+  ).map((p) => p.id);
   const razon = cajaDeCss();
   const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
   const rotos = [];

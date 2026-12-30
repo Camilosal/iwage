@@ -51,7 +51,6 @@ export interface Variacion {
 export interface AspectoControl {
   nivel: 'ok' | 'vigilar' | 'descartar';
   texto: string;
-  nota?: string;
 }
 
 export interface Rendimiento {

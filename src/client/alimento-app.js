@@ -174,9 +174,6 @@
       timerRemainingSec: 300,
       timerRunning: false,
       timerInterval: null,
-      // Cook mode ("Preparar ahora")
-      cookMode: false,
-      cookStepIdx: 0,
       // Batches
       batches: loadBatches(),
       batchFilter: "todos"
@@ -660,14 +657,23 @@
       const conReceta = Boolean(DB.receta);
       const conSal = conReceta && r.usaSalmuera;
       const conDulzor = conReceta && Boolean(r.endulzante);
+      // Un solo porcentaje en pantalla y un solo rango: 2 % es el piso bajo el cual la
+      // lactofermentación deja de ser segura y 5 % es lo que ya nadie fermenta en casa. La lista vive
+      // en `alimento-reglas.ts` (`RANGO_SAL`) y llega por el embed; el respaldo de acá solo cubre una
+      // página sin `DB.receta`, donde el modal igual se abre.
+      const RANGO = DB.rangoSal || { min: 2, max: 5, paso: 0.1 };
+      const dentroDelRango = (v) => Math.min(Math.max(v, RANGO.min), RANGO.max);
       const body = document.getElementById("calc-modal-body");
       document.getElementById("calc-modal-eyebrow").textContent = conSal ? "Lactofermentación" : "Escala general";
       document.getElementById("calc-modal-title").textContent = conSal ? "Calculadora Sal / Salmuera" : "Calculadora de sal / proporción";
 
       const baseW = Math.round((r.basePesoG || 0) * state.scaleFactor);
-      let pct = state.saltPctOverride ?? r.salPct ?? 2;
+      let pct = dentroDelRango(state.saltPctOverride ?? r.salPct ?? RANGO.min);
       let dulzor = state.dulzorFactor || 1;
 
+      // UN porcentaje en pantalla, con su rango escrito una sola vez. Antes había tres números
+      // simultáneos (el campo, los chips de presets y el «recomendado» de la temperatura) y no se sabía
+      // cuál calculaba; chucrut además declara 2,3, que no era ninguno de los presets.
       const salHtml = conSal ? `
         <div class="calc-block">
           <div class="field" style="margin-bottom:14px;">
@@ -677,15 +683,10 @@
           <div class="field" style="margin-bottom:14px;">
             <div class="calc-pct-head">
               <label for="calc-pct">Porcentaje de sal</label>
-              <span class="pill pill-sage" id="calc-pct-flag">coincide con el recomendado</span>
+              <span class="pill pill-sage" id="calc-pct-flag">coincide con lo recomendado</span>
             </div>
-            <input id="calc-pct" type="number" min="0.5" max="10" step="0.1" value="${pct}" />
-            <div class="pct-row" role="group" aria-label="Porcentajes habituales">
-              ${(DB.presetsSal || []).map((p) => {
-                const on = Math.abs(p - pct) < 0.05 ? " on" : "";
-                return `<button type="button" class="pct-btn${on}" data-pct=${p}>${fmtDeclarado(p)}%</button>`;
-              }).join("")}
-            </div>
+            <input id="calc-pct" type="number" min="${RANGO.min}" max="${RANGO.max}" step="${RANGO.paso}" value="${pct}" />
+            <p class="calc-rango">Rango seguro: ${fmtDeclarado(RANGO.min)}–${fmtDeclarado(RANGO.max)} % sobre el peso del vegetal.</p>
           </div>
           <div class="field">
             <div style="display:flex;justify-content:space-between;font-size:0.76rem;font-weight:700;margin-bottom:6px;">
@@ -693,6 +694,7 @@
               <span id="calc-temp-label" style="color:var(--sage);">24 °C</span>
             </div>
             <input id="calc-temp" type="range" min="15" max="32" value="24" style="width:100%;accent-color:var(--sage);" />
+            <p class="calc-rango">Mueve el porcentaje de sal del campo: con calor sube, con frío baja.</p>
           </div>
           <div class="calc-tiles">
             <div class="calc-tile sage"><div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;color:var(--sage);">Salado en seco</div><div class="val" id="calc-dry">—</div><div style="font-size:0.72rem;color:var(--muted);">sal sin yodo</div></div>
@@ -721,7 +723,12 @@
         ? `<button type="button" class="btn btn-primary" style="width:100%;" id="calc-apply">Aplicar a la receta</button>`
         : "";
 
-      const libreHtml = `
+      // La hoja libre trae su propio porcentaje para una base cualquiera. Con una receta de salmuera
+      // abierta serían dos campos de % en la misma ventana —otro tanto sobre el mismo peso—, así que
+      // solo entra cuando la receta no declaró salmuera (dulzor puro o calculadora desde el catálogo).
+      const libreHtml = conSal
+        ? ""
+        : `
         <div class="calc-block calc-libre">
           <div class="field" style="margin-bottom:14px;">
             <label for="calc-gen-w">Peso o volumen base (g o ml)</label>
@@ -738,32 +745,44 @@
 
       body.innerHTML = [salHtml, dulzorHtml, aplicarHtml, libreHtml].filter(Boolean).join("");
 
-      const recomendadoPorTemp = (t) => (t > 25 ? 2.5 : t >= 22 ? 2.2 : 2);
+      // La temperatura ya no publica un porcentaje propio: escribe el del campo. Así el número que se ve
+      // es el único que calcula, y mover el slider no puede contradecir lo que dice la gramaje de sal.
+      const recomendadoPorTemp = (t) => dentroDelRango(t > 25 ? 2.5 : t >= 22 ? 2.2 : 2);
       const pintarSal = () => {
         const w = Math.max(50, Number(document.getElementById("calc-weight").value) || 1000);
         const t = Number(document.getElementById("calc-temp").value) || 24;
-        const rec = recomendadoPorTemp(t);
-        document.getElementById("calc-temp-label").textContent = `${t} °C · recomendado ${fmt(rec)}%`;
+        document.getElementById("calc-temp-label").textContent = `${t} °C`;
         const flag = document.getElementById("calc-pct-flag");
-        const coincide = Math.abs(pct - rec) < 0.05;
-        flag.textContent = coincide ? "coincide con el recomendado" : "porcentaje escrito a mano";
-        flag.className = `pill ${coincide ? "pill-sage" : "pill-amber"}`;
+        const coincide = Math.abs(pct - recomendadoPorTemp(t)) < 0.05;
+        // Al abrir, el número que está en el campo es el de la ficha (chucrut declara 2,3 y a 24 °C se
+        // recomienda 2,2). Decir «escrito a mano» antes de que alguien escriba acusaba al comensal de
+        // algo que no hizo.
+        const deLaFicha = !state.saltPctOverride && Math.abs(pct - (r.salPct ?? NaN)) < 0.05;
+        flag.textContent = coincide ? "coincide con lo recomendado"
+          : deLaFicha ? "el porcentaje de la ficha" : "porcentaje escrito a mano";
+        flag.className = `pill ${coincide || deLaFicha ? "pill-sage" : "pill-amber"}`;
         document.getElementById("calc-dry").textContent = `${fmt(w * pct / 100)} g`;
         document.getElementById("calc-brine").textContent = `${fmt(250 * pct / 100)} g`;
-        body.querySelectorAll("[data-pct]").forEach((b) => b.classList.toggle("on", Math.abs(Number(b.dataset.pct) - pct) < 0.05));
       };
       if (conSal) {
         document.getElementById("calc-weight").addEventListener("input", pintarSal);
-        document.getElementById("calc-temp").addEventListener("input", pintarSal);
+        document.getElementById("calc-temp").addEventListener("input", () => {
+          const t = Number(document.getElementById("calc-temp").value) || 24;
+          pct = recomendadoPorTemp(t);
+          document.getElementById("calc-pct").value = String(pct);
+          pintarSal();
+        });
+        // Mientras se teclea no se corrige (escribir «2,3» pasa por una cadena vacía); el recorte al
+        // rango ocurre al salir del campo, que es cuando ya se sabe qué quiso decir.
         document.getElementById("calc-pct").addEventListener("input", () => {
           pct = Number(document.getElementById("calc-pct").value) || 0;
           pintarSal();
         });
-        body.querySelectorAll("[data-pct]").forEach((btn) => btn.addEventListener("click", () => {
-          pct = Number(btn.dataset.pct);
-          document.getElementById("calc-pct").value = String(pct);
+        document.getElementById("calc-pct").addEventListener("change", (e) => {
+          pct = dentroDelRango(Number(e.target.value) || RANGO.min);
+          e.target.value = String(pct);
           pintarSal();
-        }));
+        });
         pintarSal();
       }
       const pintarDulzor = () => {
@@ -789,13 +808,21 @@
         showToast(`Ajustado: ${partes.join(" y ")}`);
       });
 
-      const upd = () => {
-        const w = Number(document.getElementById("calc-gen-w").value) || 0;
-        const p = Number(document.getElementById("calc-gen-p").value) || 0;
-        document.getElementById("calc-gen-out").textContent = `${fmt(w * p / 100)} g`;
-      };
-      document.getElementById("calc-gen-w").addEventListener("input", upd);
-      document.getElementById("calc-gen-p").addEventListener("input", upd);
+      // La hoja libre solo está en el DOM cuando la receta no declaró salmuera. Cablearla sin mirar —como
+      // hacía acá— tiraba un `addEventListener` sobre null y el modal nunca se quitaba `.hidden`: en las
+      // recetas de lactofermentación el botón de la calculadora quedaba muerto.
+      const genW = document.getElementById("calc-gen-w");
+      if (genW) {
+        const genP = document.getElementById("calc-gen-p");
+        const upd = () => {
+          const w = Number(genW.value) || 0;
+          const p = Number(genP.value) || 0;
+          document.getElementById("calc-gen-out").textContent = `${fmt(w * p / 100)} g`;
+        };
+        genW.addEventListener("input", upd);
+        genP.addEventListener("input", upd);
+        upd();
+      }
       document.getElementById("calc-modal").classList.remove("hidden");
       document.body.style.overflow = "hidden";
     }
@@ -1123,7 +1150,6 @@
       }));
 
       document.getElementById("hero-plan-btn").addEventListener("click", openPlannerModal);
-      document.getElementById("hero-cook-btn").addEventListener("click", entrarCookMode);
 
       pintarPasosFicha();
       pintarIngredientesFicha();
@@ -1257,152 +1283,6 @@
       // El resaltado llega como query param para que la URL sea compartible e indexable.
       const destacada = paramsURL.get("guia");
       if (destacada) document.getElementById("guide-" + destacada)?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-
-    /* ===== MODO "PREPARAR AHORA" ===== */
-    // El prototipo pintaba este modo sobre #app y guardaba el lote con campos propios que el modal
-    // de lotes no sabía leer. Acá el lote se arma EXACTAMENTE como savePlannedBatch y el paso
-    // marcado comparte el mismo Set 1-based que la ficha, para que ambos modos no se pisen.
-    function entrarCookMode() {
-      state.cookMode = true;
-      state.cookStepIdx = 0;
-      const cuerpo = document.querySelector("#app > .stack-lg");
-      if (cuerpo) cuerpo.hidden = true;
-      renderCookMode();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-    function salirCookMode() {
-      state.cookMode = false;
-      const cont = document.getElementById("cook-overlay");
-      if (cont) { cont.hidden = true; cont.innerHTML = ""; }
-      const cuerpo = document.querySelector("#app > .stack-lg");
-      if (cuerpo) cuerpo.hidden = false;
-      pintarPasosFicha();
-      pintarIngredientesFicha();
-      aplicarEscala();
-    }
-    function iconoPaso(step) {
-      const tpl = document.getElementById("ico-paso-" + pickStepIcon(step));
-      return tpl ? tpl.innerHTML : "";
-    }
-    function renderCookMode() {
-      const r = DB.receta;
-      const cont = document.getElementById("cook-overlay");
-      if (!r || !cont) return;
-
-      const steps = r.pasos || [];
-      const idx = Math.max(0, Math.min(state.cookStepIdx, Math.max(0, steps.length - 1)));
-      const step = steps[idx] || { titulo: "Listo", texto: "Preparación completada." };
-      const pct = steps.length ? Math.round(((idx + 1) / steps.length) * 100) : 100;
-      const escala = state.scaleFactor || 1;
-      const hechos = setPasoHecho(r.id);
-      const marcados = setIngMarcado(r.id);
-
-      const timeMatch = `${step.titulo || ""} ${step.texto || ""}`.match(/(\d+)\s*(min|minuto|minutos)/i);
-      const minsSugeridas = timeMatch ? Number(timeMatch[1]) : 5;
-
-      cont.hidden = false;
-      cont.innerHTML = `
-        <div class="cook-shell">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm" id="exit-cook">← Volver a la ficha completa</button>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm" id="cook-timer-btn">⏱ Cronómetro (${minsSugeridas} min)</button>
-              <button type="button" class="btn btn-sm" id="cook-plan-btn">+ Planificar lote</button>
-            </div>
-          </div>
-
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <span class="pill pill-sage">Preparar ahora · ${esc(r.titulo)}</span>
-              <span style="font-size:0.84rem;font-weight:700;color:var(--muted);">Paso ${idx + 1} de ${steps.length}</span>
-            </div>
-            <div class="cook-progress-track"><div class="cook-progress-fill" style="width:${pct}%"></div></div>
-          </div>
-
-          <section class="cook-step-box">
-            <div class="cook-step-head">
-              ${iconoPaso(step)}
-              <h2>${esc(step.titulo || `Paso ${idx + 1}`)}</h2>
-            </div>
-            <p>${esc(step.texto || "")}</p>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px;flex-wrap:wrap;">
-              <button type="button" class="btn" id="cook-prev" ${idx === 0 ? "disabled" : ""}>← Anterior</button>
-              <button type="button" class="btn btn-sm" id="cook-mark-step">${hechos.has(idx + 1) ? "✓ Paso completado" : "Marcar paso"}</button>
-              ${idx < steps.length - 1
-                ? `<button type="button" class="btn btn-primary" id="cook-next">Siguiente paso →</button>`
-                : `<span class="pill pill-sage">Último paso ✓</span>`}
-            </div>
-          </section>
-
-          <section class="card" style="padding:20px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <h3 style="font-size:1.2rem;font-weight:500;">Ingredientes (escala ×${fmt(escala)})</h3>
-              <button type="button" class="btn btn-sm" id="cook-reset-checks">Desmarcar</button>
-            </div>
-            ${(r.ingredientes || []).map((ing) => {
-              const info = ING[ing.ref];
-              const nombre = info ? info.titulo : ing.ref;
-              const activo = marcados.has(ing.ref);
-              return `
-                <label class="cook-check-row ${activo ? "done" : ""}">
-                  <input type="checkbox" data-cook-ing="${esc(ing.ref)}" ${activo ? "checked" : ""} />
-                  <span style="flex:1;">${esc(nombre)}</span>
-                  <strong style="color:var(--sage-dark);">${esc(cantidadAlCliente(ing, r))}</strong>
-                </label>`;
-            }).join("")}
-          </section>
-
-          ${idx === steps.length - 1 ? `
-            <section class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px;">
-              <h3 style="font-size:1.25rem;font-weight:500;">Guardar en la Bitácora de lotes</h3>
-              <label for="cook-quick-note" style="font-size:0.86rem;font-weight:600;color:var(--muted);">Nota rápida de este lote (aroma, textura, temperatura, ajustes)</label>
-              <textarea id="cook-quick-note" rows="3" style="width:100%;border:1px solid var(--border);border-radius:10px;padding:10px;font-family:inherit;font-size:0.95rem;" placeholder="Ej. Quedó bien sumergido con peso de vidrio, temperatura ambiente ~22 °C..."></textarea>
-              <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-primary" id="cook-save-batch">Guardar lote activo y abrir bitácora</button>
-              </div>
-            </section>` : ""}
-        </div>
-      `;
-
-      document.getElementById("exit-cook").addEventListener("click", salirCookMode);
-      document.getElementById("cook-timer-btn").addEventListener("click", () => {
-        showTimerWidget();
-        setTimerPreset(minsSugeridas, `${r.titulo} · Paso ${idx + 1}`);
-      });
-      document.getElementById("cook-plan-btn").addEventListener("click", openPlannerModal);
-      const prev = document.getElementById("cook-prev");
-      if (prev) prev.addEventListener("click", () => { state.cookStepIdx = Math.max(0, idx - 1); renderCookMode(); });
-      const next = document.getElementById("cook-next");
-      if (next) next.addEventListener("click", () => { state.cookStepIdx = Math.min(steps.length - 1, idx + 1); renderCookMode(); });
-      const marca = document.getElementById("cook-mark-step");
-      if (marca) marca.addEventListener("click", () => {
-        if (hechos.has(idx + 1)) hechos.delete(idx + 1); else hechos.add(idx + 1);
-        renderCookMode();
-      });
-      document.getElementById("cook-reset-checks").addEventListener("click", () => {
-        marcados.clear();
-        renderCookMode();
-      });
-      cont.querySelectorAll("[data-cook-ing]").forEach((cb) => cb.addEventListener("change", () => {
-        if (cb.checked) marcados.add(cb.dataset.cookIng); else marcados.delete(cb.dataset.cookIng);
-        cb.closest(".cook-check-row").classList.toggle("done", cb.checked);
-      }));
-
-      const guarda = document.getElementById("cook-save-batch");
-      if (guarda) guarda.addEventListener("click", () => {
-        const nota = (document.getElementById("cook-quick-note").value || "").trim();
-        const startISO = toISODate(new Date());
-        const profiles = buildTempProfiles(r);
-        const prof = profiles.find((p) => p.tempC === state.plannerTemp) || profiles[1] || profiles[0];
-        state.batches.unshift(nuevoLote({
-          recipeId: r.id, recipeTitle: r.titulo, startISO, prof, notes: nota,
-        }));
-        saveBatches(state.batches);
-        showToast("Lote guardado en la bitácora");
-        salirCookMode();
-        openBatchesModal();
-      });
     }
 
     /* ===== INIT ===== */

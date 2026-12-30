@@ -85,9 +85,11 @@ test('el catálogo llega completo en el HTML: sin JavaScript se ve todo el recet
 
 test('la ficha no deja la fila de insumos vacía cuando el lote no pasa por la tienda', () => {
   const ficha = leer('src/pages/granja/preparaciones/receta/[id].astro');
-  // Antes el bloque desaparecía entero; ahora comparte fila con los lotes y necesita estado vacío
-  // dicho en palabras, no un hueco. La tienda sigue enlazada a la ruta dinámica del producto.
-  assert.match(ficha, /\{insumos\.length > 0 \?/, 'la fila de insumos no distingue su estado vacío');
-  assert.match(ficha, /no tiene productos en la tienda de la granja/);
+  // Antes el bloque desaparecía entero; ahora viene lleno desde los ingredientes de la receta y cada
+  // estado —sin lista declarada, o con la lista pero nada en la tienda— se dice en palabras. La tienda
+  // sigue enlazada a la ruta dinámica del producto.
+  assert.match(ficha, /\{listaInsumos\.length > 0 &&/, 'la fila de insumos no distingue su estado vacío');
+  assert.match(ficha, /\{listaInsumos\.length === 0 &&/, 'la ficha sin ingredientes calla su vacío');
+  assert.match(ficha, /Ningún insumo se vende suelto hoy en la granja/, 'la tienda sin insumos se calla en vez de decirlo');
   assert.match(ficha, /href=\{`\/granja\/tienda\/\$\{e\.slug\}`\}/);
 });

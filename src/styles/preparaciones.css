@@ -385,9 +385,11 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 
 .prep-app .chips-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* Una sola barra para la receta: escala, lectura del lote y los atajos que antes vivían en la topbar
-   de la sección. Envuelve antes que desbordar — en cocina se mira de reojo y se pulsa con la mano
-   ocupada, así que la fila no puede quedar cortada. */
+/* «Tu lote»: la escala y la lectura del producto van encerradas en su burbuja, con título, separadas
+   de los botones que operan sobre él (calculadora, cronómetro, planificador, lotes, bitácora). Son
+   los únicos controles de la ficha que cambian números, así que tienen su propia subsección. */
+.prep-app .lote-card .tool-actions { margin-left: 0; }
+
 .prep-app .recipe-toolbar {
       display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
       background: var(--ivory); border: 1px solid var(--border); border-radius: 18px;
@@ -483,6 +485,30 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 .prep-app .chev-circle {
       width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border);
       background: var(--ivory); color: var(--muted); display: flex; align-items: center; justify-content: center;
+    }
+
+/* Base y adicionales se distinguen en la misma tarjeta: lo que siempre lleva el lote va con casilla y
+   cantidad escalable; lo que trae una variante es opcional, no se marca y no entra en la hoja de
+   trabajo. La etiqueta nombra la variante, que es la decisión real del usuario. */
+.prep-app .ing-grupo {
+      margin: 4px 0 8px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted);
+    }
+
+.prep-app .ing-adds { margin-top: 2px; }
+
+.prep-app .ing-add {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
+      padding: 7px 10px; border: 1px dashed var(--hairline); border-radius: 10px;
+      background: var(--surface-soft); font-size: 0.85rem;
+    }
+
+.prep-app .ing-add-text { font-weight: 500; }
+
+.prep-app .ing-add-badge {
+      margin-left: auto; padding: 1px 8px; border-radius: 999px;
+      border: 1px solid var(--hairline-slate); background: var(--slate-light); color: var(--slate);
+      font-size: 0.68rem; font-weight: 700;
     }
 
 .prep-app .mini-tabs { display: inline-flex; background: var(--ivory); padding: 3px; border-radius: 999px; border: 1px solid var(--border); }
@@ -587,12 +613,41 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 
 .prep-app .insumos-row[data-lotes="si"] .lotes-col { border-left: 1px solid var(--hairline-soft); padding-left: 18px; }
 
+/* La lista de insumos viene de los ingredientes de la receta, no de un lote creado: cada renglón dice
+   dónde se consigue. Lo que vende la granja es enlace; lo que no, se nombra sin prometer una existencia
+   que el catálogo no tiene. */
+.prep-app .insumos-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+
+.prep-app .insumo-row a,
+.prep-app .insumo-row > span {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
+      font-size: 0.88rem; font-weight: 500; color: var(--charcoal); text-decoration: none;
+    }
+
+.prep-app .insumo-row a:hover { color: var(--sage); text-decoration: underline; }
+
+.prep-app .insumo-mark {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+.prep-app .insumo-row.en-tienda .insumo-mark { color: var(--sage); }
+
+.prep-app .insumo-row.de-casa { opacity: 0.85; }
+
+/* El precio del enlace declarado (la canasta de la semana, el kit) va dentro de la pastilla, atenuado:
+   la etiqueta ya dice qué es el producto y la flecha sigue siendo el verbo del llamado. */
+.prep-app .chip-precio {
+      font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
 /* La columna de lotes y el encabezado de la familia de variantes ocupan el ancho de la retícula
    (1339px de renglón con la ventana a 1440): la retícula manda en la columna, el renglón no. Lo mismo
    pasa con las viñetas de una guía —tarjeta de ancho completo—, que barridas a 1440 salían a 189
    caracteres. El valor lo define `--medida-lectura` en global.css, que es también el tope del catálogo
    y de la portada. */
-.prep-app :is(.lotes-col, .family-head, .guide-card) :is(p, li) { max-width: var(--medida-lectura); }
+.prep-app :is(.lotes-col, .family-head, .guide-card, .lote-head, .insumos-col, .caminos-head, .camino, .risk-group, .risk-nota-block) :is(p, li) { max-width: var(--medida-lectura); }
 
 .prep-app .lote-mini {
       border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: 14px;
@@ -607,17 +662,41 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 
 .prep-app .lote-mini.descartado { border-left-color: var(--danger); }
 
-/* Una viñeta por aspecto de control, repartidas en columnas del mismo ancho. Sin subtarjetas y sin
-   sangría: el nivel lo dice la etiqueta de palabra (no solo el color) y el punto solo escanea rápido. */
-.prep-app .risk-list {
-      display: grid; gap: 10px 22px; margin: 0; padding: 0; list-style: none;
-      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+/* Tres bloques, uno por nivel. Antes era una lista plana con la etiqueta pegada en cada viñeta, que
+   se leía tres veces seguidas; acá el título del grupo dice el nivel y las viñetas solo dicen qué mirar.
+   El nivel se comunica con palabra y borde de color, no solo con el punto (WCAG 1.4.1). */
+.prep-app .risk-groups {
+      display: grid; gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
     }
 
-.prep-app .risk-item { display: flex; align-items: flex-start; gap: 10px; font-size: 0.86rem; line-height: 1.5; }
+.prep-app .risk-group {
+      border: 1px solid var(--hairline-soft); border-left: 3px solid var(--sage);
+      border-radius: 14px; background: var(--surface-soft); padding: 14px 16px; min-width: 0;
+    }
+
+.prep-app .risk-vigilar { border-left-color: var(--amber); }
+
+.prep-app .risk-descartar { border-left-color: var(--danger); }
+
+.prep-app .risk-group-title {
+      display: flex; align-items: center; gap: 8px; margin: 0 0 10px;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--sage);
+    }
+
+.prep-app .risk-vigilar .risk-group-title { color: var(--amber); }
+
+.prep-app .risk-descartar .risk-group-title { color: var(--danger); }
+
+.prep-app .risk-list {
+      display: grid; gap: 10px; margin: 0; padding: 0; list-style: none;
+    }
+
+.prep-app .risk-item { font-size: 0.86rem; line-height: 1.5; }
 
 .prep-app .risk-dot {
-      flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%; margin-top: 6px;
+      flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%;
       background: var(--sage);
     }
 
@@ -627,17 +706,19 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 
 .prep-app .risk-txt { min-width: 0; }
 
-.prep-app .risk-tag {
-      display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px;
-      border: 1px solid var(--hairline); background: var(--sage-light); color: var(--sage);
-      font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+/* Lo que la ficha advierte para quien consume (sodio, alérgeno, lácteo, alcohol). Sin punto rojo ni
+   semáforo: no es un criterio sobre el frasco, es información del plato. */
+.prep-app .risk-nota-block {
+      border: 1px dashed var(--hairline); border-radius: 14px;
+      background: var(--ivory); padding: 14px 16px;
     }
 
-.prep-app .risk-vigilar .risk-tag { background: var(--amber-light); border-color: var(--hairline-amber); color: var(--amber); }
+.prep-app .risk-nota-block h3 {
+      margin: 0 0 10px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted);
+    }
 
-.prep-app .risk-descartar .risk-tag { background: var(--danger-bg); border-color: var(--hairline-danger); color: var(--danger); }
-
-.prep-app .risk-nota { display: block; margin-top: 3px; font-size: 0.8rem; color: var(--muted); }
+.prep-app .risk-nota-block .risk-item + .risk-item { padding-top: 2px; }
 
 /* Familia de la receta: la variante es un delta sobre su base, no un registro nuevo. La rejilla deja
    cada variante en su tarjeta con lo que agrega (+) y lo que quita (−) escritos como los declara la
@@ -669,6 +750,55 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 .prep-app .delta-sub { color: var(--danger); text-decoration: line-through; text-decoration-thickness: 1px; }
 
 .prep-app .var-nota { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+
+/* Cada variante se mira: la variante con ficha propia usa la portada de esa receta y la que es puro
+   delta tiene su archivo versionado (`chucrut-especiado-1610.webp`), ambos recortados a la misma caja
+   de la portada. Sin foto, la variante se leía como una nota al pie de la base. */
+.prep-app .var-media {
+      display: block; margin: 0 0 10px; aspect-ratio: 16 / 10; border-radius: 12px;
+      overflow: hidden; background: var(--surface-soft);
+    }
+
+.prep-app .var-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.prep-app .var-media--piso {
+      display: flex; align-items: center; justify-content: center;
+      border: 1px dashed var(--hairline); color: var(--muted);
+    }
+
+/* «Qué se gana» es el beneficio declarado por la ficha (cuidar.senalesOk). Bajo el punto verde del
+   semáforo se leía como una señal inspectiva, y nadie ve vitamina C mirando un tarro. */
+.prep-app .porque-beneficio {
+      margin: 0; padding: 10px 12px; border-left: 3px solid var(--sage);
+      background: var(--surface-soft); border-radius: 0 12px 12px 0;
+      font-size: 0.86rem; line-height: 1.5; color: var(--charcoal);
+      max-width: var(--medida-lectura);
+    }
+
+/* Los tres caminos al mismo producto: listo, en casa, en jornada. Una tarjeta `--off` no es un botón
+   roto —dice la verdad del catálogo y enlaza a donde sí hay algo—, así que no se esconde. */
+.prep-app .caminos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+
+.prep-app .camino {
+      border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+      background: var(--surface-soft); display: grid; gap: 8px; align-content: start;
+    }
+
+.prep-app .camino h3 { margin: 0; font-family: var(--font-serif); font-size: 1.05rem; font-weight: 600; }
+
+.prep-app .camino p { margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--charcoal); }
+
+.prep-app .camino-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--sage); color: var(--on-accent);
+      font-size: 0.78rem; font-weight: 700;
+    }
+
+.prep-app .camino--off { background: var(--ivory); }
+
+.prep-app .camino--off .camino-num { background: var(--hairline-strong); color: var(--charcoal); }
+
 
 .prep-app .family-link {
       display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
@@ -833,6 +963,10 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 
 .prep-app .calc-pct-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 
+/* Debajo del campo, no como chip ni como tercer número: es lo que hay que leer para saber que el
+   porcentaje escrito a mano puede salirse del rango sin que nadie lo advierta. */
+.prep-app .calc-rango { margin: 6px 0 0; font-size: 0.74rem; line-height: 1.45; color: var(--muted); }
+
 .prep-app .pct-row { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .prep-app .pct-btn {
@@ -954,80 +1088,6 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
       align-items: center; justify-content: space-between; gap: 10px;
     }
 
-.prep-app .cook-shell {
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 20px 18px 64px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-.prep-app .cook-progress-track {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--surface-soft);
-      overflow: hidden;
-      margin: 10px 0 4px;
-    }
-
-.prep-app .cook-progress-fill {
-      height: 100%;
-      background: var(--sage);
-      transition: width 0.25s ease;
-    }
-
-.prep-app .cook-step-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg, 18px);
-      padding: 28px;
-      box-shadow: var(--shadow-sm);
-    }
-
-.prep-app .cook-step-head {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-    }
-
-.prep-app .cook-step-head .step-svg {
-      width: 68px;
-      height: 68px;
-      flex-shrink: 0;
-    }
-
-.prep-app .cook-step-box h2 {
-      font-size: clamp(1.5rem, 3.2vw, 2.15rem);
-      font-weight: 500;
-      margin: 0;
-      line-height: 1.2;
-    }
-
-.prep-app .cook-step-box p {
-      font-size: 1.04rem;
-      line-height: 1.68;
-      color: var(--charcoal);
-      margin: 0 0 18px;
-    }
-
-.prep-app .cook-check-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background 0.12s;
-    }
-
-.prep-app .cook-check-row:hover { background: var(--surface-soft); }
-
-.prep-app .cook-check-row.done { text-decoration: line-through; color: var(--muted); }
-
-.prep-app .cook-check-row input { width: 17px; height: 17px; accent-color: var(--sage); cursor: pointer; }
 
 /* El check de ingrediente y el botón de la fila son dos acciones distintas, así que la casilla
    necesita su propio objetivo táctil. El label se sangra sobre el padding+borde de la tarjeta:
@@ -1053,7 +1113,6 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
   .prep-app .tech-chip,
   .prep-app .tag-chip,
   .prep-app .compact-row,
-  .prep-app .cook-check-row,
   .prep-app .milestone-row,
   .prep-app .today-task,
   .prep-app .pct-btn,

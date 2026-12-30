@@ -37,16 +37,17 @@ test('cook mode: perfiles por tempC, sin updateBatchBadge y saveBatches con argu
   assert.match(fuente, /saveBatches\(state\.batches\)/);
 });
 
-test('cook mode: el lote guardado tiene la forma que lee el modal de lotes', () => {
+test('un lote guardado tiene la forma que lee el modal de lotes', () => {
   assert.doesNotMatch(fuente, /batchName|recipeSlug|startDate:/);
   assert.match(fuente, /status: "en_preparacion",\s+closedAt: null,/);
   assert.match(fuente, /temp: prof\.tempC,/);
 });
 
-test('pasos e ingredientes comparten una sola forma de estado entre ficha y cook mode', () => {
-  // En el prototipo la ficha usaba Set de números 1-based y cook mode un objeto {idx: bool}.
+test('los pasos comparten una sola forma de estado (Set 1-based)', () => {
+  // En el prototipo la ficha usaba Set de números 1-based y el modo cocina un objeto {idx: bool}; el
+  // modo cocina salió, pero el Set sigue siendo el único dueño de «qué paso está hecho».
   assert.doesNotMatch(fuente, /completedSteps\[[^\]]+\]\[[^\]]+\]/);
-  assert.match(fuente, /hechos\.has\(idx \+ 1\)/);
+  assert.match(fuente, /hechos\.has\(num\)/);
   assert.match(fuente, /state\.checkedIngs\[idReceta\] = new Set\(\)/);
   assert.doesNotMatch(fuente, /\/sal\/\.test\(/, 'la sal se identifica por ref, no por texto del ref');
 });
@@ -58,15 +59,15 @@ test('el drawer de detalle lee el punto clave renombrado', () => {
 
 test('la cantidad escalada se calcula en un solo lugar', () => {
   const llamadas = (fuente.match(/cantidadAlCliente\(/g) || []).length;
-  assert.ok(llamadas >= 3, `cantidadAlCliente debería cubrir ficha y cook mode (llamadas: ${llamadas})`);
+  assert.equal(llamadas, 2, `cantidadAlCliente debería ser una definición y el pintado de la ficha (llamadas: ${llamadas})`);
   assert.match(fuente, /ref === "ing-sal" && receta\.usaSalmuera && state\.saltPctOverride !== null/);
 });
 
 test('un lote nace en un solo lugar y declara su destino', () => {
   // El destino (mesa o comedero) es el campo que más adelante vincula el lote con BioCorral. Pinarlo
-  // acá evita la deriva de tres literales idénticos: programador, duplicar y modo cocina.
+  // acá evita la deriva de literales idénticos: programador y duplicar (el modo cocina ya no existe).
   assert.match(fuente, /function nuevoLote\(\{/);
-  assert.equal((fuente.match(/nuevoLote\(\{/g) || []).length, 4, 'una definición y tres llamados');
+  assert.equal((fuente.match(/nuevoLote\(\{/g) || []).length, 3, 'una definición y dos llamados');
   assert.match(fuente, /destino = "humano"/, 'el destino debe tener defecto explícito');
   assert.match(fuente, /destino: b\.destino/, 'duplicar conserva el destino del lote original');
   // El estado elegido se pinta con `.selected` (cambio de color): sin `aria-pressed` un lector de

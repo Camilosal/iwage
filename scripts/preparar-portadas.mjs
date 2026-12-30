@@ -14,6 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { portadasDeDataset } from '../src/lib/alimento-medios.ts';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const ORIGINALES = join(RAIZ, 'vibe_images');
@@ -33,9 +34,13 @@ const FORZAR = process.argv.includes('--forzar');
 
 const sharp = (await import('sharp')).default;
 
-const ids = readdirSync(RECETAS)
+const fichas = readdirSync(RECETAS)
   .filter((f) => f.endsWith('.json'))
-  .map((f) => JSON.parse(readFileSync(join(RECETAS, f), 'utf8')).id)
+  .map((f) => JSON.parse(readFileSync(join(RECETAS, f), 'utf8')));
+// Receta + variantes sin ficha propia (`chucrut-especiado`), en el mismo orden que las claves que pide
+// la ficha. `portadasDeDataset` es la dueña del listado: el recorte y el lote al CMS derivan de acá.
+const ids = portadasDeDataset(fichas)
+  .map((p) => p.id)
   .sort();
 
 function originalDe(id) {
@@ -73,7 +78,7 @@ for (const id of ids) {
 }
 
 const pesos = readdirSync(DESTINO).reduce((t, f) => t + statSync(join(DESTINO, f)).size, 0);
-console.log(`${ids.length} recetas · ${creados} escritos · ${omitidos} omitidos · ${(pesos / 1024 / 1024).toFixed(1)} MB en ${DESTINO.replace(RAIZ + '/', '')}`);
+console.log(`${ids.length} portadas · ${creados} escritos · ${omitidos} omitidos · ${(pesos / 1024 / 1024).toFixed(1)} MB en ${DESTINO.replace(RAIZ + '/', '')}`);
 if (faltantes.length) {
   console.log(`SIN ORIGINAL: ${faltantes.join(', ')}`);
   process.exitCode = 1;

@@ -22,14 +22,28 @@ const reglas = leer('../src/lib/alimento-reglas.ts');
 const tieneId = (src, id) => new RegExp(`id="${id}"`).test(src);
 
 test('una sola barra reúne los controles de la receta', () => {
-  assert.match(ficha, /<section class="recipe-toolbar"/);
-  for (const id of ['hero-cook-btn', 'hero-plan-btn', 'btn-calculator', 'btn-timer', 'btn-batches', 'btn-bitacora', 'batches-count-badge']) {
+  // Escala y lectura del lote encerrados en su burbuja, con título: eran dos grupos sueltos pegados a
+  // seis botones que no describían un lote.
+  assert.match(ficha, /class="card lote-card[^"]*" aria-label="Escala y lote de esta receta"/);
+  assert.match(ficha, /<h2 style="[^"]*">Tu lote<\/h2>/, 'la burbuja del lote se quedó sin título');
+  assert.match(ficha, /<div class="recipe-toolbar" role="group"/);
+  for (const id of ['hero-plan-btn', 'btn-calculator', 'btn-timer', 'btn-batches', 'btn-bitacora', 'batches-count-badge']) {
     assert.ok(tieneId(ficha, id), `la barra de la ficha no expone #${id}`);
   }
   assert.match(ficha, /data-scale=/);
   // La tarjeta de escala del título murió: su lugar lo ocupa la imagen y sus controles a la barra.
   assert.doesNotMatch(ficha, /scale-card|scale-presets|scale-quick/, 'sobra la tarjeta de escala del hero');
   assert.doesNotMatch(ficha, /data-pct=/, 'el ajuste de sal sigue pintándose fuera de la calculadora');
+});
+
+const fichaVista = ficha.replace(/<!--[\s\S]*?-->/g, '');
+
+test('la pantalla «Preparar ahora» salió del contrato', () => {
+  // Repetía la ficha entera paso a paso y su única salida propia —crear el lote— ya la hace el
+  // planificador. Retirarla no es borrar un botón: es que no quede código muerto ni CSS huérfano.
+  assert.doesNotMatch(fichaVista, /hero-cook-btn|cook-overlay|Preparar ahora/, 'la ficha vuelve a ofrecer el modo cocina');
+  assert.doesNotMatch(js, /cookMode|entrarCookMode|renderCookMode|cook-overlay/, 'el cliente conserva el modo cocina');
+  assert.doesNotMatch(css, /\.cook-/, 'sobra CSS del modo cocina retirado');
 });
 
 test('la topbar cede sus atajos solo en la ficha', () => {
@@ -40,15 +54,44 @@ test('la topbar cede sus atajos solo en la ficha', () => {
   for (const id of ['btn-planner', 'nav-catalogo', 'nav-guias']) assert.ok(tieneId(barra, id), `desapareció #${id}`);
 });
 
-test('los presets de sal los declara una vez la regla y los pinta el modal', () => {
-  assert.match(reglas, /export const PRESETS_SAL = \[[\d.,\s]+\]/);
-  assert.match(reglas, /presetsSal: PRESETS_SAL/, 'el embed no se los lleva al cliente');
-  assert.match(js, /DB\.presetsSal/, 'el modal lee una lista propia en vez del embed');
-  assert.match(js, /class="pct-btn[^"]*"\s+data-pct=\$\{/, 'los botones del modal no nacen con data-pct');
-  // innerHTML reemplaza el nodo: los listeners de lo generado tienen que colgarse dentro de openCalcModal.
+test('la sal tiene UN porcentaje y su rango lo declara la regla', () => {
+  // El pedido fue explícito: el modal mostraba tres números de % a la vez (el campo, los chips
+  // 2 / 2,2 / 2,5 y el «recomendado 2,2 %» de la temperatura) y no se sabía cuál calculaba. Hoy hay un
+  // campo, con el rango escrito una sola vez, y la temperatura empuja ese campo en vez de publicar otro.
+  assert.match(reglas, /export const RANGO_SAL = \{ min: 2, max: 5, paso: [\d.]+ \}/);
+  assert.match(reglas, /rangoSal: RANGO_SAL/, 'el embed no se lleva el rango al cliente');
+  assert.doesNotMatch(reglas, /PRESETS_SAL|presetsSal/, 'la lista de presets volvió a la regla');
+  assert.match(js, /DB\.rangoSal/, 'el modal lee un rango propio en vez del embed');
+  assert.doesNotMatch(js, /data-pct=/, 'los chips de porcentaje volvieron');
+
   const modal = js.slice(js.indexOf('function openCalcModal'), js.indexOf('function closeCalcModal'));
-  assert.match(modal, /\[data-pct\][\s\S]{0,400}addEventListener/, 'los presets del modal quedan mudos');
+  const sal = modal.slice(modal.indexOf('const salHtml'), modal.indexOf('const dulzorHtml'));
+  assert.equal((sal.match(/id="calc-pct"/g) ?? []).length, 1, 'la calculadora vuelve a tener dos campos de %');
+  assert.equal((sal.replace(/style="[^"]*"/g, '').match(/%/g) ?? []).length, 1,
+    'el porcentaje de sal vuelve a imprimirse más de una vez');
+  assert.match(sal, /<label for="calc-pct">Porcentaje de sal<\/label>/, 'el campo vuelve a llevar su % en el label');
+  assert.match(sal, /min="\$\{RANGO\.min\}" max="\$\{RANGO\.max\}" step="\$\{RANGO\.paso\}"/,
+    'el campo no declara su rango, así que el navegador no puede ayudar');
+  assert.match(sal, /calc-temp-label"[^\n]*°C/, 'la temperatura vuelve a publicar su propio porcentaje');
+  assert.doesNotMatch(sal, /recomendado \$/, 'la etiqueta de temperatura anuncia un recomendado aparte');
+  // innerHTML reemplaza el nodo: los listeners de lo generado tienen que colgarse dentro de openCalcModal.
+  assert.match(modal, /addEventListener\("change"[\s\S]{0,240}dentroDelRango/, 'lo escrito a mano no se recorta al rango');
   assert.match(modal, /state\.saltPctOverride/);
+});
+
+test('la hoja libre se cablea solo si está en el modal', () => {
+  // Al volver `libreHtml` condicional (una receta de salmuera ya tiene su campo de %), el cableado de
+  // #calc-gen-w seguía corriendo sobre null: openCalcModal reventaba antes de quitar `.hidden` y el
+  // botón «Sal / Salmuera» no abría nada en las ocho fichas de lactofermentación. Lo opcional se
+  // cablea mirando el nodo, como `calc-apply`.
+  const modal = js.slice(js.indexOf('function openCalcModal'), js.indexOf('function closeCalcModal'));
+  assert.match(modal, /const genW = document\.getElementById\("calc-gen-w"\);\s*\n\s*if \(genW\) \{/);
+  assert.doesNotMatch(modal, /document\.getElementById\("calc-gen-[wp]"\)\.addEventListener/,
+    'la hoja libre volvió a cablearse sin guardar su nodo');
+  // Y abrir el modal no puede acusar de «escrito a mano» a quien todavía no escribió nada: chucrut
+  // declara 2,3 y a 24 °C se recomienda 2,2, así que el valor de la ficha necesita su propio estado.
+  assert.match(modal, /el porcentaje de la ficha/);
+  assert.match(modal, /state\.saltPctOverride && Math\.abs\(pct - \(r\.salPct/);
 });
 
 test('el porcentaje se puede escribir y la temperatura solo recomienda', () => {
@@ -71,7 +114,6 @@ test('el dulzor se ajusta sobre el edulcorante que la receta declara', () => {
   // decimal porque es el espejo del formateo de cantidades— el botón de 1,25 decía «1,3×» y aplicaba 1,25.
   assert.match(js, /const fmtDeclarado = /, 'no hay formateo para números declarados');
   assert.match(js, /data-dulzor=\$\{f\}>\$\{fmtDeclarado\(f\)\}×/, 'el botón de dulzor vuelve a redondear su propio factor');
-  assert.match(js, /data-pct=\$\{p\}>\$\{fmtDeclarado\(p\)\}%/, 'el botón de sal vuelve a redondear su propio porcentaje');
   assert.match(js, /dulzor \$\{fmtDeclarado\(dulzor\)\}×/, 'el aviso aplicado vuelve a redondear');
 });
 

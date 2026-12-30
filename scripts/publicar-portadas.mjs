@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // scripts/publicar-portadas.mjs
-// Publica las 26 portadas de receta en `api::medio-preparacion`, clavadas `receta:<id>`.
+// Publica las portadas versionadas (26 recetas + las variantes sin ficha propia) en
+// `api::medio-preparacion`, clavadas `receta:<id>`.
 //
 // Por qué un script y no subir desde el panel: la clave la deriva `CLAVE.receta()` del id del JSON
 // (`src/lib/alimento-medios.ts`); escrita a mano en el panel, un id renombrado deja la foto huérfana.
@@ -19,6 +20,7 @@
 // `MedioPreparacion` y crear archivos en la biblioteca de medios.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { portadasDeDataset } from '../src/lib/alimento-medios.ts';
 
 const RAIZ = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 // `public/` es el destino final del activo y también el origen del lote: la misma carpeta que pisa
@@ -36,6 +38,10 @@ const recetas = readdirSync(RECETAS_DIR)
   .filter((f) => f.endsWith('.json'))
   .map((f) => JSON.parse(readFileSync(join(RECETAS_DIR, f), 'utf8')))
   .sort((a, b) => a.id.localeCompare(b.id));
+// Receta y variantes sin ficha propia, con el mismo nombre de archivo que deriva la clave que lee la
+// ficha. Un solo dueño del listado (`portadasDeDataset`) para que el lote no suba 26 filas de un dataset
+// de 28 huecos.
+const objetivos = portadasDeDataset(recetas);
 
 // `preparar-portadas.mjs` escribe `<id>-<ancho>.webp`; se sube el más ancho y Strapi reconstruye la
 // escalera responsive encima. Buscar el máximo (y no fijar `1000`) deja el script vivo si el lote
@@ -78,9 +84,9 @@ async function subirArchivo(archivo, titulo) {
 }
 
 function clavesExistentes() {
-  // `$in` con 26 claves cabe en la URL; el techo de `MAX_CLAVES` del lector es otro tema.
+  // `$in` con las claves del dataset cabe en la URL; el techo de `MAX_CLAVES` del lector es otro tema.
   const qs = new URLSearchParams({
-    'filters[clave][$in]': recetas.map((r) => `receta:${r.id}`).join(','),
+    'filters[clave][$in]': objetivos.map((o) => `receta:${o.id}`).join(','),
     'pagination[pageSize]': '100',
     'populate[0]': 'imagen',
   });
@@ -91,26 +97,26 @@ const filas = SECO ? { data: [] } : (await clavesExistentes());
 const porClave = new Map((filas.data ?? []).map((f) => [f.clave ?? f.attributes?.clave, f]));
 
 const resumen = [];
-for (const r of recetas) {
-  const clave = `receta:${r.id}`;
-  const ruta = portadaDe(r.id);
+for (const o of objetivos) {
+  const clave = `receta:${o.id}`;
+  const ruta = portadaDe(o.id);
   if (!ruta) {
-    resumen.push({ id: r.id, estado: 'SIN PORTADA' });
+    resumen.push({ id: o.id, estado: 'SIN PORTADA' });
     continue;
   }
   const kb = Math.round(statSync(ruta).size / 1024);
 
   if (SECO) {
-    resumen.push({ id: r.id, estado: 'LISTA', kb, desde: ruta.split('/').pop() });
+    resumen.push({ id: o.id, estado: 'LISTA', kb, desde: ruta.split('/').pop() });
     continue;
   }
 
   const fila = porClave.get(clave);
   if (fila?.imagen && !FORZAR) {
-    resumen.push({ id: r.id, estado: 'EXISTENTE', kb });
+    resumen.push({ id: o.id, estado: 'EXISTENTE', kb });
     continue;
   }
-  const file = await subirArchivo(ruta, r.titulo);
+  const file = await subirArchivo(ruta, o.titulo);
   const data = { clave, imagen: file.id, nota: `Portada Agroeditorial (placa botánica), ${new Date().toISOString().slice(0, 10)}` };
   if (fila?.documentId) {
     // Strapi v5 direcciona las entradas por `documentId`, no por el id numérico: medido en
@@ -119,7 +125,9 @@ for (const r of recetas) {
   } else {
     await api('/api/medios-preparacion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) });
   }
-  resumen.push({ id: r.id, estado: fila ? 'ACTUALIZADA' : 'PUBLICADA', kb: Math.round(webp.length / 1024), archivo: file.id });
+  // `kb` es el peso del webp que se subió, medido antes de subirlo: `statSync` sobre el archivo de
+  // origen, no sobre el buffer que ya no está en memoria.
+  resumen.push({ id: o.id, estado: fila ? 'ACTUALIZADA' : 'PUBLICADA', kb, archivo: file.id });
 }
 
 const ancho = Math.max(...resumen.map((x) => x.id.length));

@@ -27,17 +27,90 @@ export const MAX_CLAVES = 100;
 // desde la descripción del content type, que una fila suya en el panel pinta algo; no pintaba.
 // La puerta de reapertura tiene número: los 106 huecos (44+27+21+14) desbordan `MAX_CLAVES`, así que
 // enlazarlos exige página por página o un prefijo propio, no añadir cuatro líneas acá.
+
+/**
+ * Nombre de archivo y `id` de locale de una variante sin ficha propia, a partir del título. Se expone
+ * aparte porque el piso local busca `<id>-<ancho>.webp` y la página necesita el mismo valor sin
+ * recortar el prefijo `receta:` a mano.
+ *
+ * El plegado vive acá y no reusa `normalizarBusqueda` (alimento-reglas): un nombre de archivo tiene que
+ * quedar en ASCII y este módulo no debe arrastrar el catálogo. Si el título ya nombra a la base
+ * («Chucrut especiado» bajo `chucrut`), no se duplica el prefijo. `tests/alimento-medios.test.mjs` fija
+ * los nombres reales, así que renombrar un título rompe en vez de dejar una foto huérfana.
+ */
+export function idDeVariante(idBase: string, titulo: string): string {
+  const s = slugDe(titulo);
+  return !s || s.startsWith(idBase) ? s : `${idBase}-${s}`;
+}
+
+// Sin acentos, sin signos, un guion entre palabras.
+function slugDe(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('es')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Portadas que el piso local debe tener: cada receta y cada variante suya que no tiene ficha propia.
+ * Dueño único del listado, que comparten `scripts/preparar-portadas.mjs` (recorta) y
+ * `scripts/publicar-portadas.mjs` (sube al CMS). Si cada script derivara los nombres por su cuenta, el
+ * panel y `public/` terminarían sirviendo dos juegos distintos de archivos para la misma ficha.
+ */
+export function portadasDeDataset(
+  recetas: Array<{ id: string; titulo?: string; variaciones?: Array<{ titulo?: string; recetaId?: string }> }>,
+): Array<{ id: string; titulo: string }> {
+  const pares: Array<{ id: string; titulo: string }> = [];
+  for (const r of recetas) {
+    pares.push({ id: r.id, titulo: r.titulo ?? r.id });
+    for (const v of r.variaciones ?? []) {
+      if (v.recetaId || !v.titulo) continue;
+      const id = idDeVariante(r.id, v.titulo);
+      if (id) pares.push({ id, titulo: v.titulo });
+    }
+  }
+  // Un título de variante que se pliega al mismo nombre de archivo que otra queda una sola vez: el
+  // recorte y el lote no pueden escribir dos veces el mismo archivo con otro título encima.
+  return [...new Map(pares.map((p) => [p.id, p])).values()];
+}
+
 export const CLAVE = {
   receta: (id: string) => `receta:${id}`,
   // El número de paso es 1-based y coincide con `data-step-card` de la ficha y con el modo cocina.
   paso: (id: string, n: number) => `paso:${id}#${n}`,
+  // Variante sin ficha propia: su clave es una clave de receta sobre el nombre de archivo de la
+  // variante (`chucrut-especiado`), que es también el archivo versionado en `public/`. Una variante que
+  // SÍ tiene ficha (`recetaId`, como kimchi) usa la clave de esa receta y no pasa por acá.
+  variante: (idBase: string, titulo: string) => `receta:${idDeVariante(idBase, titulo)}`,
 } as const;
 
 /** Todas las claves que una ficha necesita: se deriva del propio objeto, no de una lista aparte. */
-export function clavesDeReceta(receta: { id: string; pasos?: unknown[] } | null | undefined): string[] {
+export function clavesDeReceta(
+  receta:
+    | {
+        id: string;
+        pasos?: unknown[];
+        variaciones?: Array<{ titulo?: string; recetaId?: string }>;
+      }
+    | null
+    | undefined,
+): string[] {
   if (!receta?.id) return [];
   const n = Array.isArray(receta.pasos) ? receta.pasos.length : 0;
-  return [CLAVE.receta(receta.id), ...Array.from({ length: n }, (_, i) => CLAVE.paso(receta.id, i + 1))];
+  // Las variantes con ficha propia ya tienen su clave por su propio id; acá solo entran las que son
+  // puro delta y necesitan su imagen al pie de la base.
+  const variantes = (receta.variaciones ?? [])
+    .filter((v) => !v.recetaId && v.titulo)
+    .map((v) => CLAVE.variante(receta.id, v.titulo as string));
+  return [
+    CLAVE.receta(receta.id),
+    ...Array.from({ length: n }, (_, i) => CLAVE.paso(receta.id, i + 1)),
+    // Un título duplicado o renombrado puede chocar contra otra clave: Set evita pedir lo mismo dos
+    // veces y alargar el filtro sin ganar una fila.
+    ...[...new Set(variantes)],
+  ];
 }
 
 /** Un material listo para `<img>`, con la geometría que `MediaItem` no conserva. */
