@@ -196,3 +196,27 @@ test('el content type existe, es único por clave y está habilitado para lectur
   assert.deepEqual(schema.attributes.imagen.allowedTypes, ['images']);
   assert.match(leer('../strapi/src/index.ts'), /'medio-preparacion'/, 'fuera de PUBLIC_APIS el endpoint responde 403 sin token');
 });
+
+test('el lote de portadas recorta a la caja del hueco y clava la clave como el lector', () => {
+  const lote = leer('../scripts/publicar-portadas.mjs');
+  // El recorte tiene que ser la caja del CSS, no un número que alguien crea bonito: si
+  // `.recipe-media` cambia de proporción y el script no, `object-fit: cover` vuelve a comerse la
+  // lámina botánica que va de fondo en la portada.
+  const css = leer('../src/styles/preparaciones.css');
+  const caja = css.match(/\.recipe-media\s*\{[^}]*aspect-ratio:\s*(\d+)\s*\/\s*(\d+)/);
+  assert.ok(caja, 'no se encuentra la caja de .recipe-media en el CSS');
+  const ancho = Number(lote.match(/const ANCHO = (\d+)/)[1]);
+  const alto = Number(lote.match(/const ALTO = (\d+)/)[1]);
+  assert.equal(ancho / alto, Number(caja[1]) / Number(caja[2]), `el recorte ${ancho}x${alto} no es la caja ${caja[1]}/${caja[2]}`);
+
+  // La clave la deriva el script del propio dataset. Si se escribe a mano, o si se lee de una lista
+  // aparte, un id renombrado deja una fila huérfana que el lector ya no va a pedir.
+  assert.match(lote, /`receta:\$\{r\.id\}`/, 'el lote escribe la clave distinta a CLAVE.receta()');
+  assert.match(lote, /join\(RAIZ, 'src\/data\/alimento\/recetas'\)/, 'el lote deja de tomar los ids del dataset');
+  // Idempotencia: reabrir el lote no puede volver a subir 26 archivos ni pisar una portada ya corregida.
+  assert.match(lote, /!FORZAR/, 'el lote vuelve a sobrescribir una clave que ya tiene imagen');
+  // El token entra por entorno: `seed-experimentos-via-api.mjs` dejó uno escrito en el fuente y así
+  // queda en la historia de git para siempre.
+  assert.match(lote, /process\.env\.STRAPI_TOKEN/, 'el token no entra por entorno');
+  assert.doesNotMatch(lote, /['"][0-9a-f]{40,}['"]/, 'hay un token escrito en el script');
+});
