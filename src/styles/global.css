@@ -191,11 +191,16 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Standard page shells share the Hospeda catalog width; prose and forms set narrower widths explicitly. */
-  --container-4xl: 92rem;
-  --container-5xl: 92rem;
-  --container-6xl: 92rem;
-  --container-7xl: 92rem;
+  /* Ancho de página estándar en vista PC: 90rem = 1440px. Las cuatro escalas de shell colapsan a un
+     mismo valor a propósito — así `max-w-4xl`, `5xl`, `6xl` y `7xl` escritos en cualquiera de las 141
+     páginas resuelven al mismo borde, y cambiar el ancho del sitio es cambiar estas cuatro líneas.
+     Consecuencia que hay que conocer: `max-w-4xl` NO es una medida de lectura acá, es el ancho de
+     página. La medida de prosa se expresa con `ch`, `max-w-2xl/3xl` o `max-w-[64rem]`, que no se tocan.
+     `tests/ancho-pagina.test.mjs` fija el valor y prohíbe shells arbitrarios fuera de estas cuatro claves. */
+  --container-4xl: 90rem;
+  --container-5xl: 90rem;
+  --container-6xl: 90rem;
+  --container-7xl: 90rem;
 
   /* Default brand (Meliponas) */
   --color-brand: #2d4a3e;
