@@ -5,7 +5,7 @@
     "singularName": "medio-preparacion",
     "pluralName": "medios-preparacion",
     "displayName": "Medio de preparación",
-    "description": "Material audiovisual de /granja/preparaciones, casado por clave derivada (receta:yogur, paso:yogur#1, ingrediente:ing-agua, herramienta:her-balanza, tecnica:tec-calor, tip:tip-ajo-10). La clave la genera el sitio y está escrita en el atributo data-clave del hueco: no se escribe a mano. Sin fila, el hueco conserva su dibujo actual; subir una fila no borra nada."
+    "description": "Material audiovisual de /granja/preparaciones, casado por clave derivada. Hoy solo hay dos huecos con imagen: receta:yogur (portada 16:10) y paso:yogur#1 (cuadro 1:1, el número empieza en 1). La clave la genera el sitio y está escrita en el atributo data-clave del hueco: no se escribe a mano. Sin fila, el hueco conserva su dibujo actual; subir una fila no borra nada. Los demás —ingrediente, herramienta, técnica y tip— no tienen hueco de imagen todavía, así que una fila con esas claves no se pinta en ningún lado."
   },
   "options": {
     "draftAndPublish": false

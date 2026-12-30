@@ -1,12 +1,11 @@
 // src/lib/alimento-medios.ts
 // Puente entre los huecos de Preparaciones y la biblioteca de medios de Strapi.
 //
-// Por qué claves derivadas y no un campo `imagen` en cada JSON: los 230 huecos (26 recetas, 98
-// pasos, 44 ingredientes, 27 herramientas, 21 técnicas, 14 tips) viven en `src/data/alimento/` y son
-// datos versionados, no contenido editorial. Si la foto fuera un campo del JSON, subir una imagen
-// exigiría un commit y un deploy; con una clave derivada del id, el panel y el código coinciden sin
-// que nadie escriba la cadena a mano — y si el id cambia, la clave cambia con él (no queda una foto
-// huérfana apuntando a una receta que ya no existe).
+// Por qué claves derivadas y no un campo `imagen` en cada JSON: los 124 huecos con material (26
+// recetas y 98 pasos) viven en `src/data/alimento/` y son datos versionados, no contenido editorial.
+// Si la foto fuera un campo del JSON, subir una imagen exigiría un commit y un deploy; con una clave
+// derivada del id, el panel y el código coinciden sin que nadie escriba la cadena a mano — y si el id
+// cambia, la clave cambia con él (no queda una foto huérfana apuntando a una receta que ya no existe).
 //
 // Por qué `strapiFetch` y no un fetch propio: ereda la caché de Redis, la coalescencia de peticiones
 // idénticas y el Authorization bearer que ya usan los otros 57 consumidores; esta página además ya
@@ -21,14 +20,17 @@ import type { MediaItem, StrapiMedia } from './media.ts';
 // vez de a un 414 por URL demasiado larga.
 export const MAX_CLAVES = 100;
 
+// Dos familias, no seis. Ingrediente, herramienta, técnica y tip tienen ficha y drawer, pero ningún
+// hueco de imagen: el cuerpo del drawer (`openDetail` en `src/client/alimento-app.js`) es texto y
+// sus claves de enrutado —`ing:`, `her:`, `tec:`, `tip:`— son otro espacio de nombres, que por
+// casualidad coincidía con `CLAVE.tip()`. Declarar claves sin consumidor le habría dicho al curador,
+// desde la descripción del content type, que una fila suya en el panel pinta algo; no pintaba.
+// La puerta de reapertura tiene número: los 106 huecos (44+27+21+14) desbordan `MAX_CLAVES`, así que
+// enlazarlos exige página por página o un prefijo propio, no añadir cuatro líneas acá.
 export const CLAVE = {
   receta: (id: string) => `receta:${id}`,
   // El número de paso es 1-based y coincide con `data-step-card` de la ficha y con el modo cocina.
   paso: (id: string, n: number) => `paso:${id}#${n}`,
-  ingrediente: (id: string) => `ingrediente:${id}`,
-  herramienta: (id: string) => `herramienta:${id}`,
-  tecnica: (id: string) => `tecnica:${id}`,
-  tip: (id: string) => `tip:${id}`,
 } as const;
 
 /** Todas las claves que una ficha necesita: se deriva del propio objeto, no de una lista aparte. */

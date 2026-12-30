@@ -52,36 +52,37 @@ test('las claves se derivan de los ids, sin que nadie las escriba a mano', async
   const { CLAVE } = await carga();
   assert.equal(CLAVE.receta('yogur'), 'receta:yogur');
   assert.equal(CLAVE.paso('yogur', 1), 'paso:yogur#1');
-  assert.equal(CLAVE.ingrediente('ing-agua'), 'ingrediente:ing-agua');
-  assert.equal(CLAVE.herramienta('her-balanza'), 'herramienta:her-balanza');
-  assert.equal(CLAVE.tecnica('tec-calor'), 'tecnica:tec-calor');
-  assert.equal(CLAVE.tip('tip-ajo-10'), 'tip:tip-ajo-10');
 });
 
-test('cada entidad del dataset produce una clave válida y ninguna se repite', async () => {
-  const { CLAVE, clavesDeReceta } = await carga();
-  const FORMAS = /^(?:receta|paso|ingrediente|herramienta|tecnica|tip):\S+$/;
-  const carpeta = (nombre) => {
-    const dir = fileURLToPath(new URL(`../src/data/alimento/${nombre}/`, import.meta.url));
-    return readdirSync(dir)
-      .filter((f) => f.endsWith('.json'))
-      .flatMap((f) => {
-        const j = JSON.parse(readFileSync(dir + f, 'utf8'));
-        return Array.isArray(j) ? j : [j];
-      });
-  };
-  const claves = [];
-  for (const r of carpeta('recetas')) claves.push(...clavesDeReceta(r));
-  for (const [nombre, fn] of [['ingredientes', CLAVE.ingrediente], ['herramientas', CLAVE.herramienta],
-    ['tecnicas', CLAVE.tecnica], ['tips', CLAVE.tip]]) {
-    for (const e of carpeta(nombre)) claves.push(fn(e.id));
+test('solo hay claves para los huecos que pintan algo', async () => {
+  const { CLAVE } = await carga();
+  // Cuatro familias vivían acá sin consumidor: el drawer rutea con `ing:`/`her:`/`tec:`/`tip:` y no
+  // pide fotos. Una clave nueva tiene que llegar con su hueco en la página y su fila en la descripción
+  // del content type, o el panel invita a subir un material que no se ve.
+  assert.deepEqual(Object.keys(CLAVE).sort(), ['paso', 'receta']);
+  const fichero = leer('../src/client/alimento-app.js');
+  const prefijos = [...fichero.matchAll(/type === "(\w+)"/g)].map((m) => m[1]);
+  assert.ok(prefijos.length >= 4, 'el drawer cambió de forma: hay que volver a mirar los espacios de nombres');
+  for (const clave of ['receta:yogur', 'paso:yogur#1']) {
+    const [prefijo] = clave.split(':');
+    assert.ok(!prefijos.includes(prefijo), `la clave ${clave} colisiona con el ruteado del drawer`);
   }
-  assert.ok(claves.length >= 230, `se esperaban los 230 huecos (26+98+44+27+21+14), hay ${claves.length}`);
+});
+
+test('cada receta y cada paso producen una clave válida y ninguna se repite', async () => {
+  const { CLAVE, clavesDeReceta } = await carga();
+  const FORMAS = /^(?:receta|paso):\S+$/;
+  const DIR = fileURLToPath(new URL('../src/data/alimento/recetas/', import.meta.url));
+  const recetas = readdirSync(DIR)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => JSON.parse(readFileSync(DIR + f, 'utf8')));
+  const claves = recetas.flatMap((r) => clavesDeReceta(r));
+  assert.ok(claves.length >= 124, `se esperaban los 124 huecos (26+98), hay ${claves.length}`);
   assert.deepEqual(claves.filter((c) => !FORMAS.test(c)), [], 'una clave con espacios o vacíos nunca la pide el panel');
-  assert.deepEqual(claves.filter((c, i) => claves.indexOf(c) !== i).slice(0, 3), [], 'dos entidades comparten clave');
+  assert.deepEqual(claves.filter((c, i) => claves.indexOf(c) !== i).slice(0, 3), [], 'dos huecos comparten clave');
   // `clavesDeReceta` tiene que dar lo mismo que la enumeración explícita: si se desalinean, la ficha
   // pide unas claves y el CMS documenta otras.
-  const yogur = carpeta('recetas').find((r) => r.id === 'yogur');
+  const yogur = recetas.find((r) => r.id === 'yogur');
   assert.deepEqual(clavesDeReceta(yogur), ['receta:yogur', ...yogur.pasos.map((_, i) => CLAVE.paso('yogur', i + 1))]);
 });
 
@@ -257,7 +258,7 @@ test('fotoLocal arma la misma forma que fotoDe y solo para claves de receta', as
   const { fotoLocal } = await carga();
   assert.equal(fotoLocal('paso:yogur#1', 'Paso 1'), null, 'un paso no tiene activo versionado: hay que pedirlo al CMS');
   assert.equal(fotoLocal('receta:', 'sin id'), null);
-  assert.equal(fotoLocal('ingrediente:ing-agua', 'Agua'), null);
+  assert.equal(fotoLocal('tip:tip-ajo-10', 'Tip'), null, 'el espacio de nombres del drawer no es una clave de medio');
   const foto = fotoLocal('receta:yogur', 'Yogur casero');
   assert.equal(foto.width, 1000);
   assert.equal(foto.height, 625, '16:10 de 1000 px');

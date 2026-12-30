@@ -40,9 +40,10 @@ const RUTA_CLAVE_EDITORIAL = 'docs/fermentos-brotes/src/content/tecnicas/';
 // Las claves de material de Preparaciones son identificadores, no secretos: el campo del content type
 // `api::medio-preparacion` se llama `clave` y su valor es el prefijo de la entidad más el id
 // versionado (`receta:yogur`, `paso:kefir#3`). Se excepciona por FORMATO y no valor por valor porque
-// son 230 y porque el formato ya es la definición del contrato. Un secreto real no empieza con uno
-// de esos seis prefijos seguidos de `:`; si alguna vez pasa, se quita la excepción y se renombra el fixture.
-const CLAVES_DERIVADAS = /^(?:receta|paso|ingrediente|herramienta|tecnica|tip):[a-z0-9][a-z0-9#-]*$/;
+// son 124 y porque el formato ya es la definición del contrato: dos familias, las únicas con hueco de
+// imagen en la página. Un secreto real no empieza con uno de esos prefijos seguidos de `:`; si alguna
+// vez pasa, se quita la excepción y se renombra el fixture.
+const CLAVES_DERIVADAS = /^(?:receta|paso):[a-z0-9][a-z0-9#-]*$/;
 // Valores que son literatura o fixture, no secreto.
 const FALSOS = /^(password|contrasena|secreto|secret|changeme|cambiar|admin|postgres|root|iwage|strapi|example|dummy|test|null|undefined|true|false|x{6,})$/i;
 const FIXTURE = /^(media-\w+-?\w*|iwg-\w+|[a-z]+-fixture-\d+|[a-z0-9-]+-for-test|REDACTADO\w*)$/i;
@@ -123,10 +124,13 @@ test('el detector no confunde las claves funcionales del wizard con secretos', (
 });
 
 test('las claves derivadas de Preparaciones no son secretos, pero un secreto disfrazado sí', () => {
-  for (const v of ['receta:yogur', 'paso:kefir#3', 'ingrediente:ing-agua', 'herramienta:her-balanza',
-    'tecnica:tec-calor', 'tip:tip-ajo-10']) {
+  for (const v of ['receta:yogur', 'paso:kefir#3']) {
     assert.deepEqual(credencialesEnLinea(`clave: '${v}',`), [], `falso positivo en la clave ${v}`);
   }
+  // Retiradas las cuatro familias sin hueco de imagen, su forma vuelve a ser texto arbitrario: si
+  // alguien la usa para una credencial, la guarda tiene que verla.
+  assert.ok(credencialesEnLinea("clave: 'ingrediente:sk_live_abc123456'").length === 1,
+    'la excepción se ensanchó otra vez a familias que no existen');
   // Acotada al formato: un valor de `clave` que no sea prefijo+id sigue siendo credencial, y un
   // prefijo válido con un secreto adentro también (el guion bajo no está en la gramática).
   assert.ok(credencialesEnLinea("clave: 'sk_live_abc123456'").length === 1, 'se apagó la regla de CLAVE');
