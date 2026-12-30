@@ -231,7 +231,9 @@ El prototipo no trae tests. Se establecen:
 ## 11. Material audiovisual gestionable (Fase 2)
 
 **Petición.** Cada receta, paso, ingrediente, herramienta, técnica y tip debería traer una imagen
-o elemento audiovisual asociado, y ese material tiene que ser editable desde el panel.
+o elemento audiovisual asociado, y ese material tiene que ser editable desde el panel. De esa petición
+se construyeron los dos huecos que sí pintan (receta y paso); las otras cuatro familias se retiraron
+al verificar que no tenían dónde renderizarse — ver F4 abajo.
 
 **Decisiones tomadas (en este orden, con el criterio del dueño del producto).**
 
@@ -240,11 +242,11 @@ o elemento audiovisual asociado, y ese material tiene que ser editable desde el 
 | 1 | Para qué sirve el material | Educar/clarificar el paso, vender la preparación y dejarlo editable por quien cuida el contenido — en ese orden de ataque |
 | 2 | Qué pieza | Mixto: foto o ilustración por receta, dibujo de gesto por paso, piso SVG en los demás huecos |
 | 3 | Dónde vive | Biblioteca de medios de Strapi, referenciado por clave |
-| 4 | Cómo se producen los pasos | Ilustración ráster editorial (no SVG puro: experiencia previa insatisfactoria) |
+| 4 | Cómo se producen los pasos | Portada: ilustración ráster editorial. Gesto del paso: SVG — se revierte lo pactado acá al medir (ver F3 abajo): son 7 glifos tokenizados de 4.3 KB, no 98 dibujos |
 
 **Mecanismo (F1, construido).** `src/lib/alimento-medios.ts` deriva las claves de los ids ya
-versionados —`receta:<id>`, `paso:<id>#<n>`, `ingrediente:<id>`, `herramienta:<id>`,
-`tecnica:<id>`, `tip:<id>`— y resuelve toda la página con **una sola** consulta a
+versionados —hoy `receta:<id>` y `paso:<id>#<n>`; las cuatro familias restantes se retiraron por no
+tener hueco de imagen, ver F4— y resuelve toda la página con **una sola** consulta a
 `medios-preparacion`: filtro `$in` sobre las claves de la ficha y `populate` del campo de imagen.
 Se eligió derivar y no añadir un campo `imagen` a los 230 JSON de `src/data/alimento/` por dos
 razones: un campo en el dato versionado obligaría a un deploy por cada foto nueva, y una clave
@@ -274,16 +276,45 @@ foto y sin ella (52×52 en móvil, 64×64 en escritorio), así que el material n
 primer intento pedía 211 KB en la portada porque `sizes` declaraba 92vw y el hueco real mide 75vw;
 se corrigió contra la medición.
 
-**Diferido, con su puerta de reapertura.**
+**Diferido, cerrado el ciclo (2026-12-30).** Cada línea dice qué se hizo y cuál es la puerta si se
+reabre; lo que sigue abierto queda marcado como abierto, no como hecho.
 
-- **F2** 26 portadas de receta y **F3** 98 ilustraciones de paso: se producen contra este mecanismo,
-  tres muestras de estilo aprobadas antes del lote. La portada se recorta a 16:10 y el cuadro del
-  paso es 1:1 (documentado en la descripción del campo).
-- **F4** los 106 huecos de ingrediente/herramienta/técnica/tip: las claves ya existen y están
-  cubiertas por `tests/alimento-medios.test.mjs`; falta decidir si cada uno merece material.
-- **Fotos en el modo cocina**: `entrarCookMode` clona `<template id="ico-paso-*">` y sigue dibujando
-  el piso SVG. Mostrar la foto ahí exige llevar el mapa de medios a `datosCliente()`; se hace cuando
-  haya material real que lo justifique, no antes.
-- **Alta del content type en producción**: exige build y reinicio de `iwage_strapi` (solo monta el
-  volumen `uploads`, el fuente va en la imagen). Hasta ese paso el endpoint responde 404 y la
-  sección se ve exactamente como hoy.
+- **F2 — 26 portadas de receta: HECHO.** Recorte 16:10 en tres anchos (1000/750/500) dentro de
+  `public/images/preparaciones/portada/<id>-<ancho>.webp`, servidas por el piso local y anulables por
+  fila del CMS. Generadas por destino de la imagen, no por receta suelta, para que el mismo material
+  sirva a tarjeta y a portada.
+- **F3 — los pasos: DECIDIDO, se quedan en SVG.** No son 98 dibujos: son 7 glifos
+  (`STEP_SVGS` en `src/lib/alimento-iconos.ts`, 4.3 KB) que `pickStepIcon()` reparte entre los 98
+  pasos. Cada trazo está pintado con tokens de la sección (`fill="var(--sage-light)"`,
+  `stroke="var(--sage)"`), y esos tokens cambian en el bloque oscuro (`src/styles/preparaciones.css:18`
+  claro, `:60` oscuro). Volverse ráster costaría: dos archivos por glifo para conservar el tema, siete
+  peticiones nuevas contra 4.3 KB ya en línea, y en una caja de 52–64 px un bitmap deja de ser nítido
+  a 3× de densidad. La puerta de reapertura es material *fotográfico* de paso (no el mismo dibujo), y
+  entonces entra por la clave `paso:<id>#<n>` que ya existe.
+- **F4 — los 106 huecos de ingrediente/herramienta/técnica/tip: CERRADO por retiro, no por material.**
+  Las cuatro familias no tenían hueco de imagen: `data-clave` solo se emite en la portada de receta y
+  en el cuadro del paso, y el drawer de esas fichas (`openDetail` en `src/client/alimento-app.js`) es
+  texto — sus prefijos `ing:`/`her:`/`tec:`/`tip:` son otro espacio de nombres que por casualidad
+  coincidía con `CLAVE.tip()`. Dejar los constructores y su descripción en el panel habría dicho que
+  una fila del curador pinta algo, y no pintaba. El contrato quedó en dos familias y `CLAVE.tip()`
+  salió del mapa; la descripción de `api::medio-preparacion` dice ahora los dos huecos reales. Reabrir:
+  son 106 claves (44+27+21+14) contra `MAX_CLAVES = 100`, así que exige página por página o un prefijo
+  propio — no añadir cuatro líneas al mapa.
+- **Fotos en el modo cocina: sigue diferido.** `entrarCookMode` clona `<template id="ico-paso-*">` y
+  dibuja el piso SVG, que es el material aprobado para el paso. Mostrar foto ahí exige llevar el mapa
+  de medios a `datosCliente()`; se hace cuando exista material real, con la misma puerta de F3.
+- **Alta del content type en producción: HECHO.** `api::medio-preparacion` está montado — el endpoint
+  interno responde 200 y la tabla existe con 0 filas, así que la ruta de override del CMS es
+  ejercitable hoy. Lo que no está es la descripción nueva del schema: viaja en la imagen de
+  `iwage_strapi` y llega en el próximo rebuild de ese servicio.
+- **Bloqueador externo: el token del panel.** `scripts/publicar-portadas.mjs` sube las portadas y
+  crea las filas del CMS, y necesita un API token de Strapi que no está en el entorno. Sin él el piso
+  local es lo que se sirve; el mecanismo completo queda verificado pero la vía del panel queda sin
+  ejercitar.
+- **`Cache-Control` de los archivos de `public/`: corregido en el nginx del contenedor.** La regex por
+  extensión declaraba `public, immutable, 1y` a todo `.webp`, y una portada no lleva hash en el nombre:
+  el navegador que la vio ni siquiera pregunta por un 304 y se queda con la imagen vieja un año entero
+  aunque el deploy traiga bytes nuevos (medido el 2026-12-30). El `location ~* ^/(images/|favicon\.)`
+  nuevo esconde la cabecera del origen y fija `public, max-age=3600, must-revalidate`. Espera el mismo
+  lote que cualquier otro cambio de imagen: **no se compila por este punto solo.**
+
