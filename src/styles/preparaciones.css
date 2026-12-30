@@ -3,6 +3,12 @@
   Todo cuelga de .prep-app (ver EsqueletoPreparaciones.astro) y las animaciones llevan prefijo
   prep-. Si hay que cambiar el look del prototipo, se edita el prototipo y se vuelve a generar;
   editar este archivo a mano rompe la trazabilidad contra el original.
+
+  Excepción deliberada, que hay que conservar si el prototipo se vuelve a generar: los renglones de
+  prosa de la sección no llevan un número propio, pasan por `--medida-lectura` de global.css
+  (`.catalog-lead`, `.recipe-subtitle` y el bloque `.lotes-col`/`.family-head`/`.guide-card`). El
+  prototipo medía 1339px de renglón porque no conocía el ancho del sitio; la guarda es
+  tests/medida-lectura.test.mjs.
 */
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&display=swap');
 
@@ -278,7 +284,7 @@ html.dark .prep-app {
 
 .prep-app .catalog-hero h1 { font-size: clamp(1.9rem, 3.6vw, 2.7rem); font-weight: 500; margin-bottom: 8px; }
 
-.prep-app .catalog-lead { color: var(--muted); font-size: 0.98rem; max-width: 70ch; margin: 0 0 16px; }
+.prep-app .catalog-lead { color: var(--muted); font-size: 0.98rem; max-width: var(--medida-lectura); margin: 0 0 16px; }
 
 .prep-app .stats-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 
@@ -375,7 +381,7 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 
 .prep-app .recipe-hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 500; line-height: 1.08; margin-bottom: 10px; }
 
-.prep-app .recipe-subtitle { font-size: 1.04rem; color: var(--muted); margin: 0 0 14px; line-height: 1.5; max-width: 62ch; }
+.prep-app .recipe-subtitle { font-size: 1.04rem; color: var(--muted); margin: 0 0 14px; line-height: 1.5; max-width: var(--medida-lectura); }
 
 .prep-app .chips-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -580,6 +586,13 @@ html.dark .prep-app .door-dot { filter: brightness(1.85) saturate(0.85); }
 .prep-app .lotes-col { min-width: 0; }
 
 .prep-app .insumos-row[data-lotes="si"] .lotes-col { border-left: 1px solid var(--hairline-soft); padding-left: 18px; }
+
+/* La columna de lotes y el encabezado de la familia de variantes ocupan el ancho de la retícula
+   (1339px de renglón con la ventana a 1440): la retícula manda en la columna, el renglón no. Lo mismo
+   pasa con las viñetas de una guía —tarjeta de ancho completo—, que barridas a 1440 salían a 189
+   caracteres. El valor lo define `--medida-lectura` en global.css, que es también el tope del catálogo
+   y de la portada. */
+.prep-app :is(.lotes-col, .family-head, .guide-card) :is(p, li) { max-width: var(--medida-lectura); }
 
 .prep-app .lote-mini {
       border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: 14px;

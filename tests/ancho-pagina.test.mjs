@@ -92,8 +92,9 @@ test('una ficha sin portada usa la tarjeta completa en vez de dejarla a medias',
   assert.match(css, /\.prep-app \.recipe-hero--sin-portada \.recipe-hero-main\s*\{[^}]*max-width:\s*none/,
     'la ficha sin portada vuelve a dejar media tarjeta en blanco');
 
-  // Soltar el cap no puede significar una línea de prosa de 1400px.
+  // Soltar el cap no puede significar una línea de prosa de 1400px. El número ya no vive acá: la medida
+  // de lectura es un token único (`--medida-lectura`) y su guarda está en `tests/medida-lectura.test.mjs`.
   const subtitulo = css.match(/\.prep-app \.recipe-subtitle\s*\{([^}]*)\}/);
   assert.ok(subtitulo, 'desapareció la regla de .recipe-subtitle');
-  assert.match(subtitulo[1], /max-width:\s*\d+ch/, 'el subtítulo se estira a lo ancho de la página');
+  assert.match(subtitulo[1], /max-width:\s*var\(--medida-lectura\)/, 'el subtítulo dejó de pasar por la medida común');
 });

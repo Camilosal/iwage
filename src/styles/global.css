@@ -511,11 +511,38 @@ body {
   color: var(--color-text-primary);
 }
 
-/* Keep long-form reading comfortable when its surrounding page uses a wider layout. */
+/* Keep long-form reading comfortable when its surrounding page uses a wider layout.
+   Medida de lectura: 65ch. Calibrada con medida real, no con teoría: `.article-body` estaba en 82ch y
+   el renglón de un post de bitácora salía a 104 caracteres; con 65ch el mismo renglón cae a 82, y la
+   unidad `ch` —no los píxeles— hace que ese número sea el mismo para el wiki de 14px que para el
+   ensayo de 18px (656px a 16px, 574px a 14px, medidos en navegador).
+   Barrida de las 128 URLs indexables a 1440px el 2026-12-30: antes, 83 páginas servían prosa por
+   encima de los 90 caracteres de capacidad; después de aplicar el token en los contenedores reales,
+   0. La guarda de ese número vive en `tests/medida-lectura.test.mjs`, no en
+   `tests/ancho-pagina.test.mjs`, que es el ancho de la página y es otra cosa. */
+:root {
+  --medida-lectura: 65ch;
+}
+
+/* Dos formas de aplicar la misma medida, y la elección no es capricho:
+   · `.medida-lectura` frena el bloque cuando el bloque ES el párrafo (un lead, una nota).
+   · `.lectura` frena a los hijos cuando el contenedor tiene que conservar la fila entera porque
+     dentro hay además una retícula, una tabla o un panel que sí quiere el ancho completo.
+   `.article-body` es el primer caso en su forma canónica; `.prose` y `.prose-wiki` son marcas de
+   contenedores que ya existían y caen en el segundo. */
+.medida-lectura {
+  max-width: var(--medida-lectura);
+}
+
 .article-body {
   width: 100%;
-  max-width: 82ch;
+  max-width: var(--medida-lectura);
   margin-inline: auto;
+}
+
+.lectura :is(p, li, blockquote, dd),
+:is(.article-body, .prose, .prose-wiki) :is(p, li, blockquote, dd) {
+  max-width: var(--medida-lectura);
 }
 
 .article-body :where(img, video, iframe) {

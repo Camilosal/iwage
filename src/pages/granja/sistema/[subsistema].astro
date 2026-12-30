@@ -79,7 +79,7 @@ const indiceSubsistema = [
           <span class={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${estado.class}`}>{estado.label}</span>
         </div>
         <p class="mt-4 max-w-3xl text-lg leading-relaxed text-white/90">{subsystem.resumen || 'Resumen pendiente de documentar en el CMS.'}</p>
-        <p class="mt-3 max-w-3xl whitespace-pre-line text-sm leading-relaxed text-white/75">{subsystem.descripcion && subsystem.descripcion !== subsystem.resumen ? subsystem.descripcion : 'Descripción ampliada pendiente de documentar en el CMS.'}</p>
+        <p class="mt-3 medida-lectura whitespace-pre-line text-sm leading-relaxed text-white/75">{subsystem.descripcion && subsystem.descripcion !== subsystem.resumen ? subsystem.descripcion : 'Descripción ampliada pendiente de documentar en el CMS.'}</p>
         <dl class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           <div class="rounded-xl border border-white/20 bg-slate-950/35 p-3 backdrop-blur"><dt class="text-[10px] uppercase tracking-wide text-white/65">Proyectos</dt><dd class="mt-1 text-lg font-bold">{proyectos.length}</dd></div>
           <div class="rounded-xl border border-white/20 bg-slate-950/35 p-3 backdrop-blur"><dt class="text-[10px] uppercase tracking-wide text-white/65">Experimentos</dt><dd class="mt-1 text-lg font-bold">{experiments.length}</dd></div>

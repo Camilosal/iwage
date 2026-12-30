@@ -55,14 +55,14 @@ const arbol = subsistemas.map((s) => ({
       <section id="mapa-granja" aria-labelledby="titulo-mapa-granja" class="scroll-mt-24">
         <p class="text-xs font-semibold uppercase tracking-widest text-brand">La granja por dentro</p>
         <h2 id="titulo-mapa-granja" class="mt-2 text-2xl font-bold text-text-primary">Recorre la granja zona por zona</h2>
-        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-text-secondary">Cada zona numerada es un subsistema. Haz click en ella para ver qué recibe, qué entrega y cómo se conecta con las demás; desde la tarjeta puedes abrir su ficha completa.</p>
+        <p class="mt-2 medida-lectura text-sm leading-relaxed text-text-secondary">Cada zona numerada es un subsistema. Haz click en ella para ver qué recibe, qué entrega y cómo se conecta con las demás; desde la tarjeta puedes abrir su ficha completa.</p>
         <MapaZonasGranja subsistemas={subsistemas} flujos={flujos} />
       </section>
 
       <section id="estructura-laboratorio" aria-labelledby="titulo-estructura-laboratorio" class="mt-14 scroll-mt-24">
         <p class="text-xs font-semibold uppercase tracking-widest text-brand">Cómo se estructura</p>
         <h2 id="titulo-estructura-laboratorio" class="mt-2 text-2xl font-bold text-text-primary">Del subsistema a lo que produce</h2>
-        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-text-secondary">Cuatro niveles conectados: la función sostiene la granja, el proyecto la cuestiona, el experimento la prueba y las salidas la comparten.</p>
+        <p class="mt-2 medida-lectura text-sm leading-relaxed text-text-secondary">Cuatro niveles conectados: la función sostiene la granja, el proyecto la cuestiona, el experimento la prueba y las salidas la comparten.</p>
         <ol class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {niveles.map((nivel, i) => (
             <li class="relative flex h-full flex-col rounded-2xl border border-border bg-surface-raised p-5">
