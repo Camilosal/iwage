@@ -244,8 +244,8 @@ o elemento audiovisual asociado, y ese material tiene que ser editable desde el 
 
 **Mecanismo (F1, construido).** `src/lib/alimento-medios.ts` deriva las claves de los ids ya
 versionados —`receta:<id>`, `paso:<id>#<n>`, `ingrediente:<id>`, `herramienta:<id>`,
-`tecnica:<id>`, `tip:<id>`— y resuelve toda la página con **una sola** consulta
-`strapiFetch('medios-preparacion', { filters: { clave: { $in: […] } }, populate: ['imagen'] })`.
+`tecnica:<id>`, `tip:<id>`— y resuelve toda la página con **una sola** consulta a
+`medios-preparacion`: filtro `$in` sobre las claves de la ficha y `populate` del campo de imagen.
 Se eligió derivar y no añadir un campo `imagen` a los 230 JSON de `src/data/alimento/` por dos
 razones: un campo en el dato versionado obligaría a un deploy por cada foto nueva, y una clave
 derivada no puede quedar huérfana cuando un id cambia de nombre.
@@ -254,7 +254,11 @@ El content type `api::medio-preparacion` (`clave` unique+required, `imagen` medi
 interna) entra en `PUBLIC_APIS` de `strapi/src/index.ts` para que el bootstrap autorice
 `find`/`findOne` sin token, y quedó declarado en las tres guardas que cubren a un consumidor nuevo:
 `tests/lectura-medios.test.mjs` (58 llamadas, contrato de populate), `tests/media-manifest.test.mjs`
-(46 content-types barridos) y `tests/strapi-permisos-publicos.test.mjs`.
+(46 content-types barridos) y `tests/strapi-permisos-publicos.test.mjs`. A esta última se le sumó una
+puerta en el despliegue: con solo `schema.json` Strapi sincroniza la tabla y el bootstrap otorga los
+permisos, pero no monta rutas —`/api/medios-preparacion` respondía 404 con los permisos puestos y la
+guarda verde—, así que ahora se exige el trío `routes`/`controllers`/`services` en todo content type
+y que cada API pública declare al menos una ruta sobre su propio UID.
 
 **Flujo y manejo de fallos.** Cualquier fallo —Strapi caído, 500, cuerpo no JSON, la relación sin
 poblar (el C1 de bitácora), fila sin clave, material de tercero— devuelve mapa vacío y cada hueco

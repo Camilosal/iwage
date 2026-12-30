@@ -37,6 +37,12 @@ const CLAVES_FUNCIONALES = new Set([
 // La excepción cubre SOLO el campo `clave` bajo ESA ruta: las demás reglas —la de connection string,
 // la de bearer y el digesto quemado— siguen aplicando sobre esos mismos archivos.
 const RUTA_CLAVE_EDITORIAL = 'docs/fermentos-brotes/src/content/tecnicas/';
+// Las claves de material de Preparaciones son identificadores, no secretos: el campo del content type
+// `api::medio-preparacion` se llama `clave` y su valor es el prefijo de la entidad más el id
+// versionado (`receta:yogur`, `paso:kefir#3`). Se excepciona por FORMATO y no valor por valor porque
+// son 230 y porque el formato ya es la definición del contrato. Un secreto real no empieza con uno
+// de esos seis prefijos seguidos de `:`; si alguna vez pasa, se quita la excepción y se renombra el fixture.
+const CLAVES_DERIVADAS = /^(?:receta|paso|ingrediente|herramienta|tecnica|tip):[a-z0-9][a-z0-9#-]*$/;
 // Valores que son literatura o fixture, no secreto.
 const FALSOS = /^(password|contrasena|secreto|secret|changeme|cambiar|admin|postgres|root|iwage|strapi|example|dummy|test|null|undefined|true|false|x{6,})$/i;
 const FIXTURE = /^(media-\w+-?\w*|iwg-\w+|[a-z]+-fixture-\d+|[a-z0-9-]+-for-test|REDACTADO\w*)$/i;
@@ -59,6 +65,7 @@ function credencialesEnLinea(linea, archivo = null) {
       if (FALSOS.test(v) || FIXTURE.test(v) || REFERENCIA.test(v) || /[<>${}«*]/.test(v)) continue;
       const campo = m.groups?.campo ?? '';
       if (nombre === 'campo-credencial' && /^CLAVE$/i.test(campo) && CLAVES_FUNCIONALES.has(v)) continue;
+      if (nombre === 'campo-credencial' && /^CLAVE$/i.test(campo) && CLAVES_DERIVADAS.test(v)) continue;
       if (nombre === 'campo-credencial' && /^CLAVE$/i.test(campo) && String(archivo).startsWith(RUTA_CLAVE_EDITORIAL)) continue;
       valores.push({ nombre, valor: v });
     }
@@ -113,6 +120,17 @@ test('el detector no confunde las claves funcionales del wizard con secretos', (
   for (const clave of CLAVES_FUNCIONALES) {
     assert.deepEqual(credencialesEnLinea(`clave: '${clave}',`), [], `falso positivo: ${clave}`);
   }
+});
+
+test('las claves derivadas de Preparaciones no son secretos, pero un secreto disfrazado sí', () => {
+  for (const v of ['receta:yogur', 'paso:kefir#3', 'ingrediente:ing-agua', 'herramienta:her-balanza',
+    'tecnica:tec-calor', 'tip:tip-ajo-10']) {
+    assert.deepEqual(credencialesEnLinea(`clave: '${v}',`), [], `falso positivo en la clave ${v}`);
+  }
+  // Acotada al formato: un valor de `clave` que no sea prefijo+id sigue siendo credencial, y un
+  // prefijo válido con un secreto adentro también (el guion bajo no está en la gramática).
+  assert.ok(credencialesEnLinea("clave: 'sk_live_abc123456'").length === 1, 'se apagó la regla de CLAVE');
+  assert.ok(credencialesEnLinea("clave: 'receta:sk_live_abc123456'").length === 1, 'un prefijo válido no cubre el secreto');
 });
 
 test('la excepción del prototipo está acotada a la ruta y al campo', () => {

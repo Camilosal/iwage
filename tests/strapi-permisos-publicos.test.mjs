@@ -14,7 +14,7 @@
  * crearon y nadie las agregó— y el costo no fue un 403 en el panel: fueron dos superficies del café
  * pintando relleno versionado en `src/` en lugar del dato de Strapi.
  *
- * Cuatro guardas, cada una con sus dientes:
+ * Cinco guardas, cada una con sus dientes:
  *
  *  1. **Ningún content-type queda afuera.** Todo directorio real de `strapi/src/api/` tiene que
  *     estar en `PUBLIC_APIS`. Estuvo rojo desde que se crearon `experimento` e `historia-visitante`
@@ -33,6 +33,11 @@
  *     `strapiFetch/strapiSingle/fetchAllSlugs/ENDPOINT` en `src/` y se casan contra
  *     `singularName`/`pluralName`. `seo-landings` es la única excepción declarada, y es otro
  *     problema medido: no hay content-type (404, no 403), así que la puerta pública no lo arregla.
+ *  5. **El content-type tiene API.** Con `schema.json` solo, Strapi sincroniza la tabla y el
+ *     bootstrap otorga los permisos, pero no queda ninguna ruta montada: 404 con todo lo demás
+ *     verde. Se exige el trío `routes`/`controllers`/`services` y que el router de cada API pública
+ *     declare una ruta para su propio UID. Esta es la que faltaba el 2026-12-30 y solo se vio al
+ *     medir el `curl` del despliegue.
  *
  * No hay red en estos tests: el 403 → 200 se midió a mano contra el contenedor y quedó consignado
  * en `docs/superpowers/runbooks/2026-09-25-gates-de-medios.md`, puerta G7.
@@ -129,6 +134,36 @@ test('el bootstrap solo otorga permisos find y findOne a APIs públicas', () => 
     /\[\s*'find'\s*,\s*'findOne'\s*\]/,
     'bootstrap dejó de otorgar find y findOne',
   );
+});
+
+test('todo content-type trae router, controller y service', () => {
+  // Un `schema.json` basta para que Strapi cree la tabla y para que el bootstrap otorgue los
+  // permisos, pero NO registra rutas: el endpoint responde 404 con los permisos puestos y esta
+  // puerta verde. Medido el 2026-12-30 al publicar `medio-preparacion`: `up_permissions` tenía
+  // find y findOne enlazados al rol Public, `medios_preparacion` existía, y
+  // `curl /api/medios-preparacion` daba 404 mientras `/api/bitacoras` daba 200. Es la variante de
+  // la que habla el encabezado: el 403 se veía, el 404 no lo veía nadie.
+  const incompletos = [];
+  for (const carpeta of CTS.keys()) {
+    for (const capa of ['routes', 'controllers', 'services']) {
+      if (!existsSync(join(DIR_API, carpeta, capa, `${carpeta}.ts`))) incompletos.push(`${carpeta}/${capa}`);
+    }
+  }
+  assert.deepEqual(incompletos, [], `content-types sin API montada (404): ${incompletos.join(', ')}`);
+});
+
+test('toda API pública tiene una ruta que resuelva el endpoint que llama el sitio', () => {
+  // Archivos hay en los 47; lo que se comprueba acá es que declaren rutas propias. `bolsa-poliza`
+  // responde `routes: []` y `poliza-emitida` monta un POST distinto: ambos son privados y correctos.
+  // Un `routes: []` en una API de `PUBLIC_APIS`, en cambio, es la 404 de arriba con permisos puestos.
+  const sinRuta = [];
+  for (const api of APIS) {
+    const archivo = join(DIR_API, api, 'routes', `${api}.ts`);
+    const texto = existsSync(archivo) ? fuente(archivo) : '';
+    const core = new RegExp(`createCoreRouter\\(\\s*'api::${api}\\.${api}'`);
+    if (!core.test(texto) && !/path:\s*['"]\//.test(texto)) sinRuta.push(api);
+  }
+  assert.deepEqual(sinRuta, [], `APIs públicas sin ninguna ruta montada: ${sinRuta.join(', ')}`);
 });
 
 test('las APIs con borrador/publicación fijan status=published en consultas anónimas', () => {
